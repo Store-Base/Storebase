@@ -65,17 +65,12 @@ CREATE DATABASE storebase;
 
 ### 2. Configure as credenciais
 
-As credenciais **não ficam no repositório**. O `application.properties` versionado foi
-removido; no lugar dele há um `application.properties.example` com placeholders.
+O `application.properties` é versionado, mas **não tem nenhuma senha** — ele só
+referencia variáveis de ambiente (`${DB_URL}`, `${DB_USER}`, `${DB_PASSWORD}`,
+`${JWT_SECRET}`), que o Spring resolve ao iniciar.
 
-**2.1.** Copie o exemplo para o arquivo local (ele é ignorado pelo Git e nunca deve ser commitado):
-
-```bash
-cp src/main/resources/application.properties.example src/main/resources/application.properties
-```
-
-**2.2.** Defina as variáveis de ambiente com os dados do seu PostgreSQL. No Windows, via
-PowerShell, no nível de usuário:
+**2.1.** Defina as variáveis de ambiente com os dados do seu PostgreSQL. No Windows, via
+PowerShell, no nível de usuário (persiste entre sessões):
 
 ```powershell
 [Environment]::SetEnvironmentVariable("DB_URL", "jdbc:postgresql://localhost:5432/storebase", "User")
@@ -83,7 +78,19 @@ PowerShell, no nível de usuário:
 [Environment]::SetEnvironmentVariable("DB_PASSWORD", "sua-senha-aqui", "User")
 ```
 
-**2.3.** Defina também o segredo de assinatura do JWT (`JWT_SECRET`). O valor **não vai
+Reabra o terminal e a IDE para que as variáveis sejam lidas. Na IntelliJ, uma alternativa
+é definir as variáveis na configuração de execução do projeto.
+
+Ou, apenas para a sessão atual do terminal (não persiste depois que a janela fecha):
+
+```powershell
+$env:DB_URL="jdbc:postgresql://localhost:5432/storebase"
+$env:DB_USER="postgres"
+$env:DB_PASSWORD="sua_senha"
+mvn spring-boot:run
+```
+
+**2.2.** Defina também o segredo de assinatura do JWT (`JWT_SECRET`). O valor **não vai
 para o repositório** — gere um aleatório localmente:
 
 ```powershell
@@ -92,13 +99,11 @@ $bytes = New-Object byte[] 64
 [Environment]::SetEnvironmentVariable("JWT_SECRET", [Convert]::ToBase64String($bytes), "User")
 ```
 
-Reabra o terminal e a IDE para que as variáveis sejam lidas. Na IntelliJ, uma alternativa
-é definir as variáveis na configuração de execução do projeto.
-
-> As três variáveis do banco (`DB_URL`, `DB_USER`, `DB_PASSWORD`) são lidas tanto pelo
-> `application.properties` quanto pela classe `AppConfig`. A `JWT_SECRET` é lida pelo
-> `application.properties` (`jwt.secret`); a validade do token vem de `jwt.expiration-ms`
-> (padrão 8 h).
+> As três variáveis do banco (`DB_URL`, `DB_USER`, `DB_PASSWORD`) são lidas pelo
+> `application.properties` e resolvidas pelo datasource do Spring. A `JWT_SECRET` é lida
+> pelo `application.properties` (`jwt.secret`); a validade do token vem de
+> `jwt.expiration-ms` (padrão 8 h). Se faltar alguma variável, o Spring falha ao subir
+> com uma mensagem indicando a propriedade não resolvida.
 
 > O `schema.sql` cria as tabelas, os usuários de demonstração e popula produtos e clientes de exemplo na primeira execução.
 
