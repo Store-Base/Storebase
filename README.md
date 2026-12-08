@@ -105,6 +105,14 @@ $bytes = New-Object byte[] 64
 > `jwt.expiration-ms` (padrão 8 h). Se faltar alguma variável, o Spring falha ao subir
 > com uma mensagem indicando a propriedade não resolvida.
 
+**2.3.** Opcional: defina `CORS_ORIGINS` com as origens do front, separadas por
+vírgula, se forem diferentes do padrão (`http://localhost:5173` e
+`http://127.0.0.1:5500`):
+
+```powershell
+$env:CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5500"
+```
+
 > O `schema.sql` cria as tabelas, os usuários de demonstração e popula produtos e clientes de exemplo na primeira execução.
 
 ### 3. Suba o backend
