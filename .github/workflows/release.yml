@@ -1,0 +1,47 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Gerar o jar
+        run: mvn -B package -DskipTests
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: storebase-web/package-lock.json
+
+      - name: Gerar o front
+        working-directory: storebase-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Compactar o front
+        run: cd storebase-web && zip -r ../storebase-web-${GITHUB_REF_NAME}.zip dist
+
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "StoreBase $GITHUB_REF_NAME" \
+            --generate-notes \
+            target/*.jar storebase-web-*.zip
