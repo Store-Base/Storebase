@@ -2,12 +2,14 @@
 *.class
 target/
 
-# Credenciais
-src/main/resources/application.properties
-application.properties
+# Variáveis de ambiente
 .env
 
 # IDE
 .idea/
 *.iml
 .vscode/
+
+# Claude Code
+.claude/
+CLAUDE.md
