@@ -13,7 +13,7 @@
 
     <groupId>com.storebase</groupId>
     <artifactId>storebase</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.1.0</version>
     <name>storebase</name>
     <description>Sistema de Gerenciamento de Loja - POO2 UTFPR</description>
 
@@ -60,6 +60,11 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>0.11.5</version>
             <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

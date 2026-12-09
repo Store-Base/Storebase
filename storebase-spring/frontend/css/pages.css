@@ -70,25 +70,6 @@
 .password-group .toggle-pass:hover { color: var(--loja-primary-text); }
 .password-group .toggle-pass svg { width: 16px; height: 16px; }
 
-.demo-box {
-  background: var(--loja-inset);
-  border: 1px solid var(--loja-card-border);
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
-  font-size: 12px;
-  color: #555;
-  line-height: 1.7;
-}
-
-.demo-box strong { color: var(--loja-text); font-weight: 600; }
-
-.login-footer {
-  text-align: center;
-  font-size: 11px;
-  color: #bbb;
-  padding: 0 28px 20px;
-}
-
 /* ===== Dashboard ===== */
 .dashboard-grid {
   display: grid;
@@ -352,9 +333,6 @@
 .historico-item .hist-items { font-size: 12.5px; color: #555; margin-top: 2px; }
 
 /* Dark mode — páginas */
-[data-theme="dark"] .demo-box { color: var(--loja-text-muted); }
-[data-theme="dark"] .demo-box strong { color: var(--loja-text); }
-
 [data-theme="dark"] .cart-item { border-bottom-color: var(--loja-card-border); }
 [data-theme="dark"] .historico-item { border-bottom-color: var(--loja-card-border); }
 [data-theme="dark"] .historico-item .hist-items { color: var(--loja-text-muted); }
