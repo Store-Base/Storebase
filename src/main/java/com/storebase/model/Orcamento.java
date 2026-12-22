@@ -1,5 +1,8 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +16,12 @@ public class Orcamento {
     private String nomeComprador;
     private String cpfCnpj;
     private String data;
+    // Nulos quando nao foram informados: o service completa antes de gravar.
+    private Integer validadeDias;
+    private Double desconto;
+    private String formaPagamento;
+    private Integer parcelas;
+    private Double taxaJuros;
     private List<ItemOrcamento> itens;
 
     public Orcamento() {
@@ -29,10 +38,14 @@ public class Orcamento {
         this.itens = new ArrayList<>();
     }
 
+    /** Soma dos itens, sem desconto nem juros. */
+    public double somarItens() {
+        return Dinheiro.arredondar(itens.stream().mapToDouble(ItemOrcamento::getSubtotal).sum());
+    }
+
+    /** A mesma conta da venda, para o orcamento convertido sair com o mesmo total. */
     public void calcularTotal() {
-        this.valorTotal = itens.stream()
-                .mapToDouble(ItemOrcamento::getSubtotal)
-                .sum();
+        this.valorTotal = Dinheiro.total(somarItens(), desconto, parcelas, taxaJuros);
     }
 
     public int getId() { return id; }
@@ -61,6 +74,36 @@ public class Orcamento {
 
     public String getData() { return data; }
     public void setData(String data) { this.data = data; }
+
+    public Integer getValidadeDias() { return validadeDias; }
+    public void setValidadeDias(Integer validadeDias) { this.validadeDias = validadeDias; }
+
+    public Double getDesconto() { return desconto; }
+    public void setDesconto(Double desconto) { this.desconto = desconto; }
+
+    public String getFormaPagamento() { return formaPagamento; }
+    public void setFormaPagamento(String formaPagamento) { this.formaPagamento = formaPagamento; }
+
+    public Integer getParcelas() { return parcelas; }
+    public void setParcelas(Integer parcelas) { this.parcelas = parcelas; }
+
+    public Double getTaxaJuros() { return taxaJuros; }
+    public void setTaxaJuros(Double taxaJuros) { this.taxaJuros = taxaJuros; }
+
+    /** Ultimo dia em que o orcamento vale, no formato AAAA-MM-DD. */
+    public String getVenceEm() {
+        return data == null || validadeDias == null
+                ? null : LocalDate.parse(data).plusDays(validadeDias).toString();
+    }
+
+    public boolean isVencido() {
+        String venceEm = getVenceEm();
+        return venceEm != null && LocalDate.parse(venceEm).isBefore(LocalDate.now());
+    }
+
+    public double getValorParcela() {
+        return parcelas == null ? valorTotal : valorTotal / parcelas;
+    }
 
     // Aliases para o frontend
     public double getTotal() { return this.valorTotal; }

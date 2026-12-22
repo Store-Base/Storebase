@@ -13,6 +13,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -129,6 +130,47 @@ class ProdutoServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.registrarEntrada(1, 5));
         verify(produtoRepository, never()).atualizar(any());
+    }
+
+    @Test
+    void cadastrarComCodigoDeBarrasRepetidoLancaExcecao() {
+        Produto produto = new Produto("Teclado", "TC-001", 249.90, 180, "Periféricos", 5);
+        produto.setCodigoBarras(" 7891234567895 ");
+        when(produtoRepository.buscarPorCodigoBarras("7891234567895")).thenReturn(Optional.of(gravado(true)));
+
+        var erro = assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
+        assertTrue(erro.getMessage().contains("Mouse"));
+        verify(produtoRepository, never()).salvar(any());
+    }
+
+    @Test
+    void cadastrarComCodigoDeBarrasVazioGravaNulo() {
+        Produto produto = new Produto("Teclado", "TC-001", 249.90, 180, "Periféricos", 5);
+        produto.setCodigoBarras("  ");
+
+        produtoService.cadastrar(produto);
+
+        assertNull(produto.getCodigoBarras());
+    }
+
+    @Test
+    void atualizarMantemOCodigoDeBarrasNaoInformado() {
+        Produto existente = gravado(true);
+        existente.setCodigoBarras("7891234567895");
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(existente));
+        when(produtoRepository.buscarPorCodigoBarras("7891234567895")).thenReturn(Optional.of(existente));
+        Produto edicao = gravado(true);
+
+        produtoService.atualizar(edicao);
+
+        assertEquals("7891234567895", edicao.getCodigoBarras());
+    }
+
+    @Test
+    void buscaPorCodigoDeBarrasIgnoraInativo() {
+        when(produtoRepository.buscarPorCodigoBarras("789")).thenReturn(Optional.of(gravado(false)));
+
+        assertTrue(produtoService.buscarPorCodigoBarras("789").isEmpty());
     }
 
     private static Produto gravado(boolean ativo) {

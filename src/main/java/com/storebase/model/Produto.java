@@ -19,6 +19,7 @@ public class Produto {
     private String ncm;       // código, ex: "8471.30.19"
     private String cfop;      // código, ex: "5.101"
     private String cst;       // código, ex: "00"
+    private String codigoBarras; // nulo quando o produto nao tem
     private boolean ativo = true;
     private Integer estoqueMinimo; // nulo quando nao foi informado ou carregado
 
@@ -84,6 +85,9 @@ public class Produto {
 
     public String getCst() { return cst; }
     public void setCst(String cst) { this.cst = cst; }
+
+    public String getCodigoBarras() { return codigoBarras; }
+    public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
 
     public Integer getEstoqueMinimo() { return estoqueMinimo; }
     public void setEstoqueMinimo(Integer estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }

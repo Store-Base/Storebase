@@ -7,6 +7,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     /** A própria tela mostra o erro: não abre aviso nem encerra a sessão. */
     erroNaTela?: boolean
+    /** O 404 é uma resposta esperada, como numa busca. Os outros erros abrem o aviso. */
+    semAviso404?: boolean
   }
 }
 
@@ -49,7 +51,8 @@ http.interceptors.response.use(undefined, (erro: unknown) => {
     ? erro.response.data?.message || 'Erro no servidor. Tente novamente em instantes.'
     : 'Sem resposta do servidor. Confira a conexão e tente novamente.'
 
-  if (!erro.config?.erroNaTela) {
+  const esperado = status === 404 && erro.config?.semAviso404
+  if (!erro.config?.erroNaTela && !esperado) {
     if (status === 401) {
       // Uma resposta atrasada do token antigo não pode derrubar um login novo.
       const token = lerSessao()?.token

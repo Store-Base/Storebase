@@ -4,6 +4,7 @@ export interface Produto {
   id: number
   nome: string
   codigo: string
+  codigoBarras: string | null
   precoVenda: number
   custo: number
   categoria: string | null

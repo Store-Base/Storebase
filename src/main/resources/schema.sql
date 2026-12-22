@@ -102,6 +102,14 @@ ALTER TABLE produto ALTER COLUMN ativo SET NOT NULL;
 -- M03 feature/estoque-minimo-produto
 ALTER TABLE produto ADD COLUMN IF NOT EXISTS estoque_minimo INT NOT NULL DEFAULT 10 CHECK (estoque_minimo >= 0);
 
+-- M04 feature/codigo-barras
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS codigo_barras VARCHAR(50);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_produto_codigo_barras ON produto (codigo_barras) WHERE codigo_barras IS NOT NULL;
+
+-- M05 feature/orcamento-validade-desconto
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS validade_dias INT NOT NULL DEFAULT 7 CHECK (validade_dias > 0);
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS desconto DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (desconto >= 0);
+
 -- M06 feature/endereco-cliente
 ALTER TABLE cliente ADD COLUMN IF NOT EXISTS cep VARCHAR(8);
 ALTER TABLE cliente ADD COLUMN IF NOT EXISTS logradouro VARCHAR(150);
@@ -125,6 +133,11 @@ WHERE c.cpf ~ '[^0-9A-Za-z]'
 
 -- M08 feature/cliente-telefone-celular
 ALTER TABLE cliente ADD COLUMN IF NOT EXISTS celular VARCHAR(20);
+
+-- M09 feature/orcamento-pagamento
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50) NOT NULL DEFAULT 'PIX';
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS parcelas INT NOT NULL DEFAULT 1 CHECK (parcelas BETWEEN 1 AND 12);
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS taxa_juros DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (taxa_juros >= 0);
 
 CREATE TABLE IF NOT EXISTS historico_preco_produto (
     id SERIAL PRIMARY KEY,

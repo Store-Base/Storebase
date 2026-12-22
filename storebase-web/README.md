@@ -44,7 +44,8 @@ tela, como no login, passe `erroNaTela: true` na chamada.
 ## Listas
 
 `useListaPaginada` faz busca e página no servidor. `useConsulta` com `paginar` serve às rotas
-que devolvem a lista inteira, como estoque e funcionários.
+que devolvem a lista inteira, como estoque, funcionários, vendas e orçamentos. `BuscaComLista`
+escolhe um item, como o produto do carrinho.
 
 ## Busca de CEP
 

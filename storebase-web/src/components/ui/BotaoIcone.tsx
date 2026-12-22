@@ -16,7 +16,7 @@ export function BotaoIcone({ icone: Icone, dica, alvo, ...resto }: BotaoIconePro
       type="button"
       title={dica}
       aria-label={`${dica}: ${alvo}`}
-      className="rounded-md p-2 text-texto-suave hover:bg-superficie hover:text-texto"
+      className="rounded-md p-2 text-texto-suave hover:bg-superficie hover:text-texto disabled:cursor-not-allowed disabled:opacity-50"
       {...resto}
     >
       <Icone aria-hidden className="size-4" />

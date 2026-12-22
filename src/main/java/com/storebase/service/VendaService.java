@@ -6,6 +6,7 @@ import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.VendaRepository;
+import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,8 +22,19 @@ public class VendaService {
     @Autowired
     private ProdutoRepository produtoRepository;
 
+    /** Venda comum: vale o preco cadastrado, e nao o que vier na requisicao. */
     @Transactional
     public void registrarVenda(Venda venda) {
+        registrar(venda, false);
+    }
+
+    /** Venda convertida de orcamento: vale o preco combinado, que vem no produto de cada item. */
+    @Transactional
+    public void registrarVendaDeOrcamento(Venda venda) {
+        registrar(venda, true);
+    }
+
+    private void registrar(Venda venda, boolean manterPreco) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
             throw new IllegalArgumentException("A venda deve conter ao menos um item.");
         }
@@ -39,8 +51,9 @@ public class VendaService {
             if (!produtoDoBanco.isAtivo()) {
                 throw new IllegalArgumentException("Produto inativo não pode ser vendido: " + produtoDoBanco.getNome());
             }
+            double preco = manterPreco ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVenda();
             item.setProduto(produtoDoBanco);
-            item.calcularSubtotal(); // recalcula com o preço real do banco
+            item.setSubtotal(preco * item.getQuantidade());
 
             if (produtoDoBanco.getQuantidadeEstoque() < item.getQuantidade()) {
                 throw new IllegalArgumentException(
@@ -51,16 +64,8 @@ public class VendaService {
         }
 
         venda.calcularTotal();
-        if (venda.getDesconto() > 0) {
-            venda.aplicarDesconto(venda.getDesconto());
-        }
-
-        // Juros de parcelamento (juros simples por parcela) — só para crédito/boleto
-        if (venda.getParcelas() > 1 && venda.getTaxaJuros() > 0) {
-            double base = venda.getValorTotal();
-            double juros = base * (venda.getTaxaJuros() / 100.0) * venda.getParcelas();
-            venda.setValorTotal(base + juros);
-        }
+        venda.setValorTotal(Dinheiro.total(venda.getValorTotal(), Math.max(venda.getDesconto(), 0),
+                venda.getParcelas(), venda.getTaxaJuros()));
 
         int vendaId = vendaRepository.inserirPedido(venda);
         venda.setId(vendaId);

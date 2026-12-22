@@ -18,6 +18,7 @@ import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -96,5 +97,17 @@ class ProdutoAtivoEstoqueTest extends ApiTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("inativo")));
         verify(vendaRepository, never()).inserirPedido(any());
+    }
+
+    @Test
+    void codigoDeBarrasInexistenteDevolve404SemCorpo() throws Exception {
+        when(produtoRepository.buscarPorCodigoBarras("789")).thenReturn(Optional.of(produto(1, 5, 10, true)));
+
+        mvc.perform(get("/produtos/codigo-barras/789").header(AUTHORIZATION, token("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+        mvc.perform(get("/produtos/codigo-barras/000").header(AUTHORIZATION, token("VENDEDOR")))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(""));
     }
 }

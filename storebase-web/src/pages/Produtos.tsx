@@ -112,7 +112,7 @@ export function Produtos() {
           <Campo
             rotulo="Buscar"
             type="search"
-            placeholder="Nome, código, referência ou categoria"
+            placeholder="Nome, código, referência, categoria ou código de barras"
             value={busca}
             onChange={(evento) => setBusca(evento.target.value)}
           />
