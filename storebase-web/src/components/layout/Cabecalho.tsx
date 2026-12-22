@@ -1,0 +1,37 @@
+import { Menu } from 'lucide-react'
+import type { Ref } from 'react'
+import { AlternarTema } from './AlternarTema'
+
+interface CabecalhoProps {
+  titulo: string
+  idMenu: string
+  menuAberto: boolean
+  aoAlternarMenu: () => void
+  refBotaoMenu: Ref<HTMLButtonElement>
+}
+
+export function Cabecalho({
+  titulo,
+  idMenu,
+  menuAberto,
+  aoAlternarMenu,
+  refBotaoMenu,
+}: CabecalhoProps) {
+  return (
+    <header className="sticky top-0 z-10 flex h-15 items-center gap-3 border-b border-borda bg-superficie px-4 lg:px-6">
+      <button
+        ref={refBotaoMenu}
+        type="button"
+        onClick={aoAlternarMenu}
+        aria-label="Menu"
+        aria-expanded={menuAberto}
+        aria-controls={idMenu}
+        className="rounded-md p-2 hover:bg-realce lg:hidden"
+      >
+        <Menu aria-hidden className="size-5" />
+      </button>
+      <h1 className="flex-1 truncate text-lg font-semibold">{titulo}</h1>
+      <AlternarTema />
+    </header>
+  )
+}
