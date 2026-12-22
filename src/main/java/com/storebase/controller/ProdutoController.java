@@ -17,6 +17,9 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('ADMINISTRADOR','GERENTE_ESTOQUE')")
 public class ProdutoController {
 
+    // O vendedor consulta produtos na venda e no orcamento, mas nao altera.
+    private static final String LEITURA = "hasAnyRole('ADMINISTRADOR','GERENTE_ESTOQUE','VENDEDOR')";
+
     @Autowired
     private ProdutoService produtoService;
 
@@ -24,16 +27,19 @@ public class ProdutoController {
     private HistoricoPrecoRepository historicoPrecoRepository;
 
     @GetMapping
+    @PreAuthorize(LEITURA)
     public List<Produto> listarTodos() {
         return produtoService.listarTodos();
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize(LEITURA)
     public ResponseEntity<Produto> buscarPorId(@PathVariable int id) {
         return ResponseEntity.ok(produtoService.buscarPorId(id));
     }
 
     @GetMapping("/buscar")
+    @PreAuthorize(LEITURA)
     public List<Produto> buscarPorNome(@RequestParam String nome) {
         return produtoService.buscarPorNome(nome);
     }

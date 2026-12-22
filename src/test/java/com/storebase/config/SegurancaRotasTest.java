@@ -10,6 +10,7 @@ import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.HttpHeaders.ORIGIN;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -45,6 +46,20 @@ class SegurancaRotasTest extends ApiTestBase {
         mvc.perform(get("/funcionarios").header(AUTHORIZATION, token("VENDEDOR")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void vendedorConsultaProdutos() throws Exception {
+        for (String rota : List.of("/produtos", "/produtos/buscar?nome=mouse")) {
+            mvc.perform(get(rota).header(AUTHORIZATION, token("VENDEDOR")))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void vendedorNaoAlteraProdutos() throws Exception {
+        mvc.perform(delete("/produtos/1").header(AUTHORIZATION, token("VENDEDOR")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
