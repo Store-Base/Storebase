@@ -2,6 +2,16 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.0] - 2026-12-22
+
+### Adicionado
+- Com a Reforma ligada, a venda grava CST, cClassTrib, alíquotas e tributos de cada item, na mesma transação. Mudar a matriz depois não altera a venda antiga. Consulta em `GET /vendas/{id}/tributos` (`US38`).
+- `POST /vendas` e `POST /orcamentos/{id}/converter` aceitam `entrega`, que define o município de destino dos tributos (`US38`).
+- `storebase-web`: tributos gravados no detalhe da venda (`US39`) e opção de entrega ao converter um orçamento.
+- `storebase-web`: comprovante em PDF com NCM, CST, cClassTrib e o quadro de tributos. Venda sem tributo gravado sai como antes (`US40`).
+- Painel fiscal no Dashboard do administrador, com receita, tributos da Reforma e ICMS e IPI do período, em `GET /dashboard/tributos` (`US41`).
+- Diagrama de classes em `docs/diagrama-classes.md` (`T24`).
+
 ## [v1.9] - 2026-12-22
 
 ### Adicionado
