@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.2] - 2026-12-22
+
+### Adicionado
+- Devolução de venda em `/devolucoes`, por item e quantidade. O valor volta em dinheiro ou vira crédito, e o produto com defeito pode ficar fora do estoque.
+- Crédito do cliente em `/clientes/{id}/credito`, com limite e movimentos. Paga a venda toda ou parte dela, também na conversão do orçamento.
+- Entrada por nota do fornecedor em `/entradas`, pelo XML da NF-e ou digitada, com cadastro dos produtos que a loja ainda não tem.
+- `storebase-web`: telas Devolução de venda, com comprovante em PDF, e Entrada por nota, e a janela de crédito em Clientes.
+
+### Alterado
+- `storebase-web`: no menu, Vendas abre Venda e Devolução de venda, e Estoque abre Estoque e Entrada.
+- Relatórios, Dashboard e totais de venda descontam as devoluções, na data da venda. O painel fiscal não desconta.
+
+### Corrigido
+- Entrada de estoque e edição de produto não desfazem mais a baixa de uma venda feita ao mesmo tempo (`T27`).
+
 ## [v2.1] - 2026-12-22
 
 ### Adicionado

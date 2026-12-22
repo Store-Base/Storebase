@@ -37,6 +37,8 @@ classDiagram
         Boolean orgaoPublico
         String observacoes
         boolean ativo
+        double saldoCredito
+        Double limiteCredito
     }
     class Produto {
         int id
@@ -92,11 +94,38 @@ classDiagram
         double taxaJuros
         String status
         String observacoes
+        double creditoUsado
+        double valorDevolvido
     }
     class ItemVenda {
         int quantidade
         double descontoUnitario
         double subtotal
+        int quantidadeDevolvida
+        double valorDevolvido
+    }
+    class Devolucao {
+        int id
+        LocalDateTime data
+        double valorDinheiro
+        double valorCredito
+        String motivo
+    }
+    class MovimentoCredito {
+        int id
+        LocalDateTime data
+        String tipo
+        double valor
+        String observacao
+    }
+    class EntradaNota {
+        int id
+        String numero
+        String serie
+        String chaveAcesso
+        String fornecedor
+        LocalDate dataEmissao
+        double valorTotal
     }
     class Orcamento {
         int id
@@ -133,6 +162,11 @@ classDiagram
     Produto "*" ..> "0..1" Categoria : nome
     Venda "*" ..> "0..1" FormaPagamento : codigo
     Orcamento "*" ..> "1" FormaPagamento : codigo
+    Devolucao "*" --> "1" Venda
+    MovimentoCredito "*" ..> "1" Cliente
+    MovimentoCredito "*" ..> "0..1" Venda
+    MovimentoCredito "*" ..> "0..1" Devolucao
+    EntradaNota "*" ..> "1..*" Produto : itens
     HistoricoPreco "*" ..> "1" Produto : produtoId
 ```
 

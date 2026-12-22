@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -152,7 +152,7 @@ A tela de login já vem com três usuários de exemplo, um para cada perfil:
 ### Perfis de acesso
 
 - **Administrador** — acesso completo: dashboard gerencial, produtos, clientes, funcionários, vendas, orçamentos, estoque, relatórios e configurações.
-- **Vendedor** — dashboard de vendas, nova venda, clientes e orçamentos.
+- **Vendedor** — dashboard de vendas, nova venda, devolução, clientes e orçamentos.
 - **Gerente de Estoque** — dashboard de estoque, produtos e controle de estoque.
 
 ---
@@ -179,7 +179,9 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 | demais rotas de `/categorias` | ADMINISTRADOR, GERENTE_ESTOQUE |
 | demais rotas de `/formas-pagamento` e `PUT /configuracoes/venda` | ADMINISTRADOR |
 | `GET /configuracoes/venda` | ADMINISTRADOR, VENDEDOR |
-| `/clientes`, `/orcamentos`, `/vendas` | ADMINISTRADOR, VENDEDOR |
+| `POST /clientes/{id}/credito` e `PUT /clientes/{id}/credito/limite` | ADMINISTRADOR |
+| demais rotas de `/clientes`, `/orcamentos`, `/vendas` e `/devolucoes` | ADMINISTRADOR, VENDEDOR |
+| `/entradas` | ADMINISTRADOR, GERENTE_ESTOQUE |
 | `/funcionarios` | ADMINISTRADOR |
 | `/relatorios` | ADMINISTRADOR |
 | `GET /emitente` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
@@ -225,6 +227,11 @@ token**, não por parâmetro — um vendedor não consegue ver os números de ou
 | POST | `/clientes` | Cadastra novo |
 | PUT | `/clientes/{id}` | Atualiza |
 | DELETE | `/clientes/{id}` | Remove |
+| GET | `/clientes/{id}/credito` | Crédito do cliente: `saldo`, `limite` e `movimentos` |
+| POST | `/clientes/{id}/credito` | Gera crédito com `valor` e `observacao`; `valor` negativo retira |
+| PUT | `/clientes/{id}/credito/limite` | Define o saldo máximo; `limite` nulo tira o limite |
+
+O crédito é um saldo a favor do cliente, para gastar na loja. Gerar crédito acima do limite devolve `400`.
 
 O campo `cpf` aceita CPF ou CNPJ, inclusive o CNPJ com letras, e é gravado sem máscara.
 `telefone` tem 10 dígitos e `celular`, 11. No endereço, `cep` tem 8 dígitos, e `uf` e
@@ -257,6 +264,9 @@ começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta 
 Dados fiscais: `ncm` com 8 dígitos e `cest` com 7 (os pontos são aceitos e descartados), `origem` de 0 a
 8, `unidadeTributavel` de até 6 caracteres (padrão `UN`) e `incideImpostoSeletivo`. No `PUT`, campo
 não enviado mantém o gravado. `icms`, `ipi`, `pis` e `cofins` são só informativos.
+
+No `PUT`, envie em `quantidadeAnterior` a quantidade que estava na tela: só a diferença entra no estoque, e
+uma venda feita nesse intervalo não se perde.
 
 `categoria` precisa estar cadastrada em `/categorias`, ou ficar vazia.
 
@@ -305,6 +315,20 @@ dos itens. O preço é sempre o cadastrado. Com a Reforma ligada, os tributos s�
 `/vendas/{id}/tributos` traz só os itens que tinham regra vigente. Venda sem nenhum devolve `itens` vazio e
 `totais` nulo.
 
+`creditoUsado` (opcional) paga parte da venda, ou ela toda, com o crédito do cliente. Os juros incidem só
+sobre o restante. Se o crédito cobrir tudo, `formaPagamento` é dispensada e fica `CREDITO_DO_CLIENTE`.
+
+### Devolução de venda — `/devolucoes`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/devolucoes` e `/devolucoes/{id}` | Devoluções registradas |
+| GET | `/devolucoes/venda/{vendaId}` | O que ainda pode ser devolvido da venda, e quanto foi pago por item |
+| POST | `/devolucoes` | Registra com `vendaId`, `itens` (`produtoId`, `quantidade`, `voltaEstoque`), `gerarCredito`, `motivo` e `clienteId` |
+
+O valor devolvido é o que o cliente pagou, com os descontos e os juros. Com `gerarCredito`, tudo vira
+crédito, sem travar no limite do cliente. Sem ele, o valor volta em dinheiro, menos a parte paga com
+crédito, que volta como crédito. `clienteId` só é preciso para gerar crédito de uma venda avulsa.
+
 ### Orçamentos — `/orcamentos`
 | Método | Rota | Descrição |
 |---|---|---|
@@ -314,7 +338,7 @@ dos itens. O preço é sempre o cadastrado. Com a Reforma ligada, os tributos s�
 | PUT | `/orcamentos/{id}` | Atualiza |
 | POST | `/orcamentos/{id}/itens` | Adiciona item |
 | DELETE | `/orcamentos/{id}/itens/{produtoId}` | Remove item |
-| POST | `/orcamentos/{id}/converter?entrega=` | Converte em venda; `entrega` (opcional) funciona como em `POST /vendas` |
+| POST | `/orcamentos/{id}/converter?entrega=&credito=` | Converte em venda; `entrega` e `credito` (opcionais) funcionam como `entrega` e `creditoUsado` em `POST /vendas` |
 | DELETE | `/orcamentos/{id}` | Remove |
 
 `POST` e `PUT` aceitam `validadeDias` (padrão 7), `desconto`, `formaPagamento` (padrão `PIX`),
@@ -328,6 +352,17 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 | GET | `/estoque` | Posição de estoque + alertas. Situação pelo estoque mínimo do produto: `CRITICO` abaixo da metade, `BAIXO` abaixo do mínimo e `OK` no resto |
 | POST | `/estoque/entrada` | Registra entrada (soma à quantidade) |
 | POST | `/estoque/ajuste` | Ajusta para uma quantidade exata |
+
+### Entrada por nota — `/entradas`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/entradas` | Notas de fornecedor lançadas, com os itens |
+| POST | `/entradas/xml` | Lê o XML da NF-e (corpo `application/xml`, até 5 MB) e reconhece os produtos, sem gravar |
+| POST | `/entradas` | Grava a nota, soma o estoque e cadastra os itens com `novoProduto` |
+
+O custo por unidade é o valor que a nota cobra pelo item, com frete, IPI e substituição tributária e sem o
+desconto, dividido pela quantidade. A mesma chave de acesso não entra duas vezes. A assinatura do XML não
+é conferida.
 
 ### Emitente — `/emitente`
 | Método | Rota | Descrição |
@@ -376,7 +411,7 @@ tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, de
 ### Relatórios — `/relatorios`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/relatorios/vendas?dataInicio=&dataFim=` | Relatório completo: totais, evolução por dia, formas de pagamento, vendedores, clientes, produtos e todas as vendas com os itens |
+| GET | `/relatorios/vendas?dataInicio=&dataFim=` | Relatório completo: totais, evolução por dia, formas de pagamento, vendedores, clientes, produtos e todas as vendas com os itens. As devoluções são descontadas na data da venda |
 | GET | `/relatorios/produtos?dataInicio=&dataFim=` | Produtos vendidos no período |
 | GET | `/relatorios/produtos-mais-vendidos?limite=&dataInicio=&dataFim=` | Ranking de produtos; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/estoque` | Posição de estoque |
