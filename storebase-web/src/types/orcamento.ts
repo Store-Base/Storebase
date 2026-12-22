@@ -1,4 +1,3 @@
-import type { FormaPagamento } from './comum'
 import type { ProdutoDoItem } from './produto'
 
 export type StatusOrcamento = 'ABERTO' | 'FECHADO'
@@ -8,6 +7,9 @@ export interface ItemOrcamento {
   produto: ProdutoDoItem
   quantidade: number
   precoUnitario: number
+  /** Em reais, por unidade. Zero quando o desconto é no total. */
+  descontoUnitario: number
+  /** Sem tirar o desconto do item. */
   subtotal: number
 }
 
@@ -31,7 +33,7 @@ export interface Orcamento {
   /** Continua verdadeiro depois de convertido. */
   vencido: boolean
   desconto: number
-  formaPagamento: FormaPagamento
+  formaPagamento: string
   parcelas: number
   taxaJuros: number
   valorParcela: number
@@ -46,9 +48,14 @@ export interface OrcamentoEntrada {
   cpfCnpj?: string | null
   validadeDias: number
   desconto: number
-  formaPagamento: FormaPagamento
+  formaPagamento: string
   parcelas: number
   taxaJuros: number
   /** O preço combinado vai junto; o total quem calcula é o servidor. */
-  itens: { produtoId: number; quantidade: number; precoUnitario: number }[]
+  itens: {
+    produtoId: number
+    quantidade: number
+    precoUnitario: number
+    descontoUnitario?: number
+  }[]
 }

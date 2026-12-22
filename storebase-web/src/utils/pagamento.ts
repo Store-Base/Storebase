@@ -1,7 +1,8 @@
-import type { FormaPagamento, Venda } from '../types'
+import type { Venda } from '../types'
 import { formatarMoeda } from './formatadores'
 
-export const NOME_FORMA_PAGAMENTO: Record<FormaPagamento, string> = {
+/** As formas que já vêm no sistema, para mostrar o nome antes de o cadastro carregar. */
+const NOMES_PADRAO: Record<string, string> = {
   PIX: 'PIX',
   DINHEIRO: 'Dinheiro',
   CARTAO_CREDITO: 'Cartão de crédito',
@@ -9,26 +10,35 @@ export const NOME_FORMA_PAGAMENTO: Record<FormaPagamento, string> = {
   BOLETO: 'Boleto',
 }
 
-export const OPCOES_FORMA_PAGAMENTO = Object.entries(NOME_FORMA_PAGAMENTO).map(
-  ([valor, texto]) => ({ valor, texto }),
-)
-
-export type TipoDesconto = 'VALOR' | 'PERCENTUAL'
+/** Nome da forma gravada na venda. Venda antiga pode não ter forma. */
+export function nomeFormaPagamento(
+  codigo: string | null,
+  formas: { codigo: string; nome: string }[] = [],
+): string {
+  if (!codigo) return 'Não informado'
+  return formas.find((forma) => forma.codigo === codigo)?.nome ?? NOMES_PADRAO[codigo] ?? codigo
+}
 
 export const MAXIMO_PARCELAS = 12
-
-/** Só estas formas aceitam mais de uma parcela. */
-export function aceitaParcelas(forma: FormaPagamento): boolean {
-  return forma === 'CARTAO_CREDITO' || forma === 'BOLETO'
-}
 
 function centavos(valor: number): number {
   return Math.round(valor * 100)
 }
 
+/** Valor do item na venda, já com o desconto dele. */
+export function totalDoItem(item: {
+  precoUnitario: number
+  descontoUnitario: number
+  quantidade: number
+}): number {
+  return (
+    ((centavos(item.precoUnitario) - centavos(item.descontoUnitario)) * item.quantidade) / 100
+  )
+}
+
 /** Quanto o percentual vale em reais, com 2 casas, como o servidor grava. */
 export function descontoPercentual(subtotal: number, percentual: number): number {
-  return Math.round((centavos(subtotal) * percentual) / 100) / 100
+  return Math.round((centavos(subtotal) * centavos(percentual)) / 10_000) / 100
 }
 
 export function somarItens(itens: { precoUnitario: number; quantidade: number }[]): number {
@@ -63,25 +73,36 @@ export function resumoDaVenda({
   taxaJuros,
 }: Venda) {
   const subtotal = somarItens(itens)
+  const porItem = itens.some((item) => item.descontoUnitario > 0)
   const juros = (centavos(total) - centavos(subtotal) + centavos(desconto)) / 100
-  return { subtotal, desconto, juros, total, parcelas, valorParcela, taxaJuros }
+  return { subtotal, desconto, porItem, juros, total, parcelas, valorParcela, taxaJuros }
 }
 
 /** Linhas acima do total, iguais na tela e no comprovante. */
 export function linhasDoPagamento({
   subtotal,
   desconto,
+  porItem,
   juros,
   taxaJuros,
 }: {
   subtotal: number
   desconto: number
+  /** O desconto foi dado em cada item. */
+  porItem: boolean
   juros: number
   taxaJuros: number
 }): { nome: string; valor: string }[] {
   return [
     { nome: 'Subtotal', valor: formatarMoeda(subtotal) },
-    ...(desconto > 0 ? [{ nome: 'Desconto', valor: `- ${formatarMoeda(desconto)}` }] : []),
+    ...(desconto > 0
+      ? [
+          {
+            nome: porItem ? 'Desconto nos itens' : 'Desconto',
+            valor: `- ${formatarMoeda(desconto)}`,
+          },
+        ]
+      : []),
     ...(juros > 0
       ? [
           {

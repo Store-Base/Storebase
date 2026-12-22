@@ -219,6 +219,51 @@ CREATE TABLE IF NOT EXISTS configuracao_tributaria (
     reforma_ativa BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+-- M16 feature/cadastro-categoria
+-- O produto guarda o nome da categoria, agora ligado ao cadastro: renomear a categoria renomeia no produto.
+CREATE TABLE IF NOT EXISTS categoria (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL UNIQUE,
+    limite_desconto NUMERIC(5,2) CHECK (limite_desconto BETWEEN 0 AND 100)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_categoria_nome ON categoria (LOWER(nome));
+UPDATE produto SET categoria = NULLIF(TRIM(categoria), '') WHERE categoria <> TRIM(categoria) OR categoria = '';
+INSERT INTO categoria (nome)
+SELECT MODE() WITHIN GROUP (ORDER BY p.categoria) FROM produto p
+WHERE p.categoria IS NOT NULL AND NOT EXISTS (SELECT 1 FROM categoria c WHERE LOWER(c.nome) = LOWER(p.categoria))
+GROUP BY LOWER(p.categoria) ORDER BY 1;
+UPDATE produto p SET categoria = c.nome FROM categoria c WHERE LOWER(c.nome) = LOWER(p.categoria) AND c.nome <> p.categoria;
+ALTER TABLE produto DROP CONSTRAINT IF EXISTS fk_produto_categoria;
+ALTER TABLE produto ADD CONSTRAINT fk_produto_categoria FOREIGN KEY (categoria) REFERENCES categoria (nome) ON UPDATE CASCADE;
+
+-- M17 feature/configuracao-desconto
+CREATE TABLE IF NOT EXISTS configuracao_venda (
+    id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    desconto_por_item BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- M18 feature/desconto-por-item (em reais, por unidade; a coluna desconto do pedido e do orçamento segue com o total)
+ALTER TABLE item_pedido ADD COLUMN IF NOT EXISTS desconto_unitario DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (desconto_unitario >= 0);
+ALTER TABLE item_orcamento ADD COLUMN IF NOT EXISTS desconto_unitario DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (desconto_unitario >= 0);
+
+-- M19 feature/cadastro-forma-pagamento
+CREATE TABLE IF NOT EXISTS forma_pagamento (
+    codigo VARCHAR(50) PRIMARY KEY,
+    nome VARCHAR(50) NOT NULL,
+    maximo_parcelas SMALLINT NOT NULL DEFAULT 1 CHECK (maximo_parcelas BETWEEN 1 AND 12),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_forma_pagamento_nome ON forma_pagamento (LOWER(nome));
+INSERT INTO forma_pagamento (codigo, nome, maximo_parcelas)
+SELECT v.codigo, v.nome, v.maximo_parcelas FROM (VALUES
+    ('PIX', 'PIX', 1),
+    ('DINHEIRO', 'Dinheiro', 1),
+    ('CARTAO_CREDITO', 'Cartão de crédito', 12),
+    ('CARTAO_DEBITO', 'Cartão de débito', 1),
+    ('BOLETO', 'Boleto', 12)
+) AS v (codigo, nome, maximo_parcelas)
+WHERE NOT EXISTS (SELECT 1 FROM forma_pagamento);
+
 CREATE TABLE IF NOT EXISTS historico_preco_produto (
     id SERIAL PRIMARY KEY,
     produto_id INT NOT NULL,
@@ -257,9 +302,18 @@ UPDATE usuario SET salario = 5800.00 WHERE login = 'leo.admin'   AND salario = 0
 UPDATE usuario SET salario = 2800.00 WHERE login = 'vini.vendas' AND salario = 0;
 UPDATE usuario SET salario = 3200.00 WHERE login = 'car.estoque' AND salario = 0;
 
--- Produtos de exemplo (alguns com estoque baixo/crítico para acionar os alertas)
+-- Produtos de exemplo (alguns com estoque baixo/crítico para acionar os alertas).
+-- A categoria de exemplo só é criada junto com o produto de exemplo que falta.
+INSERT INTO categoria (nome)
+SELECT DISTINCT v.nome FROM (VALUES
+    ('NB-001', 'Computadores'), ('MS-002', 'Periféricos'), ('TC-003', 'Periféricos'), ('MN-004', 'Monitores'),
+    ('HS-005', 'Áudio'), ('HD-006', 'Armazenamento'), ('WC-007', 'Acessórios'), ('HB-008', 'Acessórios'),
+    ('SS-009', 'Armazenamento'), ('CG-010', 'Cadeiras')
+) AS v (codigo, nome)
+WHERE NOT EXISTS (SELECT 1 FROM produto t WHERE t.codigo = v.codigo)
+  AND NOT EXISTS (SELECT 1 FROM categoria c WHERE LOWER(c.nome) = LOWER(v.nome));
 INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque)
-SELECT v.nome, v.codigo, v.preco_venda, v.custo, v.categoria, v.quantidade_estoque FROM (VALUES
+SELECT v.nome, v.codigo, v.preco_venda, v.custo, c.nome, v.quantidade_estoque FROM (VALUES
     (1, 'Notebook Dell Inspiron 15', 'NB-001', 3499.00, 2600.00, 'Computadores',  24),
     (2, 'Mouse Logitech MX Master',  'MS-002',   89.90,   55.00, 'Periféricos',   45),
     (3, 'Teclado Mecânico Redragon', 'TC-003',  249.90,  180.00, 'Periféricos',   18),
@@ -271,6 +325,7 @@ SELECT v.nome, v.codigo, v.preco_venda, v.custo, v.categoria, v.quantidade_estoq
     (9, 'SSD Kingston 500GB',        'SS-009',  349.90,  260.00, 'Armazenamento',  3),
     (10, 'Cadeira Gamer DXRacer',     'CG-010', 1299.00,  950.00, 'Cadeiras',       7)
 ) AS v (ordem, nome, codigo, preco_venda, custo, categoria, quantidade_estoque)
+JOIN categoria c ON LOWER(c.nome) = LOWER(v.categoria)
 WHERE NOT EXISTS (SELECT 1 FROM produto t WHERE t.codigo = v.codigo)
 ORDER BY v.ordem;
 

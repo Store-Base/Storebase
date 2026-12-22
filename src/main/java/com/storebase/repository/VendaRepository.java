@@ -64,6 +64,7 @@ public class VendaRepository {
         ItemVenda item = new ItemVenda(p, rs.getInt("quantidade"));
         // O preco da venda, e nao o atual do produto, que pode ter mudado depois.
         item.setSubtotal(rs.getDouble("preco_unitario") * item.getQuantidade());
+        item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
         return item;
     };
 
@@ -101,9 +102,9 @@ public class VendaRepository {
     }
 
     public void inserirItem(int vendaId, ItemVenda item) {
-        String sql = "INSERT INTO item_pedido (pedido_id, produto_id, quantidade, preco_unitario) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO item_pedido (pedido_id, produto_id, quantidade, preco_unitario, desconto_unitario) VALUES (?, ?, ?, ?, ?)";
         jdbcTemplate.update(sql, vendaId, item.getProduto().getId(), item.getQuantidade(),
-                item.getSubtotal() / item.getQuantidade());
+                item.getSubtotal() / item.getQuantidade(), item.getDescontoUnitario());
     }
 
     public Optional<Venda> buscarPorId(int id) {
@@ -141,7 +142,7 @@ public class VendaRepository {
     }
 
     private List<ItemVenda> carregarItens(int vendaId) {
-        String sql = "SELECT i.quantidade, i.preco_unitario, " +
+        String sql = "SELECT i.quantidade, i.preco_unitario, i.desconto_unitario, " +
                 "p.id AS p_id, p.nome AS p_nome, p.codigo, p.preco_venda, p.custo, p.quantidade_estoque " +
                 "FROM item_pedido i JOIN produto p ON i.produto_id = p.id " +
                 "WHERE i.pedido_id = ?";

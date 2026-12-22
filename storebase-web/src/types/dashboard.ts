@@ -1,4 +1,3 @@
-import type { FormaPagamento } from './comum'
 import type { ItemEstoque } from './estoque'
 
 export interface ResumoAdministrador {
@@ -46,7 +45,7 @@ export interface VendaResumo {
   clienteNome: string
   funcionarioNome: string
   total: number
-  formaPagamento: FormaPagamento | null
+  formaPagamento: string | null
   /** AAAA-MM-DD hh:mm:ss. */
   dataHora: string
 }

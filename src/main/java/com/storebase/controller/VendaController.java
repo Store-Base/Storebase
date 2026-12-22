@@ -106,7 +106,10 @@ public class VendaController {
             Produto produto = new Produto();
             produto.setId(((Number) itemJson.get("produtoId")).intValue());
             int qtd = ((Number) itemJson.get("quantidade")).intValue();
-            itens.add(new ItemVenda(produto, qtd));
+            ItemVenda item = new ItemVenda(produto, qtd);
+            Object descontoItem = itemJson.get("descontoUnitario");
+            item.setDescontoUnitario(descontoItem != null ? ((Number) descontoItem).doubleValue() : 0);
+            itens.add(item);
         }
         venda.setItens(itens);
 

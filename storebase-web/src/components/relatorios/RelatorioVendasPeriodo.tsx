@@ -1,0 +1,380 @@
+import { Eye } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { useFormasPagamento } from '../../hooks/useFormasPagamento'
+import { relatorioVendas } from '../../services/relatorios'
+import type {
+  ClienteRelatorio,
+  GrupoVendas,
+  Periodo,
+  ProdutoRelatorio,
+  RelatorioVendas,
+  VendaRelatorio,
+} from '../../types'
+import { combinaComBusca } from '../../utils/busca'
+import { evolucaoDasVendas } from '../../utils/datas'
+import { formatarDocumento } from '../../utils/documento'
+import {
+  formatarCodigo,
+  formatarData,
+  formatarMoeda,
+  formatarParticipacao,
+  textoPeriodo,
+} from '../../utils/formatadores'
+import type { RelatorioPdf } from '../../utils/pdf/relatorio'
+import { GraficoValores } from '../graficos/GraficoValores'
+import {
+  BotaoIcone,
+  CaixaMarcar,
+  Campo,
+  Cartao,
+  type Coluna,
+  Indicadores,
+  ResultadoConsulta,
+  Tabela,
+  TabelaPaginada,
+  Vazio,
+} from '../ui'
+import { DetalheVendaModal } from '../vendas/DetalheVendaModal'
+import { BotoesRelatorio } from './BotoesRelatorio'
+
+const SEM_CLIENTE = 'Venda avulsa'
+
+export function RelatorioVendasPeriodo({ periodo }: { periodo: Periodo }) {
+  const consultar = useCallback(() => relatorioVendas(periodo), [periodo])
+  return (
+    <ResultadoConsulta consultar={consultar}>
+      {(dados) =>
+        dados.quantidadeTotal === 0 ? (
+          <Vazio titulo="Nenhuma venda no período" />
+        ) : (
+          <Conteudo dados={dados} periodo={periodo} />
+        )
+      }
+    </ResultadoConsulta>
+  )
+}
+
+function indicadoresDe(dados: RelatorioVendas) {
+  const [melhorCliente] = dados.clientes
+  return [
+    { nome: 'Faturamento', valor: formatarMoeda(dados.totalGeral), detalhe: 'com desconto e juros' },
+    {
+      nome: 'Vendas',
+      valor: String(dados.quantidadeTotal),
+      detalhe: `${dados.itensVendidos} ${dados.itensVendidos === 1 ? 'item vendido' : 'itens vendidos'}`,
+    },
+    { nome: 'Ticket médio', valor: formatarMoeda(dados.ticketMedio), detalhe: 'por venda' },
+    {
+      nome: 'Descontos',
+      valor: formatarMoeda(dados.desconto),
+      detalhe: `${formatarParticipacao(dados.desconto, dados.subtotal)} do valor dos itens`,
+    },
+    { nome: 'Juros recebidos', valor: formatarMoeda(dados.juros), detalhe: 'nas vendas parceladas' },
+    {
+      nome: 'Clientes atendidos',
+      valor: String(dados.clientesAtendidos),
+      detalhe: melhorCliente && `quem mais comprou: ${melhorCliente.nome}`,
+    },
+  ]
+}
+
+const colunasGrupo = (titulo: string, totalGeral: number): Coluna<GrupoVendas>[] => [
+  { titulo, celula: ({ nome }) => <span className="font-medium">{nome}</span> },
+  { titulo: 'Vendas', numerica: true, celula: ({ quantidade }) => quantidade },
+  { titulo: 'Total', numerica: true, celula: ({ total }) => formatarMoeda(total) },
+  { titulo: 'Parte', numerica: true, celula: ({ total }) => formatarParticipacao(total, totalGeral) },
+]
+
+const COLUNAS_CLIENTE: Coluna<ClienteRelatorio & { posicao: number }>[] = [
+  { titulo: 'Posição', numerica: true, celula: ({ posicao }) => `${posicao}º` },
+  { titulo: 'Cliente', celula: ({ nome }) => <span className="font-medium">{nome}</span> },
+  {
+    titulo: 'CPF ou CNPJ',
+    celula: ({ documento }) => (
+      <span className="whitespace-nowrap tabular-nums">{formatarDocumento(documento)}</span>
+    ),
+  },
+  { titulo: 'Compras', numerica: true, celula: ({ quantidade }) => quantidade },
+  { titulo: 'Última compra', celula: ({ ultimaCompra }) => formatarData(ultimaCompra) },
+  { titulo: 'Total', numerica: true, celula: ({ total }) => formatarMoeda(total) },
+]
+
+const COLUNAS_PRODUTO: Coluna<ProdutoRelatorio & { posicao: number }>[] = [
+  { titulo: 'Posição', numerica: true, celula: ({ posicao }) => `${posicao}º` },
+  { titulo: 'Produto', celula: ({ nome }) => <span className="font-medium">{nome}</span> },
+  { titulo: 'Categoria', celula: ({ categoria }) => categoria ?? 'Sem categoria' },
+  { titulo: 'Quantidade', numerica: true, celula: ({ quantidade }) => quantidade },
+  { titulo: 'Total', numerica: true, celula: ({ total }) => formatarMoeda(total) },
+]
+
+function comPosicao<T>(lista: T[]) {
+  return lista.map((item, i) => ({ ...item, posicao: i + 1 }))
+}
+
+function Conteudo({ dados, periodo }: { dados: RelatorioVendas; periodo: Periodo }) {
+  const { nomeForma } = useFormasPagamento()
+  const [busca, setBusca] = useState('')
+  const [detalhe, setDetalhe] = useState<number>()
+  const [comItens, setComItens] = useState(false)
+  const { passo, pontos } = evolucaoDasVendas(dados.porDia, periodo)
+
+  const encontradas = dados.vendas.filter((venda) =>
+    combinaComBusca(busca, venda.id, [
+      venda.cliente ?? SEM_CLIENTE,
+      venda.documento,
+      venda.documento && formatarDocumento(venda.documento),
+      venda.vendedor,
+    ]),
+  )
+
+  const colunasVenda: Coluna<VendaRelatorio>[] = [
+    {
+      titulo: 'Código',
+      celula: ({ id }) => <span className="tabular-nums">{formatarCodigo(id)}</span>,
+    },
+    { titulo: 'Data', celula: ({ data }) => formatarData(data) },
+    {
+      titulo: 'Cliente',
+      celula: ({ cliente }) => <span className="font-medium">{cliente ?? SEM_CLIENTE}</span>,
+    },
+    { titulo: 'Vendedor', celula: ({ vendedor }) => vendedor },
+    { titulo: 'Pagamento', celula: (venda) => textoPagamento(venda, nomeForma) },
+    { titulo: 'Itens', numerica: true, celula: ({ quantidadeItens }) => quantidadeItens },
+    { titulo: 'Desconto', numerica: true, celula: ({ desconto }) => formatarMoeda(desconto) },
+    { titulo: 'Total', numerica: true, celula: ({ total }) => formatarMoeda(total) },
+    {
+      titulo: 'Ações',
+      celula: ({ id }) => (
+        <BotaoIcone
+          icone={Eye}
+          dica="Ver detalhes"
+          alvo={`venda ${formatarCodigo(id)}`}
+          onClick={() => setDetalhe(id)}
+        />
+      ),
+    },
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <CaixaMarcar
+          rotulo="Detalhar os itens de cada venda no PDF"
+          checked={comItens}
+          onChange={(evento) => setComItens(evento.target.checked)}
+        />
+        <BotoesRelatorio
+          arquivo={`relatorio-de-vendas-${periodo.dataInicio}-a-${periodo.dataFim}`}
+          montar={() => montarPdf(dados, periodo, comItens, nomeForma)}
+        />
+      </div>
+      <Indicadores itens={indicadoresDe(dados)} />
+      <Cartao titulo={`Faturamento por ${passo}`}>
+        <GraficoValores
+          descricao={`Faturamento por ${passo}. ${pontos
+            .map(({ nome, valor }) => `${nome}: ${formatarMoeda(valor)}`)
+            .join('; ')}`}
+          rotulos={pontos.map(({ nome }) => nome)}
+          series={[{ nome: 'Faturamento', valores: pontos.map(({ valor }) => valor), cor: 'azul' }]}
+        />
+      </Cartao>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Cartao titulo="Por forma de pagamento" className="min-w-0">
+          <Tabela
+            legenda="Vendas por forma de pagamento"
+            colunas={colunasGrupo('Forma', dados.totalGeral)}
+            linhas={dados.pagamentos}
+            chave={({ chave }) => chave}
+          />
+        </Cartao>
+        <Cartao titulo="Por vendedor" className="min-w-0">
+          <Tabela
+            legenda="Vendas por vendedor"
+            colunas={colunasGrupo('Vendedor', dados.totalGeral)}
+            linhas={dados.vendedores}
+            chave={({ chave }) => chave}
+          />
+        </Cartao>
+      </div>
+      <Cartao titulo="Clientes que mais compraram">
+        <TabelaPaginada
+          legenda="Clientes que mais compraram"
+          colunas={COLUNAS_CLIENTE}
+          linhas={comPosicao(dados.clientes)}
+          chave={({ id }) => id}
+          vazio={<Vazio titulo="Só houve venda avulsa no período" />}
+        />
+      </Cartao>
+      <Cartao titulo="Produtos que mais venderam">
+        <TabelaPaginada
+          legenda="Produtos que mais venderam"
+          colunas={COLUNAS_PRODUTO}
+          linhas={comPosicao(dados.produtos)}
+          chave={({ id }) => id}
+        />
+      </Cartao>
+      <Cartao titulo="Todas as vendas">
+        <div className="mb-4 max-w-md">
+          <Campo
+            rotulo="Procurar"
+            type="search"
+            placeholder="Cliente, documento, vendedor ou código"
+            value={busca}
+            onChange={(evento) => setBusca(evento.target.value)}
+          />
+        </div>
+        <TabelaPaginada
+          // Busca nova começa da primeira página.
+          key={busca}
+          legenda="Todas as vendas"
+          colunas={colunasVenda}
+          linhas={encontradas}
+          chave={({ id }) => id}
+          vazio={<Vazio titulo="Nenhuma venda encontrada" />}
+        />
+      </Cartao>
+      {detalhe !== undefined && (
+        <DetalheVendaModal id={detalhe} aoFechar={() => setDetalhe(undefined)} />
+      )}
+    </div>
+  )
+}
+
+type NomeForma = (codigo: string | null) => string
+
+function textoPagamento({ formaPagamento, parcelas }: VendaRelatorio, nomeForma: NomeForma): string {
+  return nomeForma(formaPagamento) + (parcelas > 1 ? ` em ${parcelas}x` : '')
+}
+
+/** O PDF leva as listas inteiras, sem a busca nem a paginação da tela. */
+function montarPdf(
+  dados: RelatorioVendas,
+  periodo: Periodo,
+  comItens: boolean,
+  nomeForma: NomeForma,
+): RelatorioPdf {
+  const { passo, pontos } = evolucaoDasVendas(dados.porDia, periodo)
+  const comJuros = dados.juros > 0
+  const total = formatarMoeda(dados.totalGeral)
+  const secaoGrupo = (titulo: string, coluna: string, grupos: GrupoVendas[]) => ({
+    titulo,
+    colunas: [
+      { titulo: coluna },
+      { titulo: 'Vendas', numerica: true, largura: 25 },
+      { titulo: 'Total', numerica: true, largura: 35 },
+      { titulo: 'Parte', numerica: true, largura: 25 },
+    ],
+    linhas: grupos.map((grupo) => [
+      grupo.nome,
+      String(grupo.quantidade),
+      formatarMoeda(grupo.total),
+      formatarParticipacao(grupo.total, dados.totalGeral),
+    ]),
+    total: ['Total', String(dados.quantidadeTotal), total, '100%'],
+  })
+
+  return {
+    titulo: 'Relatório de vendas',
+    recorte: textoPeriodo(periodo),
+    indicadores: indicadoresDe(dados),
+    grafico: { titulo: `Faturamento por ${passo}`, pontos },
+    secoes: [
+      secaoGrupo('Vendas por forma de pagamento', 'Forma', dados.pagamentos),
+      secaoGrupo('Vendas por vendedor', 'Vendedor', dados.vendedores),
+      {
+        titulo: 'Clientes que mais compraram',
+        colunas: [
+          { titulo: '#', numerica: true, largura: 9 },
+          { titulo: 'Cliente' },
+          { titulo: 'CPF ou CNPJ', largura: 34 },
+          { titulo: 'Compras', numerica: true, largura: 17 },
+          { titulo: 'Última compra', largura: 24 },
+          { titulo: 'Total', numerica: true, largura: 28 },
+        ],
+        linhas: dados.clientes.map((cliente, i) => [
+          String(i + 1),
+          cliente.nome,
+          formatarDocumento(cliente.documento),
+          String(cliente.quantidade),
+          formatarData(cliente.ultimaCompra),
+          formatarMoeda(cliente.total),
+        ]),
+        vazio: 'Só houve venda avulsa no período.',
+      },
+      {
+        titulo: 'Produtos que mais venderam',
+        colunas: [
+          { titulo: '#', numerica: true, largura: 9 },
+          { titulo: 'Referência', largura: 28 },
+          { titulo: 'Produto' },
+          { titulo: 'Categoria', largura: 34 },
+          { titulo: 'Quantidade', numerica: true, largura: 20 },
+          { titulo: 'Total', numerica: true, largura: 28 },
+        ],
+        linhas: dados.produtos.map((produto, i) => [
+          String(i + 1),
+          produto.codigo,
+          produto.nome,
+          produto.categoria ?? 'Sem categoria',
+          String(produto.quantidade),
+          formatarMoeda(produto.total),
+        ]),
+      },
+      {
+        titulo: 'Todas as vendas',
+        colunas: [
+          { titulo: 'Código', largura: 14 },
+          { titulo: 'Data', largura: 18 },
+          { titulo: 'Cliente' },
+          { titulo: 'Vendedor', largura: 27 },
+          { titulo: 'Pagamento', largura: 29 },
+          { titulo: 'Itens', numerica: true, largura: 11 },
+          { titulo: 'Desconto', numerica: true, largura: 20 },
+          ...(comJuros ? [{ titulo: 'Juros', numerica: true, largura: 20 }] : []),
+          { titulo: 'Total', numerica: true, largura: 23 },
+        ],
+        linhas: dados.vendas.map((venda) => [
+          formatarCodigo(venda.id),
+          formatarData(venda.data),
+          venda.cliente ?? SEM_CLIENTE,
+          venda.vendedor,
+          textoPagamento(venda, nomeForma),
+          String(venda.quantidadeItens),
+          formatarMoeda(venda.desconto),
+          ...(comJuros ? [formatarMoeda(venda.juros)] : []),
+          formatarMoeda(venda.total),
+        ]),
+        detalhes: comItens
+          ? dados.vendas.map(({ id, itens }) =>
+              // O código se repete porque a linha da venda pode ficar na página anterior.
+              [
+                `Itens da venda ${formatarCodigo(id)}`,
+                ...itens.map(
+                  (item) =>
+                    `${item.quantidade} x ${item.nome} a ${formatarMoeda(item.precoUnitario)}` +
+                    (item.descontoUnitario > 0
+                      ? `, desconto de ${formatarMoeda(item.descontoUnitario)} por unidade`
+                      : '') +
+                    `: ${formatarMoeda(item.total)}`,
+                ),
+              ].join('\n'),
+            )
+          : undefined,
+        total: [
+          'Total',
+          '',
+          `${dados.quantidadeTotal} ${dados.quantidadeTotal === 1 ? 'venda' : 'vendas'}`,
+          '',
+          '',
+          String(dados.itensVendidos),
+          formatarMoeda(dados.desconto),
+          ...(comJuros ? [formatarMoeda(dados.juros)] : []),
+          total,
+        ],
+      },
+    ],
+    observacao:
+      'O total por produto considera o desconto e não considera os juros. ' +
+      'A venda avulsa não entra na lista de clientes.',
+  }
+}

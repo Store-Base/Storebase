@@ -23,6 +23,9 @@ public class ProdutoService {
     @Autowired
     private HistoricoPrecoRepository historicoPrecoRepository;
 
+    @Autowired
+    private CategoriaService categoriaService;
+
     public void cadastrar(Produto produto) {
         if (produto.getPrecoVenda() <= 0) {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
@@ -42,6 +45,7 @@ public class ProdutoService {
         validarEstoqueMinimo(produto);
         prepararCodigoBarras(produto);
         prepararDadosFiscais(produto, new Produto());
+        produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
         produtoRepository.salvar(produto);
     }
 
@@ -62,6 +66,7 @@ public class ProdutoService {
         }
         prepararCodigoBarras(produto);
         prepararDadosFiscais(produto, existente);
+        produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
         // Inativar e reativar tem rotas proprias; editar nao muda isso.
         produto.setAtivo(existente.isAtivo());
 

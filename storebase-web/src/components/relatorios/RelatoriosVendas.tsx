@@ -1,47 +1,12 @@
 import { useCallback } from 'react'
-import { relatorioClientes, relatorioFaturamento, relatorioVendas } from '../../services/relatorios'
-import type { ClienteCompras, FaturamentoMes, FormaPagamento, Periodo } from '../../types'
+import { relatorioClientes, relatorioFaturamento } from '../../services/relatorios'
+import type { ClienteCompras, FaturamentoMes, Periodo } from '../../types'
 import { completarAno } from '../../utils/datas'
 import { formatarDocumento } from '../../utils/documento'
-import { formatarMoeda } from '../../utils/formatadores'
-import { NOME_FORMA_PAGAMENTO } from '../../utils/pagamento'
+import { formatarMoeda, textoPeriodo } from '../../utils/formatadores'
 import { GraficoValores } from '../graficos/GraficoValores'
-import { Cartao, type Coluna, Indicadores, ResultadoConsulta, Tabela, Vazio } from '../ui'
-
-const COLUNAS_FORMA: Coluna<[string, number]>[] = [
-  {
-    titulo: 'Forma',
-    celula: ([forma]) => NOME_FORMA_PAGAMENTO[forma as FormaPagamento] ?? 'Não informado',
-  },
-  { titulo: 'Total', numerica: true, celula: ([, total]) => formatarMoeda(total) },
-]
-
-export function RelatorioVendasPeriodo({ periodo }: { periodo: Periodo }) {
-  const consultar = useCallback(() => relatorioVendas(periodo), [periodo])
-  return (
-    <ResultadoConsulta consultar={consultar}>
-      {({ quantidadeTotal, totalGeral, porPagamento }) => (
-        <div className="flex flex-col gap-4">
-          <Indicadores
-            itens={[
-              { nome: 'Total de vendas', valor: quantidadeTotal },
-              { nome: 'Receita total', valor: formatarMoeda(totalGeral) },
-            ]}
-          />
-          <Cartao titulo="Por forma de pagamento">
-            <Tabela
-              legenda="Vendas por forma de pagamento"
-              colunas={COLUNAS_FORMA}
-              linhas={Object.entries(porPagamento)}
-              chave={([forma]) => forma}
-              vazio={<Vazio titulo="Nenhuma venda no período" />}
-            />
-          </Cartao>
-        </div>
-      )}
-    </ResultadoConsulta>
-  )
-}
+import { Cartao, type Coluna, Indicadores, ResultadoConsulta, Tabela } from '../ui'
+import { BotoesRelatorio } from './BotoesRelatorio'
 
 const COLUNAS_MES: Coluna<FaturamentoMes>[] = [
   { titulo: 'Mês', celula: ({ mes }) => mes },
@@ -65,22 +30,48 @@ export function RelatorioFaturamentoAno({ ano }: { ano: number }) {
         const meses = completarAno(dados, ano)
         const somar = (campo: 'receitaBruta' | 'receitaLiquida') =>
           dados.reduce((soma, mes) => soma + mes[campo], 0)
+        const bruta = formatarMoeda(somar('receitaBruta'))
+        const liquida = formatarMoeda(somar('receitaLiquida'))
+        const indicadores = [
+          { nome: `Receita bruta em ${ano}`, valor: bruta, detalhe: 'antes do desconto' },
+          { nome: `Receita líquida em ${ano}`, valor: liquida, detalhe: 'com desconto e juros' },
+        ]
         return (
           <div className="flex flex-col gap-4">
-            <Indicadores
-              itens={[
-                {
-                  nome: `Receita bruta em ${ano}`,
-                  valor: formatarMoeda(somar('receitaBruta')),
-                  detalhe: 'antes do desconto',
-                },
-                {
-                  nome: `Receita líquida em ${ano}`,
-                  valor: formatarMoeda(somar('receitaLiquida')),
-                  detalhe: 'com desconto e juros',
-                },
-              ]}
-            />
+            <div className="ml-auto print:hidden">
+              <BotoesRelatorio
+                arquivo={`relatorio-de-faturamento-${ano}`}
+                montar={() => ({
+                  titulo: 'Relatório de faturamento',
+                  recorte: `Ano de ${ano}`,
+                  indicadores,
+                  grafico: {
+                    titulo: 'Receita líquida por mês',
+                    pontos: meses.map(({ mes, receitaLiquida }) => ({
+                      nome: mes,
+                      valor: receitaLiquida,
+                    })),
+                  },
+                  secoes: [
+                    {
+                      titulo: 'Faturamento por mês',
+                      colunas: [
+                        { titulo: 'Mês' },
+                        { titulo: 'Receita bruta', numerica: true },
+                        { titulo: 'Receita líquida', numerica: true },
+                      ],
+                      linhas: meses.map((item) => [
+                        item.mes,
+                        formatarMoeda(item.receitaBruta),
+                        formatarMoeda(item.receitaLiquida),
+                      ]),
+                      total: ['Total', bruta, liquida],
+                    },
+                  ],
+                })}
+              />
+            </div>
+            <Indicadores itens={indicadores} />
             <Cartao titulo={`Faturamento por mês em ${ano}`}>
               <GraficoValores
                 descricao={`Faturamento por mês em ${ano}. Os valores estão na tabela a seguir.`}
@@ -131,12 +122,55 @@ export function RelatorioClientesPeriodo({ periodo }: { periodo: Periodo }) {
   return (
     <ResultadoConsulta consultar={consultar}>
       {(clientes) => (
-        <Tabela
-          legenda="Compras por cliente"
-          colunas={COLUNAS_CLIENTE}
-          linhas={clientes}
-          chave={({ cpf }) => cpf}
-        />
+        <div className="flex flex-col gap-4">
+          <div className="ml-auto print:hidden">
+            <BotoesRelatorio
+              arquivo={`relatorio-de-clientes-${periodo.dataInicio}-a-${periodo.dataFim}`}
+              montar={() => {
+                const compras = clientes.reduce((soma, cliente) => soma + cliente.qtdCompras, 0)
+                const total = formatarMoeda(
+                  clientes.reduce((soma, cliente) => soma + cliente.totalCompras, 0),
+                )
+                return {
+                  titulo: 'Relatório de clientes',
+                  recorte: textoPeriodo(periodo),
+                  indicadores: [
+                    {
+                      nome: 'Clientes que compraram',
+                      valor: String(clientes.filter(({ qtdCompras }) => qtdCompras > 0).length),
+                    },
+                    { nome: 'Compras', valor: String(compras) },
+                    { nome: 'Total gasto', valor: total },
+                  ],
+                  secoes: [
+                    {
+                      titulo: 'Compras por cliente',
+                      colunas: [
+                        { titulo: 'Cliente' },
+                        { titulo: 'CPF ou CNPJ' },
+                        { titulo: 'Compras', numerica: true },
+                        { titulo: 'Total gasto', numerica: true },
+                      ],
+                      linhas: clientes.map((cliente) => [
+                        cliente.nome,
+                        formatarDocumento(cliente.cpf),
+                        String(cliente.qtdCompras),
+                        formatarMoeda(cliente.totalCompras),
+                      ]),
+                      total: ['Total', '', String(compras), total],
+                    },
+                  ],
+                }
+              }}
+            />
+          </div>
+          <Tabela
+            legenda="Compras por cliente"
+            colunas={COLUNAS_CLIENTE}
+            linhas={clientes}
+            chave={({ cpf }) => cpf}
+          />
+        </div>
       )}
     </ResultadoConsulta>
   )

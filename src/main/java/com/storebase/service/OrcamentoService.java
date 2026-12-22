@@ -34,6 +34,12 @@ public class OrcamentoService {
     @Autowired
     private VendaService vendaService;
 
+    @Autowired
+    private DescontoService descontoService;
+
+    @Autowired
+    private FormaPagamentoService formaPagamentoService;
+
     @Transactional
     public void criar(Orcamento orcamento) {
         orcamento.setCpfCnpj(prepararDocumento(orcamento.getCpfCnpj(), SEM_DOCUMENTO));
@@ -71,9 +77,12 @@ public class OrcamentoService {
     }
 
     /** Completa o que nao foi informado, confere as regras e calcula o total. */
-    private static void prepararCondicoes(Orcamento orcamento, Orcamento padrao) {
+    private void prepararCondicoes(Orcamento orcamento, Orcamento padrao) {
         if (orcamento.getValidadeDias() == null) orcamento.setValidadeDias(padrao.getValidadeDias());
-        if (orcamento.getDesconto() == null) orcamento.setDesconto(padrao.getDesconto());
+        // Com o desconto por item, o total sai da soma deles, e nao do que estava gravado.
+        if (orcamento.getDesconto() == null) {
+            orcamento.setDesconto(descontoService.buscarConfiguracao().descontoPorItem() ? 0 : padrao.getDesconto());
+        }
         if (orcamento.getFormaPagamento() == null) orcamento.setFormaPagamento(padrao.getFormaPagamento());
         if (orcamento.getParcelas() == null) orcamento.setParcelas(padrao.getParcelas());
         if (orcamento.getTaxaJuros() == null) orcamento.setTaxaJuros(padrao.getTaxaJuros());
@@ -89,20 +98,37 @@ public class OrcamentoService {
             if (item.getPrecoUnitario() < 0) {
                 throw new IllegalArgumentException("O preço do item não pode ser negativo.");
             }
+            item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
             item.calcularSubtotal();
         }
 
         if (orcamento.getValidadeDias() <= 0) {
             throw new IllegalArgumentException("A validade deve ser de pelo menos 1 dia.");
         }
-        CondicaoPagamento.validar(
-                orcamento.getFormaPagamento(), orcamento.getParcelas(), orcamento.getTaxaJuros());
-        calcularTotal(orcamento);
+        // Editar o orcamento mantem a forma e as parcelas combinadas, mesmo que a forma tenha mudado depois.
+        boolean mesmoPagamento = padrao.getId() > 0
+                && orcamento.getFormaPagamento().equals(padrao.getFormaPagamento())
+                && orcamento.getParcelas().equals(padrao.getParcelas());
+        if (!mesmoPagamento) {
+            formaPagamentoService.validar(orcamento.getFormaPagamento(), orcamento.getParcelas());
+        }
+        CondicaoPagamento.validarJuros(orcamento.getTaxaJuros());
+        orcamento.setDesconto(descontoService.conferir(orcamento.getDesconto(), itensDoDesconto(orcamento)));
+        orcamento.calcularTotal();
     }
 
-    private static void calcularTotal(Orcamento orcamento) {
-        CondicaoPagamento.validarDesconto(orcamento.getDesconto(), orcamento.somarItens());
-        orcamento.calcularTotal();
+    /** O item que chega na requisicao so traz o id do produto. Sem desconto, o nome e a categoria nao fazem falta. */
+    private List<DescontoService.Item> itensDoDesconto(Orcamento orcamento) {
+        boolean temDesconto = orcamento.getDesconto() > 0
+                || orcamento.getItens().stream().anyMatch(item -> item.getDescontoUnitario() != 0);
+        return orcamento.getItens().stream().map(item -> {
+            Produto produto = item.getProduto();
+            if (temDesconto && produto.getNome() == null) {
+                produto = produtoService.buscarPorId(produto.getId());
+            }
+            return new DescontoService.Item(produto.getNome(), produto.getCategoria(), item.getQuantidade(),
+                    item.getPrecoUnitario(), item.getDescontoUnitario());
+        }).toList();
     }
 
     /** Documento opcional: sem ele vale o padrao; informado, precisa ser um CPF ou CNPJ valido. */
@@ -134,30 +160,43 @@ public class OrcamentoService {
 
     @Transactional
     public void adicionarItem(int orcamentoId, ItemOrcamento item) {
-        buscarPorId(orcamentoId);
+        double descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
         Produto produto = produtoService.buscarAtivoPorId(item.getProduto().getId());
 
         item.setOrcamentoId(orcamentoId);
         item.setProduto(produto);
         item.setPrecoUnitario(produto.getPrecoVenda());
+        item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
+        if (item.getDescontoUnitario() != 0 && !descontoService.buscarConfiguracao().descontoPorItem()) {
+            throw new IllegalArgumentException("O desconto da loja é no total da venda, e não por item.");
+        }
         item.calcularSubtotal();
 
         orcamentoRepository.adicionarItem(orcamentoId, item);
-        atualizarTotal(orcamentoId);
+        atualizarTotal(orcamentoId, descontoNoTotal);
     }
 
     /** Desfaz a remocao se o desconto passar do que sobrou. */
     @Transactional
     public void removerItem(int orcamentoId, int produtoId) {
-        buscarPorId(orcamentoId);
+        double descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
         orcamentoRepository.removerItem(orcamentoId, produtoId);
-        atualizarTotal(orcamentoId);
+        atualizarTotal(orcamentoId, descontoNoTotal);
     }
 
-    private void atualizarTotal(int orcamentoId) {
+    /** Parte do desconto que nao esta em nenhum item. */
+    private double descontoNoTotal(Orcamento orcamento) {
+        return Dinheiro.arredondar(orcamento.getDesconto() - DescontoService.somar(itensDoDesconto(orcamento)));
+    }
+
+    /** O desconto do item sai ou entra junto com ele; o dado no total continua o mesmo. */
+    private void atualizarTotal(int orcamentoId, double descontoNoTotal) {
         Orcamento orcamento = buscarPorId(orcamentoId);
-        calcularTotal(orcamento);
-        orcamentoRepository.atualizarValorTotal(orcamentoId, orcamento.getValorTotal());
+        List<DescontoService.Item> itens = itensDoDesconto(orcamento);
+        descontoService.conferirLimites(descontoNoTotal, itens);
+        orcamento.setDesconto(Dinheiro.arredondar(descontoNoTotal + DescontoService.somar(itens)));
+        orcamento.calcularTotal();
+        orcamentoRepository.atualizarTotais(orcamentoId, orcamento.getDesconto(), orcamento.getValorTotal());
     }
 
     /** @param entrega define o destino dos tributos da venda, como em VendaService.registrarVenda */
@@ -197,7 +236,9 @@ public class OrcamentoService {
             Produto produtoStub = new Produto();
             produtoStub.setId(itemOrc.getProduto().getId());
             produtoStub.setPrecoVenda(itemOrc.getPrecoUnitario());
-            venda.getItens().add(new ItemVenda(produtoStub, itemOrc.getQuantidade()));
+            ItemVenda item = new ItemVenda(produtoStub, itemOrc.getQuantidade());
+            item.setDescontoUnitario(itemOrc.getDescontoUnitario());
+            venda.getItens().add(item);
         }
 
         vendaService.registrarVendaDeOrcamento(venda, entrega);

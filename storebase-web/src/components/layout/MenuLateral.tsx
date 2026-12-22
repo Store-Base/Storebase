@@ -1,11 +1,16 @@
-import { LogOut, Store } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { ChevronDown, LogOut, Store } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import { TELAS } from '../../routes/telas'
+import { type GrupoMenu, type Tela, TELAS } from '../../routes/telas'
 import { NOME_CARGO } from '../../utils/cargo'
 
 const ITEM =
   'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-white hover:bg-barra-realce focus-visible:outline-white'
+
+function classeDoLink({ isActive }: { isActive: boolean }): string {
+  return `${ITEM} ${isActive ? 'bg-barra-realce' : ''}`
+}
 
 interface MenuLateralProps {
   id: string
@@ -18,32 +23,51 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
   const { sessao, sair } = useAuth()
   if (!sessao) return null
 
-  const itens = TELAS.filter((tela) => tela.icone && tela.perfis.includes(sessao.cargo))
+  const telas = TELAS.filter(
+    (tela) => (tela.icone || tela.grupo) && tela.perfis.includes(sessao.cargo),
+  )
 
   return (
     <aside
       id={id}
       className={`${aberto ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-20 w-60 flex-col bg-barra text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 print:hidden`}
     >
-      <div className="flex h-15 items-center gap-2 px-5 text-lg font-bold">
+      <Link
+        to="/dashboard"
+        onClick={aoNavegar}
+        title="Voltar ao Dashboard"
+        className="flex h-15 items-center gap-2 px-5 text-lg font-bold hover:bg-barra-realce focus-visible:-outline-offset-2 focus-visible:outline-white"
+      >
         <Store aria-hidden className="size-6" />
         StoreBase
-      </div>
+      </Link>
 
       <nav aria-label="Principal" className="flex-1 overflow-y-auto p-3">
         <ul className="flex flex-col gap-1">
-          {itens.map(({ caminho, titulo, icone: Icone }) => (
-            <li key={caminho}>
-              <NavLink
-                to={caminho}
-                onClick={aoNavegar}
-                className={({ isActive }) => `${ITEM} ${isActive ? 'bg-barra-realce' : ''}`}
-              >
-                {Icone && <Icone aria-hidden className="size-5" />}
-                {titulo}
-              </NavLink>
-            </li>
-          ))}
+          {telas.map((tela, i) => {
+            const { caminho, titulo, icone: Icone, grupo } = tela
+            if (!grupo) {
+              return (
+                <li key={caminho}>
+                  <NavLink to={caminho} onClick={aoNavegar} className={classeDoLink}>
+                    {Icone && <Icone aria-hidden className="size-5" />}
+                    {titulo}
+                  </NavLink>
+                </li>
+              )
+            }
+            // O grupo inteiro sai no lugar da primeira tela dele.
+            if (telas.findIndex((outra) => outra.grupo === grupo) !== i) return null
+            return (
+              <li key={grupo.titulo}>
+                <Grupo
+                  grupo={grupo}
+                  telas={telas.filter((outra) => outra.grupo === grupo)}
+                  aoNavegar={aoNavegar}
+                />
+              </li>
+            )
+          })}
         </ul>
       </nav>
 
@@ -56,5 +80,48 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
         </button>
       </div>
     </aside>
+  )
+}
+
+/** Abre os caminhos dentro dele. Começa aberto quando a tela atual é um deles. */
+function Grupo({
+  grupo: { titulo, icone: Icone },
+  telas,
+  aoNavegar,
+}: {
+  grupo: GrupoMenu
+  telas: Tela[]
+  aoNavegar: () => void
+}) {
+  const { pathname } = useLocation()
+  const id = useId()
+  const [aberto, setAberto] = useState(() => telas.some(({ caminho }) => caminho === pathname))
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={aberto}
+        aria-controls={id}
+        onClick={() => setAberto(!aberto)}
+        className={ITEM}
+      >
+        <Icone aria-hidden className="size-5" />
+        {titulo}
+        <ChevronDown
+          aria-hidden
+          className={`ml-auto size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <ul id={id} hidden={!aberto} className="mt-1 ml-5 flex-col gap-1 border-l border-white/20 pl-2 not-[[hidden]]:flex">
+        {telas.map(({ caminho, titulo: tituloTela, nomeNoGrupo }) => (
+          <li key={caminho}>
+            <NavLink to={caminho} onClick={aoNavegar} className={classeDoLink}>
+              {nomeNoGrupo ?? tituloTela}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

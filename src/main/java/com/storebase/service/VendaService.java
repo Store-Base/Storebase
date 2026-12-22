@@ -28,6 +28,12 @@ public class VendaService {
     @Autowired
     private TributosVendaService tributosService;
 
+    @Autowired
+    private DescontoService descontoService;
+
+    @Autowired
+    private FormaPagamentoService formaPagamentoService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -38,13 +44,16 @@ public class VendaService {
         registrar(venda, false, entrega);
     }
 
-    /** Venda convertida de orcamento: vale o preco combinado, que vem no produto de cada item. */
+    /**
+     * Venda convertida de orcamento: vale o combinado, com o preco que vem no produto de cada item. O desconto
+     * e o pagamento foram conferidos ao gravar o orcamento, e mudar a configuracao depois nao desfaz o acordo.
+     */
     @Transactional
     public void registrarVendaDeOrcamento(Venda venda, boolean entrega) {
         registrar(venda, true, entrega);
     }
 
-    private void registrar(Venda venda, boolean manterPreco, boolean entrega) {
+    private void registrar(Venda venda, boolean deOrcamento, boolean entrega) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
             throw new IllegalArgumentException("A venda deve conter ao menos um item.");
         }
@@ -52,7 +61,10 @@ public class VendaService {
         // O banco guarda 2 casas: arredondar antes mantem o total igual ao gravado.
         venda.setDesconto(Dinheiro.arredondar(venda.getDesconto()));
         venda.setTaxaJuros(Dinheiro.arredondar(venda.getTaxaJuros()));
-        CondicaoPagamento.validar(venda.getFormaPagamento(), venda.getParcelas(), venda.getTaxaJuros());
+        CondicaoPagamento.validarJuros(venda.getTaxaJuros());
+        if (!deOrcamento) {
+            formaPagamentoService.validar(venda.getFormaPagamento(), venda.getParcelas());
+        }
 
         // Busca os produtos reais no banco antes de validar
         for (ItemVenda item : venda.getItens()) {
@@ -66,9 +78,10 @@ public class VendaService {
             if (!produtoDoBanco.isAtivo()) {
                 throw new IllegalArgumentException("Produto inativo não pode ser vendido: " + produtoDoBanco.getNome());
             }
-            double preco = manterPreco ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVenda();
+            double preco = deOrcamento ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVenda();
             item.setProduto(produtoDoBanco);
             item.setSubtotal(preco * item.getQuantidade());
+            item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
 
             if (produtoDoBanco.getQuantidadeEstoque() < item.getQuantidade()) {
                 throw new IllegalArgumentException(
@@ -80,6 +93,9 @@ public class VendaService {
 
         venda.calcularTotal();
         double somaItens = Dinheiro.arredondar(venda.getValorTotal());
+        if (!deOrcamento) {
+            venda.setDesconto(descontoService.conferir(venda.getDesconto(), itensDoDesconto(venda)));
+        }
         CondicaoPagamento.validarDesconto(venda.getDesconto(), somaItens);
         venda.setValorTotal(Dinheiro.total(somaItens, venda.getDesconto(),
                 venda.getParcelas(), venda.getTaxaJuros()));
@@ -101,6 +117,12 @@ public class VendaService {
             }
         }
         tributosService.gravar(vendaId, tributos);
+    }
+
+    private static List<DescontoService.Item> itensDoDesconto(Venda venda) {
+        return venda.getItens().stream().map(item -> new DescontoService.Item(item.getProduto().getNome(),
+                item.getProduto().getCategoria(), item.getQuantidade(), item.getPrecoUnitario(),
+                item.getDescontoUnitario())).toList();
     }
 
     public Venda buscarPorId(int id) {

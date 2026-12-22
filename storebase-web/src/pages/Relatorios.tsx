@@ -1,4 +1,3 @@
-import { Printer } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import {
   RelatorioEstoqueAtual,
@@ -8,12 +7,11 @@ import {
 import {
   RelatorioClientesPeriodo,
   RelatorioFaturamentoAno,
-  RelatorioVendasPeriodo,
 } from '../components/relatorios/RelatoriosVendas'
-import { Abas, Botao, Campo, Cartao, Vazio } from '../components/ui'
+import { RelatorioVendasPeriodo } from '../components/relatorios/RelatorioVendasPeriodo'
+import { Abas, Campo, Cartao, Vazio } from '../components/ui'
 import type { Periodo } from '../types'
 import { dataIso } from '../utils/datas'
-import { formatarData } from '../utils/formatadores'
 
 type Aba = 'vendas' | 'faturamento' | 'clientes' | 'estoque' | 'produtos' | 'maisVendidos'
 
@@ -72,13 +70,6 @@ export default function Relatorios() {
     }
   }
 
-  const recorte =
-    aba === 'faturamento'
-      ? `Ano de ${textoAno}`
-      : aba === 'estoque'
-        ? `Posição em ${formatarData(dataIso(hoje))}`
-        : `De ${formatarData(dataInicio)} até ${formatarData(dataFim)}`
-
   return (
     <div className="flex flex-col gap-4">
       <Cartao className="print:hidden">
@@ -112,18 +103,8 @@ export default function Relatorios() {
               />
             </>
           )}
-          <Botao variante="secundario" className="ml-auto" onClick={() => window.print()}>
-            <Printer aria-hidden className="size-4" /> Imprimir ou salvar em PDF
-          </Botao>
         </div>
       </Cartao>
-
-      <div className="hidden print:block">
-        <p className="text-lg font-bold">
-          StoreBase: relatório de {ABAS.find(({ id }) => id === aba)?.titulo.toLowerCase()}
-        </p>
-        <p className="text-sm">{recorte}</p>
-      </div>
 
       <Abas
         rotulo="Relatórios"

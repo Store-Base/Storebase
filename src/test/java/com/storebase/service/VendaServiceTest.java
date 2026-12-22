@@ -5,6 +5,7 @@ import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.VendaRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,7 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -35,8 +39,20 @@ class VendaServiceTest {
     @Mock
     private TributosVendaService tributosService;
 
+    @Mock
+    private FormaPagamentoService formaPagamentoService;
+
+    @Mock
+    private DescontoService descontoService;
+
     @InjectMocks
     private VendaService vendaService;
+
+    /** Sem limite de categoria nem desconto por item, vale o desconto enviado. */
+    @BeforeEach
+    void descontoSemLimite() {
+        lenient().when(descontoService.conferir(anyDouble(), anyList())).thenAnswer(chamada -> chamada.getArgument(0));
+    }
 
     @Test
     void semEstoqueSuficienteNaoGravaNada() {

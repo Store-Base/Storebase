@@ -1,0 +1,107 @@
+package com.storebase.controller;
+
+import com.storebase.ApiTestBase;
+import com.storebase.model.Cliente;
+import com.storebase.model.Funcionario;
+import com.storebase.model.ItemVenda;
+import com.storebase.model.Produto;
+import com.storebase.model.Venda;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Totais e divisoes do relatorio de vendas. */
+class RelatorioVendasTest extends ApiTestBase {
+
+    private static final Produto MOUSE = produto(1, "Mouse", 100);
+    private static final Produto MONITOR = produto(2, "Monitor", 900);
+
+    private static Produto produto(int id, String nome, double preco) {
+        Produto produto = new Produto(nome, "C-" + id, preco, 0, "Informática", 5);
+        produto.setId(id);
+        return produto;
+    }
+
+    private static Venda venda(int id, int dia, Integer clienteId, String forma, double desconto, double total,
+                               ItemVenda... itens) {
+        Funcionario vendedor = new Funcionario();
+        vendedor.setId(1);
+        vendedor.setNome("Vinicius");
+        Cliente cliente = null;
+        if (clienteId != null) {
+            cliente = new Cliente();
+            cliente.setId(clienteId);
+            cliente.setNome("Cliente " + clienteId);
+            cliente.setCpf("0000000000" + clienteId);
+        }
+        Venda venda = new Venda(cliente, vendedor);
+        venda.setId(id);
+        venda.setData(LocalDate.of(2026, 12, dia));
+        venda.setFormaPagamento(forma);
+        venda.setDesconto(desconto);
+        venda.setValorTotal(total);
+        venda.getItens().addAll(List.of(itens));
+        return venda;
+    }
+
+    private static ItemVenda comDesconto(Produto produto, int quantidade, double desconto) {
+        ItemVenda item = new ItemVenda(produto, quantidade);
+        item.setDescontoUnitario(desconto);
+        return item;
+    }
+
+    @Test
+    void somaEDivideAsVendasDoPeriodo() throws Exception {
+        when(relatorioRepository.listarVendasPorPeriodo(any(), any())).thenReturn(List.of(
+                // R$ 50 no total: 5 no mouse, 45 no monitor
+                venda(3, 20, 7, "PIX", 50, 950, new ItemVenda(MOUSE, 1), new ItemVenda(MONITOR, 1)),
+                // R$ 10 em cada mouse e R$ 18 de juros
+                venda(2, 20, null, "BOLETO", 20, 198, comDesconto(MOUSE, 2, 10)),
+                venda(1, 2, 7, null, 0, 100, new ItemVenda(MOUSE, 1))));
+
+        mvc.perform(get("/relatorios/vendas?dataInicio=2026-12-01&dataFim=2026-12-31")
+                        .header(AUTHORIZATION, token("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeTotal").value(3))
+                .andExpect(jsonPath("$.totalGeral").value(1248.0))
+                .andExpect(jsonPath("$.subtotal").value(1300.0))
+                .andExpect(jsonPath("$.desconto").value(70.0))
+                .andExpect(jsonPath("$.juros").value(18.0))
+                .andExpect(jsonPath("$.ticketMedio").value(416.0))
+                .andExpect(jsonPath("$.itensVendidos").value(5))
+                .andExpect(jsonPath("$.clientesAtendidos").value(1))
+                .andExpect(jsonPath("$.porPagamento.OUTROS").value(100.0))
+                .andExpect(jsonPath("$.pagamentos[0].nome").value("PIX"))
+                .andExpect(jsonPath("$.pagamentos[2].nome").value("Não informado"))
+                .andExpect(jsonPath("$.vendedores[0].total").value(1248.0))
+                .andExpect(jsonPath("$.porDia[0].data").value("2026-12-02"))
+                .andExpect(jsonPath("$.porDia[1].quantidade").value(2))
+                .andExpect(jsonPath("$.clientes.length()").value(1))
+                .andExpect(jsonPath("$.clientes[0].total").value(1050.0))
+                .andExpect(jsonPath("$.clientes[0].ultimaCompra").value("2026-12-20"))
+                .andExpect(jsonPath("$.produtos[0].nome").value("Monitor"))
+                .andExpect(jsonPath("$.produtos[0].total").value(855.0))
+                .andExpect(jsonPath("$.produtos[1].quantidade").value(4))
+                .andExpect(jsonPath("$.produtos[1].total").value(375.0))
+                .andExpect(jsonPath("$.vendas[1].cliente").isEmpty())
+                .andExpect(jsonPath("$.vendas[1].juros").value(18.0))
+                .andExpect(jsonPath("$.vendas[1].itens[0].total").value(180.0));
+    }
+
+    @Test
+    void periodoSemVendasSaiZerado() throws Exception {
+        mvc.perform(get("/relatorios/vendas?dataInicio=2026-12-01&dataFim=2026-12-31")
+                        .header(AUTHORIZATION, token("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketMedio").value(0.0))
+                .andExpect(jsonPath("$.vendas").isEmpty());
+    }
+}

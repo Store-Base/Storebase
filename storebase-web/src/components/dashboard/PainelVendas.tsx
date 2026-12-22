@@ -1,13 +1,13 @@
 import { ShoppingCart } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import type { PontoGrafico, VendaResumo } from '../../types'
 import { completarSemana } from '../../utils/datas'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
-import { NOME_FORMA_PAGAMENTO } from '../../utils/pagamento'
 import { GraficoValores } from '../graficos/GraficoValores'
 import { Cartao, type Coluna, Tabela, Vazio } from '../ui'
 
-const COLUNAS: Coluna<VendaResumo>[] = [
+const colunas = (nomeForma: (codigo: string | null) => string): Coluna<VendaResumo>[] => [
   {
     titulo: 'Código',
     celula: (venda) => <span className="tabular-nums">{formatarCodigo(venda.id)}</span>,
@@ -15,8 +15,7 @@ const COLUNAS: Coluna<VendaResumo>[] = [
   { titulo: 'Cliente', celula: (venda) => venda.clienteNome },
   {
     titulo: 'Pagamento',
-    celula: (venda) =>
-      venda.formaPagamento ? NOME_FORMA_PAGAMENTO[venda.formaPagamento] : 'Não informado',
+    celula: (venda) => nomeForma(venda.formaPagamento),
   },
   { titulo: 'Total', numerica: true, celula: (venda) => formatarMoeda(venda.total) },
 ]
@@ -30,6 +29,7 @@ interface PainelVendasProps {
 
 /** Gráfico da semana e últimas vendas, no dashboard do administrador e do vendedor. */
 export function PainelVendas({ tituloGrafico, grafico, tituloVendas, vendas }: PainelVendasProps) {
+  const { nomeForma } = useFormasPagamento()
   const semana = completarSemana(grafico)
   const descricao = semana.map(({ dia, total }) => `${dia}: ${formatarMoeda(total)}`).join('; ')
 
@@ -53,7 +53,7 @@ export function PainelVendas({ tituloGrafico, grafico, tituloVendas, vendas }: P
       >
         <Tabela
           legenda={tituloVendas}
-          colunas={COLUNAS}
+          colunas={colunas(nomeForma)}
           linhas={vendas}
           chave={(venda) => venda.id}
           vazio={<Vazio icone={ShoppingCart} titulo="Nenhuma venda registrada" />}

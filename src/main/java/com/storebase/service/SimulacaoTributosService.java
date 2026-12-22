@@ -69,16 +69,23 @@ public class SimulacaoTributosService {
         }
 
         List<Produto> produtos = new ArrayList<>();
-        List<BigDecimal> brutos = new ArrayList<>();
+        List<BigDecimal> valores = new ArrayList<>();
+        BigDecimal nosItens = BigDecimal.ZERO;
         for (SimulacaoEntrada.Item item : entrada.itens()) {
             Produto produto = buscarProduto(item);
             produtos.add(produto);
-            brutos.add(preco(item, produto).multiply(BigDecimal.valueOf(item.quantidade())));
+            BigDecimal quantidade = BigDecimal.valueOf(item.quantidade());
+            BigDecimal preco = preco(item, produto);
+            BigDecimal descontoUnitario = descontoUnitario(item, produto, preco);
+            valores.add(preco.subtract(descontoUnitario).multiply(quantidade));
+            nosItens = nosItens.add(descontoUnitario.multiply(quantidade));
         }
-        BigDecimal desconto = dinheiro(entrada.desconto() == null ? BigDecimal.ZERO : entrada.desconto());
-        CondicaoPagamento.validarDesconto(desconto.doubleValue(),
-                brutos.stream().reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue());
-        List<BigDecimal> liquidos = calculadora.ratearDesconto(brutos, desconto);
+        // O que ja saiu de cada item nao entra na divisao: so se divide o desconto dado no total.
+        BigDecimal noTotal = entrada.desconto() == null
+                ? BigDecimal.ZERO : dinheiro(entrada.desconto()).subtract(nosItens);
+        CondicaoPagamento.validarDesconto(noTotal.doubleValue(),
+                valores.stream().reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue());
+        List<BigDecimal> liquidos = calculadora.ratearDesconto(valores, noTotal);
 
         List<String> avisos = new ArrayList<>();
         Optional<Destino> destino = definirDestino(entrada, avisos);
@@ -111,6 +118,18 @@ public class SimulacaoTributosService {
             throw new IllegalArgumentException("O preço não pode ser negativo no produto: " + produto.getNome());
         }
         return dinheiro(preco);
+    }
+
+    private static BigDecimal descontoUnitario(SimulacaoEntrada.Item item, Produto produto, BigDecimal preco) {
+        if (item.descontoUnitario() == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal desconto = dinheiro(item.descontoUnitario());
+        if (desconto.signum() < 0 || desconto.compareTo(preco) > 0) {
+            throw new IllegalArgumentException("O desconto de " + produto.getNome()
+                    + " deve ficar entre zero e o preço do produto.");
+        }
+        return desconto;
     }
 
     /** Vazio quando nao da para saber o destino: a venda inteira fica sem tributo, com um aviso so. */
