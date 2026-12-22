@@ -1,11 +1,15 @@
 package com.storebase.config;
 
 import com.storebase.ApiTestBase;
+import com.storebase.model.Funcionario;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.HttpHeaders.ORIGIN;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,5 +45,16 @@ class SegurancaRotasTest extends ApiTestBase {
         mvc.perform(get("/funcionarios").header(AUTHORIZATION, token("VENDEDOR")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void listaDeFuncionariosNaoTrazASenha() throws Exception {
+        when(funcionarioRepository.listarTodos())
+                .thenReturn(List.of(new Funcionario("Ana", "VENDEDOR", "ana", "$2a$10$hash")));
+
+        mvc.perform(get("/funcionarios").header(AUTHORIZATION, token("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].login").value("ana"))
+                .andExpect(jsonPath("$[0].senha").doesNotExist());
     }
 }

@@ -1,11 +1,15 @@
 package com.storebase.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class Funcionario {
 
     private int id;
     private String nome;
     private String cargo;
     private String login;
+    // Entra no cadastro, mas nunca sai nas respostas da API (nem o hash).
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String senha;
     private double salario;
     private boolean ativo = true;
