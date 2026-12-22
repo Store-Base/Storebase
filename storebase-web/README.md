@@ -45,7 +45,14 @@ tela, como no login, passe `erroNaTela: true` na chamada.
 
 `useListaPaginada` faz busca e página no servidor. `useConsulta` com `paginar` serve às rotas
 que devolvem a lista inteira, como estoque, funcionários, vendas e orçamentos. `BuscaComLista`
-escolhe um item, como o produto do carrinho.
+escolhe um item, como o produto do carrinho. `ResultadoConsulta` serve à tela que só mostra o que
+veio da API, como o Dashboard e os Relatórios.
+
+## Gráficos e PDF
+
+Os gráficos ficam em `src/components/graficos`, com as cores de cada tema em `opcoes.ts`. O
+comprovante é montado no navegador, em `src/utils/pdf/comprovante.ts`. As duas bibliotecas só são
+baixadas quando a tela precisa delas.
 
 ## Busca de CEP
 
