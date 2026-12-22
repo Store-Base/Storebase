@@ -17,6 +17,7 @@ function valoresIniciais(produto: Produto | null) {
   return {
     nome: produto?.nome ?? '',
     codigo: produto?.codigo ?? '',
+    codigoBarras: produto?.codigoBarras ?? '',
     categoria: produto?.categoria ?? '',
     precoVenda: produto ? String(produto.precoVenda) : '',
     custo: produto ? String(produto.custo) : '',
@@ -93,6 +94,8 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
     const entrada = {
       nome: valores.nome.trim(),
       codigo: valores.codigo.trim(),
+      // Vazio apaga o código gravado; nulo faria o servidor manter.
+      codigoBarras: valores.codigoBarras.trim(),
       categoria: valores.categoria.trim(),
       precoVenda: preco,
       custo,
@@ -155,7 +158,16 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     maxLength: 50,
                     placeholder: 'Ex.: NB-001',
                   })}
-                  {campo('categoria', 'Categoria', { maxLength: 100 })}
+                  {campo('codigoBarras', 'Código de barras', {
+                    maxLength: 50,
+                    // O leitor termina com Enter, que não pode salvar o formulário no meio.
+                    onKeyDown: (evento) => {
+                      if (evento.key === 'Enter') evento.preventDefault()
+                    },
+                  })}
+                  <div className="sm:col-span-2">
+                    {campo('categoria', 'Categoria', { maxLength: 100 })}
+                  </div>
                   {campo('precoVenda', 'Preço de venda (R$)', { ...dinheiro, required: true })}
                   {campo('custo', 'Preço de custo (R$)', dinheiro)}
                   <div className="sm:col-span-2">

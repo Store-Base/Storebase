@@ -7,7 +7,10 @@ import { Estoque } from '../pages/Estoque'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
+import { NovaVenda } from '../pages/NovaVenda'
+import { Orcamentos } from '../pages/Orcamentos'
 import { Produtos } from '../pages/Produtos'
+import { Vendas } from '../pages/Vendas'
 import { RotaPorPerfil } from './RotaPorPerfil'
 import { RotaProtegida } from './RotaProtegida'
 import { TELAS } from './telas'
@@ -20,6 +23,9 @@ const PAGINAS: Record<string, ComponentType> = {
   '/produtos': Produtos,
   '/clientes': Clientes,
   '/funcionarios': Funcionarios,
+  '/orcamentos': Orcamentos,
+  '/vendas': Vendas,
+  '/vendas/nova': NovaVenda,
   '/estoque': Estoque,
 }
 

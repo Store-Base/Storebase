@@ -23,7 +23,7 @@ export interface Venda {
   /** Igual a valorTotal. */
   total: number
   desconto: number
-  /** Nula em venda convertida de orçamento. */
+  /** Nula em venda convertida de orçamento antes da v1.6. */
   formaPagamento: FormaPagamento | null
   status: string
   /** AAAA-MM-DD. */

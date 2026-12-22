@@ -1,5 +1,5 @@
 import type { FiltroPagina, HistoricoPreco, Pagina, Produto, ProdutoEntrada } from '../types'
-import { http } from './http'
+import { FalhaApi, http } from './http'
 
 export async function listarProdutos(): Promise<Produto[]> {
   return (await http.get<Produto[]>('/produtos')).data
@@ -26,6 +26,17 @@ export async function buscarProdutosPorNome(nome: string): Promise<Produto[]> {
 
 export async function buscarProdutoPorCodigo(codigo: string): Promise<Produto> {
   return (await http.get<Produto>(`/produtos/codigo/${encodeURIComponent(codigo)}`)).data
+}
+
+/** Nulo quando nenhum produto ativo tem o código: a API responde 404 sem mensagem. */
+export async function buscarProdutoPorCodigoBarras(codigo: string): Promise<Produto | null> {
+  try {
+    const caminho = `/produtos/codigo-barras/${encodeURIComponent(codigo)}`
+    return (await http.get<Produto>(caminho, { semAviso404: true })).data
+  } catch (erro) {
+    if (erro instanceof FalhaApi && erro.status === 404) return null
+    throw erro
+  }
 }
 
 /** Sem limite, a API usa o estoque mínimo de cada produto. */
