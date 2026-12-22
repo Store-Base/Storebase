@@ -1,17 +1,24 @@
 package com.storebase.service;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.storebase.model.Cliente;
+import com.storebase.model.Pagina;
 import com.storebase.model.Venda;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.VendaRepository;
+import com.storebase.util.DocumentoUtil;
 
 @Service
 public class ClienteService {
+
+    private static final int TAMANHO_ENDERECO = 255;
 
     @Autowired
     private ClienteRepository clienteRepository;
@@ -20,24 +27,35 @@ public class ClienteService {
     private VendaRepository vendaRepository;
 
     public void cadastrar(Cliente cliente) {
-        if (cliente.getCpf() == null || cliente.getCpf().isBlank()) {
-            throw new IllegalArgumentException("CPF do cliente não pode ser vazio.");
-        }
-        clienteRepository.buscarPorCpf(cliente.getCpf()).ifPresent(c -> {
-            throw new IllegalArgumentException("Já existe um cliente com o CPF: " + cliente.getCpf());
-        });
+        cliente.setCpf(DocumentoUtil.limpar(cliente.getCpf()));
+        validarDocumento(cliente);
+        prepararTelefones(cliente);
+        prepararEndereco(cliente, new Cliente());
         clienteRepository.salvar(cliente);
     }
 
     public void atualizar(Cliente cliente) {
-        buscarPorId(cliente.getId());
+        Cliente existente = buscarPorId(cliente.getId());
+        cliente.setCpf(DocumentoUtil.limpar(cliente.getCpf()));
+        // Cadastro antigo pode ter documento invalido: so confere quando ele muda.
+        if (cliente.getCpf().equals(DocumentoUtil.limpar(existente.getCpf()))) {
+            cliente.setCpf(existente.getCpf());
+        } else {
+            validarDocumento(cliente);
+        }
+        boolean semCelular = cliente.getCelular() == null;
+        prepararTelefones(cliente);
+        // A tela antiga nao envia o celular: sem ele, vale o que ja estava gravado.
+        if (semCelular && cliente.getCelular() == null) {
+            cliente.setCelular(existente.getCelular());
+        }
+        prepararEndereco(cliente, existente);
         clienteRepository.atualizar(cliente);
     }
 
     public void deletar(int id) {
-        Cliente cliente = buscarPorId(id);
-        cliente.setAtivo(false);
-        clienteRepository.atualizar(cliente);
+        buscarPorId(id);
+        clienteRepository.deletar(id);
     }
 
     public Cliente buscarPorId(int id) {
@@ -49,17 +67,147 @@ public class ClienteService {
         return clienteRepository.listarTodos();
     }
 
+    public Pagina<Cliente> listarPagina(int page, int size, String search) {
+        return clienteRepository.listarPagina(page, size, search);
+    }
+
     public List<Cliente> buscarPorNome(String nome) {
         return clienteRepository.buscarPorNome(nome);
     }
 
     public Cliente buscarPorCpf(String cpf) {
-        return clienteRepository.buscarPorCpf(cpf)
-                .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado com CPF: " + cpf));
+        return clienteRepository.buscarPorCpf(DocumentoUtil.limpar(cpf))
+                .filter(Cliente::isAtivo)
+                .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado com CPF ou CNPJ: " + cpf));
     }
 
     public List<Venda> verHistorico(int clienteId) {
         buscarPorId(clienteId);
         return vendaRepository.listarPorCliente(clienteId);
+    }
+
+    private void validarDocumento(Cliente cliente) {
+        String documento = cliente.getCpf();
+        if (documento.isEmpty()) {
+            throw new IllegalArgumentException("CPF ou CNPJ do cliente não pode ser vazio.");
+        }
+        DocumentoUtil.Tipo tipo = DocumentoUtil.tipo(documento);
+        if (tipo == null) {
+            throw new IllegalArgumentException("Informe um CPF com 11 dígitos ou um CNPJ com 14 caracteres.");
+        }
+        if (!DocumentoUtil.valido(documento)) {
+            throw new IllegalArgumentException(tipo + " inválido. Confira os números digitados.");
+        }
+        clienteRepository.buscarPorCpf(documento).ifPresent(c -> {
+            throw new IllegalArgumentException(c.isAtivo()
+                    ? "Já existe um cliente com esse " + tipo + ": " + c.getNome()
+                    : "Esse " + tipo + " é de um cliente excluído: " + c.getNome());
+        });
+    }
+
+    /** Grava so os numeros: telefone fixo com 10 digitos e celular com 11, os dois opcionais. */
+    private void prepararTelefones(Cliente cliente) {
+        String telefone = soNumeros(cliente.getTelefone());
+        String celular = soNumeros(cliente.getCelular());
+        // A tela antiga so tem o campo Telefone e aceita celular nele.
+        if (celular == null && telefone != null && telefone.length() == 11) {
+            celular = telefone;
+            telefone = null;
+        }
+        if (telefone != null && telefone.length() != 10) {
+            throw new IllegalArgumentException("Telefone deve ter 10 dígitos, com o DDD.");
+        }
+        if (celular != null && celular.length() != 11) {
+            throw new IllegalArgumentException("Celular deve ter 11 dígitos, com o DDD.");
+        }
+        cliente.setTelefone(telefone);
+        cliente.setCelular(celular);
+    }
+
+    private void prepararEndereco(Cliente cliente, Cliente existente) {
+        boolean telaAntiga = camposDeEndereco(cliente).allMatch(campo -> campo == null);
+        if (telaAntiga) {
+            // Endereco em texto igual ao gravado: a pessoa nao mexeu nele, os campos continuam valendo.
+            // Se mudou, o texto novo e o certo e os campos separados ficam vazios.
+            if (textoOuNulo(cliente.getEndereco()) == null
+                    ? textoOuNulo(existente.getEndereco()) == null
+                    : cliente.getEndereco().trim().equals(textoOuNulo(existente.getEndereco()))) {
+                copiarEndereco(existente, cliente);
+            }
+            return;
+        }
+
+        cliente.setCep(soNumeros(cliente.getCep()));
+        cliente.setLogradouro(textoOuNulo(cliente.getLogradouro()));
+        cliente.setNumero(textoOuNulo(cliente.getNumero()));
+        cliente.setComplemento(textoOuNulo(cliente.getComplemento()));
+        cliente.setBairro(textoOuNulo(cliente.getBairro()));
+        cliente.setCidade(textoOuNulo(cliente.getCidade()));
+        String uf = textoOuNulo(cliente.getUf());
+        cliente.setUf(uf == null ? null : uf.toUpperCase(Locale.ROOT));
+        cliente.setCodigoIbge(soNumeros(cliente.getCodigoIbge()));
+
+        if (cliente.getCep() != null && cliente.getCep().length() != 8) {
+            throw new IllegalArgumentException("CEP deve ter 8 dígitos.");
+        }
+        if (cliente.getUf() != null && !cliente.getUf().matches("[A-Z]{2}")) {
+            throw new IllegalArgumentException("UF deve ter 2 letras.");
+        }
+        if (cliente.getCodigoIbge() != null && cliente.getCodigoIbge().length() != 7) {
+            throw new IllegalArgumentException("Código IBGE deve ter 7 dígitos.");
+        }
+        if ((cliente.getUf() == null) != (cliente.getCodigoIbge() == null)) {
+            throw new IllegalArgumentException("Informe a UF e o código IBGE do município juntos.");
+        }
+
+        if (camposDeEndereco(cliente).anyMatch(campo -> campo != null)) {
+            cliente.setEndereco(montarEndereco(cliente));
+        } else {
+            // Cliente antigo, que so tem o texto, nao perde o endereco ao salvar outra coisa.
+            boolean soTexto = camposDeEndereco(existente).allMatch(campo -> campo == null);
+            cliente.setEndereco(soTexto ? existente.getEndereco() : null);
+        }
+    }
+
+    private static Stream<String> camposDeEndereco(Cliente c) {
+        return Stream.of(c.getCep(), c.getLogradouro(), c.getNumero(), c.getComplemento(),
+                c.getBairro(), c.getCidade(), c.getUf(), c.getCodigoIbge());
+    }
+
+    private static void copiarEndereco(Cliente de, Cliente para) {
+        para.setCep(de.getCep());
+        para.setLogradouro(de.getLogradouro());
+        para.setNumero(de.getNumero());
+        para.setComplemento(de.getComplemento());
+        para.setBairro(de.getBairro());
+        para.setCidade(de.getCidade());
+        para.setUf(de.getUf());
+        para.setCodigoIbge(de.getCodigoIbge());
+    }
+
+    /** Ex.: "Praça da Sé, 10, Sala 2 - Sé - São Paulo/SP - CEP 01001-000". */
+    private static String montarEndereco(Cliente c) {
+        String cep = c.getCep() == null ? null : "CEP " + c.getCep().substring(0, 5) + "-" + c.getCep().substring(5);
+        String texto = juntar(" - ",
+                juntar(", ", c.getLogradouro(), c.getNumero(), c.getComplemento()),
+                c.getBairro(),
+                juntar("/", c.getCidade(), c.getUf()),
+                cep);
+        return texto.length() > TAMANHO_ENDERECO ? texto.substring(0, TAMANHO_ENDERECO) : texto;
+    }
+
+    private static String juntar(String separador, String... partes) {
+        return Stream.of(partes)
+                .filter(parte -> parte != null && !parte.isEmpty())
+                .collect(Collectors.joining(separador));
+    }
+
+    private static String textoOuNulo(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
+    }
+
+    /** Vazio quando so ha outros caracteres, para a conferencia de tamanho recusar. Nulo sem nada digitado. */
+    private static String soNumeros(String texto) {
+        return textoOuNulo(texto) == null ? null : texto.replaceAll("\\D", "");
     }
 }

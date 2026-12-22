@@ -35,6 +35,16 @@ function maskCPF(value) {
 }
 
 
+// O documento chega sem máscara: 11 caracteres é CPF e 14 é CNPJ.
+function fmtDocumento(doc) {
+  if (/^\d{11}$/.test(doc || '')) return maskCPF(doc);
+  if (/^[0-9A-Z]{14}$/.test(doc || '')) {
+    return doc.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5');
+  }
+  return doc || '';
+}
+
+
 function debounce(fn, ms = 300) {
   let t;
   return (...args) => {

@@ -133,7 +133,8 @@ Abra o arquivo `storebase-spring/frontend/index.html` no navegador.
 ### 5. Frontend novo (opcional)
 
 O `storebase-web/` vai substituir o frontend atual. Por enquanto tem login, menu por
-perfil e tema claro, escuro ou do sistema; as telas ainda mostram "em construção".
+perfil, tema claro, escuro ou do sistema e as telas de Produtos, Estoque, Clientes e
+Funcionários; as outras ainda mostram "em construção".
 Precisa do Node.js 22 e do backend rodando.
 
 ```bash
@@ -217,19 +218,28 @@ token**, não por parâmetro — um vendedor não consegue ver os números de ou
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/clientes` | Lista todos |
+| GET | `/clientes?page=&size=&search=` | Lista paginada, com busca por nome, código, CPF, CNPJ ou e-mail |
 | GET | `/clientes/{id}` | Busca por ID |
 | GET | `/clientes/buscar?nome=` | Busca por nome |
-| GET | `/clientes/cpf/{cpf}` | Busca por CPF |
+| GET | `/clientes/cpf/{cpf}` | Busca por CPF ou CNPJ, sem a barra |
 | GET | `/clientes/{id}/historico` | Histórico de compras |
 | POST | `/clientes` | Cadastra novo |
 | PUT | `/clientes/{id}` | Atualiza |
 | DELETE | `/clientes/{id}` | Remove |
 
+O campo `cpf` aceita CPF ou CNPJ, inclusive o CNPJ com letras, e é gravado sem máscara.
+`telefone` tem 10 dígitos e `celular`, 11. No endereço, `cep` tem 8 dígitos, e `uf` e
+`codigoIbge` vão sempre juntos; o texto de `endereco` é montado pelo servidor.
+
+A lista paginada devolve `{content, totalElements, totalPages, currentPage, size}`. A página
+começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta é a lista inteira.
+
 ### Produtos — `/produtos`
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/produtos` | Lista os ativos |
-| GET | `/produtos/inativos` | Lista os inativos |
+| GET | `/produtos?page=&size=&search=` | Lista paginada, com busca por nome, código, referência ou categoria |
+| GET | `/produtos/inativos` | Lista os inativos (também aceita `page`, `size` e `search`) |
 | GET | `/produtos/{id}` | Busca por ID, inclusive inativo |
 | GET | `/produtos/buscar?nome=` | Busca por nome |
 | GET | `/produtos/codigo/{codigo}` | Busca por código |

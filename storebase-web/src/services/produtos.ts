@@ -1,12 +1,18 @@
-import type { HistoricoPreco, Produto, ProdutoEntrada } from '../types'
+import type { FiltroPagina, HistoricoPreco, Pagina, Produto, ProdutoEntrada } from '../types'
 import { http } from './http'
 
 export async function listarProdutos(): Promise<Produto[]> {
   return (await http.get<Produto[]>('/produtos')).data
 }
 
-export async function listarProdutosInativos(): Promise<Produto[]> {
-  return (await http.get<Produto[]>('/produtos/inativos')).data
+export async function listarPaginaProdutos(filtro: FiltroPagina): Promise<Pagina<Produto>> {
+  return (await http.get<Pagina<Produto>>('/produtos', { params: filtro })).data
+}
+
+export async function listarPaginaProdutosInativos(
+  filtro: FiltroPagina,
+): Promise<Pagina<Produto>> {
+  return (await http.get<Pagina<Produto>>('/produtos/inativos', { params: filtro })).data
 }
 
 /** Traz também o produto inativo. */

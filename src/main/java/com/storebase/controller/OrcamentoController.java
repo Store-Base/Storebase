@@ -55,7 +55,7 @@ public class OrcamentoController {
 
         String clienteNome = body.get("clienteNome") != null ? (String) body.get("clienteNome") : "Sem nome";
         orc.setNomeComprador(clienteNome);
-        orc.setCpfCnpj("N/A");
+        orc.setCpfCnpj((String) body.get("cpfCnpj"));
 
         Object total = body.get("total");
         orc.setValorTotal(total != null ? ((Number) total).doubleValue() : 0);
@@ -95,7 +95,7 @@ public class OrcamentoController {
 
         String clienteNome = body.get("clienteNome") != null ? (String) body.get("clienteNome") : "Sem nome";
         orc.setNomeComprador(clienteNome);
-        orc.setCpfCnpj("N/A");
+        orc.setCpfCnpj((String) body.get("cpfCnpj"));
 
         Object total = body.get("total");
         orc.setValorTotal(total != null ? ((Number) total).doubleValue() : 0);

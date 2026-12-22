@@ -40,7 +40,7 @@ class TratamentoErrosTest extends ApiTestBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Ana\",\"cpf\":\"\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("CPF do cliente não pode ser vazio."));
+                .andExpect(jsonPath("$.message").value("CPF ou CNPJ do cliente não pode ser vazio."));
     }
 
     @Test
@@ -84,12 +84,12 @@ class TratamentoErrosTest extends ApiTestBase {
 
     @Test
     void registroDuplicadoNoBancoContinuaDevolvendo409() throws Exception {
-        when(clienteRepository.buscarPorCpf("123")).thenReturn(Optional.empty());
+        when(clienteRepository.buscarPorCpf("52998224725")).thenReturn(Optional.empty());
         doThrow(new DataIntegrityViolationException("uk_cpf")).when(clienteRepository).salvar(any());
 
         mvc.perform(post("/clientes").header(AUTHORIZATION, token(ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"Ana\",\"cpf\":\"123\"}"))
+                        .content("{\"nome\":\"Ana\",\"cpf\":\"529.982.247-25\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Já existe um registro com esses dados."));
     }

@@ -16,6 +16,30 @@ export function formatarDataHora(iso: string): string {
   return DATA_HORA.format(new Date(iso))
 }
 
+/** AAAA-MM-DD, sem passar por fuso horário. */
+export function formatarData(iso: string): string {
+  return iso.slice(0, 10).split('-').reverse().join('/')
+}
+
+export function soNumeros(texto: string): string {
+  return texto.replace(/\D/g, '')
+}
+
+/** Fixo com 10 dígitos ou celular com 11. Aceita o número pela metade, durante a digitação. */
+export function formatarTelefone(texto: string): string {
+  const numeros = soNumeros(texto).slice(0, 11)
+  if (numeros.length <= 2) return numeros
+  const corte = numeros.length === 11 ? 7 : 6
+  const fim = numeros.slice(corte)
+  return `(${numeros.slice(0, 2)}) ${numeros.slice(2, corte)}${fim && `-${fim}`}`
+}
+
+export function formatarCep(texto: string): string {
+  return soNumeros(texto)
+    .slice(0, 8)
+    .replace(/^(\d{5})(\d)/, '$1-$2')
+}
+
 /** Margem sobre o preço de venda (D07). */
 export function formatarMargem(preco: number, custo: number): string {
   return preco > 0 ? PERCENTUAL.format((preco - custo) / preco) : 'sem preço'

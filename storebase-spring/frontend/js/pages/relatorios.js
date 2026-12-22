@@ -229,7 +229,7 @@ Pages.relatorios = {
               ${clientes.map(c => `
                 <tr>
                   <td class="text-bold">${escHtml(c.nome)}</td>
-                  <td><span class="text-mono">${escHtml(c.cpf)}</span></td>
+                  <td><span class="text-mono">${escHtml(fmtDocumento(c.cpf))}</span></td>
                   <td>${c.qtdCompras}</td>
                   <td class="text-primary text-bold">${fmt(c.totalCompras)}</td>
                 </tr>

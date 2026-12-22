@@ -1,8 +1,10 @@
 import { type ComponentType, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
+import { Clientes } from '../pages/Clientes'
 import { EmConstrucao } from '../pages/EmConstrucao'
 import { Estoque } from '../pages/Estoque'
+import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { Produtos } from '../pages/Produtos'
@@ -16,6 +18,8 @@ const Componentes = import.meta.env.DEV ? lazy(() => import('../pages/Componente
 /** Telas já migradas. As outras de TELAS mostram "em construção". */
 const PAGINAS: Record<string, ComponentType> = {
   '/produtos': Produtos,
+  '/clientes': Clientes,
+  '/funcionarios': Funcionarios,
   '/estoque': Estoque,
 }
 

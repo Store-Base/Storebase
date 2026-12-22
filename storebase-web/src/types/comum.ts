@@ -3,13 +3,20 @@ export interface ErroApi {
   message: string
 }
 
-/** Resposta paginada. A API ainda não devolve este formato: ele chega com o T16 (v1.5). */
+/** Resposta das listagens quando o parâmetro page é enviado. */
 export interface Pagina<T> {
   content: T[]
   totalElements: number
   totalPages: number
   currentPage: number
   size: number
+}
+
+export interface FiltroPagina {
+  /** Começa em zero. */
+  page: number
+  search?: string
+  size?: number
 }
 
 export type SituacaoEstoque = 'OK' | 'BAIXO' | 'CRITICO'

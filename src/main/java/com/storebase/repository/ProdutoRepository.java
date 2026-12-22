@@ -1,6 +1,8 @@
 package com.storebase.repository;
 
+import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
+import com.storebase.util.BuscaSql;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -9,6 +11,7 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -96,6 +99,19 @@ public class ProdutoRepository {
     public List<Produto> listarTodos() {
         // Filtro ativo = true
         return jdbcTemplate.query("SELECT * FROM produto WHERE ativo = true ORDER BY nome", MAPPER);
+    }
+
+    /** Procura no nome, na referencia, na categoria e no codigo automatico. */
+    public Pagina<Produto> listarPagina(boolean ativo, int page, int size, String search) {
+        String filtro = "ativo = ?";
+        List<Object> parametros = new ArrayList<>(List.of(ativo));
+        if (!search.isBlank()) {
+            filtro += " AND (" + BuscaSql.coluna("nome") + " OR " + BuscaSql.coluna("codigo")
+                    + " OR " + BuscaSql.coluna("categoria") + " OR id = ?)";
+            String termo = BuscaSql.contem(search);
+            parametros.addAll(List.of(termo, termo, termo, BuscaSql.codigo(search)));
+        }
+        return Paginador.consultar(jdbcTemplate, MAPPER, "produto", filtro, parametros, page, size);
     }
 
     public List<Produto> listarInativos() {

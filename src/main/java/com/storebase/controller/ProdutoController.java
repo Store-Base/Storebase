@@ -2,6 +2,7 @@ package com.storebase.controller;
 
 import com.storebase.model.EntradaEstoque;
 import com.storebase.model.HistoricoPreco;
+import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.service.ProdutoService;
@@ -30,6 +31,15 @@ public class ProdutoController {
     @PreAuthorize(LEITURA)
     public List<Produto> listarTodos() {
         return produtoService.listarTodos();
+    }
+
+    /** Com page a resposta vem paginada; sem ele, a lista inteira (D14). */
+    @GetMapping(params = "page")
+    @PreAuthorize(LEITURA)
+    public Pagina<Produto> listarPagina(@RequestParam(defaultValue = "0") int page,
+                                        @RequestParam(defaultValue = "10") int size,
+                                        @RequestParam(defaultValue = "") String search) {
+        return produtoService.listarPagina(true, page, size, search);
     }
 
     @GetMapping("/{id}")
@@ -79,6 +89,13 @@ public class ProdutoController {
     @GetMapping("/inativos")
     public List<Produto> listarInativos() {
         return produtoService.listarInativos();
+    }
+
+    @GetMapping(value = "/inativos", params = "page")
+    public Pagina<Produto> listarPaginaInativos(@RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "10") int size,
+                                                @RequestParam(defaultValue = "") String search) {
+        return produtoService.listarPagina(false, page, size, search);
     }
 
     @PatchMapping("/{id}/estoque")

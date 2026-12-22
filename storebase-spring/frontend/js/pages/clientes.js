@@ -61,7 +61,7 @@ Pages.clientes = {
           ${clientes.map(c => `
             <tr>
               <td class="text-bold">${escHtml(c.nome)}</td>
-              <td><span class="text-mono">${escHtml(c.cpf)}</span></td>
+              <td><span class="text-mono">${escHtml(fmtDocumento(c.cpf))}</span></td>
               <td>${escHtml(c.email)}</td>
               <td class="truncate" style="max-width:200px" title="${escHtml(c.endereco)}">${escHtml(truncate(c.endereco, 35))}</td>
               <td>
@@ -108,7 +108,7 @@ Pages.clientes = {
           </div>
           <div class="form-group">
             <label>CPF *</label>
-            <input class="input" id="cli-cpf" type="text" value="${escHtml(c?.cpf || '')}" placeholder="000.000.000-00" maxlength="14">
+            <input class="input" id="cli-cpf" type="text" value="${escHtml(fmtDocumento(c?.cpf))}" placeholder="000.000.000-00" maxlength="18">
           </div>
           <div class="form-group">
             <label>Telefone</label>
@@ -137,7 +137,8 @@ Pages.clientes = {
     });
 
     const cpfInput = document.getElementById('cli-cpf');
-    if (cpfInput) applyCPFMask(cpfInput);
+    // CNPJ não cabe na máscara de CPF; o cadastro dele é feito no front novo.
+    if (cpfInput && (c?.cpf || '').length !== 14) applyCPFMask(cpfInput);
   },
 
   async _save() {

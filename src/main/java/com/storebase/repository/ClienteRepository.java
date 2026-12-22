@@ -1,6 +1,9 @@
 package com.storebase.repository;
 
 import com.storebase.model.Cliente;
+import com.storebase.model.Pagina;
+import com.storebase.util.BuscaSql;
+import com.storebase.util.DocumentoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -9,6 +12,7 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,13 +30,24 @@ public class ClienteRepository {
         c.setEmail(rs.getString("email"));
         c.setEndereco(rs.getString("endereco"));
         c.setTelefone(rs.getString("telefone"));
+        c.setCelular(rs.getString("celular"));
+        c.setCep(rs.getString("cep"));
+        c.setLogradouro(rs.getString("logradouro"));
+        c.setNumero(rs.getString("numero"));
+        c.setComplemento(rs.getString("complemento"));
+        c.setBairro(rs.getString("bairro"));
+        c.setCidade(rs.getString("cidade"));
+        c.setUf(rs.getString("uf"));
+        c.setCodigoIbge(rs.getString("codigo_ibge"));
         c.setObservacoes(rs.getString("observacoes"));
         c.setAtivo(rs.getBoolean("ativo")); // Mapeando o status do banco para o objeto!
         return c;
     };
 
     public void salvar(Cliente cliente) {
-        String sql = "INSERT INTO cliente (nome, cpf, email, endereco, telefone, observacoes) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO cliente (nome, cpf, email, endereco, telefone, observacoes, celular, "
+                + "cep, logradouro, numero, complemento, bairro, cidade, uf, codigo_ibge) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -42,16 +57,30 @@ public class ClienteRepository {
             stmt.setString(4, cliente.getEndereco());
             stmt.setString(5, cliente.getTelefone());
             stmt.setString(6, cliente.getObservacoes());
+            stmt.setString(7, cliente.getCelular());
+            stmt.setString(8, cliente.getCep());
+            stmt.setString(9, cliente.getLogradouro());
+            stmt.setString(10, cliente.getNumero());
+            stmt.setString(11, cliente.getComplemento());
+            stmt.setString(12, cliente.getBairro());
+            stmt.setString(13, cliente.getCidade());
+            stmt.setString(14, cliente.getUf());
+            stmt.setString(15, cliente.getCodigoIbge());
             return stmt;
         }, keyHolder);
         cliente.setId(keyHolder.getKey().intValue());
     }
 
     public void atualizar(Cliente cliente) {
-        String sql = "UPDATE cliente SET nome = ?, cpf = ?, email = ?, endereco = ?, telefone = ?, observacoes = ?, ativo = ? WHERE id = ?";
+        String sql = "UPDATE cliente SET nome = ?, cpf = ?, email = ?, endereco = ?, telefone = ?, observacoes = ?, celular = ?, "
+                + "cep = ?, logradouro = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, codigo_ibge = ?, "
+                + "ativo = ? WHERE id = ?";
         jdbcTemplate.update(sql,
                 cliente.getNome(), cliente.getCpf(), cliente.getEmail(),
                 cliente.getEndereco(), cliente.getTelefone(), cliente.getObservacoes(),
+                cliente.getCelular(), cliente.getCep(), cliente.getLogradouro(), cliente.getNumero(),
+                cliente.getComplemento(), cliente.getBairro(), cliente.getCidade(), cliente.getUf(),
+                cliente.getCodigoIbge(),
                 cliente.isAtivo(), cliente.getId());
     }
 
@@ -69,13 +98,32 @@ public class ClienteRepository {
         return jdbcTemplate.query("SELECT * FROM cliente WHERE ativo = true", MAPPER);
     }
 
+    /** Procura no nome, no e-mail, no documento (com ou sem mascara) e no codigo automatico. */
+    public Pagina<Cliente> listarPagina(int page, int size, String search) {
+        String filtro = "ativo = true";
+        List<Object> parametros = new ArrayList<>();
+        if (!search.isBlank()) {
+            filtro += " AND (" + BuscaSql.coluna("nome") + " OR " + BuscaSql.coluna("email") + " OR id = ?";
+            String termo = BuscaSql.contem(search);
+            parametros.addAll(List.of(termo, termo, BuscaSql.codigo(search)));
+            String documento = DocumentoUtil.limpar(search);
+            if (!documento.isEmpty()) {
+                filtro += " OR cpf LIKE ?";
+                parametros.add("%" + documento + "%");
+            }
+            filtro += ")";
+        }
+        return Paginador.consultar(jdbcTemplate, MAPPER, "cliente", filtro, parametros, page, size);
+    }
+
     public List<Cliente> buscarPorNome(String nome) {
         String sql = "SELECT * FROM cliente WHERE nome ILIKE ? AND ativo = true ORDER BY nome";
         return jdbcTemplate.query(sql, MAPPER, "%" + nome + "%");
     }
 
+    /** Traz tambem o cliente excluido, porque o documento dele continua ocupado no banco. */
     public Optional<Cliente> buscarPorCpf(String cpf) {
-        String sql = "SELECT * FROM cliente WHERE cpf=? AND ativo = true";
+        String sql = "SELECT * FROM cliente WHERE cpf=?";
         return jdbcTemplate.query(sql, MAPPER, cpf).stream().findFirst();
     }
 }

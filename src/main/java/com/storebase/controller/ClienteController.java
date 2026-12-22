@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.Cliente;
+import com.storebase.model.Pagina;
 import com.storebase.model.Venda;
 import com.storebase.service.ClienteService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,14 @@ public class ClienteController {
     @GetMapping
     public List<Cliente> listarTodos() {
         return clienteService.listarTodos();
+    }
+
+    /** Com page a resposta vem paginada; sem ele, a lista inteira (D14). */
+    @GetMapping(params = "page")
+    public Pagina<Cliente> listarPagina(@RequestParam(defaultValue = "0") int page,
+                                        @RequestParam(defaultValue = "10") int size,
+                                        @RequestParam(defaultValue = "") String search) {
+        return clienteService.listarPagina(page, size, search);
     }
 
     @GetMapping("/{id}")
