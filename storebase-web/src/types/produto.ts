@@ -30,7 +30,10 @@ export interface Produto {
   ativo: boolean
 }
 
-export type ProdutoEntrada = Omit<Produto, 'id' | 'ativo' | 'situacaoEstoque'>
+export type ProdutoEntrada = Omit<Produto, 'id' | 'ativo' | 'situacaoEstoque'> & {
+  /** Na edição, a quantidade que estava na tela: só a diferença entra no estoque. */
+  quantidadeAnterior?: number
+}
 
 /** Produto dentro do item de venda ou de orçamento: a API só preenche estes campos. */
 export type ProdutoDoItem = Pick<

@@ -143,8 +143,12 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
     }
     setSalvando(true)
     try {
-      if (produto) await atualizarProduto(produto.id, entrada)
-      else await cadastrarProduto(entrada)
+      if (produto) {
+        const quantidadeAnterior = produto.quantidadeEstoque
+        await atualizarProduto(produto.id, { ...entrada, quantidadeAnterior })
+      } else {
+        await cadastrarProduto(entrada)
+      }
       toast.success(produto ? 'Produto atualizado.' : 'Produto cadastrado.')
       aoSalvar()
     } catch {

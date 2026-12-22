@@ -9,7 +9,7 @@ import { buscarConfiguracaoTributaria } from '../../services/tributos'
 import { registrarVenda } from '../../services/vendas'
 import { descontoUnitario, type RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
-import { nomeFormaPagamento } from '../../utils/pagamento'
+import { nomeFormaPagamento, textoPagamento } from '../../utils/pagamento'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, CaixaMarcar, Cartao, Confirmacao } from '../ui'
@@ -29,7 +29,7 @@ export function FormularioVenda({
   const { sessao } = useAuth()
   const { itens, subtotal, adicionar, mudarItem, remover } = useCarrinho()
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
-  const pagamento = usePagamento(itens, subtotal, regras)
+  const pagamento = usePagamento(itens, subtotal, regras, undefined, cliente?.saldoCredito)
   const [entrega, setEntrega] = useState(false)
   const [observacoes, setObservacoes] = useState('')
   const [tentou, setTentou] = useState(false)
@@ -77,6 +77,7 @@ export function FormularioVenda({
         clienteId: cliente?.id ?? null,
         funcionarioId: sessao.id,
         ...pagamento.condicao,
+        creditoUsado: pagamento.creditoUsado,
         entrega,
         observacoes: observacoes.trim() || null,
         itens: itens.map((item) => ({
@@ -129,7 +130,14 @@ export function FormularioVenda({
       <Cartao titulo="Fechamento">
         <div className="flex flex-col gap-4">
           <div>
-            <CampoCliente cliente={cliente} aoMudar={setCliente} />
+            <CampoCliente
+              cliente={cliente}
+              aoMudar={(novo) => {
+                setCliente(novo)
+                // O crédito digitado era do cliente anterior.
+                pagamento.setCredito('')
+              }}
+            />
             {!cliente && (
               <p className="mt-1 text-sm text-texto-suave">Sem cliente, a venda é avulsa.</p>
             )}
@@ -169,7 +177,7 @@ export function FormularioVenda({
       <Confirmacao
         aberto={confirmando}
         titulo="Finalizar venda"
-        mensagem={`${cliente ? cliente.nome : 'Venda avulsa'}, ${formatarMoeda(total)} em ${nomeFormaPagamento(formaPagamento, regras.formas)}${parcelas > 1 ? `, ${parcelas}x` : ''}. O estoque será baixado.`}
+        mensagem={`${cliente ? cliente.nome : 'Venda avulsa'}, ${formatarMoeda(total)} em ${textoPagamento({ formaPagamento, parcelas, creditoUsado: pagamento.creditoUsado }, (codigo) => nomeFormaPagamento(codigo, regras.formas))}. O estoque será baixado.`}
         textoConfirmar="Confirmar venda"
         carregando={salvando}
         aoConfirmar={() => void finalizar()}

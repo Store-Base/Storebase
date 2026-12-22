@@ -13,6 +13,8 @@ export interface RelatorioVendas {
   subtotal: number
   desconto: number
   juros: number
+  /** Devoluções das vendas do período. O totalGeral já está sem elas. */
+  devolvido: number
   ticketMedio: number
   itensVendidos: number
   /** Sem contar a venda avulsa. */
@@ -69,11 +71,15 @@ export interface VendaRelatorio {
   subtotal: number
   desconto: number
   juros: number
+  /** Já sem o devolvido, como a quantidade de itens. */
   total: number
+  creditoUsado: number
+  devolvido: number
   itens: {
     nome: string
     codigo: string
     quantidade: number
+    quantidadeDevolvida: number
     precoUnitario: number
     descontoUnitario: number
     /** Com o desconto do item. */
@@ -93,7 +99,7 @@ export interface FaturamentoMes {
   mes: string
   /** Antes do desconto. */
   receitaBruta: number
-  /** O que foi pago, com desconto e juros. */
+  /** O que ficou na loja: com desconto e juros, sem as devoluções. */
   receitaLiquida: number
 }
 

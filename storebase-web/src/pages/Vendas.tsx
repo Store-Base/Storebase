@@ -21,6 +21,7 @@ import type { Venda } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarDocumento } from '../utils/documento'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
+import { FORMA_CREDITO, textoPagamento } from '../utils/pagamento'
 import { paginar } from '../utils/pagina'
 
 export function Vendas() {
@@ -52,7 +53,7 @@ export function Vendas() {
       venda.cliente && formatarDocumento(venda.cliente.cpf),
     ]),
   )
-  const receita = encontradas.reduce((soma, venda) => soma + venda.total, 0)
+  const receita = encontradas.reduce((soma, venda) => soma + venda.valorLiquido, 0)
   const { linhas, pagina, totalPaginas } = paginar(encontradas, paginaPedida)
 
   const colunas: Coluna<Venda>[] = [
@@ -68,14 +69,22 @@ export function Vendas() {
     { titulo: 'Funcionário', celula: (venda) => venda.funcionarioNome },
     {
       titulo: 'Pagamento',
+      celula: (venda) => textoPagamento(venda, nomeForma),
+    },
+    {
+      titulo: 'Total',
+      numerica: true,
       celula: (venda) => (
         <>
-          {nomeForma(venda.formaPagamento)}
-          {venda.parcelas > 1 && ` em ${venda.parcelas}x`}
+          {formatarMoeda(venda.total)}
+          {venda.valorDevolvido > 0 && (
+            <span className="block text-xs text-texto-suave">
+              devolvido {formatarMoeda(venda.valorDevolvido)}
+            </span>
+          )}
         </>
       ),
     },
-    { titulo: 'Total', numerica: true, celula: (venda) => formatarMoeda(venda.total) },
     {
       titulo: 'Ações',
       celula: (venda) => (
@@ -94,7 +103,11 @@ export function Vendas() {
       <Indicadores
         itens={[
           { nome: 'Total de vendas', valor: dados ? encontradas.length : '...' },
-          { nome: 'Receita no período', valor: dados ? formatarMoeda(receita) : '...' },
+          {
+            nome: 'Receita no período',
+            valor: dados ? formatarMoeda(receita) : '...',
+            detalhe: 'sem o que foi devolvido',
+          },
         ]}
       />
 
@@ -135,7 +148,10 @@ export function Vendas() {
           <Selecao
             rotulo="Pagamento"
             textoVazio="Todas as formas"
-            opcoes={formas.map(({ codigo, nome }) => ({ valor: codigo, texto: nome }))}
+            opcoes={[
+              ...formas.map(({ codigo, nome }) => ({ valor: codigo, texto: nome })),
+              { valor: FORMA_CREDITO, texto: nomeForma(FORMA_CREDITO) },
+            ]}
             value={formaPagamento}
             onChange={(evento) => {
               setFormaPagamento(evento.target.value)

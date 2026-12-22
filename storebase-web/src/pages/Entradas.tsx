@@ -1,0 +1,206 @@
+import { Eye, FileUp, PackagePlus, Pencil } from 'lucide-react'
+import { type ChangeEvent, useRef, useState } from 'react'
+import { FormularioEntrada } from '../components/entradas/FormularioEntrada'
+import {
+  Botao,
+  BotaoIcone,
+  Campo,
+  Cartao,
+  type Coluna,
+  Modal,
+  Tabela,
+  TabelaPaginada,
+  Vazio,
+} from '../components/ui'
+import { useConsulta } from '../hooks/useConsulta'
+import { lerXmlNota, listarEntradas } from '../services/entradas'
+import type { EntradaNota, NotaLida } from '../types'
+import { combinaComBusca } from '../utils/busca'
+import { formatarDocumento } from '../utils/documento'
+import {
+  formatarCodigo,
+  formatarData,
+  formatarDataHora,
+  formatarMoeda,
+} from '../utils/formatadores'
+
+export function Entradas() {
+  /** A nota lida do XML, ou "manual" para digitar. */
+  const [aberta, setAberta] = useState<NotaLida | 'manual'>()
+  const [lendo, setLendo] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [detalhe, setDetalhe] = useState<EntradaNota>()
+  const arquivo = useRef<HTMLInputElement>(null)
+  const { dados, carregando, falhou, recarregar } = useConsulta(listarEntradas)
+
+  async function ler(evento: ChangeEvent<HTMLInputElement>) {
+    const [escolhido] = evento.target.files ?? []
+    // Permite escolher de novo o mesmo arquivo.
+    evento.target.value = ''
+    if (!escolhido) return
+    setLendo(true)
+    try {
+      setAberta(await lerXmlNota(escolhido))
+    } catch {
+      // O http.ts já mostrou o aviso.
+    } finally {
+      setLendo(false)
+    }
+  }
+
+  if (aberta) {
+    return (
+      <FormularioEntrada
+        nota={aberta === 'manual' ? null : aberta}
+        aoVoltar={() => setAberta(undefined)}
+        aoRegistrar={() => {
+          setAberta(undefined)
+          recarregar()
+        }}
+      />
+    )
+  }
+
+  const encontradas = (dados ?? []).filter((entrada) =>
+    combinaComBusca(busca, entrada.id, [
+      entrada.numero,
+      entrada.fornecedor,
+      entrada.documentoFornecedor,
+      ...entrada.itens.map(({ nome }) => nome),
+    ]),
+  )
+
+  const colunas: Coluna<EntradaNota>[] = [
+    {
+      titulo: 'Código',
+      celula: ({ id }) => <span className="tabular-nums">{formatarCodigo(id)}</span>,
+    },
+    { titulo: 'Entrada', celula: ({ dataEntrada }) => formatarDataHora(dataEntrada) },
+    { titulo: 'Nota', celula: ({ numero, serie }) => numero + (serie ? `, série ${serie}` : '') },
+    {
+      titulo: 'Fornecedor',
+      celula: ({ fornecedor }) => <span className="font-medium">{fornecedor}</span>,
+    },
+    { titulo: 'Itens', numerica: true, celula: ({ itens }) => itens.length },
+    { titulo: 'Total', numerica: true, celula: ({ valorTotal }) => formatarMoeda(valorTotal) },
+    {
+      titulo: 'Ações',
+      celula: (entrada) => (
+        <BotaoIcone
+          icone={Eye}
+          dica="Ver detalhes"
+          alvo={`entrada ${formatarCodigo(entrada.id)}`}
+          onClick={() => setDetalhe(entrada)}
+        />
+      ),
+    },
+  ]
+
+  return (
+    <Cartao>
+      <div className="mb-4 flex flex-wrap items-end gap-4">
+        <div className="min-w-60 flex-1">
+          <Campo
+            rotulo="Buscar"
+            type="search"
+            placeholder="Fornecedor, número da nota ou produto"
+            value={busca}
+            onChange={(evento) => setBusca(evento.target.value)}
+          />
+        </div>
+        <Botao variante="secundario" onClick={() => setAberta('manual')}>
+          <Pencil aria-hidden className="size-4" /> Digitar nota
+        </Botao>
+        <Botao carregando={lendo} onClick={() => arquivo.current?.click()}>
+          <FileUp aria-hidden className="size-4" /> Importar XML
+        </Botao>
+        <input
+          ref={arquivo}
+          type="file"
+          accept=".xml,text/xml,application/xml"
+          aria-label="Arquivo XML da nota"
+          hidden
+          onChange={(evento) => void ler(evento)}
+        />
+      </div>
+
+      <TabelaPaginada
+        key={busca}
+        legenda="Entradas por nota"
+        colunas={colunas}
+        linhas={encontradas}
+        chave={({ id }) => id}
+        carregando={carregando}
+        vazio={
+          falhou ? (
+            <Vazio
+              titulo="Não foi possível carregar as entradas"
+              acao={
+                <Botao variante="secundario" onClick={recarregar}>
+                  Tentar novamente
+                </Botao>
+              }
+            />
+          ) : (
+            <Vazio
+              icone={PackagePlus}
+              titulo={busca ? 'Nenhuma entrada encontrada' : 'Nenhuma nota lançada ainda'}
+            />
+          )
+        }
+      />
+
+      {detalhe && <DetalheEntrada entrada={detalhe} aoFechar={() => setDetalhe(undefined)} />}
+    </Cartao>
+  )
+}
+
+const COLUNAS_ITEM: Coluna<EntradaNota['itens'][number]>[] = [
+  { titulo: 'Produto', celula: ({ nome, codigo }) => `${nome} (${codigo})` },
+  { titulo: 'Unidades', numerica: true, celula: ({ quantidade }) => quantidade },
+  {
+    titulo: 'Custo por unidade',
+    numerica: true,
+    celula: ({ valorTotal, quantidade }) => formatarMoeda(valorTotal / quantidade),
+  },
+  { titulo: 'Total', numerica: true, celula: ({ valorTotal }) => formatarMoeda(valorTotal) },
+]
+
+function DetalheEntrada({ entrada, aoFechar }: { entrada: EntradaNota; aoFechar: () => void }) {
+  return (
+    <Modal
+      aberto
+      largura="grande"
+      titulo={`Entrada ${formatarCodigo(entrada.id)}`}
+      aoFechar={aoFechar}
+      rodape={
+        <Botao variante="secundario" onClick={aoFechar}>
+          Fechar
+        </Botao>
+      }
+    >
+      <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {[
+          ['Fornecedor', entrada.fornecedor],
+          ['CPF ou CNPJ', formatarDocumento(entrada.documentoFornecedor ?? '') || 'Não informado'],
+          ['Nota', entrada.numero + (entrada.serie ? `, série ${entrada.serie}` : '')],
+          ['Emissão', entrada.dataEmissao ? formatarData(entrada.dataEmissao) : 'Não informada'],
+          ['Chave de acesso', entrada.chaveAcesso ?? 'Não informada'],
+          ['Funcionário', entrada.funcionario],
+          ['Total', formatarMoeda(entrada.valorTotal)],
+        ].map(([nome, valor]) => (
+          <div key={nome} className="contents">
+            <dt className="text-texto-suave">{nome}</dt>
+            <dd className="break-all">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+      <Tabela
+        legenda="Itens da entrada"
+        colunas={COLUNAS_ITEM}
+        linhas={entrada.itens.map((item, i) => ({ ...item, linha: i }))}
+        chave={(item) => (item as typeof item & { linha: number }).linha}
+      />
+    </Modal>
+  )
+}

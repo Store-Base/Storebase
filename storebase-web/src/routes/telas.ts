@@ -29,6 +29,8 @@ export interface GrupoMenu {
   icone: LucideIcon
 }
 
+const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
+const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 
 /**
@@ -78,7 +80,14 @@ export const TELAS: Tela[] = [
     caminho: '/vendas',
     titulo: 'Vendas',
     perfis: ['ADMINISTRADOR', 'VENDEDOR'],
-    icone: ShoppingCart,
+    grupo: VENDAS,
+    nomeNoGrupo: 'Venda',
+  },
+  {
+    caminho: '/devolucoes',
+    titulo: 'Devolução de venda',
+    perfis: ['ADMINISTRADOR', 'VENDEDOR'],
+    grupo: VENDAS,
   },
   {
     caminho: '/vendas/nova',
@@ -89,7 +98,14 @@ export const TELAS: Tela[] = [
     caminho: '/estoque',
     titulo: 'Estoque',
     perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
-    icone: Boxes,
+    grupo: ESTOQUE,
+  },
+  {
+    caminho: '/entradas',
+    titulo: 'Entrada por nota',
+    perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
+    grupo: ESTOQUE,
+    nomeNoGrupo: 'Entrada',
   },
   {
     caminho: '/relatorios',

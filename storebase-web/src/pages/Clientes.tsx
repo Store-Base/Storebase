@@ -1,6 +1,7 @@
-import { History, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { History, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { CreditoModal } from '../components/clientes/CreditoModal'
 import { FormularioCliente } from '../components/clientes/FormularioCliente'
 import { HistoricoComprasModal } from '../components/clientes/HistoricoComprasModal'
 import {
@@ -19,12 +20,13 @@ import { useListaPaginada } from '../hooks/useListaPaginada'
 import { buscarCliente, excluirCliente, listarPaginaClientes } from '../services/clientes'
 import type { Cliente } from '../types'
 import { ehCnpj, formatarDocumento } from '../utils/documento'
-import { formatarCodigo, formatarTelefone } from '../utils/formatadores'
+import { formatarCodigo, formatarMoeda, formatarTelefone } from '../utils/formatadores'
 
 export function Clientes() {
   /** Cliente em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Cliente | 'novo'>()
   const [historico, setHistorico] = useState<Cliente>()
+  const [credito, setCredito] = useState<Cliente>()
   const [aExcluir, setAExcluir] = useState<Cliente>()
   const [ocupado, setOcupado] = useState(false)
   const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
@@ -57,7 +59,19 @@ export function Clientes() {
       titulo: 'Código',
       celula: (cliente) => <span className="tabular-nums">{formatarCodigo(cliente.id)}</span>,
     },
-    { titulo: 'Nome', celula: (cliente) => <span className="font-medium">{cliente.nome}</span> },
+    {
+      titulo: 'Nome',
+      celula: ({ nome, saldoCredito }) => (
+        <>
+          <span className="font-medium">{nome}</span>
+          {saldoCredito > 0 && (
+            <span className="block text-xs whitespace-nowrap text-sucesso-texto">
+              crédito {formatarMoeda(saldoCredito)}
+            </span>
+          )}
+        </>
+      ),
+    },
     {
       titulo: 'CPF ou CNPJ',
       celula: (cliente) => (
@@ -97,6 +111,12 @@ export function Clientes() {
             dica="Histórico de compras"
             alvo={cliente.nome}
             onClick={() => setHistorico(cliente)}
+          />
+          <BotaoIcone
+            icone={Wallet}
+            dica="Crédito"
+            alvo={cliente.nome}
+            onClick={() => setCredito(cliente)}
           />
           <BotaoIcone
             icone={Pencil}
@@ -167,6 +187,13 @@ export function Clientes() {
       )}
       {historico && (
         <HistoricoComprasModal cliente={historico} aoFechar={() => setHistorico(undefined)} />
+      )}
+      {credito && (
+        <CreditoModal
+          cliente={credito}
+          aoFechar={() => setCredito(undefined)}
+          aoMudar={recarregar}
+        />
       )}
       <Confirmacao
         aberto={aExcluir !== undefined}

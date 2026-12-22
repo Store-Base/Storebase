@@ -7,6 +7,8 @@ export interface ClienteEscolhido {
   nome: string
   /** Só vem de uma escolha nova, e não de um orçamento gravado. */
   cpf?: string
+  /** Idem. */
+  saldoCredito?: number
 }
 
 interface CampoClienteProps {
@@ -20,7 +22,14 @@ interface CampoClienteProps {
 /** Mostra o cliente escolhido ou, sem ele, a busca. */
 export function CampoCliente({ cliente, aoMudar, ...busca }: CampoClienteProps) {
   if (!cliente) {
-    return <BuscaCliente {...busca} aoEscolher={({ id, nome, cpf }) => aoMudar({ id, nome, cpf })} />
+    return (
+      <BuscaCliente
+        {...busca}
+        aoEscolher={({ id, nome, cpf, saldoCredito }) =>
+          aoMudar({ id, nome, cpf, saldoCredito })
+        }
+      />
+    )
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-borda px-3 py-2">

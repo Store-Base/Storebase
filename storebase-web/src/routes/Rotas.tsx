@@ -5,6 +5,8 @@ import { Carregando } from '../components/ui'
 import { Categorias } from '../pages/Categorias'
 import { Clientes } from '../pages/Clientes'
 import { Configuracoes } from '../pages/Configuracoes'
+import { Devolucoes } from '../pages/Devolucoes'
+import { Entradas } from '../pages/Entradas'
 import { Estoque } from '../pages/Estoque'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
@@ -35,7 +37,9 @@ const PAGINAS: Record<string, ComponentType> = {
   '/orcamentos': Orcamentos,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
+  '/devolucoes': Devolucoes,
   '/estoque': Estoque,
+  '/entradas': Entradas,
   '/relatorios': Relatorios,
   '/matriz-tributaria': MatrizTributaria,
   '/configuracoes': Configuracoes,

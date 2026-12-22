@@ -1,5 +1,5 @@
 import { formatarMoeda } from '../../utils/formatadores'
-import { linhasDoPagamento } from '../../utils/pagamento'
+import { linhasDepoisDoTotal, linhasDoPagamento } from '../../utils/pagamento'
 
 interface ResumoPagamentoProps {
   subtotal: number
@@ -10,6 +10,8 @@ interface ResumoPagamentoProps {
   parcelas: number
   valorParcela: number
   taxaJuros: number
+  creditoUsado?: number
+  valorDevolvido?: number
 }
 
 export function ResumoPagamento({
@@ -21,6 +23,8 @@ export function ResumoPagamento({
   parcelas,
   valorParcela,
   taxaJuros,
+  creditoUsado,
+  valorDevolvido,
 }: ResumoPagamentoProps) {
   const linhas = linhasDoPagamento({ subtotal, desconto, porItem, juros, taxaJuros })
 
@@ -36,6 +40,12 @@ export function ResumoPagamento({
         <dt>Total</dt>
         <dd>{formatarMoeda(total)}</dd>
       </div>
+      {linhasDepoisDoTotal({ total, creditoUsado, valorDevolvido }).map(({ nome, valor }) => (
+        <div key={nome} className="flex justify-between gap-4 py-0.5 text-texto-suave">
+          <dt>{nome}</dt>
+          <dd>{valor}</dd>
+        </div>
+      ))}
       {parcelas > 1 && (
         <div className="flex justify-between gap-4 text-texto-suave">
           <dt>Parcelas</dt>
