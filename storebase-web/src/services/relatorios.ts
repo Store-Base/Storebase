@@ -25,14 +25,14 @@ export async function relatorioProdutos(periodo: Periodo): Promise<ProdutoVendid
   return (await http.get<ProdutoVendidoPeriodo[]>('/relatorios/produtos', { params: periodo })).data
 }
 
-export async function relatorioClientes(): Promise<ClienteCompras[]> {
-  return (await http.get<ClienteCompras[]>('/relatorios/clientes')).data
+export async function relatorioClientes(periodo: Periodo): Promise<ClienteCompras[]> {
+  return (await http.get<ClienteCompras[]>('/relatorios/clientes', { params: periodo })).data
 }
 
-export async function relatorioMaisVendidos(limite?: number): Promise<ProdutoMaisVendido[]> {
+export async function relatorioMaisVendidos(periodo: Periodo): Promise<ProdutoMaisVendido[]> {
   return (
     await http.get<ProdutoMaisVendido[]>('/relatorios/produtos-mais-vendidos', {
-      params: { limite },
+      params: periodo,
     })
   ).data
 }

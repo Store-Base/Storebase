@@ -7,6 +7,7 @@ import {
   Campo,
   Cartao,
   type Coluna,
+  Indicadores,
   Paginacao,
   Selecao,
   Tabela,
@@ -89,17 +90,12 @@ export function Vendas() {
 
   return (
     <div className="flex flex-col gap-4">
-      <dl className="grid gap-4 sm:grid-cols-2">
-        {[
-          ['Total de vendas', dados ? encontradas.length : '...'],
-          ['Receita no período', dados ? formatarMoeda(receita) : '...'],
-        ].map(([nome, valor]) => (
-          <div key={nome} className="rounded-lg border border-borda bg-superficie p-5 shadow-sm">
-            <dt className="text-sm text-texto-suave">{nome}</dt>
-            <dd className="text-2xl font-bold tabular-nums">{valor}</dd>
-          </div>
-        ))}
-      </dl>
+      <Indicadores
+        itens={[
+          { nome: 'Total de vendas', valor: dados ? encontradas.length : '...' },
+          { nome: 'Receita no período', valor: dados ? formatarMoeda(receita) : '...' },
+        ]}
+      />
 
       <Cartao>
         <div className="mb-4 flex flex-wrap items-end gap-4">

@@ -23,7 +23,7 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
   return (
     <aside
       id={id}
-      className={`${aberto ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-20 w-60 flex-col bg-barra text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0`}
+      className={`${aberto ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-20 w-60 flex-col bg-barra text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 print:hidden`}
     >
       <div className="flex h-15 items-center gap-2 px-5 text-lg font-bold">
         <Store aria-hidden className="size-6" />

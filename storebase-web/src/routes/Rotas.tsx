@@ -1,8 +1,8 @@
 import { type ComponentType, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
+import { Carregando } from '../components/ui'
 import { Clientes } from '../pages/Clientes'
-import { EmConstrucao } from '../pages/EmConstrucao'
 import { Estoque } from '../pages/Estoque'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
@@ -18,8 +18,13 @@ import { TELAS } from './telas'
 // Fora do desenvolvimento a página de exemplo nem entra no pacote.
 const Componentes = import.meta.env.DEV ? lazy(() => import('../pages/Componentes')) : null
 
-/** Telas já migradas. As outras de TELAS mostram "em construção". */
+// Em pacotes à parte, por causa da biblioteca de gráficos.
+const Dashboard = lazy(() => import('../pages/Dashboard'))
+const Relatorios = lazy(() => import('../pages/Relatorios'))
+
+/** Uma página para cada caminho de TELAS. */
 const PAGINAS: Record<string, ComponentType> = {
+  '/dashboard': Dashboard,
   '/produtos': Produtos,
   '/clientes': Clientes,
   '/funcionarios': Funcionarios,
@@ -27,6 +32,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
   '/estoque': Estoque,
+  '/relatorios': Relatorios,
 }
 
 export function Rotas() {
@@ -38,7 +44,7 @@ export function Rotas() {
         <Route element={<RotaProtegida />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route element={<Layout />}>
-            {TELAS.map(({ caminho, titulo, perfis }) => {
+            {TELAS.map(({ caminho, perfis }) => {
               const Pagina = PAGINAS[caminho]
               return (
                 <Route
@@ -46,7 +52,9 @@ export function Rotas() {
                   path={caminho}
                   element={
                     <RotaPorPerfil perfis={perfis}>
-                      {Pagina ? <Pagina /> : <EmConstrucao titulo={titulo} />}
+                      <Suspense fallback={<Carregando />}>
+                        <Pagina />
+                      </Suspense>
                     </RotaPorPerfil>
                   }
                 />

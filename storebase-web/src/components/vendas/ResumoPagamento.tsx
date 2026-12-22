@@ -1,4 +1,5 @@
 import { formatarMoeda } from '../../utils/formatadores'
+import { linhasDoPagamento } from '../../utils/pagamento'
 
 interface ResumoPagamentoProps {
   subtotal: number
@@ -19,13 +20,7 @@ export function ResumoPagamento({
   valorParcela,
   taxaJuros,
 }: ResumoPagamentoProps) {
-  const linhas = [
-    { nome: 'Subtotal', valor: formatarMoeda(subtotal) },
-    ...(desconto > 0 ? [{ nome: 'Desconto', valor: `- ${formatarMoeda(desconto)}` }] : []),
-    ...(juros > 0
-      ? [{ nome: `Juros (${taxaJuros.toLocaleString('pt-BR')}% por parcela)`, valor: `+ ${formatarMoeda(juros)}` }]
-      : []),
-  ]
+  const linhas = linhasDoPagamento({ subtotal, desconto, juros, taxaJuros })
 
   return (
     <dl className="ml-auto max-w-sm text-sm tabular-nums">

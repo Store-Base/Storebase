@@ -1,0 +1,35 @@
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+const TONS = {
+  neutro: '',
+  sucesso: 'text-sucesso-texto',
+  aviso: 'text-aviso-texto',
+  erro: 'text-erro-texto',
+}
+
+export interface Indicador {
+  nome: string
+  valor: ReactNode
+  detalhe?: string
+  icone?: LucideIcon
+  tom?: keyof typeof TONS
+}
+
+/** Números de resumo no alto da tela. */
+export function Indicadores({ itens }: { itens: Indicador[] }) {
+  return (
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4">
+      {itens.map(({ nome, valor, detalhe, icone: Icone, tom = 'neutro' }) => (
+        <div key={nome} className="rounded-lg border border-borda bg-superficie p-5 shadow-sm">
+          <dt className="flex items-center justify-between gap-2 text-sm text-texto-suave">
+            {nome}
+            {Icone && <Icone aria-hidden className="size-5 shrink-0" />}
+          </dt>
+          <dd className={`text-2xl font-bold ${TONS[tom]}`}>{valor}</dd>
+          {detalhe && <dd className="text-sm text-texto-suave">{detalhe}</dd>}
+        </div>
+      ))}
+    </dl>
+  )
+}

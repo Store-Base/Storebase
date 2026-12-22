@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { type ReactNode, useLayoutEffect, useId, useRef } from 'react'
 import { trazerAvisosParaFrente } from '../../utils/avisos'
 
 interface ModalProps {
@@ -19,7 +19,8 @@ export function Modal({ aberto, titulo, aoFechar, children, rodape, largura = 'm
   const ref = useRef<HTMLDialogElement>(null)
   const idTitulo = useId()
 
-  useEffect(() => {
+  // Antes de sair da página, senão o close não devolve o foco.
+  useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog || !aberto) return
     dialog.showModal()
