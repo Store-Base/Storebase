@@ -8,6 +8,7 @@ import com.storebase.model.Orcamento;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.OrcamentoRepository;
+import com.storebase.util.CondicaoPagamento;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.DocumentoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,17 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Set;
 
 @Service
 public class OrcamentoService {
 
     private static final String CONVERTIDO = "convertido";
     private static final String SEM_DOCUMENTO = "N/A"; // a coluna cpf_cnpj nao aceita nulo
-    private static final Set<String> FORMAS_PARCELADAS = Set.of("CARTAO_CREDITO", "BOLETO");
-    private static final Set<String> FORMAS =
-            Set.of("PIX", "DINHEIRO", "CARTAO_CREDITO", "CARTAO_DEBITO", "BOLETO");
-    private static final int MAXIMO_PARCELAS = 12;
 
     @Autowired
     private OrcamentoRepository orcamentoRepository;
@@ -99,28 +95,13 @@ public class OrcamentoService {
         if (orcamento.getValidadeDias() <= 0) {
             throw new IllegalArgumentException("A validade deve ser de pelo menos 1 dia.");
         }
-        if (!FORMAS.contains(orcamento.getFormaPagamento())) {
-            throw new IllegalArgumentException("Forma de pagamento inválida.");
-        }
-        if (orcamento.getParcelas() < 1 || orcamento.getParcelas() > MAXIMO_PARCELAS) {
-            throw new IllegalArgumentException("O número de parcelas deve ficar entre 1 e " + MAXIMO_PARCELAS + ".");
-        }
-        if (orcamento.getParcelas() > 1 && !FORMAS_PARCELADAS.contains(orcamento.getFormaPagamento())) {
-            throw new IllegalArgumentException("Só cartão de crédito e boleto podem ser parcelados.");
-        }
-        if (orcamento.getTaxaJuros() < 0) {
-            throw new IllegalArgumentException("A taxa de juros não pode ser negativa.");
-        }
+        CondicaoPagamento.validar(
+                orcamento.getFormaPagamento(), orcamento.getParcelas(), orcamento.getTaxaJuros());
         calcularTotal(orcamento);
     }
 
     private static void calcularTotal(Orcamento orcamento) {
-        if (orcamento.getDesconto() < 0) {
-            throw new IllegalArgumentException("O desconto não pode ser negativo.");
-        }
-        if (orcamento.getDesconto() > orcamento.somarItens()) {
-            throw new IllegalArgumentException("O desconto não pode ser maior que o total dos itens.");
-        }
+        CondicaoPagamento.validarDesconto(orcamento.getDesconto(), orcamento.somarItens());
         orcamento.calcularTotal();
     }
 

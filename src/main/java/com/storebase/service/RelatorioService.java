@@ -17,9 +17,7 @@ public class RelatorioService {
     private RelatorioRepository relatorioRepository;
 
     public List<Venda> listarVendasPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
-        if (dataInicio.isAfter(dataFim)) {
-            throw new IllegalArgumentException("Data de inicio nao pode ser posterior a data de fim.");
-        }
+        conferirPeriodo(dataInicio, dataFim);
         return relatorioRepository.listarVendasPorPeriodo(dataInicio, dataFim);
     }
 
@@ -28,31 +26,48 @@ public class RelatorioService {
     }
 
     public Map<String, Double> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {
-        if (dataInicio.isAfter(dataFim)) {
-            throw new IllegalArgumentException("Data de inicio nao pode ser posterior a data de fim.");
-        }
+        conferirPeriodo(dataInicio, dataFim);
         return relatorioRepository.calcularFaturamento(dataInicio, dataFim);
     }
 
-    public List<Map<String, Object>> listarMaisVendidos(int limite) {
+    public List<Map<String, Object>> listarMaisVendidos(int limite, LocalDate dataInicio, LocalDate dataFim) {
         if (limite <= 0) {
             throw new IllegalArgumentException("Limite deve ser maior que zero.");
         }
-        return relatorioRepository.listarMaisVendidos(limite);
+        LocalDate inicio = inicioOuTudo(dataInicio);
+        LocalDate fim = fimOuTudo(dataFim);
+        conferirPeriodo(inicio, fim);
+        return relatorioRepository.listarMaisVendidos(limite, inicio, fim);
     }
 
     public List<Map<String, Object>> listarFaturamentoPorAno(int ano) {
         return relatorioRepository.listarFaturamentoPorAno(ano);
     }
 
-    public List<Map<String, Object>> listarClientesComHistorico() {
-        return relatorioRepository.listarClientesComHistorico();
+    public List<Map<String, Object>> listarClientesComHistorico(LocalDate dataInicio, LocalDate dataFim) {
+        LocalDate inicio = inicioOuTudo(dataInicio);
+        LocalDate fim = fimOuTudo(dataFim);
+        conferirPeriodo(inicio, fim);
+        return relatorioRepository.listarClientesComHistorico(inicio, fim);
     }
 
     public List<Map<String, Object>> listarProdutosPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
+        conferirPeriodo(dataInicio, dataFim);
+        return relatorioRepository.listarProdutosPorPeriodo(dataInicio, dataFim);
+    }
+
+    private static void conferirPeriodo(LocalDate dataInicio, LocalDate dataFim) {
         if (dataInicio.isAfter(dataFim)) {
             throw new IllegalArgumentException("Data de inicio nao pode ser posterior a data de fim.");
         }
-        return relatorioRepository.listarProdutosPorPeriodo(dataInicio, dataFim);
+    }
+
+    /** Sem data, o relatorio vale para todas as vendas, como na tela antiga. */
+    private static LocalDate inicioOuTudo(LocalDate data) {
+        return data != null ? data : LocalDate.of(1900, 1, 1);
+    }
+
+    private static LocalDate fimOuTudo(LocalDate data) {
+        return data != null ? data : LocalDate.of(9999, 12, 31);
     }
 }

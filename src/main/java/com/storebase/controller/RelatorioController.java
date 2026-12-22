@@ -73,13 +73,17 @@ public class RelatorioController {
     }
 
     @GetMapping("/clientes")
-    public List<Map<String, Object>> listarClientesComHistorico() {
-        return relatorioService.listarClientesComHistorico();
+    public List<Map<String, Object>> listarClientesComHistorico(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return relatorioService.listarClientesComHistorico(dataInicio, dataFim);
     }
 
     @GetMapping("/produtos-mais-vendidos")
     public List<Map<String, Object>> listarMaisVendidos(
-            @RequestParam(defaultValue = "10") int limite) {
-        return relatorioService.listarMaisVendidos(limite);
+            @RequestParam(defaultValue = "10") int limite,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return relatorioService.listarMaisVendidos(limite, dataInicio, dataFim);
     }
 }
