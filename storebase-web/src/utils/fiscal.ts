@@ -57,3 +57,10 @@ export function formatarUf(texto: string): string {
 export function formatarCodigoIbge(texto: string): string {
   return soNumeros(texto).slice(0, 7)
 }
+
+const ALIQUOTA = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 })
+
+/** Percentual com até 4 casas, como o servidor guarda. */
+export function formatarAliquota(valor: number): string {
+  return `${ALIQUOTA.format(valor)}%`
+}

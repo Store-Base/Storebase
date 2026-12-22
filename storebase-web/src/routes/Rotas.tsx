@@ -7,6 +7,7 @@ import { Configuracoes } from '../pages/Configuracoes'
 import { Estoque } from '../pages/Estoque'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
+import { MatrizTributaria } from '../pages/MatrizTributaria'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
@@ -34,6 +35,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/vendas/nova': NovaVenda,
   '/estoque': Estoque,
   '/relatorios': Relatorios,
+  '/matriz-tributaria': MatrizTributaria,
   '/configuracoes': Configuracoes,
 }
 
