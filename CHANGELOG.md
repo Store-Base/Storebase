@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [Não lançado]
+
+### Adicionado
+- Swagger com o botão **Authorize** para colar o token JWT (`T10`).
+- Testes do token: geração, leitura, prazo, token vencido e assinatura errada (`T11`).
+- Testes de API, sem banco, para os erros e para o acesso por perfil.
+
+### Alterado
+- Tratamento de erros reunido no `GlobalExceptionHandler`: os erros da API chegam como `{"message": "..."}` (`T09`).
+
+### Corrigido
+- Perfil sem permissão recebia `401` e era deslogado; agora recebe `403` (`T09`).
+- Login com senha errada respondia `401` sem texto; agora responde `400` com a mensagem (`T09`).
+- O hash da senha não aparece mais nas respostas de `/funcionarios` (`US01`).
+- Vendedor volta a consultar produtos na venda e no orçamento, sem poder alterá-los (`US03`).
+
 ## [v1.1] - 2026-12-08
 
 ### Adicionado

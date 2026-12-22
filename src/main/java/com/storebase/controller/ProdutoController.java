@@ -11,12 +11,14 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/produtos")
 @PreAuthorize("hasAnyRole('ADMINISTRADOR','GERENTE_ESTOQUE')")
 public class ProdutoController {
+
+    // O vendedor consulta produtos na venda e no orcamento, mas nao altera.
+    private static final String LEITURA = "hasAnyRole('ADMINISTRADOR','GERENTE_ESTOQUE','VENDEDOR')";
 
     @Autowired
     private ProdutoService produtoService;
@@ -25,16 +27,19 @@ public class ProdutoController {
     private HistoricoPrecoRepository historicoPrecoRepository;
 
     @GetMapping
+    @PreAuthorize(LEITURA)
     public List<Produto> listarTodos() {
         return produtoService.listarTodos();
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize(LEITURA)
     public ResponseEntity<Produto> buscarPorId(@PathVariable int id) {
         return ResponseEntity.ok(produtoService.buscarPorId(id));
     }
 
     @GetMapping("/buscar")
+    @PreAuthorize(LEITURA)
     public List<Produto> buscarPorNome(@RequestParam String nome) {
         return produtoService.buscarPorNome(nome);
     }
@@ -79,10 +84,5 @@ public class ProdutoController {
     @GetMapping("/{id}/historico-preco")
     public List<HistoricoPreco> historicoPreco(@PathVariable int id) {
         return historicoPrecoRepository.listarPorProduto(id);
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
     }
 }

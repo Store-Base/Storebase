@@ -156,15 +156,17 @@ frontend guarda e envia em cada requisição no header `Authorization: Bearer <t
 O backend valida a assinatura e a expiração em todas as rotas — não há mais token
 "de fachada".
 
-- **Rotas públicas:** apenas `POST /funcionarios/autenticar` e o preflight `OPTIONS`.
+- **Rotas públicas:** `POST /funcionarios/autenticar`, o Swagger (`/swagger-ui/**` e `/v3/api-docs/**`) e o preflight `OPTIONS`.
 - **Sem token ou token expirado:** `401` (o frontend encerra a sessão).
 - **Token válido, mas perfil sem acesso:** `403`.
+- **Formato de erro:** `{"message": "texto do erro"}`, com status `400`, `401`, `403`, `404`, `405`, `409`, `500` ou `503`. O detalhe do erro `500` aparece só no console do servidor. Exceção: `GET /produtos/codigo/{codigo}` devolve `404` sem corpo.
 
 Autorização por perfil (via `@PreAuthorize` em cada controller):
 
 | Recurso | Perfis com acesso |
 |---|---|
-| `/produtos`, `/estoque` | ADMINISTRADOR, GERENTE_ESTOQUE |
+| `GET /produtos`, `/produtos/{id}` e `/produtos/buscar` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
+| demais rotas de `/produtos` e `/estoque` | ADMINISTRADOR, GERENTE_ESTOQUE |
 | `/clientes`, `/orcamentos`, `/vendas` | ADMINISTRADOR, VENDEDOR |
 | `/funcionarios` | ADMINISTRADOR |
 | `/relatorios` | ADMINISTRADOR |
@@ -174,6 +176,13 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 
 As rotas de dashboard do vendedor identificam o funcionário pelo **id contido no
 token**, não por parâmetro — um vendedor não consegue ver os números de outro.
+
+### Testar pelo Swagger
+
+1. Com o servidor no ar, abra `http://localhost:8080/swagger-ui/index.html`.
+2. Execute `POST /funcionarios/autenticar` com `login` e `senha` e copie o `token` da resposta.
+3. Clique em **Authorize**, cole só o token (sem a palavra `Bearer`) e confirme.
+4. As rotas protegidas passam a ser chamadas com o token.
 
 ---
 
