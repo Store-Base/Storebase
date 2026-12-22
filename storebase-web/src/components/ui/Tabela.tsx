@@ -37,7 +37,7 @@ export function Tabela<T>({
       role="region"
       aria-label={legenda}
       tabIndex={0}
-      className="overflow-x-auto rounded-md border border-borda"
+      className="overflow-x-auto rounded-md border border-borda bg-superficie"
     >
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{legenda}</caption>

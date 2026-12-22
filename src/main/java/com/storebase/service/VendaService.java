@@ -6,6 +6,7 @@ import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.VendaRepository;
+import com.storebase.util.CondicaoPagamento;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,11 @@ public class VendaService {
             throw new IllegalArgumentException("A venda deve conter ao menos um item.");
         }
 
+        // O banco guarda 2 casas: arredondar antes mantem o total igual ao gravado.
+        venda.setDesconto(Dinheiro.arredondar(venda.getDesconto()));
+        venda.setTaxaJuros(Dinheiro.arredondar(venda.getTaxaJuros()));
+        CondicaoPagamento.validar(venda.getFormaPagamento(), venda.getParcelas(), venda.getTaxaJuros());
+
         // Busca os produtos reais no banco antes de validar
         for (ItemVenda item : venda.getItens()) {
             if (item.getQuantidade() <= 0) {
@@ -64,7 +70,9 @@ public class VendaService {
         }
 
         venda.calcularTotal();
-        venda.setValorTotal(Dinheiro.total(venda.getValorTotal(), Math.max(venda.getDesconto(), 0),
+        double somaItens = Dinheiro.arredondar(venda.getValorTotal());
+        CondicaoPagamento.validarDesconto(venda.getDesconto(), somaItens);
+        venda.setValorTotal(Dinheiro.total(somaItens, venda.getDesconto(),
                 venda.getParcelas(), venda.getTaxaJuros()));
 
         int vendaId = vendaRepository.inserirPedido(venda);
@@ -100,7 +108,7 @@ public class VendaService {
         Comprovante comprovante = new Comprovante();
         comprovante.setNumeroVenda(venda.getId());
         comprovante.setData(venda.getData().toString());
-        comprovante.setNomeCliente(venda.getCliente().getNome());
+        comprovante.setNomeCliente(venda.getClienteNome());
         comprovante.setNomeFuncionario(venda.getFuncionario().getNome());
         comprovante.setItens(venda.getItens());
         comprovante.setDesconto(venda.getDesconto());

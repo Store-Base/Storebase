@@ -1,9 +1,11 @@
-import { useCallback } from 'react'
+import { Download } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { buscarVenda } from '../../services/vendas'
-import type { ItemVenda } from '../../types'
+import type { ItemVenda, Venda } from '../../types'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
-import { NOME_FORMA_PAGAMENTO, somarItens } from '../../utils/pagamento'
+import { NOME_FORMA_PAGAMENTO, resumoDaVenda } from '../../utils/pagamento'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { ResumoPagamento } from './ResumoPagamento'
 
@@ -14,20 +16,50 @@ const COLUNAS: Coluna<ItemVenda>[] = [
   { titulo: 'Total', numerica: true, celula: (item) => formatarMoeda(item.subtotal) },
 ]
 
-export function DetalheVendaModal({ id, aoFechar }: { id: number; aoFechar: () => void }) {
+interface DetalheVendaModalProps {
+  id: number
+  titulo?: string
+  aoFechar: () => void
+}
+
+export function DetalheVendaModal({
+  id,
+  titulo = `Venda ${formatarCodigo(id)}`,
+  aoFechar,
+}: DetalheVendaModalProps) {
   const consultar = useCallback(() => buscarVenda(id), [id])
   const { dados: venda, carregando } = useConsulta(consultar)
-  const subtotal = venda ? somarItens(venda.itens) : 0
+  const [baixando, setBaixando] = useState(false)
+
+  async function baixar(vendaCarregada: Venda) {
+    setBaixando(true)
+    try {
+      // Só aqui, porque a biblioteca de PDF é grande.
+      const { baixarComprovante } = await import('../../utils/pdf/comprovante')
+      baixarComprovante(vendaCarregada)
+    } catch {
+      toast.error('Não foi possível gerar o comprovante.')
+    } finally {
+      setBaixando(false)
+    }
+  }
 
   return (
     <Modal
       aberto
-      titulo={`Venda ${formatarCodigo(id)}`}
+      titulo={titulo}
       aoFechar={aoFechar}
       rodape={
-        <Botao variante="secundario" onClick={aoFechar}>
-          Fechar
-        </Botao>
+        <>
+          <Botao variante="secundario" onClick={aoFechar}>
+            Fechar
+          </Botao>
+          {venda && (
+            <Botao carregando={baixando} onClick={() => void baixar(venda)}>
+              <Download aria-hidden className="size-4" /> Baixar comprovante
+            </Botao>
+          )}
+        </>
       }
     >
       {carregando ? (
@@ -65,16 +97,7 @@ export function DetalheVendaModal({ id, aoFechar }: { id: number; aoFechar: () =
               <strong>Observações:</strong> {venda.observacoes}
             </p>
           )}
-          <ResumoPagamento
-            subtotal={subtotal}
-            desconto={venda.desconto}
-            // O total gravado manda: os juros são o que ele tem além dos itens.
-            juros={venda.total - (subtotal - venda.desconto)}
-            total={venda.total}
-            parcelas={venda.parcelas}
-            valorParcela={venda.valorParcela}
-            taxaJuros={venda.taxaJuros}
-          />
+          <ResumoPagamento {...resumoDaVenda(venda)} />
         </div>
       )}
     </Modal>

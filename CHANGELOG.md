@@ -2,6 +2,25 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v1.7] - 2026-12-22
+
+### Adicionado
+- `storebase-web`: a Nova Venda escolhe o cliente ou faz venda avulsa e avisa quando a quantidade passa do estoque (`US24`).
+- `storebase-web`: desconto, forma de pagamento, parcelas, juros e observações na Nova Venda, com a finalização (`US25`).
+- `storebase-web`: comprovante da venda em PDF, ao finalizar e no detalhe da venda (`US26`).
+- `storebase-web`: Dashboard do administrador, do vendedor e do estoque (`US27`).
+- `storebase-web`: relatórios de vendas, faturamento e clientes (`US28`) e de estoque, produtos e mais vendidos (`US29`), com impressão.
+- `GET /relatorios/clientes` e `/relatorios/produtos-mais-vendidos` aceitam `dataInicio` e `dataFim`, opcionais (`US28` e `US29`).
+
+### Alterado
+- `POST /vendas` recusa forma de pagamento inválida ou ausente, parcelas fora de 1 a 12, parcelado em forma que não aceita, juros negativos e desconto negativo ou maior que o total dos itens (`US25`).
+
+### Corrigido
+- `GET /vendas/{id}/comprovante` dava erro 500 em venda avulsa (`US26`).
+- O relatório de vendas deixava de fora as vendas avulsas (`US28`).
+- A receita líquida e o total gasto por cliente descontavam o desconto duas vezes, e a receita bruta já vinha com o desconto abatido (`US28`).
+- `storebase-web`: fechar uma janela devolve o foco para onde ele estava.
+
 ## [v1.6] - 2026-12-22
 
 ### Adicionado

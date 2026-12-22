@@ -7,19 +7,34 @@ export interface ItemCarrinho {
   nome: string
   precoUnitario: number
   quantidade: number
+  /** Quanto havia ao escolher o produto. Quem decide é o servidor, ao gravar a venda. */
+  estoque?: number
+}
+
+export function passaDoEstoque({ quantidade, estoque }: ItemCarrinho): boolean {
+  return estoque !== undefined && quantidade > estoque
 }
 
 /** Itens da venda ou do orçamento. O produto repetido só aumenta a quantidade. */
 export function useCarrinho(iniciais: ItemCarrinho[] = []) {
   const [itens, setItens] = useState(iniciais)
 
-  function adicionar({ id, nome, precoVenda }: Produto) {
+  function adicionar({ id, nome, precoVenda, quantidadeEstoque }: Produto) {
     setItens((atuais) =>
       atuais.some((item) => item.produtoId === id)
         ? atuais.map((item) =>
             item.produtoId === id ? { ...item, quantidade: item.quantidade + 1 } : item,
           )
-        : [...atuais, { produtoId: id, nome, precoUnitario: precoVenda, quantidade: 1 }],
+        : [
+            ...atuais,
+            {
+              produtoId: id,
+              nome,
+              precoUnitario: precoVenda,
+              quantidade: 1,
+              estoque: quantidadeEstoque,
+            },
+          ],
     )
   }
 

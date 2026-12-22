@@ -260,6 +260,10 @@ começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta 
 | GET | `/vendas/{id}/comprovante` | Gera comprovante |
 | POST | `/vendas` | Registra nova venda (baixa o estoque) |
 
+`POST` segue as regras de pagamento do orçamento: `formaPagamento` obrigatória, `parcelas` de 1 a 12
+(mais de uma só em `CARTAO_CREDITO` e `BOLETO`), `taxaJuros` não negativa e `desconto` até o total
+dos itens. O preço é sempre o cadastrado.
+
 ### Orçamentos — `/orcamentos`
 | Método | Rota | Descrição |
 |---|---|---|
@@ -290,9 +294,9 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 | GET | `/dashboard/stats` | Indicadores gerais (admin) |
 | GET | `/dashboard/grafico` | Vendas dos últimos 7 dias |
 | GET | `/dashboard/ultimas-vendas` | Últimas vendas |
-| GET | `/dashboard/stats-vendedor?funcId=` | Indicadores do vendedor |
-| GET | `/dashboard/grafico-vendedor?funcId=` | Vendas do vendedor (7 dias) |
-| GET | `/dashboard/minhas-vendas?funcId=` | Últimas vendas do vendedor |
+| GET | `/dashboard/stats-vendedor` | Indicadores do vendedor |
+| GET | `/dashboard/grafico-vendedor` | Vendas do vendedor (7 dias) |
+| GET | `/dashboard/minhas-vendas` | Últimas vendas do vendedor |
 | GET | `/dashboard/stats-estoque` | Indicadores de estoque |
 
 ### Relatórios — `/relatorios`
@@ -300,10 +304,10 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 |---|---|---|
 | GET | `/relatorios/vendas?dataInicio=&dataFim=` | Total, quantidade e vendas por forma de pagamento |
 | GET | `/relatorios/produtos?dataInicio=&dataFim=` | Produtos vendidos no período |
-| GET | `/relatorios/produtos-mais-vendidos?limite=` | Ranking de produtos |
+| GET | `/relatorios/produtos-mais-vendidos?limite=&dataInicio=&dataFim=` | Ranking de produtos; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/estoque` | Posição de estoque |
-| GET | `/relatorios/clientes` | Clientes com total e quantidade de compras |
-| GET | `/relatorios/faturamento?ano=` | Faturamento bruto e líquido por mês |
+| GET | `/relatorios/clientes?dataInicio=&dataFim=` | Clientes com total e quantidade de compras; sem as datas, vale para todas as vendas |
+| GET | `/relatorios/faturamento?ano=` | Faturamento por mês: bruto antes do desconto, líquido com desconto e juros |
 
 ---
 

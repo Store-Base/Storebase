@@ -2,7 +2,6 @@ package com.storebase.repository;
 
 import com.storebase.model.Cliente;
 import com.storebase.model.Funcionario;
-import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,13 +31,16 @@ public class RelatorioRepository {
         v.setFormaPagamento(rs.getString("forma_pagamento"));
         v.setStatus(rs.getString("status"));
         v.setData(rs.getDate("data").toLocalDate());
-        Cliente c = new Cliente();
-        c.setId(rs.getInt("c_id"));
-        c.setNome(rs.getString("c_nome"));
-        c.setCpf(rs.getString("c_cpf"));
-        c.setEmail(rs.getString("c_email"));
-        c.setEndereco(rs.getString("c_endereco"));
-        v.setCliente(c);
+        int clienteId = rs.getInt("c_id");
+        if (!rs.wasNull()) {
+            Cliente c = new Cliente();
+            c.setId(clienteId);
+            c.setNome(rs.getString("c_nome"));
+            c.setCpf(rs.getString("c_cpf"));
+            c.setEmail(rs.getString("c_email"));
+            c.setEndereco(rs.getString("c_endereco"));
+            v.setCliente(c);
+        }
         Funcionario f = new Funcionario();
         f.setId(rs.getInt("u_id"));
         f.setNome(rs.getString("u_nome"));
@@ -62,32 +64,17 @@ public class RelatorioRepository {
         return p;
     };
 
-    private static final RowMapper<ItemVenda> ITEM_MAPPER = (rs, rowNum) -> {
-        Produto p = new Produto();
-        p.setId(rs.getInt("p_id"));
-        p.setNome(rs.getString("p_nome"));
-        p.setCodigo(rs.getString("codigo"));
-        p.setPrecoVenda(rs.getDouble("preco_venda"));
-        p.setCusto(rs.getDouble("custo"));
-        p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
-        return new ItemVenda(p, rs.getInt("quantidade"));
-    };
-
+    /** Sem os itens de cada venda, que o relatorio nao usa. Inclui a venda avulsa, sem cliente. */
     public List<Venda> listarVendasPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
         String sql = "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, " +
                      "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
                      "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
                      "FROM pedido v " +
-                     "JOIN cliente c ON v.cliente_id = c.id " +
+                     "LEFT JOIN cliente c ON v.cliente_id = c.id " +
                      "JOIN usuario u ON v.usuario_id = u.id " +
                      "WHERE DATE(v.data) BETWEEN ? AND ? " +
                      "ORDER BY v.data DESC";
-        List<Venda> lista = jdbcTemplate.query(sql, VENDA_MAPPER,
-                Date.valueOf(dataInicio), Date.valueOf(dataFim));
-        for (Venda v : lista) {
-            v.setItens(carregarItens(v.getId()));
-        }
-        return lista;
+        return jdbcTemplate.query(sql, VENDA_MAPPER, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 
     public List<Produto> listarEstoque() {
@@ -95,10 +82,14 @@ public class RelatorioRepository {
         return jdbcTemplate.query(sql, PRODUTO_MAPPER);
     }
 
+    /**
+     * O valor_total do pedido ja vem com o desconto abatido e os juros somados. Por isso o
+     * liquido e o proprio valor_total, e o bruto devolve o desconto.
+     */
     public Map<String, Double> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {
         Map<String, Double> resultado = new HashMap<>();
-        String sql = "SELECT COALESCE(SUM(valor_total), 0) AS bruto, " +
-                     "COALESCE(SUM(valor_total - desconto), 0) AS liquido " +
+        String sql = "SELECT COALESCE(SUM(valor_total + desconto), 0) AS bruto, " +
+                     "COALESCE(SUM(valor_total), 0) AS liquido " +
                      "FROM pedido " +
                      "WHERE DATE(data) BETWEEN ? AND ?";
         jdbcTemplate.query(sql, (RowCallbackHandler) rs -> {
@@ -108,14 +99,16 @@ public class RelatorioRepository {
         return resultado;
     }
 
-    public List<Map<String, Object>> listarMaisVendidos(int limite) {
+    public List<Map<String, Object>> listarMaisVendidos(int limite, LocalDate dataInicio, LocalDate dataFim) {
         String sql = "SELECT p.id, p.nome, p.codigo, p.categoria, p.preco_venda, " +
                      "SUM(ip.quantidade) AS total_vendido, " +
                      "SUM(ip.quantidade * ip.preco_unitario) AS total_faturado " +
                      "FROM item_pedido ip " +
                      "JOIN produto p ON ip.produto_id = p.id " +
+                     "JOIN pedido v ON ip.pedido_id = v.id " +
+                     "WHERE DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY p.id, p.nome, p.codigo, p.categoria, p.preco_venda " +
-                     "ORDER BY total_vendido DESC " +
+                     "ORDER BY total_vendido DESC, p.nome " +
                      "LIMIT ?";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             Map<String, Object> item = new HashMap<>();
@@ -127,14 +120,14 @@ public class RelatorioRepository {
             item.put("totalVendido", rs.getInt("total_vendido"));
             item.put("totalFaturado", rs.getDouble("total_faturado"));
             return item;
-        }, limite);
+        }, Date.valueOf(dataInicio), Date.valueOf(dataFim), limite);
     }
 
     public List<Map<String, Object>> listarFaturamentoPorAno(int ano) {
         String sql = "SELECT TO_CHAR(DATE_TRUNC('month', data), 'Mon') AS mes, " +
                      "EXTRACT(MONTH FROM data) AS mes_num, " +
-                     "COALESCE(SUM(valor_total), 0) AS bruto, " +
-                     "COALESCE(SUM(valor_total - desconto), 0) AS liquido " +
+                     "COALESCE(SUM(valor_total + desconto), 0) AS bruto, " +
+                     "COALESCE(SUM(valor_total), 0) AS liquido " +
                      "FROM pedido " +
                      "WHERE EXTRACT(YEAR FROM data) = ? " +
                      "GROUP BY DATE_TRUNC('month', data), EXTRACT(MONTH FROM data) " +
@@ -148,12 +141,12 @@ public class RelatorioRepository {
         }, ano);
     }
 
-    public List<Map<String, Object>> listarClientesComHistorico() {
+    public List<Map<String, Object>> listarClientesComHistorico(LocalDate dataInicio, LocalDate dataFim) {
         String sql = "SELECT c.nome, c.cpf, " +
                      "COUNT(v.id) AS qtd_compras, " +
-                     "COALESCE(SUM(v.valor_total - v.desconto), 0) AS total_compras " +
+                     "COALESCE(SUM(v.valor_total), 0) AS total_compras " +
                      "FROM cliente c " +
-                     "LEFT JOIN pedido v ON c.id = v.cliente_id " +
+                     "LEFT JOIN pedido v ON c.id = v.cliente_id AND DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY c.id, c.nome, c.cpf " +
                      "ORDER BY total_compras DESC";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -163,7 +156,7 @@ public class RelatorioRepository {
             item.put("qtdCompras", rs.getInt("qtd_compras"));
             item.put("totalCompras", rs.getDouble("total_compras"));
             return item;
-        });
+        }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 
     public List<Map<String, Object>> listarProdutosPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
@@ -180,13 +173,5 @@ public class RelatorioRepository {
             item.put("quantidadeVendida", rs.getInt("quantidade_vendida"));
             return item;
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
-    }
-
-    private List<ItemVenda> carregarItens(int vendaId) {
-        String sql = "SELECT i.quantidade, i.preco_unitario, " +
-                     "p.id AS p_id, p.nome AS p_nome, p.codigo, p.preco_venda, p.custo, p.quantidade_estoque " +
-                     "FROM item_pedido i JOIN produto p ON i.produto_id = p.id " +
-                     "WHERE i.pedido_id = ?";
-        return jdbcTemplate.query(sql, ITEM_MAPPER, vendaId);
     }
 }

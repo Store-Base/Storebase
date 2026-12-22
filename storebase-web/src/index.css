@@ -33,34 +33,37 @@
   --roxo-fundo: #e6dcf7;
 }
 
-.dark {
-  color-scheme: dark;
-  --fundo: #11141a;
-  --superficie: #1a1f28;
-  --rebaixado: #151a21;
-  --realce: #232a36;
-  --borda: #323b4a;
-  --borda-campo: #6b7a90;
-  --texto: #e7ebf0;
-  --texto-suave: #9aa7b8;
-  --primaria: #3370b3;
-  --primaria-forte: #2c619e;
-  --destaque: #7db4e8;
-  --perigo: #c23a48;
-  --perigo-forte: #a52f3c;
-  --barra: #151a24;
-  --barra-realce: #2a3447;
-  --foco: #7db4e8;
-  --sucesso-texto: #57c877;
-  --sucesso-fundo: #1b3326;
-  --aviso-texto: #ffab5e;
-  --aviso-fundo: #3a2b1c;
-  --erro-texto: #f08492;
-  --erro-fundo: #3a2027;
-  --info-texto: #7db4e8;
-  --info-fundo: #1d3045;
-  --roxo-texto: #c3a6f5;
-  --roxo-fundo: #2d2542;
+/* Só na tela: a impressão usa sempre as cores claras. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --fundo: #11141a;
+    --superficie: #1a1f28;
+    --rebaixado: #151a21;
+    --realce: #232a36;
+    --borda: #323b4a;
+    --borda-campo: #6b7a90;
+    --texto: #e7ebf0;
+    --texto-suave: #9aa7b8;
+    --primaria: #3370b3;
+    --primaria-forte: #2c619e;
+    --destaque: #7db4e8;
+    --perigo: #c23a48;
+    --perigo-forte: #a52f3c;
+    --barra: #151a24;
+    --barra-realce: #2a3447;
+    --foco: #7db4e8;
+    --sucesso-texto: #57c877;
+    --sucesso-fundo: #1b3326;
+    --aviso-texto: #ffab5e;
+    --aviso-fundo: #3a2b1c;
+    --erro-texto: #f08492;
+    --erro-fundo: #3a2027;
+    --info-texto: #7db4e8;
+    --info-fundo: #1d3045;
+    --roxo-texto: #c3a6f5;
+    --roxo-fundo: #2d2542;
+  }
 }
 
 @theme inline {

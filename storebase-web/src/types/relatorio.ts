@@ -23,7 +23,9 @@ export interface RelatorioEstoqueItem {
 export interface FaturamentoMes {
   /** Abreviação do mês devolvida pelo PostgreSQL, em inglês. */
   mes: string
+  /** Antes do desconto. */
   receitaBruta: number
+  /** O que foi pago, com desconto e juros. */
   receitaLiquida: number
 }
 
