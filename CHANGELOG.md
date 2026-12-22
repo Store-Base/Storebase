@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v1.4] - 2026-12-22
+
+### Adicionado
+- Código automático com 6 dígitos (`000001`), a partir do id, nas telas de Produtos e Estoque do `storebase-web`. O código digitado à mão passa a se chamar Referência (`US06`).
+- Rotas `PATCH /produtos/{id}/reativar` e `GET /produtos/inativos` (`US07`).
+- Estoque mínimo por produto, com padrão 10 (`US08`).
+- `storebase-web`: tela de Produtos com busca, paginação, inativos, impostos e histórico de preço (`US09`).
+- `storebase-web`: margem de lucro no cadastro do produto (`US10`).
+- `storebase-web`: tela de Estoque com filtro por situação, entrada e ajuste (`US11`).
+
+### Alterado
+- A situação do estoque (OK, Baixo e Crítico) segue o mínimo de cada produto e sai de uma regra só para Estoque, Dashboard e Relatórios (`US08`).
+- `GET /produtos/estoque-baixo` sem `limite` usa o mínimo de cada produto (`US08`).
+- Produto inativo não conta mais no Dashboard nem no relatório de estoque (`US07`).
+- `PUT /produtos/{id}` não muda mais o campo `ativo`; para isso existem as rotas próprias (`US07`).
+
+### Corrigido
+- Cadastrar produto com o código de um inativo respondia só "Já existe um registro"; agora a mensagem sugere reativar (`US07`).
+- Cada reinício do servidor pulava números do id de produtos, clientes e funcionários (`US06`).
+
 ## [v1.3] - 2026-12-21
 
 ### Adicionado

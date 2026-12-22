@@ -23,6 +23,7 @@ migradas uma a uma; até lá, o sistema em uso continua em `storebase-spring/fro
 | `src/routes` | Rotas e proteção por login e perfil |
 | `src/contexts`, `src/hooks` | Sessão e tema |
 | `src/pages` | Uma página por tela |
+| `src/utils` | Formatação, busca e paginação |
 
 Com `npm run dev`, os componentes base aparecem em `http://localhost:5173/componentes`.
 Essa página não entra no build.
@@ -30,7 +31,7 @@ Essa página não entra no build.
 ## Como adicionar uma tela
 
 1. Crie a página em `src/pages`.
-2. Em `src/routes/Rotas.tsx`, use a página no lugar de `EmConstrucao` para o caminho dela.
+2. Em `src/routes/Rotas.tsx`, inclua a página em `PAGINAS`, com o caminho dela.
 3. Caminho, título, ícone e perfis ficam em `src/routes/telas.ts`, que também monta o menu.
 
 ## Erros da API
