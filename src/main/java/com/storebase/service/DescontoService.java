@@ -10,9 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.NumberFormat;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -89,13 +87,13 @@ public class DescontoService {
             if (item.descontoUnitario() > maximoUnitario) {
                 throw new IllegalArgumentException("O desconto de " + item.produto() + " passa do limite da categoria "
                         + item.categoria() + ", que é de " + texto(limite) + "%. O máximo é "
-                        + reais(maximoUnitario) + " por unidade.");
+                        + Dinheiro.formatar(maximoUnitario) + " por unidade.");
             }
             double maximoNoTotal = percentual(somaItens, limite);
             if (noTotal > maximoNoTotal) {
                 throw new IllegalArgumentException("O desconto passa do limite da categoria " + item.categoria()
                         + ", que é de " + texto(limite) + "% e vale para " + item.produto()
-                        + ". O máximo no total é " + reais(maximoNoTotal) + ".");
+                        + ". O máximo no total é " + Dinheiro.formatar(maximoNoTotal) + ".");
             }
         }
     }
@@ -112,10 +110,5 @@ public class DescontoService {
 
     private static String texto(BigDecimal limite) {
         return limite.stripTrailingZeros().toPlainString().replace('.', ',');
-    }
-
-    private static String reais(double valor) {
-        // O NumberFormat usa espaco que nao quebra depois do R$.
-        return NumberFormat.getCurrencyInstance(new Locale("pt", "BR")).format(valor).replace('\u00a0', ' ');
     }
 }

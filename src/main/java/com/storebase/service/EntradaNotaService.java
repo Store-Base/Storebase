@@ -1,0 +1,148 @@
+package com.storebase.service;
+
+import com.storebase.model.Emitente;
+import com.storebase.model.EntradaNota;
+import com.storebase.model.EntradaNota.ItemLido;
+import com.storebase.model.EntradaNota.ItemPedido;
+import com.storebase.model.EntradaNota.Lida;
+import com.storebase.model.EntradaNota.Pedido;
+import com.storebase.model.EntradaNota.ProdutoReconhecido;
+import com.storebase.model.Produto;
+import com.storebase.repository.EntradaNotaRepository;
+import com.storebase.util.Dinheiro;
+import com.storebase.util.DocumentoUtil;
+import com.storebase.util.TextoUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/** Entrada de mercadoria pela nota do fornecedor, lida do XML ou digitada. */
+@Service
+public class EntradaNotaService {
+
+    @Autowired
+    private EntradaNotaRepository entradaRepository;
+
+    @Autowired
+    private ProdutoService produtoService;
+
+    @Autowired
+    private EmitenteService emitenteService;
+
+    @Autowired
+    private LeitorNotaXml leitor;
+
+    public List<EntradaNota> listar() {
+        return entradaRepository.listar();
+    }
+
+    /** So le e reconhece os produtos. Quem grava e o registrar, depois da conferencia do usuario. */
+    public Lida lerXml(byte[] xml) {
+        Lida nota = leitor.ler(xml, documentoDaLoja());
+        List<ItemLido> itens = nota.itens().stream().map(item -> new ItemLido(item.codigoFornecedor(),
+                item.descricao(), item.codigoBarras(), item.ncm(), item.cest(), item.origem(), item.unidade(),
+                item.quantidade(), item.valorTotal(), reconhecer(item, nota.documentoFornecedor()))).toList();
+        return new Lida(nota.numero(), nota.serie(), nota.chaveAcesso(), nota.fornecedor(),
+                nota.documentoFornecedor(), nota.dataEmissao(), nota.valorTotal(), nota.avisos(),
+                entradaRepository.buscarDuplicada(nota.chaveAcesso(), nota.documentoFornecedor(), nota.numero(),
+                        nota.serie()).orElse(null), itens);
+    }
+
+    private ProdutoReconhecido reconhecer(ItemLido item, String documentoFornecedor) {
+        Optional<Produto> produto = item.codigoBarras() == null ? Optional.empty()
+                : produtoService.buscarPorCodigoBarras(item.codigoBarras());
+        return produto.or(() -> entradaRepository.buscarProduto(documentoFornecedor, item.codigoFornecedor())
+                        .map(produtoService::buscarPorId).filter(Produto::isAtivo))
+                .map(p -> new ProdutoReconhecido(p.getId(), p.getNome(), p.getCodigo())).orElse(null);
+    }
+
+    @Transactional
+    public int registrar(Pedido pedido, int funcionarioId) {
+        Pedido nota = preparar(pedido);
+        entradaRepository.buscarDuplicada(nota.chaveAcesso(), nota.documentoFornecedor(), nota.numero(), nota.serie())
+                .ifPresent(id -> {
+                    throw new IllegalArgumentException("A nota " + nota.numero() + " já entrou no estoque, na entrada "
+                            + id + ".");
+                });
+        double total = Dinheiro.arredondar(nota.itens().stream().mapToDouble(ItemPedido::valorTotal).sum());
+        int id = entradaRepository.inserir(nota, total, funcionarioId);
+        for (ItemPedido item : nota.itens()) {
+            double custo = Dinheiro.arredondar(item.valorTotal() / item.quantidade());
+            int produtoId = item.novoProduto() != null ? cadastrar(item.novoProduto(), custo)
+                    : conferirExistente(item.produtoId(), custo, nota.atualizarCusto());
+            produtoService.registrarEntrada(produtoId, item.quantidade());
+            entradaRepository.inserirItem(id, produtoId, item);
+        }
+        return id;
+    }
+
+    private int cadastrar(Produto produto, double custo) {
+        produto.setId(0);
+        produto.setCusto(custo);
+        produto.setQuantidadeEstoque(0); // a quantidade da nota entra em seguida
+        if (produto.getNome() == null || produto.getNome().isBlank()) {
+            throw new IllegalArgumentException("Informe o nome de cada produto novo.");
+        }
+        produtoService.cadastrar(produto);
+        return produto.getId();
+    }
+
+    private int conferirExistente(int produtoId, double custo, boolean atualizarCusto) {
+        Produto produto = produtoService.buscarAtivoPorId(produtoId);
+        if (atualizarCusto) {
+            produtoService.atualizarCusto(produto, custo);
+        }
+        return produtoId;
+    }
+
+    private static Pedido preparar(Pedido nota) {
+        String numero = TextoUtil.limitar(nota.numero(), 20);
+        String fornecedor = TextoUtil.limitar(nota.fornecedor(), 120);
+        if (numero == null || fornecedor == null) {
+            throw new IllegalArgumentException("Informe o número da nota e o nome do fornecedor.");
+        }
+        String documento = DocumentoUtil.limpar(nota.documentoFornecedor());
+        if (!documento.isEmpty() && !DocumentoUtil.valido(documento)) {
+            throw new IllegalArgumentException("CPF ou CNPJ do fornecedor inválido.");
+        }
+        String chave = nota.chaveAcesso() == null ? ""
+                : nota.chaveAcesso().replaceAll("\\s", "").toUpperCase(Locale.ROOT);
+        if (!chave.isEmpty() && !DocumentoUtil.chaveValida(chave)) {
+            throw new IllegalArgumentException("Chave de acesso inválida. Ela tem 44 caracteres.");
+        }
+        if (nota.dataEmissao() != null && nota.dataEmissao().isAfter(LocalDate.now().plusDays(1))) {
+            throw new IllegalArgumentException("A data de emissão não pode ser futura.");
+        }
+        if (nota.itens() == null || nota.itens().isEmpty()) {
+            throw new IllegalArgumentException("Adicione ao menos um item da nota.");
+        }
+        List<ItemPedido> itens = new ArrayList<>();
+        for (ItemPedido item : nota.itens()) {
+            if ((item.produtoId() == null) == (item.novoProduto() == null)) {
+                throw new IllegalArgumentException("Escolha o produto de cada item ou cadastre um novo.");
+            }
+            if (item.quantidade() <= 0) {
+                throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
+            }
+            if (item.valorTotal() < 0) {
+                throw new IllegalArgumentException("O valor do item não pode ser negativo.");
+            }
+            itens.add(new ItemPedido(item.produtoId(), item.novoProduto(),
+                    TextoUtil.limitar(item.codigoFornecedor(), 60), TextoUtil.limitar(item.descricao(), 120),
+                    item.quantidade(), Dinheiro.arredondar(item.valorTotal())));
+        }
+        return new Pedido(numero.replaceFirst("^0+(?=\\d)", ""), TextoUtil.limitar(nota.serie(), 5),
+                chave.isEmpty() ? null : chave, fornecedor, documento.isEmpty() ? null : documento,
+                nota.dataEmissao(), nota.atualizarCusto(), itens);
+    }
+
+    private String documentoDaLoja() {
+        return emitenteService.buscar().map(Emitente::cnpj).orElse("");
+    }
+}

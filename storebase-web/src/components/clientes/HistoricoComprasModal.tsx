@@ -4,6 +4,7 @@ import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { listarHistoricoCliente } from '../../services/clientes'
 import type { Cliente, Venda } from '../../types'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
+import { textoPagamento } from '../../utils/pagamento'
 import { Botao, type Coluna, Modal, Tabela, Vazio } from '../ui'
 
 const colunas = (nomeForma: (codigo: string | null) => string): Coluna<Venda>[] => [
@@ -16,9 +17,14 @@ const colunas = (nomeForma: (codigo: string | null) => string): Coluna<Venda>[] 
   },
   {
     titulo: 'Pagamento',
-    celula: (venda) => nomeForma(venda.formaPagamento),
+    celula: (venda) => textoPagamento(venda, nomeForma),
   },
   { titulo: 'Total', numerica: true, celula: (venda) => formatarMoeda(venda.total) },
+  {
+    titulo: 'Devolvido',
+    numerica: true,
+    celula: (venda) => (venda.valorDevolvido > 0 ? formatarMoeda(venda.valorDevolvido) : '-'),
+  },
 ]
 
 export function HistoricoComprasModal({

@@ -1,5 +1,6 @@
-import { Download } from 'lucide-react'
+import { Download, Undo2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
@@ -7,15 +8,24 @@ import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
 import type { ItemVenda, TributosVenda, Venda } from '../../types'
 import { textoLegado } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
-import { resumoDaVenda, totalDoItem } from '../../utils/pagamento'
+import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
 /** O desconto só aparece quando foi dado em algum item. */
-const colunas = (porItem: boolean): Coluna<ItemVenda>[] => [
+const colunas = (porItem: boolean, comDevolucao: boolean): Coluna<ItemVenda>[] => [
   { titulo: 'Produto', celula: (item) => item.nomeProduto },
   { titulo: 'Quantidade', numerica: true, celula: (item) => item.quantidade },
+  ...(comDevolucao
+    ? [
+        {
+          titulo: 'Devolvidos',
+          numerica: true,
+          celula: (item: ItemVenda) => item.quantidadeDevolvida,
+        },
+      ]
+    : []),
   { titulo: 'Preço', numerica: true, celula: (item) => formatarMoeda(item.precoUnitario) },
   ...(porItem
     ? [
@@ -44,6 +54,7 @@ export function DetalheVendaModal({
   const { dados, carregando } = useConsulta(consultar)
   const [venda, tributos] = dados ?? []
   const { nomeForma } = useFormasPagamento()
+  const navegar = useNavigate()
   const [baixando, setBaixando] = useState(false)
 
   async function baixar(vendaCarregada: Venda, tributosGravados: TributosVenda) {
@@ -54,7 +65,7 @@ export function DetalheVendaModal({
       baixarComprovante(
         vendaCarregada,
         tributosGravados,
-        nomeForma(vendaCarregada.formaPagamento),
+        textoPagamento(vendaCarregada, nomeForma),
       )
     } catch {
       toast.error('Não foi possível gerar o comprovante.')
@@ -74,6 +85,11 @@ export function DetalheVendaModal({
           <Botao variante="secundario" onClick={aoFechar}>
             Fechar
           </Botao>
+          {venda?.itens.some((item) => item.quantidadeDevolvida < item.quantidade) && (
+            <Botao variante="secundario" onClick={() => navegar(`/devolucoes?venda=${id}`)}>
+              <Undo2 aria-hidden className="size-4" /> Devolver itens
+            </Botao>
+          )}
           {venda && tributos && (
             <Botao carregando={baixando} onClick={() => void baixar(venda, tributos)}>
               <Download aria-hidden className="size-4" /> Baixar comprovante
@@ -93,7 +109,7 @@ export function DetalheVendaModal({
               ['Data', formatarData(venda.data)],
               ['Cliente', venda.clienteNome],
               ['Funcionário', venda.funcionarioNome],
-              ['Pagamento', nomeForma(venda.formaPagamento)],
+              ['Pagamento', textoPagamento(venda, nomeForma)],
             ].map(([nome, valor]) => (
               <div key={nome} className="contents">
                 <dt className="text-texto-suave">{nome}</dt>
@@ -103,7 +119,10 @@ export function DetalheVendaModal({
           </dl>
           <Tabela
             legenda="Itens da venda"
-            colunas={colunas(resumoDaVenda(venda).porItem)}
+            colunas={colunas(
+              resumoDaVenda(venda).porItem,
+              venda.itens.some((item) => item.quantidadeDevolvida > 0),
+            )}
             linhas={venda.itens}
             chave={(item) => item.produto.id}
           />

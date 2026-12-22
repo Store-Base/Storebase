@@ -1,0 +1,57 @@
+package com.storebase.model;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/** Entrada de mercadoria pela nota do fornecedor. */
+public record EntradaNota(int id, String numero, String serie, String chaveAcesso, String fornecedor,
+                          String documentoFornecedor, LocalDate dataEmissao, LocalDateTime dataEntrada,
+                          double valorTotal, String funcionario, List<Item> itens) {
+
+    public record Item(int produtoId, String nome, String codigo, String codigoFornecedor, String descricao,
+                       int quantidade, double valorTotal) {
+    }
+
+    /** @param atualizarCusto troca o custo de cada produto pelo da nota */
+    public record Pedido(String numero, String serie, String chaveAcesso, String fornecedor,
+                         String documentoFornecedor, LocalDate dataEmissao, boolean atualizarCusto,
+                         List<ItemPedido> itens) {
+    }
+
+    /**
+     * Item a dar entrada: um produto que ja existe ou um novo, nunca os dois.
+     *
+     * @param quantidade unidades que entram no estoque, que podem nao ser as da nota (caixa com 12, por exemplo)
+     * @param valorTotal quanto a nota cobra pelo item inteiro
+     */
+    public record ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
+                             int quantidade, double valorTotal) {
+    }
+
+    /**
+     * O que foi lido do XML, para o usuario conferir. Nada foi gravado ainda.
+     *
+     * @param avisos         o que merece atencao, mas nao impede a entrada
+     * @param entradaAnterior numero da entrada em que esta nota ja foi lancada, ou nulo
+     */
+    public record Lida(String numero, String serie, String chaveAcesso, String fornecedor,
+                       String documentoFornecedor, LocalDate dataEmissao, BigDecimal valorTotal,
+                       List<String> avisos, Integer entradaAnterior, List<ItemLido> itens) {
+    }
+
+    /**
+     * @param quantidade na unidade da nota, que pode ter casas decimais
+     * @param valorTotal o que a nota cobra pelo item: produto menos desconto, mais frete, seguro, outras
+     *                   despesas, IPI e ICMS da substituicao tributaria
+     * @param produto    o produto da loja reconhecido pelo codigo de barras ou por uma entrada anterior
+     */
+    public record ItemLido(String codigoFornecedor, String descricao, String codigoBarras, String ncm,
+                           String cest, int origem, String unidade, BigDecimal quantidade,
+                           BigDecimal valorTotal, ProdutoReconhecido produto) {
+    }
+
+    public record ProdutoReconhecido(int id, String nome, String codigo) {
+    }
+}

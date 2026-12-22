@@ -95,7 +95,9 @@ function Grupo({
 }) {
   const { pathname } = useLocation()
   const id = useId()
-  const [aberto, setAberto] = useState(() => telas.some(({ caminho }) => caminho === pathname))
+  const [aberto, setAberto] = useState(() =>
+    telas.some(({ caminho }) => pathname.startsWith(caminho)),
+  )
 
   return (
     <>

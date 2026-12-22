@@ -1,0 +1,121 @@
+import type { EntradaNotaPedido, ItemNotaLida } from '../types'
+
+/** Item da nota enquanto a pessoa confere. Os números ficam como texto durante a digitação. */
+export interface ItemEntrada {
+  chave: string
+  descricao: string | null
+  codigoFornecedor: string | null
+  /** Como veio na nota, "10 CX". Nulo no item digitado. */
+  naNota: string | null
+  quantidade: string
+  valorTotal: string
+  /** O produto da loja. Nulo quando vai ser cadastrado ou ainda não foi escolhido. */
+  produto: { id: number; nome: string; codigo: string } | null
+  novo: ProdutoDigitado | null
+}
+
+export interface ProdutoDigitado {
+  nome: string
+  codigo: string
+  categoria: string
+  precoVenda: string
+  codigoBarras: string
+  ncm: string
+  cest: string
+  origem: number
+  unidadeTributavel: string
+}
+
+export function produtoVazio(): ProdutoDigitado {
+  return {
+    nome: '',
+    codigo: '',
+    categoria: '',
+    precoVenda: '',
+    codigoBarras: '',
+    ncm: '',
+    cest: '',
+    origem: 0,
+    unidadeTributavel: 'UN',
+  }
+}
+
+/** O produto que a loja não tem já vem com o cadastro preenchido com os dados da nota. */
+export function itemDaNota(item: ItemNotaLida, indice: number): ItemEntrada {
+  const quantidade = item.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 4 })
+  return {
+    chave: `nota-${indice}`,
+    descricao: item.descricao,
+    codigoFornecedor: item.codigoFornecedor,
+    naNota: `${quantidade} ${item.unidade ?? ''}`.trim(),
+    // O estoque só aceita unidades inteiras: 2,5 metros a pessoa decide como entra.
+    quantidade: Number.isInteger(item.quantidade) ? String(item.quantidade) : '',
+    valorTotal: item.valorTotal.toFixed(2),
+    produto: item.produto,
+    novo: item.produto
+      ? null
+      : {
+          nome: item.descricao ?? '',
+          codigo: (item.codigoFornecedor ?? '').slice(0, 50),
+          categoria: '',
+          precoVenda: '',
+          codigoBarras: item.codigoBarras ?? '',
+          ncm: item.ncm ?? '',
+          cest: item.cest ?? '',
+          origem: item.origem,
+          unidadeTributavel: (item.unidade ?? 'UN').slice(0, 6),
+        },
+  }
+}
+
+export function custoUnitario({ quantidade, valorTotal }: ItemEntrada): number {
+  const unidades = Number(quantidade)
+  return unidades > 0 ? Math.round((Number(valorTotal) / unidades) * 100) / 100 : 0
+}
+
+/** Preço para a margem pedida, calculada sobre o preço de venda, como no cadastro do produto. */
+export function precoComMargem(custo: number, margem: number): number {
+  return Math.round((custo / (1 - margem / 100)) * 100) / 100
+}
+
+export interface ErrosItem {
+  quantidade?: string
+  valorTotal?: string
+  produto?: string
+  nome?: string
+  codigo?: string
+  precoVenda?: string
+}
+
+export function errosDoItem(item: ItemEntrada): ErrosItem {
+  const erros: ErrosItem = {}
+  const quantidade = Number(item.quantidade)
+  if (!Number.isInteger(quantidade) || quantidade <= 0) {
+    erros.quantidade = 'Informe um número inteiro maior que zero.'
+  }
+  if (item.valorTotal === '' || Number(item.valorTotal) < 0) erros.valorTotal = 'Informe o valor.'
+  if (!item.produto && !item.novo) erros.produto = 'Escolha o produto ou cadastre um novo.'
+  if (item.novo) {
+    if (!item.novo.nome.trim()) erros.nome = 'Informe o nome.'
+    if (!item.novo.codigo.trim()) erros.codigo = 'Informe a referência.'
+    if (!(Number(item.novo.precoVenda) > 0)) erros.precoVenda = 'Informe um preço maior que zero.'
+  }
+  return erros
+}
+
+export function itemParaGravar(item: ItemEntrada): EntradaNotaPedido['itens'][number] {
+  const { novo } = item
+  return {
+    produtoId: novo ? null : (item.produto?.id ?? null),
+    novoProduto: novo && {
+      ...novo,
+      nome: novo.nome.trim(),
+      codigo: novo.codigo.trim(),
+      precoVenda: Number(novo.precoVenda),
+    },
+    codigoFornecedor: item.codigoFornecedor,
+    descricao: item.descricao,
+    quantidade: Number(item.quantidade),
+    valorTotal: Number(item.valorTotal),
+  }
+}

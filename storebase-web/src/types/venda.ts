@@ -9,6 +9,8 @@ export interface ItemVenda {
   precoUnitario: number
   /** Em reais, por unidade. Zero quando o desconto é no total. */
   descontoUnitario: number
+  quantidadeDevolvida: number
+  valorDevolvido: number
   /** Sem tirar o desconto do item. */
   subtotal: number
 }
@@ -34,7 +36,13 @@ export interface Venda {
   dataHora: string
   parcelas: number
   taxaJuros: number
+  /** Sem a parte paga com crédito. */
   valorParcela: number
+  /** Parte do total paga com o crédito do cliente. */
+  creditoUsado: number
+  valorDevolvido: number
+  /** O total menos o devolvido. */
+  valorLiquido: number
   observacoes: string | null
 }
 
@@ -59,6 +67,8 @@ export interface VendaEntrada {
   desconto?: number
   parcelas?: number
   taxaJuros?: number
+  /** Quando cobre a venda inteira, o servidor ignora a forma de pagamento. */
+  creditoUsado?: number
   observacoes?: string | null
   /** Verdadeiro grava os tributos com o município do cliente como destino; falso, com o da loja. */
   entrega?: boolean

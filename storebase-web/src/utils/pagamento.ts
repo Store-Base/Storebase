@@ -8,7 +8,11 @@ const NOMES_PADRAO: Record<string, string> = {
   CARTAO_CREDITO: 'Cartão de crédito',
   CARTAO_DEBITO: 'Cartão de débito',
   BOLETO: 'Boleto',
+  CREDITO_DO_CLIENTE: 'Crédito do cliente',
 }
+
+/** Venda paga só com o crédito do cliente. Não está entre as formas do cadastro. */
+export const FORMA_CREDITO = 'CREDITO_DO_CLIENTE'
 
 /** Nome da forma gravada na venda. Venda antiga pode não ter forma. */
 export function nomeFormaPagamento(
@@ -17,6 +21,17 @@ export function nomeFormaPagamento(
 ): string {
   if (!codigo) return 'Não informado'
   return formas.find((forma) => forma.codigo === codigo)?.nome ?? NOMES_PADRAO[codigo] ?? codigo
+}
+
+/** Forma, parcelas e o crédito usado, como "Boleto em 3x + crédito". */
+export function textoPagamento(
+  venda: { formaPagamento: string | null; parcelas: number; creditoUsado: number },
+  nomeForma: (codigo: string | null) => string,
+): string {
+  const parcelas = venda.parcelas > 1 ? ` em ${venda.parcelas}x` : ''
+  const credito =
+    venda.creditoUsado > 0 && venda.formaPagamento !== FORMA_CREDITO ? ' + crédito' : ''
+  return nomeForma(venda.formaPagamento) + parcelas + credito
 }
 
 export const MAXIMO_PARCELAS = 12
@@ -49,18 +64,22 @@ export function somarItens(itens: { precoUnitario: number; quantidade: number }[
 
 /**
  * A mesma conta do Dinheiro.total, no servidor: juros simples por parcela sobre o valor já
- * com desconto. Conta em centavos para não acumular erro de arredondamento.
+ * com desconto e sem o crédito do cliente. Conta em centavos para não acumular erro de arredondamento.
  */
 export function calcularPagamento(
   subtotal: number,
   desconto: number,
   parcelas: number,
   taxaJuros: number,
+  creditoUsado = 0,
 ) {
-  const base = centavos(subtotal) - centavos(desconto)
+  const base = centavos(subtotal) - centavos(desconto) - centavos(creditoUsado)
   const juros = parcelas > 1 ? Math.round((base * centavos(taxaJuros) * parcelas) / 10_000) : 0
-  const total = (base + juros) / 100
-  return { juros: juros / 100, total, valorParcela: total / parcelas }
+  return {
+    juros: juros / 100,
+    total: (centavos(creditoUsado) + base + juros) / 100,
+    valorParcela: (base + juros) / 100 / parcelas,
+  }
 }
 
 /** Valores de uma venda gravada. O total gravado manda: os juros são o que ele tem além dos itens. */
@@ -71,11 +90,24 @@ export function resumoDaVenda({
   parcelas,
   valorParcela,
   taxaJuros,
+  creditoUsado,
+  valorDevolvido,
 }: Venda) {
   const subtotal = somarItens(itens)
   const porItem = itens.some((item) => item.descontoUnitario > 0)
   const juros = (centavos(total) - centavos(subtotal) + centavos(desconto)) / 100
-  return { subtotal, desconto, porItem, juros, total, parcelas, valorParcela, taxaJuros }
+  return {
+    subtotal,
+    desconto,
+    porItem,
+    juros,
+    total,
+    parcelas,
+    valorParcela,
+    taxaJuros,
+    creditoUsado,
+    valorDevolvido,
+  }
 }
 
 /** Linhas acima do total, iguais na tela e no comprovante. */
@@ -110,6 +142,30 @@ export function linhasDoPagamento({
             valor: `+ ${formatarMoeda(juros)}`,
           },
         ]
+      : []),
+  ]
+}
+
+/** Linhas abaixo do total: o que saiu do crédito e o que já foi devolvido. */
+export function linhasDepoisDoTotal({
+  total,
+  creditoUsado = 0,
+  valorDevolvido = 0,
+}: {
+  total: number
+  creditoUsado?: number
+  valorDevolvido?: number
+}): { nome: string; valor: string }[] {
+  const restante = (centavos(total) - centavos(creditoUsado)) / 100
+  return [
+    ...(creditoUsado > 0
+      ? [
+          { nome: 'Pago com crédito', valor: formatarMoeda(creditoUsado) },
+          { nome: 'Restante', valor: formatarMoeda(restante) },
+        ]
+      : []),
+    ...(valorDevolvido > 0
+      ? [{ nome: 'Já devolvido', valor: `- ${formatarMoeda(valorDevolvido)}` }]
       : []),
   ]
 }

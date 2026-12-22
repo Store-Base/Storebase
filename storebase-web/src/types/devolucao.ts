@@ -1,0 +1,52 @@
+import type { Venda } from './venda'
+
+export interface Devolucao {
+  id: number
+  vendaId: number
+  /** Data e hora ISO, sem fuso. */
+  data: string
+  /** Nulo na devolução de venda avulsa paga em dinheiro. */
+  cliente: string | null
+  documento: string | null
+  funcionario: string
+  valorDinheiro: number
+  valorCredito: number
+  valorTotal: number
+  motivo: string | null
+  itens: {
+    produtoId: number
+    nome: string
+    codigo: string
+    quantidade: number
+    valor: number
+    voltouEstoque: boolean
+  }[]
+}
+
+export interface ItemDisponivel {
+  produtoId: number
+  nome: string
+  codigo: string
+  quantidade: number
+  quantidadeDevolvida: number
+  /** O que o cliente pagou pela quantidade vendida, com os descontos e os juros. */
+  valorPago: number
+  valorDevolvido: number
+}
+
+/** O que ainda pode ser devolvido de uma venda. */
+export interface VendaDisponivel {
+  venda: Venda
+  /** O que foi pago com crédito só volta como crédito. */
+  dinheiroDisponivel: number
+  itens: ItemDisponivel[]
+}
+
+export interface DevolucaoEntrada {
+  vendaId: number
+  /** Só para o crédito de uma venda avulsa. */
+  clienteId: number | null
+  gerarCredito: boolean
+  motivo: string | null
+  itens: { produtoId: number; quantidade: number; voltaEstoque: boolean }[]
+}

@@ -59,9 +59,7 @@ public class EstoqueController {
     public Map<String, Object> ajustarEstoque(@RequestBody Map<String, Integer> body) {
         int produtoId  = body.get("produtoId");
         int quantidade = body.get("quantidade");
-        Produto p = produtoService.buscarAtivoPorId(produtoId);
-        p.setQuantidadeEstoque(quantidade);
-        produtoService.atualizar(p);
-        return Map.of("produtoId", p.getId(), "novaQuantidade", quantidade);
+        produtoService.ajustarEstoque(produtoId, quantidade);
+        return Map.of("produtoId", produtoId, "novaQuantidade", quantidade);
     }
 }

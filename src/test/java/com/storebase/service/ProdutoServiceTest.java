@@ -250,4 +250,23 @@ class ProdutoServiceTest {
         produto.setAtivo(ativo);
         return produto;
     }
+
+    @Test
+    void edicaoSomaSoADiferencaDaQuantidade() {
+        Produto gravado = new Produto("Mouse", "MS-001", 100, 55, null, 8); // vendeu 2 com a tela aberta
+        gravado.setId(1);
+        gravado.setEstoqueMinimo(1);
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado));
+        when(produtoRepository.somarEstoque(1, 5)).thenReturn(1);
+        Produto edicao = new Produto("Mouse", "MS-001", 100, 55, null, 15);
+        edicao.setId(1);
+        edicao.setQuantidadeAnterior(10);
+
+        produtoService.atualizar(edicao);
+        verify(produtoRepository).somarEstoque(1, 5);
+
+        edicao.setQuantidadeEstoque(10);
+        produtoService.atualizar(edicao);
+        verify(produtoRepository, never()).somarEstoque(1, 0);
+    }
 }

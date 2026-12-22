@@ -29,6 +29,10 @@ export interface Cliente extends EnderecoCliente {
   inscricaoEstadual: string | null
   orgaoPublico: boolean
   observacoes: string | null
+  /** Só leitura: muda por lançamento, venda ou devolução. */
+  saldoCredito: number
+  /** Saldo máximo. Nulo quando não há limite. */
+  limiteCredito: number | null
   ativo: boolean
   /** Vem vazio nas listagens. Para as compras, use listarHistoricoCliente. */
   historicoCompras: Venda[]

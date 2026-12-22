@@ -199,9 +199,12 @@ public class OrcamentoService {
         orcamentoRepository.atualizarTotais(orcamentoId, orcamento.getDesconto(), orcamento.getValorTotal());
     }
 
-    /** @param entrega define o destino dos tributos da venda, como em VendaService.registrarVenda */
+    /**
+     * @param entrega define o destino dos tributos da venda, como em VendaService.registrarVenda
+     * @param credito parte do total paga com o credito do cliente
+     */
     @Transactional
-    public Venda converterEmVenda(int orcamentoId, boolean entrega) {
+    public Venda converterEmVenda(int orcamentoId, boolean entrega, double credito) {
         Orcamento orcamento = buscarPorId(orcamentoId);
 
         if (CONVERTIDO.equals(orcamento.getStatus())) {
@@ -230,6 +233,7 @@ public class OrcamentoService {
         venda.setFormaPagamento(orcamento.getFormaPagamento());
         venda.setParcelas(orcamento.getParcelas());
         venda.setTaxaJuros(orcamento.getTaxaJuros());
+        venda.setCreditoUsado(credito);
 
         for (ItemOrcamento itemOrc : orcamento.getItens()) {
             // usa o preco do orcamento para honrar o valor acordado

@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import com.storebase.model.Comprovante;
+import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
 import com.storebase.model.SimulacaoTributos;
@@ -34,6 +35,9 @@ public class VendaService {
     @Autowired
     private FormaPagamentoService formaPagamentoService;
 
+    @Autowired
+    private CreditoService creditoService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -62,9 +66,6 @@ public class VendaService {
         venda.setDesconto(Dinheiro.arredondar(venda.getDesconto()));
         venda.setTaxaJuros(Dinheiro.arredondar(venda.getTaxaJuros()));
         CondicaoPagamento.validarJuros(venda.getTaxaJuros());
-        if (!deOrcamento) {
-            formaPagamentoService.validar(venda.getFormaPagamento(), venda.getParcelas());
-        }
 
         // Busca os produtos reais no banco antes de validar
         for (ItemVenda item : venda.getItens()) {
@@ -97,14 +98,17 @@ public class VendaService {
             venda.setDesconto(descontoService.conferir(venda.getDesconto(), itensDoDesconto(venda)));
         }
         CondicaoPagamento.validarDesconto(venda.getDesconto(), somaItens);
-        venda.setValorTotal(Dinheiro.total(somaItens, venda.getDesconto(),
-                venda.getParcelas(), venda.getTaxaJuros()));
+        prepararPagamento(venda, Dinheiro.arredondar(somaItens - venda.getDesconto()), deOrcamento);
 
         // Antes de gravar, com as regras de hoje: mudar a matriz depois nao muda esta venda.
         List<SimulacaoTributos.Item> tributos = tributosService.calcular(venda, entrega);
 
         int vendaId = vendaRepository.inserirPedido(venda);
         venda.setId(vendaId);
+        if (venda.getCreditoUsado() > 0) {
+            creditoService.usar(venda.getCliente().getId(), venda.getCreditoUsado(), vendaId,
+                    venda.getFuncionario().getId());
+        }
 
         for (ItemVenda item : venda.getItens()) {
             vendaRepository.inserirItem(vendaId, item);
@@ -117,6 +121,30 @@ public class VendaService {
             }
         }
         tributosService.gravar(vendaId, tributos);
+    }
+
+    /** O credito abate antes dos juros, que so correm sobre o que falta pagar. */
+    private void prepararPagamento(Venda venda, double aPagar, boolean deOrcamento) {
+        double credito = Dinheiro.arredondar(venda.getCreditoUsado());
+        venda.setCreditoUsado(credito);
+        if (credito < 0) {
+            throw new IllegalArgumentException("O crédito usado não pode ser negativo.");
+        }
+        if (credito > 0 && venda.getCliente() == null) {
+            throw new IllegalArgumentException("Escolha o cliente para usar o crédito dele.");
+        }
+        if (credito > aPagar) {
+            throw new IllegalArgumentException("O crédito usado não pode passar do valor da venda.");
+        }
+        if (credito > 0 && credito == aPagar) {
+            venda.setFormaPagamento(FormaPagamento.CREDITO_DO_CLIENTE.codigo());
+            venda.setParcelas(1);
+            venda.setTaxaJuros(0);
+        } else if (!deOrcamento) {
+            formaPagamentoService.validar(venda.getFormaPagamento(), venda.getParcelas());
+        }
+        venda.setValorTotal(Dinheiro.arredondar(credito
+                + Dinheiro.total(aPagar, credito, venda.getParcelas(), venda.getTaxaJuros())));
     }
 
     private static List<DescontoService.Item> itensDoDesconto(Venda venda) {

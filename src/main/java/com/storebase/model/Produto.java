@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class Produto {
 
     public static final int ESTOQUE_MINIMO_PADRAO = 10;
@@ -28,6 +30,9 @@ public class Produto {
     private String unidadeTributavel;
     private Boolean incideImpostoSeletivo;
 
+    // Na edicao, a quantidade que estava na tela: so a diferenca entra no estoque.
+    private Integer quantidadeAnterior;
+
     private Integer estoqueMinimo; // nulo quando nao foi informado ou carregado
 
     public boolean isAtivo() {
@@ -37,6 +42,10 @@ public class Produto {
     public void setAtivo(boolean ativo) {
         this.ativo = ativo;
     }
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public Integer getQuantidadeAnterior() { return quantidadeAnterior; }
+    public void setQuantidadeAnterior(Integer quantidadeAnterior) { this.quantidadeAnterior = quantidadeAnterior; }
+
     public Produto() {}
 
     public Produto(String nome, String codigo, double precoVenda, double custo,

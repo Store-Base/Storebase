@@ -7,7 +7,8 @@ import java.util.Map;
 /**
  * Relatorio de vendas de um periodo.
  *
- * @param totalGeral         o que os clientes pagaram: subtotal menos desconto, mais juros
+ * @param totalGeral         o que ficou na loja: subtotal menos desconto, mais juros, menos o devolvido
+ * @param devolvido          devolucoes das vendas do periodo, mesmo que feitas depois dele
  * @param porPagamento       total por codigo da forma de pagamento. Venda sem forma entra em OUTROS
  * @param clientesAtendidos  clientes diferentes, sem contar a venda avulsa
  * @param porDia             so os dias com venda, do mais antigo ao mais novo
@@ -16,7 +17,7 @@ import java.util.Map;
  * @param vendas             da mais nova a mais antiga
  */
 public record RelatorioVendas(int quantidadeTotal, double totalGeral, Map<String, Double> porPagamento,
-                              double subtotal, double desconto, double juros, double ticketMedio,
+                              double subtotal, double desconto, double juros, double devolvido, double ticketMedio,
                               int itensVendidos, int clientesAtendidos, List<Dia> porDia,
                               List<Grupo> pagamentos, List<Grupo> vendedores, List<ClienteTotal> clientes,
                               List<ProdutoTotal> produtos, List<Linha> vendas) {
@@ -32,18 +33,23 @@ public record RelatorioVendas(int quantidadeTotal, double totalGeral, Map<String
                                LocalDate ultimaCompra) {
     }
 
-    /** @param total com o desconto do item ou a parte dele no desconto da venda; sem os juros */
+    /** @param total com o desconto do item ou a parte dele no desconto da venda; sem os juros e o devolvido */
     public record ProdutoTotal(int id, String nome, String codigo, String categoria, int quantidade, double total) {
     }
 
-    /** @param cliente nulo na venda avulsa */
+    /**
+     * @param cliente       nulo na venda avulsa
+     * @param creditoUsado  parte do total paga com o credito do cliente
+     * @param total         ja sem o devolvido, como quantidadeItens
+     */
     public record Linha(int id, LocalDate data, String cliente, String documento, String vendedor,
                         String formaPagamento, int parcelas, int quantidadeItens, double subtotal,
-                        double desconto, double juros, double total, List<Item> itens) {
+                        double desconto, double juros, double total, double creditoUsado,
+                        double devolvido, List<Item> itens) {
     }
 
     /** @param total com o desconto do item, mas sem dividir o desconto dado no total da venda */
-    public record Item(String nome, String codigo, int quantidade, double precoUnitario,
+    public record Item(String nome, String codigo, int quantidade, int quantidadeDevolvida, double precoUnitario,
                        double descontoUnitario, double total) {
     }
 }

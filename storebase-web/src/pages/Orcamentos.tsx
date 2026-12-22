@@ -18,6 +18,7 @@ import {
 } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
 import { useFormasPagamento } from '../hooks/useFormasPagamento'
+import { buscarCliente } from '../services/clientes'
 import { buscarRegrasVenda } from '../services/configuracaoVenda'
 import {
   buscarOrcamento,
@@ -30,6 +31,7 @@ import type { Orcamento } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import type { RegrasVenda } from '../utils/desconto'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
+import { calcularPagamento, somarItens } from '../utils/pagamento'
 import { paginar } from '../utils/pagina'
 
 type Situacao = 'aberto' | 'vencido' | 'convertido'
@@ -60,6 +62,8 @@ export function Orcamentos() {
   const { nomeForma } = useFormasPagamento()
   const [aConverter, setAConverter] = useState<Orcamento>()
   const [entrega, setEntrega] = useState(false)
+  const [saldoCredito, setSaldoCredito] = useState(0)
+  const [usarCredito, setUsarCredito] = useState(false)
   const [aExcluir, setAExcluir] = useState<Orcamento>()
   const [ocupado, setOcupado] = useState(false)
   const { dados, carregando, falhou, recarregar } = useConsulta(buscarTodos)
@@ -97,9 +101,36 @@ export function Orcamentos() {
     }
   }
 
+  /** O cliente do orçamento pode ter crédito para abater na venda. */
+  async function abrirConversao(orcamento: Orcamento) {
+    setEntrega(false)
+    setUsarCredito(false)
+    setSaldoCredito(0)
+    try {
+      if (orcamento.clienteId > 0) {
+        setSaldoCredito((await buscarCliente(orcamento.clienteId)).saldoCredito)
+      }
+    } catch {
+      // O http.ts já mostrou o aviso. A conversão segue sem o crédito.
+    }
+    setAConverter(orcamento)
+  }
+
+  const semJuros = aConverter ? somarItens(aConverter.itens) - (aConverter.desconto ?? 0) : 0
+  const credito = Math.round(Math.min(saldoCredito, semJuros) * 100) / 100
+  const comCredito =
+    aConverter &&
+    calcularPagamento(
+      somarItens(aConverter.itens),
+      aConverter.desconto ?? 0,
+      aConverter.parcelas,
+      aConverter.taxaJuros,
+      credito,
+    )
+
   function converter({ id }: Orcamento) {
     return executar(async () => {
-      const venda = await converterOrcamento(id, entrega)
+      const venda = await converterOrcamento(id, entrega, usarCredito ? credito : 0)
       return `Orçamento convertido na venda ${formatarCodigo(venda.id)}.`
     }, () => setAConverter(undefined))
   }
@@ -154,10 +185,7 @@ export function Orcamentos() {
               }
               alvo={alvo}
               disabled={atual === 'vencido'}
-              onClick={() => {
-                setEntrega(false)
-                setAConverter(orcamento)
-              }}
+              onClick={() => void abrirConversao(orcamento)}
             />
             <BotaoIcone
               icone={Pencil}
@@ -269,6 +297,14 @@ export function Orcamentos() {
         aoCancelar={() => setAConverter(undefined)}
         aoConfirmar={() => aConverter && converter(aConverter)}
       >
+        {credito > 0 && comCredito && (
+          <CaixaMarcar
+            rotulo={`Usar ${formatarMoeda(credito)} do crédito do cliente`}
+            dica={`A venda fica em ${formatarMoeda(comCredito.total)}, e faltam ${formatarMoeda(comCredito.total - credito)} para pagar.`}
+            checked={usarCredito}
+            onChange={(evento) => setUsarCredito(evento.target.checked)}
+          />
+        )}
         {configuracao?.reformaAtiva && (
           <CaixaMarcar
             rotulo="Venda com entrega"

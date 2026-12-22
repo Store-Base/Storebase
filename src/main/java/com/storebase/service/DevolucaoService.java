@@ -1,0 +1,129 @@
+package com.storebase.service;
+
+import com.storebase.model.Devolucao;
+import com.storebase.model.Devolucao.Disponivel;
+import com.storebase.model.Devolucao.ItemDisponivel;
+import com.storebase.model.Devolucao.ItemPedido;
+import com.storebase.model.ItemVenda;
+import com.storebase.model.Venda;
+import com.storebase.repository.DevolucaoRepository;
+import com.storebase.repository.ProdutoRepository;
+import com.storebase.util.Dinheiro;
+import com.storebase.util.TextoUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Devolucao de venda, inteira ou em partes. Volta o que o cliente pagou por cada item, com os
+ * descontos e os juros da venda.
+ */
+@Service
+public class DevolucaoService {
+
+    @Autowired
+    private DevolucaoRepository devolucaoRepository;
+
+    @Autowired
+    private ProdutoRepository produtoRepository;
+
+    @Autowired
+    private VendaService vendaService;
+
+    @Autowired
+    private CreditoService creditoService;
+
+    @Autowired
+    private RateioVendaService rateioService;
+
+    public List<Devolucao> listar() {
+        return devolucaoRepository.listar();
+    }
+
+    public Devolucao buscarPorId(int id) {
+        return devolucaoRepository.buscarPorId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Devolução não encontrada com id: " + id));
+    }
+
+    public Disponivel buscarDisponivel(int vendaId) {
+        Venda venda = vendaService.buscarPorId(vendaId);
+        List<BigDecimal> pagos = rateioService.valoresPagos(venda);
+        List<ItemDisponivel> itens = new ArrayList<>();
+        for (int i = 0; i < pagos.size(); i++) {
+            ItemVenda item = venda.getItens().get(i);
+            itens.add(new ItemDisponivel(item.getProduto().getId(), item.getProduto().getNome(),
+                    item.getProduto().getCodigo(), item.getQuantidade(), item.getQuantidadeDevolvida(),
+                    pagos.get(i).doubleValue(), item.getValorDevolvido()));
+        }
+        double pagoEmDinheiro = venda.getValorTotal() - venda.getCreditoUsado();
+        return new Disponivel(venda,
+                Dinheiro.arredondar(pagoEmDinheiro - devolucaoRepository.somarDinheiro(vendaId)), itens);
+    }
+
+    @Transactional
+    public Devolucao registrar(Devolucao.Pedido pedido, int funcionarioId) {
+        if (pedido.itens() == null || pedido.itens().isEmpty()) {
+            throw new IllegalArgumentException("Escolha ao menos um item para devolver.");
+        }
+        String motivo = TextoUtil.limitar(pedido.motivo(), 255);
+        devolucaoRepository.travarVenda(pedido.vendaId());
+        Disponivel disponivel = buscarDisponivel(pedido.vendaId());
+
+        List<Double> valores = new ArrayList<>();
+        Set<Integer> repetidos = new HashSet<>();
+        for (ItemPedido item : pedido.itens()) {
+            if (!repetidos.add(item.produtoId())) {
+                throw new IllegalArgumentException("O mesmo produto aparece mais de uma vez na devolução.");
+            }
+            valores.add(calcularValor(item, disponivel.itens()));
+        }
+        double total = Dinheiro.arredondar(valores.stream().mapToDouble(Double::doubleValue).sum());
+
+        // O que foi pago com credito volta como credito, para ele nao virar dinheiro.
+        double maximoEmDinheiro = Math.min(total, disponivel.dinheiroDisponivel());
+        double dinheiro = pedido.gerarCredito() ? 0 : maximoEmDinheiro;
+        double credito = Dinheiro.arredondar(total - dinheiro);
+
+        Integer clienteId = disponivel.venda().getCliente() != null
+                ? Integer.valueOf(disponivel.venda().getCliente().getId()) : pedido.clienteId();
+        if (credito > 0 && clienteId == null) {
+            throw new IllegalArgumentException("A venda não tem cliente. Escolha quem vai receber o crédito.");
+        }
+
+        int id = devolucaoRepository.inserir(pedido.vendaId(), clienteId, funcionarioId, dinheiro, credito, motivo);
+        for (int i = 0; i < valores.size(); i++) {
+            ItemPedido item = pedido.itens().get(i);
+            devolucaoRepository.inserirItem(id, pedido.vendaId(), item, valores.get(i));
+            if (item.voltaEstoque()) {
+                produtoRepository.somarEstoque(item.produtoId(), item.quantidade());
+            }
+        }
+        if (credito > 0) {
+            // Sem escolha do usuario, o credito so volta para onde estava: o limite nao impede.
+            boolean escolhido = pedido.gerarCredito() && maximoEmDinheiro > 0;
+            creditoService.devolver(clienteId, credito, escolhido, pedido.vendaId(), id, funcionarioId);
+        }
+        return buscarPorId(id);
+    }
+
+    /** Parte do acumulado: devolver um por um soma o mesmo que devolver tudo de uma vez. */
+    private static double calcularValor(ItemPedido pedido, List<ItemDisponivel> itens) {
+        ItemDisponivel item = itens.stream().filter(outro -> outro.produtoId() == pedido.produtoId()).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Este produto não faz parte da venda."));
+        int restante = item.quantidade() - item.quantidadeDevolvida();
+        if (pedido.quantidade() <= 0 || pedido.quantidade() > restante) {
+            throw new IllegalArgumentException("Quantidade inválida para " + item.nome()
+                    + ". Ainda podem ser devolvidos: " + restante + ".");
+        }
+        BigDecimal ate = RateioVendaService.parte(item.valorPago(),
+                BigDecimal.valueOf(item.quantidadeDevolvida() + pedido.quantidade()),
+                BigDecimal.valueOf(item.quantidade()));
+        return Dinheiro.arredondar(ate.doubleValue() - item.valorDevolvido());
+    }
+}

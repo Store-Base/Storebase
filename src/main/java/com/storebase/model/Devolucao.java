@@ -1,0 +1,49 @@
+package com.storebase.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storebase.util.Dinheiro;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Devolucao de itens de uma venda.
+ *
+ * @param valorDinheiro o que voltou para o cliente fora do sistema (dinheiro, PIX, estorno)
+ * @param valorCredito  o que virou credito do cliente na loja
+ */
+public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente, String documento,
+                        String funcionario, double valorDinheiro, double valorCredito, String motivo,
+                        List<Item> itens) {
+
+    @JsonProperty
+    public double valorTotal() {
+        return Dinheiro.arredondar(valorDinheiro + valorCredito);
+    }
+
+    public record Item(int produtoId, String nome, String codigo, int quantidade, double valor,
+                       boolean voltouEstoque) {
+    }
+
+    /**
+     * O que ainda pode ser devolvido de uma venda.
+     *
+     * @param dinheiroDisponivel maximo que pode voltar em dinheiro; o que foi pago com credito volta como credito
+     */
+    public record Disponivel(Venda venda, double dinheiroDisponivel, List<ItemDisponivel> itens) {
+    }
+
+    /** @param valorPago o que o cliente pagou pela quantidade vendida, com os descontos e os juros */
+    public record ItemDisponivel(int produtoId, String nome, String codigo, int quantidade,
+                                 int quantidadeDevolvida, double valorPago, double valorDevolvido) {
+    }
+
+    /** @param clienteId so faz falta na venda avulsa, para o credito ter dono */
+    public record Pedido(int vendaId, Integer clienteId, boolean gerarCredito, String motivo,
+                         List<ItemPedido> itens) {
+    }
+
+    /** @param voltaEstoque falso quando o produto voltou com defeito e nao pode ser vendido */
+    public record ItemPedido(int produtoId, int quantidade, boolean voltaEstoque) {
+    }
+}

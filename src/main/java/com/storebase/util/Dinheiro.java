@@ -2,6 +2,8 @@ package com.storebase.util;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.NumberFormat;
+import java.util.Locale;
 
 /** Contas de dinheiro em BigDecimal, com 2 casas e arredondamento para cima no meio (HALF_UP). */
 public final class Dinheiro {
@@ -10,6 +12,11 @@ public final class Dinheiro {
 
     public static double arredondar(double valor) {
         return decimal(valor).doubleValue();
+    }
+
+    /** Para mensagens: R$ 1.234,56. */
+    public static String formatar(double valor) {
+        return NumberFormat.getCurrencyInstance(new Locale("pt", "BR")).format(valor).replace('\u00a0', ' ');
     }
 
     /**

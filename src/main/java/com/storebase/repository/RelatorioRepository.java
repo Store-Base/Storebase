@@ -34,6 +34,8 @@ public class RelatorioRepository {
         v.setData(rs.getDate("data").toLocalDate());
         v.setParcelas(rs.getInt("parcelas"));
         v.setTaxaJuros(rs.getDouble("taxa_juros"));
+        v.setCreditoUsado(rs.getDouble("credito_usado"));
+        v.setValorDevolvido(rs.getDouble("valor_devolvido"));
         int clienteId = rs.getInt("c_id");
         if (!rs.wasNull()) {
             Cliente c = new Cliente();
@@ -70,6 +72,7 @@ public class RelatorioRepository {
     /** Inclui a venda avulsa, sem cliente. Os itens de todas as vendas vem numa consulta so. */
     public List<Venda> listarVendasPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
         String sql = "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, " +
+                     "v.credito_usado, v.valor_devolvido, " +
                      "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
                      "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
                      "FROM pedido v " +
@@ -86,6 +89,7 @@ public class RelatorioRepository {
         Map<Integer, Venda> porId = new HashMap<>();
         vendas.forEach(venda -> porId.put(venda.getId(), venda));
         String sql = "SELECT i.pedido_id, i.quantidade, i.preco_unitario, i.desconto_unitario, " +
+                     "i.quantidade_devolvida, i.valor_devolvido, " +
                      "p.id, p.nome, p.codigo, p.categoria " +
                      "FROM item_pedido i JOIN produto p ON i.produto_id = p.id JOIN pedido v ON i.pedido_id = v.id " +
                      "WHERE DATE(v.data) BETWEEN ? AND ? ORDER BY i.pedido_id, p.nome";
@@ -100,6 +104,8 @@ public class RelatorioRepository {
             produto.setPrecoVenda(rs.getDouble("preco_unitario"));
             ItemVenda item = new ItemVenda(produto, rs.getInt("quantidade"));
             item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
+            item.setQuantidadeDevolvida(rs.getInt("quantidade_devolvida"));
+            item.setValorDevolvido(rs.getDouble("valor_devolvido"));
             venda.getItens().add(item);
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
@@ -111,12 +117,12 @@ public class RelatorioRepository {
 
     /**
      * O valor_total do pedido ja vem com o desconto abatido e os juros somados. Por isso o
-     * liquido e o proprio valor_total, e o bruto devolve o desconto.
+     * liquido e o valor_total menos o que foi devolvido, e o bruto devolve o desconto.
      */
     public Map<String, Double> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {
         Map<String, Double> resultado = new HashMap<>();
         String sql = "SELECT COALESCE(SUM(valor_total + desconto), 0) AS bruto, " +
-                     "COALESCE(SUM(valor_total), 0) AS liquido " +
+                     "COALESCE(SUM(valor_total - valor_devolvido), 0) AS liquido " +
                      "FROM pedido " +
                      "WHERE DATE(data) BETWEEN ? AND ?";
         jdbcTemplate.query(sql, (RowCallbackHandler) rs -> {
@@ -128,13 +134,14 @@ public class RelatorioRepository {
 
     public List<Map<String, Object>> listarMaisVendidos(int limite, LocalDate dataInicio, LocalDate dataFim) {
         String sql = "SELECT p.id, p.nome, p.codigo, p.categoria, p.preco_venda, " +
-                     "SUM(ip.quantidade) AS total_vendido, " +
-                     "SUM(ip.quantidade * ip.preco_unitario) AS total_faturado " +
+                     "SUM(ip.quantidade - ip.quantidade_devolvida) AS total_vendido, " +
+                     "SUM((ip.quantidade - ip.quantidade_devolvida) * ip.preco_unitario) AS total_faturado " +
                      "FROM item_pedido ip " +
                      "JOIN produto p ON ip.produto_id = p.id " +
                      "JOIN pedido v ON ip.pedido_id = v.id " +
                      "WHERE DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY p.id, p.nome, p.codigo, p.categoria, p.preco_venda " +
+                     "HAVING SUM(ip.quantidade - ip.quantidade_devolvida) > 0 " +
                      "ORDER BY total_vendido DESC, p.nome " +
                      "LIMIT ?";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -154,7 +161,7 @@ public class RelatorioRepository {
         String sql = "SELECT TO_CHAR(DATE_TRUNC('month', data), 'Mon') AS mes, " +
                      "EXTRACT(MONTH FROM data) AS mes_num, " +
                      "COALESCE(SUM(valor_total + desconto), 0) AS bruto, " +
-                     "COALESCE(SUM(valor_total), 0) AS liquido " +
+                     "COALESCE(SUM(valor_total - valor_devolvido), 0) AS liquido " +
                      "FROM pedido " +
                      "WHERE EXTRACT(YEAR FROM data) = ? " +
                      "GROUP BY DATE_TRUNC('month', data), EXTRACT(MONTH FROM data) " +
@@ -171,7 +178,7 @@ public class RelatorioRepository {
     public List<Map<String, Object>> listarClientesComHistorico(LocalDate dataInicio, LocalDate dataFim) {
         String sql = "SELECT c.nome, c.cpf, " +
                      "COUNT(v.id) AS qtd_compras, " +
-                     "COALESCE(SUM(v.valor_total), 0) AS total_compras " +
+                     "COALESCE(SUM(v.valor_total - v.valor_devolvido), 0) AS total_compras " +
                      "FROM cliente c " +
                      "LEFT JOIN pedido v ON c.id = v.cliente_id AND DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY c.id, c.nome, c.cpf " +
@@ -187,12 +194,13 @@ public class RelatorioRepository {
     }
 
     public List<Map<String, Object>> listarProdutosPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
-        String sql = "SELECT p.nome AS produto, SUM(ip.quantidade) AS quantidade_vendida " +
+        String sql = "SELECT p.nome AS produto, SUM(ip.quantidade - ip.quantidade_devolvida) AS quantidade_vendida " +
                      "FROM item_pedido ip " +
                      "JOIN produto p ON ip.produto_id = p.id " +
                      "JOIN pedido v ON ip.pedido_id = v.id " +
                      "WHERE DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY p.id, p.nome " +
+                     "HAVING SUM(ip.quantidade - ip.quantidade_devolvida) > 0 " +
                      "ORDER BY quantidade_vendida DESC";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             Map<String, Object> item = new LinkedHashMap<>();

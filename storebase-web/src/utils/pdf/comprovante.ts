@@ -4,7 +4,7 @@ import type { TributosVenda, Venda } from '../../types'
 import { formatarDocumento } from '../documento'
 import { formatarNcm } from '../fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../formatadores'
-import { linhasDoPagamento, resumoDaVenda, totalDoItem } from '../pagamento'
+import { linhasDepoisDoTotal, linhasDoPagamento, resumoDaVenda, totalDoItem } from '../pagamento'
 import { AZUL, CINZA, fimDaTabela, MARGEM } from './comum'
 
 /** O bloco fiscal só sai quando a venda tem tributo gravado. */
@@ -85,6 +85,7 @@ export function gerarComprovante(
         content,
         styles: { fontStyle: 'bold' as const, fontSize: 13, textColor: AZUL },
       })),
+      ...linhasDepoisDoTotal(resumo).map(({ nome, valor }) => [nome, valor]),
       ...(resumo.parcelas > 1
         ? [['Parcelas', `${resumo.parcelas}x de ${formatarMoeda(resumo.valorParcela)}`]]
         : []),

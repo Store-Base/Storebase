@@ -20,6 +20,7 @@ import {
   formatarParticipacao,
   textoPeriodo,
 } from '../../utils/formatadores'
+import { textoPagamento } from '../../utils/pagamento'
 import type { RelatorioPdf } from '../../utils/pdf/relatorio'
 import { GraficoValores } from '../graficos/GraficoValores'
 import {
@@ -57,7 +58,11 @@ export function RelatorioVendasPeriodo({ periodo }: { periodo: Periodo }) {
 function indicadoresDe(dados: RelatorioVendas) {
   const [melhorCliente] = dados.clientes
   return [
-    { nome: 'Faturamento', valor: formatarMoeda(dados.totalGeral), detalhe: 'com desconto e juros' },
+    {
+      nome: 'Faturamento',
+      valor: formatarMoeda(dados.totalGeral),
+      detalhe: 'com desconto e juros, sem o devolvido',
+    },
     {
       nome: 'Vendas',
       valor: String(dados.quantidadeTotal),
@@ -70,6 +75,15 @@ function indicadoresDe(dados: RelatorioVendas) {
       detalhe: `${formatarParticipacao(dados.desconto, dados.subtotal)} do valor dos itens`,
     },
     { nome: 'Juros recebidos', valor: formatarMoeda(dados.juros), detalhe: 'nas vendas parceladas' },
+    ...(dados.devolvido > 0
+      ? [
+          {
+            nome: 'Devolvido',
+            valor: formatarMoeda(dados.devolvido),
+            detalhe: 'das vendas do período',
+          },
+        ]
+      : []),
     {
       nome: 'Clientes atendidos',
       valor: String(dados.clientesAtendidos),
@@ -141,7 +155,20 @@ function Conteudo({ dados, periodo }: { dados: RelatorioVendas; periodo: Periodo
     { titulo: 'Pagamento', celula: (venda) => textoPagamento(venda, nomeForma) },
     { titulo: 'Itens', numerica: true, celula: ({ quantidadeItens }) => quantidadeItens },
     { titulo: 'Desconto', numerica: true, celula: ({ desconto }) => formatarMoeda(desconto) },
-    { titulo: 'Total', numerica: true, celula: ({ total }) => formatarMoeda(total) },
+    {
+      titulo: 'Total',
+      numerica: true,
+      celula: ({ total, devolvido }) => (
+        <>
+          {formatarMoeda(total)}
+          {devolvido > 0 && (
+            <span className="block text-xs text-texto-suave">
+              devolvido {formatarMoeda(devolvido)}
+            </span>
+          )}
+        </>
+      ),
+    },
     {
       titulo: 'Ações',
       celula: ({ id }) => (
@@ -242,10 +269,6 @@ function Conteudo({ dados, periodo }: { dados: RelatorioVendas; periodo: Periodo
 
 type NomeForma = (codigo: string | null) => string
 
-function textoPagamento({ formaPagamento, parcelas }: VendaRelatorio, nomeForma: NomeForma): string {
-  return nomeForma(formaPagamento) + (parcelas > 1 ? ` em ${parcelas}x` : '')
-}
-
 /** O PDF leva as listas inteiras, sem a busca nem a paginação da tela. */
 function montarPdf(
   dados: RelatorioVendas,
@@ -255,6 +278,7 @@ function montarPdf(
 ): RelatorioPdf {
   const { passo, pontos } = evolucaoDasVendas(dados.porDia, periodo)
   const comJuros = dados.juros > 0
+  const comDevolucao = dados.devolvido > 0
   const total = formatarMoeda(dados.totalGeral)
   const secaoGrupo = (titulo: string, coluna: string, grupos: GrupoVendas[]) => ({
     titulo,
@@ -331,6 +355,7 @@ function montarPdf(
           { titulo: 'Itens', numerica: true, largura: 11 },
           { titulo: 'Desconto', numerica: true, largura: 20 },
           ...(comJuros ? [{ titulo: 'Juros', numerica: true, largura: 20 }] : []),
+          ...(comDevolucao ? [{ titulo: 'Devolvido', numerica: true, largura: 20 }] : []),
           { titulo: 'Total', numerica: true, largura: 23 },
         ],
         linhas: dados.vendas.map((venda) => [
@@ -342,6 +367,7 @@ function montarPdf(
           String(venda.quantidadeItens),
           formatarMoeda(venda.desconto),
           ...(comJuros ? [formatarMoeda(venda.juros)] : []),
+          ...(comDevolucao ? [formatarMoeda(venda.devolvido)] : []),
           formatarMoeda(venda.total),
         ]),
         detalhes: comItens
@@ -355,7 +381,10 @@ function montarPdf(
                     (item.descontoUnitario > 0
                       ? `, desconto de ${formatarMoeda(item.descontoUnitario)} por unidade`
                       : '') +
-                    `: ${formatarMoeda(item.total)}`,
+                    `: ${formatarMoeda(item.total)}` +
+                    (item.quantidadeDevolvida > 0
+                      ? ` (${item.quantidadeDevolvida} devolvidos)`
+                      : ''),
                 ),
               ].join('\n'),
             )
@@ -369,12 +398,14 @@ function montarPdf(
           String(dados.itensVendidos),
           formatarMoeda(dados.desconto),
           ...(comJuros ? [formatarMoeda(dados.juros)] : []),
+          ...(comDevolucao ? [formatarMoeda(dados.devolvido)] : []),
           total,
         ],
       },
     ],
     observacao:
       'O total por produto considera o desconto e não considera os juros. ' +
-      'A venda avulsa não entra na lista de clientes.',
+      'A venda avulsa não entra na lista de clientes. ' +
+      'A devolução é descontada na data da venda, e não na data em que foi feita.',
   }
 }

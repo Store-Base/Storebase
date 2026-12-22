@@ -1,4 +1,11 @@
-import type { Cliente, ClienteEntrada, FiltroPagina, Pagina, Venda } from '../types'
+import type {
+  Cliente,
+  ClienteEntrada,
+  CreditoCliente,
+  FiltroPagina,
+  Pagina,
+  Venda,
+} from '../types'
 import { limparDocumento } from '../utils/documento'
 import { http } from './http'
 
@@ -37,4 +44,25 @@ export async function atualizarCliente(id: number, cliente: ClienteEntrada): Pro
 
 export async function excluirCliente(id: number): Promise<void> {
   await http.delete(`/clientes/${id}`)
+}
+
+export async function consultarCredito(id: number): Promise<CreditoCliente> {
+  return (await http.get<CreditoCliente>(`/clientes/${id}/credito`)).data
+}
+
+/** Valor positivo gera crédito; negativo retira. */
+export async function lancarCredito(
+  id: number,
+  valor: number,
+  observacao: string,
+): Promise<CreditoCliente> {
+  return (await http.post<CreditoCliente>(`/clientes/${id}/credito`, { valor, observacao })).data
+}
+
+/** Nulo tira o limite. */
+export async function definirLimiteCredito(
+  id: number,
+  limite: number | null,
+): Promise<CreditoCliente> {
+  return (await http.put<CreditoCliente>(`/clientes/${id}/credito/limite`, { limite })).data
 }
