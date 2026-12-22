@@ -66,6 +66,7 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
         clienteId: cliente?.id ?? null,
         funcionarioId: sessao.id,
         ...pagamento.condicao,
+        entrega,
         observacoes: observacoes.trim() || null,
         itens: itens.map(({ produtoId, quantidade }) => ({ produtoId, quantidade })),
       })

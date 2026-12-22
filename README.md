@@ -1,5 +1,7 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
+**Versão 2.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
 O StoreBase centraliza o controle de uma loja em uma API REST com interface web, cobrindo cadastro de produtos e clientes, controle de estoque, fechamento de vendas, orçamentos (com conversão em venda) e relatórios gerenciais — com acesso diferenciado por perfil de usuário.
@@ -179,7 +181,7 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 | `GET /emitente` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
 | `PUT /emitente`, `PUT /tributos/configuracao` e `/tributos/matriz` | ADMINISTRADOR |
 | `GET /tributos/configuracao` e `POST /tributos/simular` | ADMINISTRADOR, VENDEDOR |
-| `/dashboard/stats*`, `/dashboard/grafico`, `/dashboard/ultimas-vendas` | ADMINISTRADOR |
+| `/dashboard/stats`, `/dashboard/grafico`, `/dashboard/ultimas-vendas`, `/dashboard/tributos` | ADMINISTRADOR |
 | `/dashboard/*-vendedor`, `/dashboard/minhas-vendas` | VENDEDOR |
 | `/dashboard/stats-estoque` | GERENTE_ESTOQUE |
 
@@ -259,11 +261,16 @@ não enviado mantém o gravado. `icms`, `ipi`, `pis` e `cofins` são só informa
 | GET | `/vendas/{id}` | Detalhe da venda |
 | GET | `/vendas/cliente/{clienteId}` | Vendas de um cliente |
 | GET | `/vendas/{id}/comprovante` | Gera comprovante |
+| GET | `/vendas/{id}/tributos` | Tributos gravados no momento da venda, por item, e os totais |
 | POST | `/vendas` | Registra nova venda (baixa o estoque) |
 
 `POST` segue as regras de pagamento do orçamento: `formaPagamento` obrigatória, `parcelas` de 1 a 12
 (mais de uma só em `CARTAO_CREDITO` e `BOLETO`), `taxaJuros` não negativa e `desconto` até o total
-dos itens. O preço é sempre o cadastrado.
+dos itens. O preço é sempre o cadastrado. Com a Reforma ligada, os tributos são gravados junto; `entrega`
+(padrão `false`) usa como destino o município do cliente, em vez do da loja.
+
+`/vendas/{id}/tributos` traz só os itens que tinham regra vigente. Venda sem nenhum devolve `itens` vazio e
+`totais` nulo.
 
 ### Orçamentos — `/orcamentos`
 | Método | Rota | Descrição |
@@ -274,7 +281,7 @@ dos itens. O preço é sempre o cadastrado.
 | PUT | `/orcamentos/{id}` | Atualiza |
 | POST | `/orcamentos/{id}/itens` | Adiciona item |
 | DELETE | `/orcamentos/{id}/itens/{produtoId}` | Remove item |
-| POST | `/orcamentos/{id}/converter` | Converte em venda |
+| POST | `/orcamentos/{id}/converter?entrega=` | Converte em venda; `entrega` (opcional) funciona como em `POST /vendas` |
 | DELETE | `/orcamentos/{id}` | Remove |
 
 `POST` e `PUT` aceitam `validadeDias` (padrão 7), `desconto`, `formaPagamento` (padrão `PIX`),
@@ -326,6 +333,7 @@ tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, de
 | GET | `/dashboard/stats` | Indicadores gerais (admin) |
 | GET | `/dashboard/grafico` | Vendas dos últimos 7 dias |
 | GET | `/dashboard/ultimas-vendas` | Últimas vendas |
+| GET | `/dashboard/tributos?dataInicio=&dataFim=` | Receita líquida, tributos da Reforma (CBS, IBS e IS) e legados (ICMS e IPI) gravados no período |
 | GET | `/dashboard/stats-vendedor` | Indicadores do vendedor |
 | GET | `/dashboard/grafico-vendedor` | Vendas do vendedor (7 dias) |
 | GET | `/dashboard/minhas-vendas` | Últimas vendas do vendedor |
@@ -345,20 +353,25 @@ tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, de
 
 ## Reforma Tributária
 
-O sistema simula na Nova Venda os tributos da Reforma: a **CBS** (federal), o **IBS** (parte da UF e parte
-do município) e o **IS**, Imposto Seletivo, só para o produto marcado no cadastro. A simulação não muda o
-total cobrado, não é gravada na venda e não serve como nota fiscal nem para apuração.
+O sistema calcula na Nova Venda os tributos da Reforma: a **CBS** (federal), o **IBS** (parte da UF e parte
+do município) e o **IS**, Imposto Seletivo, só para o produto marcado no cadastro. Ao
+finalizar, eles ficam gravados em cada item, e mudar a matriz depois não altera a venda antiga. Os tributos
+não mudam o total cobrado, e nada disso serve como nota fiscal nem para apuração.
 
 ### Como usar
 
-1. Em **Configurações**, preencha os dados fiscais da loja e marque **Usar a Reforma Tributária na venda**. Desmarcado, a venda não mostra nenhum tributo.
+1. Em **Configurações**, preencha os dados fiscais da loja e marque **Usar a Reforma Tributária na venda**. Desmarcado, a venda não calcula nem grava nenhum tributo.
 2. Em **Produtos**, informe o NCM e, se for o caso, marque a incidência do Imposto Seletivo.
 3. Em **Matriz tributária**, clique em **Nova regra** e informe:
    - o NCM, a UF de destino e, se a regra for só de um município, o código IBGE dele;
    - o início da vigência. O fim fica em branco até a regra ser encerrada;
    - o CST e o cClassTrib. Os 3 primeiros dígitos do cClassTrib são o CST;
    - as alíquotas, em percentual. A redução abate a mesma parte da CBS e do IBS.
-4. Na **Nova Venda**, os códigos e os tributos aparecem abaixo do carrinho.
+4. Na **Nova Venda**, os códigos e os tributos aparecem abaixo do carrinho. Marque **Venda com entrega** quando for o caso, também ao converter um orçamento: o destino não muda depois.
+
+Os tributos gravados aparecem no detalhe da venda e no comprovante em PDF. Eles continuam lá mesmo com a
+Reforma desligada depois. No **Dashboard** do administrador, o **Painel fiscal** compara a receita e os
+tributos do período; ele só aparece com a Reforma ligada.
 
 Quando uma alíquota mudar, encerre a regra antiga e cadastre outra, em vez de editar.
 
@@ -372,6 +385,7 @@ reais saem da legislação e da tabela cClassTrib do Portal da NF-e, e mudam com
 - **Valor do item:** quantidade vezes preço, menos a parte dele no desconto.
 - **IS:** valor do item vezes a alíquota, mais o valor por unidade vezes a quantidade.
 - **CBS e IBS:** valor do item mais o IS, vezes a alíquota já com a redução. São somados por fora do preço.
+- **Painel fiscal:** a receita líquida soma os itens de todas as vendas do período, com o desconto e sem os juros. A parte com tributo gravado aparece embaixo.
 - **ICMS e IPI:** valor do item vezes a alíquota da matriz. São só informativos e não entram no total com tributos.
 
 ### Confirme com o contador
@@ -379,7 +393,7 @@ reais saem da legislação e da tabela cClassTrib do Portal da NF-e, e mudam com
 - Os juros do parcelamento não entram na base. O art. 12, § 1º, II, da LC 214/2025 inclui juros no valor da operação.
 - O IS entra na base do IBS e da CBS, pela leitura do art. 12 da mesma lei.
 - O município de destino de cada tipo de venda.
-- Loja que recolhe IBS e CBS dentro do Simples Nacional e venda a órgão público: a simulação avisa, mas usa a regra da matriz sem ajuste.
+- Loja que recolhe IBS e CBS dentro do Simples Nacional e venda a órgão público: o sistema avisa, mas usa a regra da matriz sem ajuste.
 - Os códigos com redução diferente para IBS e CBS: a matriz guarda uma redução só.
 
 ---

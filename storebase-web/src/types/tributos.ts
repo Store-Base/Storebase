@@ -47,6 +47,8 @@ export interface TributosDoItem {
   aliqCbs: number
   aliqIbsUf: number
   aliqIbsMun: number
+  /** Zero sem incidência. Não inclui o valor por unidade. */
+  aliqIs: number
   valorCbs: number
   valorIbsUf: number
   valorIbsMun: number
@@ -91,4 +93,27 @@ export interface SimulacaoTributos {
   /** Nulo com a Reforma desligada. */
   totais: TotaisSimulados | null
   avisos: string[]
+}
+
+/** Tributos gravados no momento da venda. Mudar a matriz depois não os altera. */
+export interface TributosVenda {
+  /** Só os itens que tinham regra vigente. Os CST de ICMS e IPI vêm nulos. */
+  itens: ItemSimulado[]
+  /** Soma desses itens. Nulo quando a venda não tem tributo gravado. */
+  totais: TotaisSimulados | null
+}
+
+export interface PainelTributos {
+  /** Itens de todas as vendas do período, com o desconto e sem os juros. */
+  receitaLiquida: number
+  /** A parte da receita líquida que tem tributo gravado. */
+  receitaComTributo: number
+  valorCbs: number
+  valorIbsUf: number
+  valorIbsMun: number
+  valorIs: number
+  valorIcms: number
+  valorIpi: number
+  totalReforma: number
+  totalLegado: number
 }

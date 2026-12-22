@@ -19,7 +19,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("StoreBase API")
                         .description("API REST do sistema de gerenciamento de loja StoreBase")
-                        .version("1.0.0"))
+                        .version("2.0.0"))
                 // Botao "Authorize" do Swagger: cole so o token, sem a palavra Bearer.
                 .components(new Components().addSecuritySchemes(ESQUEMA_JWT, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)

@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Tributos de uma venda ainda aberta. Nada disso e gravado.
+ * Tributos de uma venda ainda aberta. A simulacao nao grava nada.
  *
  * @param reformaAtiva falso quando a Reforma esta desligada: itens e avisos vem vazios, e totais, nulo
  */

@@ -32,6 +32,9 @@ class VendaServiceTest {
     @Mock
     private ProdutoRepository produtoRepository;
 
+    @Mock
+    private TributosVendaService tributosService;
+
     @InjectMocks
     private VendaService vendaService;
 
@@ -59,7 +62,7 @@ class VendaServiceTest {
         Venda venda = venda(1, 2);
         venda.setDesconto(20);
 
-        vendaService.registrarVenda(venda);
+        vendaService.registrarVenda(venda, false);
 
         assertEquals(180, venda.getValorTotal());
         assertEquals(200, venda.getItens().get(0).getSubtotal());
@@ -87,7 +90,7 @@ class VendaServiceTest {
         venda.setParcelas(3);
         venda.setTaxaJuros(2);
 
-        vendaService.registrarVenda(venda);
+        vendaService.registrarVenda(venda, false);
 
         // 180 + 2% x 3 parcelas
         assertEquals(190.80, venda.getValorTotal(), 0.001);
@@ -100,7 +103,7 @@ class VendaServiceTest {
         baixaFunciona();
         Venda venda = venda(80, 2);
 
-        vendaService.registrarVendaDeOrcamento(venda);
+        vendaService.registrarVendaDeOrcamento(venda, false);
 
         assertEquals(160, venda.getValorTotal());
     }
@@ -114,7 +117,7 @@ class VendaServiceTest {
     }
 
     private String erroAoRegistrar(Venda venda) {
-        return assertThrows(IllegalArgumentException.class, () -> vendaService.registrarVenda(venda)).getMessage();
+        return assertThrows(IllegalArgumentException.class, () -> vendaService.registrarVenda(venda, false)).getMessage();
     }
 
     private void baixaFunciona() {

@@ -6,6 +6,7 @@ import {
 } from '../../services/dashboard'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Indicadores, ResultadoConsulta } from '../ui'
+import { PainelFiscal } from './PainelFiscal'
 import { PainelVendas } from './PainelVendas'
 
 const consultar = () =>
@@ -51,6 +52,7 @@ export function DashboardAdministrador() {
             tituloVendas="Últimas vendas"
             vendas={vendas}
           />
+          <PainelFiscal />
         </>
       )}
     </ResultadoConsulta>

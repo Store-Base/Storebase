@@ -160,8 +160,9 @@ public class OrcamentoService {
         orcamentoRepository.atualizarValorTotal(orcamentoId, orcamento.getValorTotal());
     }
 
+    /** @param entrega define o destino dos tributos da venda, como em VendaService.registrarVenda */
     @Transactional
-    public Venda converterEmVenda(int orcamentoId) {
+    public Venda converterEmVenda(int orcamentoId, boolean entrega) {
         Orcamento orcamento = buscarPorId(orcamentoId);
 
         if (CONVERTIDO.equals(orcamento.getStatus())) {
@@ -199,7 +200,7 @@ public class OrcamentoService {
             venda.getItens().add(new ItemVenda(produtoStub, itemOrc.getQuantidade()));
         }
 
-        vendaService.registrarVendaDeOrcamento(venda);
+        vendaService.registrarVendaDeOrcamento(venda, entrega);
         orcamentoRepository.atualizarStatus(orcamentoId, CONVERTIDO);
 
         return venda;

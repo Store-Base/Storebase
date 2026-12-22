@@ -28,7 +28,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * Tributos da venda ainda aberta. O que falta no cadastro vira aviso e nao impede a venda (D19).
+ * Tributos da venda ainda aberta, usados tambem para gravar a venda. O que falta no cadastro vira aviso e nao impede a venda (D19).
  */
 @Service
 public class SimulacaoTributosService {
@@ -180,7 +180,7 @@ public class SimulacaoTributosService {
                 regra.cstIbsCbs(), regra.cClassTrib(), regra.cstIcms(), regra.cstIpi(), valor, tributos);
     }
 
-    private static SimulacaoTributos.Totais somar(List<SimulacaoTributos.Item> itens) {
+    static SimulacaoTributos.Totais somar(List<SimulacaoTributos.Item> itens) {
         BigDecimal produtos = itens.stream().map(SimulacaoTributos.Item::valor)
                 .reduce(dinheiro(BigDecimal.ZERO), BigDecimal::add);
         BigDecimal cbs = somar(itens, ResultadoImposto::valorCbs);

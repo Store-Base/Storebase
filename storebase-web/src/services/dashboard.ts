@@ -1,4 +1,6 @@
 import type {
+  PainelTributos,
+  Periodo,
   PontoGrafico,
   ResumoAdministrador,
   ResumoEstoque,
@@ -19,6 +21,10 @@ export async function listarGraficoVendas(): Promise<PontoGrafico[]> {
 
 export async function listarUltimasVendas(): Promise<VendaResumo[]> {
   return (await http.get<VendaResumo[]>('/dashboard/ultimas-vendas')).data
+}
+
+export async function buscarPainelTributos(periodo: Periodo): Promise<PainelTributos> {
+  return (await http.get<PainelTributos>('/dashboard/tributos', { params: periodo })).data
 }
 
 export async function buscarResumoVendedor(): Promise<ResumoVendedor> {

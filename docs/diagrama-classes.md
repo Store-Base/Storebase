@@ -1,0 +1,209 @@
+# Diagrama de classes
+
+Classes do domínio na v2.0, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
+`Funcionario`, e não `Pedido` e `Usuario`, que são os nomes das tabelas.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Funcionario {
+        int id
+        String nome
+        String cargo
+        String login
+        String senha
+        double salario
+        boolean ativo
+    }
+    class Cliente {
+        int id
+        String nome
+        String cpf
+        String email
+        String telefone
+        String celular
+        String endereco
+        String cep
+        String logradouro
+        String numero
+        String complemento
+        String bairro
+        String cidade
+        String uf
+        String codigoIbge
+        Integer indicadorIe
+        String inscricaoEstadual
+        Boolean orgaoPublico
+        String observacoes
+        boolean ativo
+    }
+    class Produto {
+        int id
+        String nome
+        String codigo
+        String codigoBarras
+        String categoria
+        double precoVenda
+        double custo
+        int quantidadeEstoque
+        Integer estoqueMinimo
+        boolean ativo
+        String ncm
+        String cest
+        Integer origem
+        String unidadeTributavel
+        Boolean incideImpostoSeletivo
+        double icms
+        double ipi
+        double pis
+        double cofins
+        String cfop
+        String cst
+    }
+    class HistoricoPreco {
+        int id
+        int produtoId
+        double precoAnterior
+        double precoNovo
+        double custoAnterior
+        double custoNovo
+        LocalDateTime dataAlteracao
+    }
+    class Venda {
+        int id
+        LocalDate data
+        double valorTotal
+        double desconto
+        String formaPagamento
+        int parcelas
+        double taxaJuros
+        String status
+        String observacoes
+    }
+    class ItemVenda {
+        int quantidade
+        double subtotal
+    }
+    class Orcamento {
+        int id
+        int clienteId
+        int usuarioId
+        String nomeComprador
+        String cpfCnpj
+        String data
+        Integer validadeDias
+        double valorTotal
+        Double desconto
+        String formaPagamento
+        Integer parcelas
+        Double taxaJuros
+        String status
+    }
+    class ItemOrcamento {
+        int orcamentoId
+        int quantidade
+        double precoUnitario
+        double subtotal
+    }
+
+    Venda "*" --> "0..1" Cliente
+    Venda "*" --> "1" Funcionario
+    Venda "1" *-- "1..*" ItemVenda
+    ItemVenda "*" --> "1" Produto
+    Orcamento "*" ..> "0..1" Cliente : clienteId
+    Orcamento "*" ..> "1" Funcionario : usuarioId
+    Orcamento "1" *-- "*" ItemOrcamento
+    ItemOrcamento "*" --> "1" Produto
+    Orcamento ..> Venda : vira
+    HistoricoPreco "*" ..> "1" Produto : produtoId
+```
+
+## Tributos
+
+`RegraTributaria` é a linha da tabela `matriz_tributaria`. Os tributos de cada item da venda ficam na tabela
+`item_pedido_imposto`, com os códigos e as alíquotas do dia da venda.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class ConfiguracaoTributaria {
+        Boolean reformaAtiva
+    }
+    class Emitente {
+        String razaoSocial
+        String cnpj
+        String uf
+        String codigoIbge
+        Integer crt
+        String regimeIbsCbs
+    }
+    class RegraTributaria {
+        Long id
+        String ncm
+        String ufDestino
+        String codigoIbgeDestino
+        LocalDate vigenciaInicio
+        LocalDate vigenciaFim
+        String cstIbsCbs
+        String cClassTrib
+        BigDecimal aliqCbs
+        BigDecimal aliqIbsUf
+        BigDecimal aliqIbsMun
+        BigDecimal percReducao
+        BigDecimal aliqIs
+        BigDecimal valorIsUnitario
+        String cstIcms
+        BigDecimal aliqIcms
+        String cstIpi
+        BigDecimal aliqIpi
+    }
+    class ItemCalculo {
+        int quantidade
+        BigDecimal valor
+        boolean incideImpostoSeletivo
+    }
+    class ResultadoImposto {
+        BigDecimal baseCalculo
+        BigDecimal aliqCbs
+        BigDecimal aliqIbsUf
+        BigDecimal aliqIbsMun
+        BigDecimal aliqIs
+        BigDecimal valorCbs
+        BigDecimal valorIbsUf
+        BigDecimal valorIbsMun
+        BigDecimal valorIs
+        BigDecimal valorIcms
+        BigDecimal valorIpi
+        BigDecimal totalTributos
+    }
+    class CalculadoraTributariaService {
+        calcular(item, regra) ResultadoImposto
+        ratearDesconto(valores, desconto) List
+    }
+    class SimulacaoTributosService {
+        simular(entrada) SimulacaoTributos
+    }
+    class TributosVendaService {
+        calcular(venda, entrega) List
+        gravar(vendaId, itens)
+        buscar(vendaId) TributosVenda
+        somarPeriodo(dataInicio, dataFim) PainelTributos
+    }
+    class VendaService {
+        registrarVenda(venda, entrega)
+        registrarVendaDeOrcamento(venda, entrega)
+        buscarTributos(id) TributosVenda
+    }
+
+    VendaService --> TributosVendaService
+    TributosVendaService --> SimulacaoTributosService
+    SimulacaoTributosService --> CalculadoraTributariaService
+    SimulacaoTributosService ..> ConfiguracaoTributaria
+    SimulacaoTributosService ..> Emitente : destino presencial
+    SimulacaoTributosService ..> RegraTributaria : regra vigente
+    CalculadoraTributariaService ..> ItemCalculo
+    CalculadoraTributariaService ..> RegraTributaria
+    CalculadoraTributariaService ..> ResultadoImposto
+```

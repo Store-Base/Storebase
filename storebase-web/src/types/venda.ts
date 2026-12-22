@@ -57,6 +57,8 @@ export interface VendaEntrada {
   parcelas?: number
   taxaJuros?: number
   observacoes?: string | null
+  /** Verdadeiro grava os tributos com o município do cliente como destino; falso, com o da loja. */
+  entrega?: boolean
   /** O preço não vai: o servidor usa o preço cadastrado. */
   itens: { produtoId: number; quantidade: number }[]
 }

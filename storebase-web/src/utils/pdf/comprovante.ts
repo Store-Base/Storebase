@@ -1,7 +1,8 @@
 import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
-import type { Venda } from '../../types'
+import type { TributosVenda, Venda } from '../../types'
 import { formatarDocumento } from '../documento'
+import { formatarNcm } from '../fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../formatadores'
 import { linhasDoPagamento, NOME_FORMA_PAGAMENTO, resumoDaVenda } from '../pagamento'
 
@@ -14,7 +15,8 @@ function fimDaTabela(doc: jsPDF): number {
   return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY
 }
 
-export function gerarComprovante(venda: Venda): jsPDF {
+/** O bloco fiscal só sai quando a venda tem tributo gravado. */
+export function gerarComprovante(venda: Venda, { itens, totais }: TributosVenda): jsPDF {
   const doc = new jsPDF()
   const direita = doc.internal.pageSize.getWidth() - MARGEM
   const margin = { left: MARGEM, right: MARGEM, bottom: 20 }
@@ -48,16 +50,31 @@ export function gerarComprovante(venda: Venda): jsPDF {
     startY: fimDaTabela(doc) + 5,
     margin,
     headStyles: { fillColor: AZUL },
-    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
     head: [
-      ['Produto', ...['Quantidade', 'Preço', 'Total'].map(aDireita)],
+      [
+        'Produto',
+        ...(totais ? ['NCM', 'CST', 'cClassTrib'] : []),
+        ...['Quantidade', 'Preço', 'Total'].map(aDireita),
+      ],
     ],
-    body: venda.itens.map((item) => [
-      item.nomeProduto ?? '',
-      item.quantidade,
-      formatarMoeda(item.precoUnitario),
-      formatarMoeda(item.subtotal),
-    ]),
+    body: venda.itens.map((item) => {
+      const fiscal = itens.find(({ produtoId }) => produtoId === item.produto.id)
+      return [
+        item.nomeProduto ?? '',
+        ...(totais
+          ? [
+              fiscal?.ncm ? formatarNcm(fiscal.ncm) : '-',
+              fiscal?.cstIbsCbs ?? '-',
+              fiscal?.cClassTrib ?? '-',
+            ]
+          : []),
+        ...[
+          String(item.quantidade),
+          formatarMoeda(item.precoUnitario),
+          formatarMoeda(item.subtotal),
+        ].map(aDireita),
+      ]
+    }),
   })
 
   autoTable(doc, {
@@ -79,6 +96,34 @@ export function gerarComprovante(venda: Venda): jsPDF {
         : []),
     ],
   })
+
+  if (totais) {
+    autoTable(doc, {
+      startY: fimDaTabela(doc) + 6,
+      margin,
+      pageBreak: 'avoid',
+      theme: 'grid',
+      headStyles: { fillColor: AZUL },
+      head: [['Total CBS', 'Total IBS (UF + município)', 'Total IS', 'Total dos tributos'].map(aDireita)],
+      body: [
+        [
+          totais.valorCbs,
+          totais.valorIbsUf + totais.valorIbsMun,
+          totais.valorIs,
+          totais.totalReforma,
+        ].map((valor) => aDireita(formatarMoeda(valor))),
+        [
+          {
+            content:
+              'Tributos calculados pela matriz tributária da loja no momento da venda e não somados ' +
+              'ao total cobrado. Este documento não é nota fiscal.',
+            colSpan: 4,
+            styles: { textColor: CINZA, fontSize: 9 },
+          },
+        ],
+      ],
+    })
+  }
 
   if (venda.observacoes) {
     autoTable(doc, {
@@ -107,6 +152,6 @@ function aDireita(content: string) {
   return { content, styles: { halign: 'right' as const } }
 }
 
-export function baixarComprovante(venda: Venda): void {
-  gerarComprovante(venda).save(`comprovante-${formatarCodigo(venda.id)}.pdf`)
+export function baixarComprovante(venda: Venda, tributos: TributosVenda): void {
+  gerarComprovante(venda, tributos).save(`comprovante-${formatarCodigo(venda.id)}.pdf`)
 }

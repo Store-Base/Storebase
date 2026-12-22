@@ -189,7 +189,31 @@ CREATE TABLE IF NOT EXISTS matriz_tributaria (
 CREATE INDEX IF NOT EXISTS idx_matriz_busca
     ON matriz_tributaria (ncm, uf_destino, codigo_ibge_destino, vigencia_inicio);
 
--- M15 feature/configuracao-reforma (a M14 fica reservada para os tributos gravados na venda, na v2.0)
+-- M14 feature/snapshot-impostos-venda
+CREATE TABLE IF NOT EXISTS item_pedido_imposto (
+    pedido_id INT NOT NULL,
+    produto_id INT NOT NULL,
+    ncm VARCHAR(8) NOT NULL,
+    cst_ibs_cbs VARCHAR(3) NOT NULL,
+    c_class_trib VARCHAR(6) NOT NULL,
+    aliq_cbs NUMERIC(7,4) NOT NULL,
+    aliq_ibs_uf NUMERIC(7,4) NOT NULL,
+    aliq_ibs_mun NUMERIC(7,4) NOT NULL,
+    aliq_is NUMERIC(7,4) NOT NULL,
+    base_calculo NUMERIC(14,2) NOT NULL,
+    valor_cbs NUMERIC(14,2) NOT NULL DEFAULT 0,
+    valor_ibs_uf NUMERIC(14,2) NOT NULL DEFAULT 0,
+    valor_ibs_mun NUMERIC(14,2) NOT NULL DEFAULT 0,
+    valor_is NUMERIC(14,2) NOT NULL DEFAULT 0,
+    valor_icms NUMERIC(14,2) NOT NULL DEFAULT 0,
+    valor_ipi NUMERIC(14,2) NOT NULL DEFAULT 0,
+    valor_total_tributos NUMERIC(14,2) NOT NULL,
+    PRIMARY KEY (pedido_id, produto_id),
+    CONSTRAINT fk_item_pedido_imposto FOREIGN KEY (pedido_id, produto_id)
+        REFERENCES item_pedido (pedido_id, produto_id) ON DELETE CASCADE
+);
+
+-- M15 feature/configuracao-reforma
 CREATE TABLE IF NOT EXISTS configuracao_tributaria (
     id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
     reforma_ativa BOOLEAN NOT NULL DEFAULT FALSE

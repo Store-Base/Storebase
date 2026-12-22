@@ -5,6 +5,7 @@ import { FormularioOrcamento } from '../components/orcamentos/FormularioOrcament
 import {
   Botao,
   BotaoIcone,
+  CaixaMarcar,
   Campo,
   Cartao,
   type Coluna,
@@ -22,6 +23,7 @@ import {
   excluirOrcamento,
   listarOrcamentos,
 } from '../services/orcamentos'
+import { buscarConfiguracaoTributaria } from '../services/tributos'
 import type { Orcamento } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
@@ -51,9 +53,11 @@ export function Orcamentos() {
   /** Orçamento em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Orcamento | 'novo'>()
   const [aConverter, setAConverter] = useState<Orcamento>()
+  const [entrega, setEntrega] = useState(false)
   const [aExcluir, setAExcluir] = useState<Orcamento>()
   const [ocupado, setOcupado] = useState(false)
   const { dados, carregando, falhou, recarregar } = useConsulta(buscarTodos)
+  const { dados: configuracao } = useConsulta(buscarConfiguracaoTributaria)
 
   const encontrados = (dados ?? []).filter(
     (orcamento) =>
@@ -85,7 +89,7 @@ export function Orcamentos() {
 
   function converter({ id }: Orcamento) {
     return executar(async () => {
-      const venda = await converterOrcamento(id)
+      const venda = await converterOrcamento(id, entrega)
       return `Orçamento convertido na venda ${formatarCodigo(venda.id)}.`
     }, () => setAConverter(undefined))
   }
@@ -140,7 +144,10 @@ export function Orcamentos() {
               }
               alvo={alvo}
               disabled={atual === 'vencido'}
-              onClick={() => setAConverter(orcamento)}
+              onClick={() => {
+                setEntrega(false)
+                setAConverter(orcamento)
+              }}
             />
             <BotaoIcone
               icone={Pencil}
@@ -251,7 +258,16 @@ export function Orcamentos() {
         carregando={ocupado}
         aoCancelar={() => setAConverter(undefined)}
         aoConfirmar={() => aConverter && converter(aConverter)}
-      />
+      >
+        {configuracao?.reformaAtiva && (
+          <CaixaMarcar
+            rotulo="Venda com entrega"
+            dica="Os tributos gravados seguem o município do cliente. Sem entrega, o da loja."
+            checked={entrega}
+            onChange={(evento) => setEntrega(evento.target.checked)}
+          />
+        )}
+      </Confirmacao>
       <Confirmacao
         aberto={aExcluir !== undefined}
         titulo="Excluir orçamento"

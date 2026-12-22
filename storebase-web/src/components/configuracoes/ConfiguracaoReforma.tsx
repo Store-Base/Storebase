@@ -28,7 +28,7 @@ export function ConfiguracaoReforma({ ativaInicial }: { ativaInicial: boolean })
     <div className="flex flex-col gap-2">
       <CaixaMarcar
         rotulo="Usar a Reforma Tributária na venda"
-        dica="A Nova Venda mostra CST, cClassTrib, CBS, IBS e Imposto Seletivo de cada item. O total cobrado não muda."
+        dica="A Nova Venda mostra CST, cClassTrib, CBS, IBS e Imposto Seletivo de cada item e grava esses valores na venda. O total cobrado não muda."
         checked={ativa}
         disabled={salvando}
         onChange={(evento) => void mudar(evento.target.checked)}
