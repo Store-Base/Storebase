@@ -102,6 +102,30 @@ ALTER TABLE produto ALTER COLUMN ativo SET NOT NULL;
 -- M03 feature/estoque-minimo-produto
 ALTER TABLE produto ADD COLUMN IF NOT EXISTS estoque_minimo INT NOT NULL DEFAULT 10 CHECK (estoque_minimo >= 0);
 
+-- M06 feature/endereco-cliente
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS cep VARCHAR(8);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS logradouro VARCHAR(150);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS numero VARCHAR(10);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS complemento VARCHAR(100);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS bairro VARCHAR(100);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS cidade VARCHAR(100);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS uf CHAR(2);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS codigo_ibge VARCHAR(7);
+
+-- M07 feature/cliente-cpf-cnpj (documento sem máscara)
+-- Dois clientes com o mesmo documento escrito de jeitos diferentes ficam como estão:
+-- mudar os dois violaria o índice único e o servidor não subiria.
+UPDATE cliente c SET cpf = UPPER(regexp_replace(c.cpf, '[^0-9A-Za-z]', '', 'g'))
+WHERE c.cpf ~ '[^0-9A-Za-z]'
+  AND NOT EXISTS (
+    SELECT 1 FROM cliente o
+    WHERE o.id <> c.id
+      AND UPPER(regexp_replace(o.cpf, '[^0-9A-Za-z]', '', 'g')) = UPPER(regexp_replace(c.cpf, '[^0-9A-Za-z]', '', 'g'))
+  );
+
+-- M08 feature/cliente-telefone-celular
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS celular VARCHAR(20);
+
 CREATE TABLE IF NOT EXISTS historico_preco_produto (
     id SERIAL PRIMARY KEY,
     produto_id INT NOT NULL,
@@ -160,14 +184,14 @@ ORDER BY v.ordem;
 -- Clientes de exemplo
 INSERT INTO cliente (nome, cpf, email, endereco, telefone)
 SELECT v.nome, v.cpf, v.email, v.endereco, v.telefone FROM (VALUES
-    (1, 'Maria Silva',    '123.456.789-00', 'maria@email.com',    'Rua das Flores, 123 - Centro',          '(43) 99901-1111'),
-    (2, 'João Oliveira',  '234.567.890-11', 'joao@email.com',     'Av. Brasil, 456 - Jardim das Nações',   '(43) 99902-2222'),
-    (3, 'Ana Costa',      '345.678.901-22', 'ana@email.com',      'Rua XV de Novembro, 789 - Boa Vista',   '(43) 99903-3333'),
-    (4, 'Pedro Santos',   '456.789.012-33', 'pedro@email.com',    'Av. Paraná, 101 - Vila Nova',           '(43) 99904-4444'),
-    (5, 'Lucas Ferreira', '567.890.123-44', 'lucas@email.com',    'Rua Sete de Setembro, 202 - Centro',    '(43) 99905-5555'),
-    (6, 'Carla Mendes',   '678.901.234-55', 'carla@email.com',    'Rua Mal. Deodoro, 303 - Jardim Europa', '(43) 99906-6666'),
-    (7, 'Roberto Lima',   '789.012.345-66', 'roberto@email.com',  'Av. Santos Dumont, 404 - São João',     '(43) 99907-7777'),
-    (8, 'Fernanda Souza', '890.123.456-77', 'fernanda@email.com', 'Rua Tiradentes, 505 - Vila Operária',   '(43) 99908-8888')
+    (1, 'Maria Silva',    '12345678900', 'maria@email.com',    'Rua das Flores, 123 - Centro',          '(43) 99901-1111'),
+    (2, 'João Oliveira',  '23456789011', 'joao@email.com',     'Av. Brasil, 456 - Jardim das Nações',   '(43) 99902-2222'),
+    (3, 'Ana Costa',      '34567890122', 'ana@email.com',      'Rua XV de Novembro, 789 - Boa Vista',   '(43) 99903-3333'),
+    (4, 'Pedro Santos',   '45678901233', 'pedro@email.com',    'Av. Paraná, 101 - Vila Nova',           '(43) 99904-4444'),
+    (5, 'Lucas Ferreira', '56789012344', 'lucas@email.com',    'Rua Sete de Setembro, 202 - Centro',    '(43) 99905-5555'),
+    (6, 'Carla Mendes',   '67890123455', 'carla@email.com',    'Rua Mal. Deodoro, 303 - Jardim Europa', '(43) 99906-6666'),
+    (7, 'Roberto Lima',   '78901234566', 'roberto@email.com',  'Av. Santos Dumont, 404 - São João',     '(43) 99907-7777'),
+    (8, 'Fernanda Souza', '89012345677', 'fernanda@email.com', 'Rua Tiradentes, 505 - Vila Operária',   '(43) 99908-8888')
 ) AS v (ordem, nome, cpf, email, endereco, telefone)
-WHERE NOT EXISTS (SELECT 1 FROM cliente t WHERE t.cpf = v.cpf)
+WHERE NOT EXISTS (SELECT 1 FROM cliente t WHERE regexp_replace(t.cpf, '[^0-9A-Za-z]', '', 'g') = v.cpf)
 ORDER BY v.ordem;

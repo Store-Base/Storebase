@@ -8,6 +8,7 @@ import com.storebase.model.Orcamento;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.OrcamentoRepository;
+import com.storebase.util.DocumentoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,8 @@ import java.util.List;
 
 @Service
 public class OrcamentoService {
+
+    private static final String SEM_DOCUMENTO = "N/A"; // a coluna cpf_cnpj nao aceita nulo
 
     @Autowired
     private OrcamentoRepository orcamentoRepository;
@@ -28,6 +31,7 @@ public class OrcamentoService {
 
     @Transactional
     public void criar(Orcamento orcamento) {
+        orcamento.setCpfCnpj(prepararDocumento(orcamento.getCpfCnpj(), SEM_DOCUMENTO));
         int id = orcamentoRepository.inserirOrcamento(orcamento);
         orcamento.setId(id);
         for (ItemOrcamento item : orcamento.getItens()) {
@@ -37,12 +41,24 @@ public class OrcamentoService {
 
     @Transactional
     public void atualizar(Orcamento orcamento) {
-        buscarPorId(orcamento.getId());
+        Orcamento existente = buscarPorId(orcamento.getId());
+        orcamento.setCpfCnpj(prepararDocumento(orcamento.getCpfCnpj(), existente.getCpfCnpj()));
         orcamentoRepository.atualizarOrcamento(orcamento);
         orcamentoRepository.removerItens(orcamento.getId());
         for (ItemOrcamento item : orcamento.getItens()) {
             orcamentoRepository.inserirItem(orcamento.getId(), item);
         }
+    }
+
+    /** Documento opcional: sem ele vale o padrao; informado, precisa ser um CPF ou CNPJ valido. */
+    private static String prepararDocumento(String documento, String padrao) {
+        if (documento == null || documento.isBlank() || SEM_DOCUMENTO.equals(documento)) {
+            return padrao;
+        }
+        if (!DocumentoUtil.valido(documento)) {
+            throw new IllegalArgumentException("CPF ou CNPJ do orçamento inválido.");
+        }
+        return DocumentoUtil.limpar(documento);
     }
 
     @Transactional

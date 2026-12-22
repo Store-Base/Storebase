@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.model.SituacaoEstoque;
 import com.storebase.repository.HistoricoPrecoRepository;
@@ -93,6 +94,10 @@ public class ProdutoService {
 
     public List<Produto> listarInativos() {
         return produtoRepository.listarInativos();
+    }
+
+    public Pagina<Produto> listarPagina(boolean ativo, int page, int size, String search) {
+        return produtoRepository.listarPagina(ativo, page, size, search);
     }
 
     public List<Produto> listarTodos() {

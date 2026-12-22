@@ -142,16 +142,16 @@ Pages['nova-venda'] = {
           const q = e.target.value.trim();
           if (!q) { document.getElementById('cli-resultados').innerHTML = ''; return; }
           try {
-            const data = await apiFetch(`/clientes?search=${encodeURIComponent(q)}&size=5`);
+            const data = await apiFetch(`/clientes?page=0&search=${encodeURIComponent(q)}&size=5`);
             const resultados = document.getElementById('cli-resultados');
             if (!resultados) return;
             if (!data.content.length) { resultados.innerHTML = '<p style="color:var(--loja-text-muted);font-size:13px">Nenhum cliente encontrado.</p>'; return; }
             resultados.innerHTML = `<div style="display:flex;flex-direction:column;gap:6px">
               ${data.content.map(c => `
                 <button class="btn btn-outline" style="text-align:left;justify-content:flex-start"
-                  onclick="Pages['nova-venda']._selectCliente(${c.id},'${escHtml(c.nome)}','${escHtml(c.cpf)}')">
+                  onclick="Pages['nova-venda']._selectCliente(${c.id},'${escHtml(c.nome)}','${escHtml(fmtDocumento(c.cpf))}')">
                   <i data-lucide="user"></i>
-                  <span><strong>${escHtml(c.nome)}</strong> — <span class="font-mono">${escHtml(c.cpf)}</span></span>
+                  <span><strong>${escHtml(c.nome)}</strong> — <span class="font-mono">${escHtml(fmtDocumento(c.cpf))}</span></span>
                 </button>
               `).join('')}
             </div>`;
@@ -169,7 +169,7 @@ Pages['nova-venda'] = {
           const resultados = document.getElementById('prod-resultados-venda');
           if (!q) { if (resultados) resultados.innerHTML = ''; return; }
           try {
-            const data = await apiFetch(`/produtos?search=${encodeURIComponent(q)}&size=5`);
+            const data = await apiFetch(`/produtos?page=0&search=${encodeURIComponent(q)}&size=5`);
             if (!resultados) return;
             resultados.innerHTML = `<div style="display:flex;flex-direction:column;gap:6px">
               ${data.content.map(p => `
