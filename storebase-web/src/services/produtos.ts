@@ -1,0 +1,43 @@
+import type { HistoricoPreco, Produto, ProdutoEntrada } from '../types'
+import { http } from './http'
+
+export async function listarProdutos(): Promise<Produto[]> {
+  return (await http.get<Produto[]>('/produtos')).data
+}
+
+export async function buscarProduto(id: number): Promise<Produto> {
+  return (await http.get<Produto>(`/produtos/${id}`)).data
+}
+
+export async function buscarProdutosPorNome(nome: string): Promise<Produto[]> {
+  return (await http.get<Produto[]>('/produtos/buscar', { params: { nome } })).data
+}
+
+export async function buscarProdutoPorCodigo(codigo: string): Promise<Produto> {
+  return (await http.get<Produto>(`/produtos/codigo/${encodeURIComponent(codigo)}`)).data
+}
+
+export async function listarProdutosEstoqueBaixo(limite?: number): Promise<Produto[]> {
+  return (await http.get<Produto[]>('/produtos/estoque-baixo', { params: { limite } })).data
+}
+
+export async function listarHistoricoPreco(id: number): Promise<HistoricoPreco[]> {
+  return (await http.get<HistoricoPreco[]>(`/produtos/${id}/historico-preco`)).data
+}
+
+export async function cadastrarProduto(produto: ProdutoEntrada): Promise<void> {
+  await http.post('/produtos', produto)
+}
+
+export async function atualizarProduto(id: number, produto: ProdutoEntrada): Promise<void> {
+  await http.put(`/produtos/${id}`, produto)
+}
+
+export async function excluirProduto(id: number): Promise<void> {
+  await http.delete(`/produtos/${id}`)
+}
+
+/** Soma a quantidade ao estoque atual. */
+export async function registrarEntradaProduto(id: number, quantidade: number): Promise<void> {
+  await http.patch(`/produtos/${id}/estoque`, { quantidade })
+}
