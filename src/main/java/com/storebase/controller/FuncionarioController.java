@@ -70,9 +70,4 @@ public class FuncionarioController {
 
         return ResponseEntity.ok(resposta);
     }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-    }
 }

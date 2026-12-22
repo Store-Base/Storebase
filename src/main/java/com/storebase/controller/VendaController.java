@@ -113,9 +113,4 @@ public class VendaController {
     public ResponseEntity<Comprovante> gerarComprovante(@PathVariable int id) {
         return ResponseEntity.ok(vendaService.gerarComprovante(id));
     }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-    }
 }

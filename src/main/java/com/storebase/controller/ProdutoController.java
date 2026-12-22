@@ -11,7 +11,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/produtos")
@@ -79,10 +78,5 @@ public class ProdutoController {
     @GetMapping("/{id}/historico-preco")
     public List<HistoricoPreco> historicoPreco(@PathVariable int id) {
         return historicoPrecoRepository.listarPorProduto(id);
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
     }
 }

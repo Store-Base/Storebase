@@ -65,9 +65,4 @@ public class EstoqueController {
         produtoService.atualizar(p);
         return Map.of("produtoId", p.getId(), "novaQuantidade", quantidade);
     }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public org.springframework.http.ResponseEntity<java.util.Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
-    }
 }

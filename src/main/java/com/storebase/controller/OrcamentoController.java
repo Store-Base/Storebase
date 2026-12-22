@@ -145,9 +145,4 @@ public class OrcamentoController {
         Venda venda = orcamentoService.converterEmVenda(id);
         return ResponseEntity.status(201).body(venda);
     }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-    }
 }

@@ -84,9 +84,4 @@ public class RelatorioController {
             @RequestParam(defaultValue = "10") int limite) {
         return relatorioService.listarMaisVendidos(limite);
     }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-    }
 }
