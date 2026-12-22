@@ -1,32 +1,47 @@
-# React + TypeScript + Vite
+# storebase-web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Frontend novo do StoreBase, em React com TypeScript, Vite e Tailwind CSS. As telas são
+migradas uma a uma; até lá, o sistema em uso continua em `storebase-spring/frontend`.
 
-Currently, two official plugins are available:
+## Comandos
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Comando | O que faz |
+|---|---|
+| `npm ci` | Instala as dependências |
+| `npm run dev` | Sobe em `http://localhost:5173` e repassa `/api` ao backend na porta 8080 |
+| `npm run lint` | Roda o lint |
+| `npm run build` | Confere os tipos e gera `dist/` |
 
-## React Compiler
+## Pastas
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Pasta | Conteúdo |
+|---|---|
+| `src/types` | Formato do JSON da API |
+| `src/services` | Uma função por rota da API |
+| `src/components/ui` | Componentes base |
+| `src/components/layout` | Menu lateral, cabeçalho e botão de tema |
+| `src/routes` | Rotas e proteção por login e perfil |
+| `src/contexts`, `src/hooks` | Sessão e tema |
+| `src/pages` | Uma página por tela |
 
-## Expanding the Oxlint configuration
+Com `npm run dev`, os componentes base aparecem em `http://localhost:5173/componentes`.
+Essa página não entra no build.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Como adicionar uma tela
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+1. Crie a página em `src/pages`.
+2. Em `src/routes/Rotas.tsx`, use a página no lugar de `EmConstrucao` para o caminho dela.
+3. Caminho, título, ícone e perfis ficam em `src/routes/telas.ts`, que também monta o menu.
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Erros da API
+
+`src/services/http.ts` mostra a mensagem do servidor num aviso e volta ao login no 401.
+A função ainda rejeita com `FalhaApi`, então a tela precisa de um `catch` para sair do
+estado de carregamento, sem mostrar a mensagem de novo. Para exibir o erro na própria
+tela, como no login, passe `erroNaTela: true` na chamada.
+
+## Cores
+
+Use os nomes definidos em `src/index.css` (`bg-superficie`, `text-texto-suave` e assim por
+diante). Eles já trocam entre o tema claro e o escuro. Ao mudar uma cor, mantenha o
+contraste mínimo de 4,5:1 no texto.
