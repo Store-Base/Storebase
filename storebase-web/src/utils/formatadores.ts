@@ -1,3 +1,5 @@
+import type { Periodo } from '../types'
+
 const MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const PERCENTUAL = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 2 })
 const DATA_HORA = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -19,6 +21,16 @@ export function formatarDataHora(iso: string): string {
 /** AAAA-MM-DD, sem passar por fuso horário. */
 export function formatarData(iso: string): string {
   return iso.slice(0, 10).split('-').reverse().join('/')
+}
+
+/** "De 01/01/2026 até 31/01/2026". */
+export function textoPeriodo({ dataInicio, dataFim }: Periodo): string {
+  return `De ${formatarData(dataInicio)} até ${formatarData(dataFim)}`
+}
+
+/** Quanto a parte representa do total. */
+export function formatarParticipacao(parte: number, total: number): string {
+  return PERCENTUAL.format(total > 0 ? parte / total : 0)
 }
 
 export function soNumeros(texto: string): string {

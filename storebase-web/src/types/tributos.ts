@@ -36,8 +36,14 @@ export interface SimulacaoEntrada {
   clienteId: number | null
   /** Verdadeiro usa o município do cliente como destino; falso, o da loja. */
   entrega: boolean
+  /** Total, já com o desconto de cada item. */
   desconto: number
-  itens: { produtoId: number; quantidade: number; precoUnitario: number }[]
+  itens: {
+    produtoId: number
+    quantidade: number
+    precoUnitario: number
+    descontoUnitario: number
+  }[]
 }
 
 export interface TributosDoItem {

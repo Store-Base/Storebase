@@ -9,8 +9,76 @@ export interface Periodo {
 export interface RelatorioVendas {
   quantidadeTotal: number
   totalGeral: number
-  /** Total por forma de pagamento. Venda sem forma entra em OUTROS. */
-  porPagamento: Record<string, number>
+  /** Soma dos itens, antes do desconto e dos juros. */
+  subtotal: number
+  desconto: number
+  juros: number
+  ticketMedio: number
+  itensVendidos: number
+  /** Sem contar a venda avulsa. */
+  clientesAtendidos: number
+  /** Só os dias com venda, em ordem. */
+  porDia: { data: string; quantidade: number; total: number }[]
+  pagamentos: GrupoVendas[]
+  vendedores: GrupoVendas[]
+  /** Do que mais comprou ao que menos comprou, sem a venda avulsa. */
+  clientes: ClienteRelatorio[]
+  /** Do que mais faturou ao que menos faturou. */
+  produtos: ProdutoRelatorio[]
+  /** Da mais nova à mais antiga. */
+  vendas: VendaRelatorio[]
+}
+
+/** Vendas de uma forma de pagamento ou de um vendedor. */
+export interface GrupoVendas {
+  chave: string
+  nome: string
+  quantidade: number
+  total: number
+}
+
+export interface ClienteRelatorio {
+  id: number
+  nome: string
+  documento: string
+  quantidade: number
+  total: number
+  ultimaCompra: string
+}
+
+export interface ProdutoRelatorio {
+  id: number
+  nome: string
+  codigo: string
+  categoria: string | null
+  quantidade: number
+  /** Com o desconto e sem os juros. */
+  total: number
+}
+
+export interface VendaRelatorio {
+  id: number
+  data: string
+  /** Nulo na venda avulsa. */
+  cliente: string | null
+  documento: string | null
+  vendedor: string
+  formaPagamento: string | null
+  parcelas: number
+  quantidadeItens: number
+  subtotal: number
+  desconto: number
+  juros: number
+  total: number
+  itens: {
+    nome: string
+    codigo: string
+    quantidade: number
+    precoUnitario: number
+    descontoUnitario: number
+    /** Com o desconto do item. */
+    total: number
+  }[]
 }
 
 export interface RelatorioEstoqueItem {

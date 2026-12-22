@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { listarHistoricoCliente } from '../../services/clientes'
 import type { Cliente, Venda } from '../../types'
-import { NOME_FORMA_PAGAMENTO } from '../../utils/pagamento'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { Botao, type Coluna, Modal, Tabela, Vazio } from '../ui'
 
-const COLUNAS: Coluna<Venda>[] = [
+const colunas = (nomeForma: (codigo: string | null) => string): Coluna<Venda>[] => [
   { titulo: 'Venda', celula: (venda) => venda.id },
   { titulo: 'Data', celula: (venda) => formatarData(venda.data) },
   {
@@ -16,8 +16,7 @@ const COLUNAS: Coluna<Venda>[] = [
   },
   {
     titulo: 'Pagamento',
-    celula: (venda) =>
-      venda.formaPagamento ? NOME_FORMA_PAGAMENTO[venda.formaPagamento] : 'Não informado',
+    celula: (venda) => nomeForma(venda.formaPagamento),
   },
   { titulo: 'Total', numerica: true, celula: (venda) => formatarMoeda(venda.total) },
 ]
@@ -29,6 +28,7 @@ export function HistoricoComprasModal({
   cliente: Cliente
   aoFechar: () => void
 }) {
+  const { nomeForma } = useFormasPagamento()
   const consultar = useCallback(() => listarHistoricoCliente(cliente.id), [cliente.id])
   const { dados, carregando, falhou } = useConsulta(consultar)
 
@@ -46,7 +46,7 @@ export function HistoricoComprasModal({
     >
       <Tabela
         legenda="Compras do cliente"
-        colunas={COLUNAS}
+        colunas={colunas(nomeForma)}
         linhas={dados ?? []}
         chave={(venda) => venda.id}
         carregando={carregando}

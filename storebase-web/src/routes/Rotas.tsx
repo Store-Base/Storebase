@@ -2,6 +2,7 @@ import { type ComponentType, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import { Carregando } from '../components/ui'
+import { Categorias } from '../pages/Categorias'
 import { Clientes } from '../pages/Clientes'
 import { Configuracoes } from '../pages/Configuracoes'
 import { Estoque } from '../pages/Estoque'
@@ -28,6 +29,7 @@ const Relatorios = lazy(() => import('../pages/Relatorios'))
 const PAGINAS: Record<string, ComponentType> = {
   '/dashboard': Dashboard,
   '/produtos': Produtos,
+  '/categorias': Categorias,
   '/clientes': Clientes,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,

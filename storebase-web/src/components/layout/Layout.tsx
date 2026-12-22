@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { FormasPagamentoProvider } from '../../contexts/FormasPagamentoProvider'
 import { TELAS } from '../../routes/telas'
 import { Cabecalho } from './Cabecalho'
 import { MenuLateral } from './MenuLateral'
@@ -51,7 +52,9 @@ export function Layout() {
           refBotaoMenu={refBotaoMenu}
         />
         <main id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-6">
-          <Outlet />
+          <FormasPagamentoProvider>
+            <Outlet />
+          </FormasPagamentoProvider>
         </main>
       </div>
     </div>

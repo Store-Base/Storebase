@@ -21,9 +21,19 @@ export interface FiltroPagina {
 
 export type SituacaoEstoque = 'OK' | 'BAIXO' | 'CRITICO'
 
-export type FormaPagamento =
-  | 'PIX'
-  | 'DINHEIRO'
-  | 'CARTAO_CREDITO'
-  | 'CARTAO_DEBITO'
-  | 'BOLETO'
+/** Forma de pagamento do cadastro. A venda e o orçamento guardam só o código. */
+export interface FormaPagamento {
+  codigo: string
+  nome: string
+  /** De 1 a 12. Com 1, só à vista. */
+  maximoParcelas: number
+  ativo: boolean
+}
+
+/** O código não muda depois do cadastro. */
+export type FormaPagamentoEntrada = Partial<Omit<FormaPagamento, 'codigo'>>
+
+export interface ConfiguracaoVenda {
+  /** Falso: o desconto é no total da venda. */
+  descontoPorItem: boolean
+}

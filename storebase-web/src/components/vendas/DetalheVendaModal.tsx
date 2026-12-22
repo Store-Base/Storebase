@@ -2,20 +2,31 @@ import { Download } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
 import type { ItemVenda, TributosVenda, Venda } from '../../types'
 import { textoLegado } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
-import { NOME_FORMA_PAGAMENTO, resumoDaVenda } from '../../utils/pagamento'
+import { resumoDaVenda, totalDoItem } from '../../utils/pagamento'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
-const COLUNAS: Coluna<ItemVenda>[] = [
+/** O desconto só aparece quando foi dado em algum item. */
+const colunas = (porItem: boolean): Coluna<ItemVenda>[] => [
   { titulo: 'Produto', celula: (item) => item.nomeProduto },
   { titulo: 'Quantidade', numerica: true, celula: (item) => item.quantidade },
   { titulo: 'Preço', numerica: true, celula: (item) => formatarMoeda(item.precoUnitario) },
-  { titulo: 'Total', numerica: true, celula: (item) => formatarMoeda(item.subtotal) },
+  ...(porItem
+    ? [
+        {
+          titulo: 'Desconto por unidade',
+          numerica: true,
+          celula: (item: ItemVenda) => formatarMoeda(item.descontoUnitario),
+        },
+      ]
+    : []),
+  { titulo: 'Total', numerica: true, celula: (item) => formatarMoeda(totalDoItem(item)) },
 ]
 
 interface DetalheVendaModalProps {
@@ -32,6 +43,7 @@ export function DetalheVendaModal({
   const consultar = useCallback(() => Promise.all([buscarVenda(id), buscarTributosVenda(id)]), [id])
   const { dados, carregando } = useConsulta(consultar)
   const [venda, tributos] = dados ?? []
+  const { nomeForma } = useFormasPagamento()
   const [baixando, setBaixando] = useState(false)
 
   async function baixar(vendaCarregada: Venda, tributosGravados: TributosVenda) {
@@ -39,7 +51,11 @@ export function DetalheVendaModal({
     try {
       // Só aqui, porque a biblioteca de PDF é grande.
       const { baixarComprovante } = await import('../../utils/pdf/comprovante')
-      baixarComprovante(vendaCarregada, tributosGravados)
+      baixarComprovante(
+        vendaCarregada,
+        tributosGravados,
+        nomeForma(vendaCarregada.formaPagamento),
+      )
     } catch {
       toast.error('Não foi possível gerar o comprovante.')
     } finally {
@@ -77,12 +93,7 @@ export function DetalheVendaModal({
               ['Data', formatarData(venda.data)],
               ['Cliente', venda.clienteNome],
               ['Funcionário', venda.funcionarioNome],
-              [
-                'Pagamento',
-                venda.formaPagamento
-                  ? NOME_FORMA_PAGAMENTO[venda.formaPagamento]
-                  : 'Não informado',
-              ],
+              ['Pagamento', nomeForma(venda.formaPagamento)],
             ].map(([nome, valor]) => (
               <div key={nome} className="contents">
                 <dt className="text-texto-suave">{nome}</dt>
@@ -92,7 +103,7 @@ export function DetalheVendaModal({
           </dl>
           <Tabela
             legenda="Itens da venda"
-            colunas={COLUNAS}
+            colunas={colunas(resumoDaVenda(venda).porItem)}
             linhas={venda.itens}
             chave={(item) => item.produto.id}
           />

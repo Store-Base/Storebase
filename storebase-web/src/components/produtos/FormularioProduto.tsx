@@ -1,5 +1,7 @@
 import { type ComponentProps, type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { useConsulta } from '../../hooks/useConsulta'
+import { listarCategorias } from '../../services/categorias'
 import { atualizarProduto, cadastrarProduto } from '../../services/produtos'
 import type { Produto } from '../../types'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
@@ -79,6 +81,13 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const ncmAtual = soNumeros(produto?.ncm ?? '')
+  const { dados: categorias } = useConsulta(listarCategorias)
+  const nomesCategorias = categorias?.map(({ nome }) => nome) ?? []
+  // Até a lista chegar, a categoria do produto continua escolhida.
+  if (valores.categoria && !nomesCategorias.includes(valores.categoria)) {
+    nomesCategorias.unshift(valores.categoria)
+  }
+  const limite = categorias?.find(({ nome }) => nome === valores.categoria)?.limiteDesconto
   const erros = tentou ? validar(valores, ncmAtual) : {}
   const preco = Number(valores.precoVenda)
   const custo = Number(valores.custo)
@@ -115,7 +124,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
       codigo: valores.codigo.trim(),
       // Vazio apaga o código gravado; nulo faria o servidor manter.
       codigoBarras: valores.codigoBarras.trim(),
-      categoria: valores.categoria.trim(),
+      categoria: valores.categoria,
       precoVenda: preco,
       custo,
       quantidadeEstoque: Number(valores.quantidadeEstoque),
@@ -189,7 +198,20 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     },
                   })}
                   <div className="sm:col-span-2">
-                    {campo('categoria', 'Categoria', { maxLength: 100 })}
+                    <Selecao
+                      rotulo="Categoria"
+                      textoVazio="Sem categoria"
+                      opcoes={nomesCategorias.map((nome) => ({ valor: nome, texto: nome }))}
+                      value={valores.categoria}
+                      onChange={(evento) =>
+                        setValores({ ...valores, categoria: evento.target.value })
+                      }
+                      dica={
+                        typeof limite === 'number'
+                          ? `Desconto de até ${limite.toLocaleString('pt-BR')}% na venda.`
+                          : 'Para cadastrar outra, abra Produtos, Categoria no menu.'
+                      }
+                    />
                   </div>
                   {campo('precoVenda', 'Preço de venda (R$)', { ...dinheiro, required: true })}
                   {campo('custo', 'Preço de custo (R$)', dinheiro)}

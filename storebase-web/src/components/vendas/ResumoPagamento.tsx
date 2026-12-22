@@ -4,6 +4,7 @@ import { linhasDoPagamento } from '../../utils/pagamento'
 interface ResumoPagamentoProps {
   subtotal: number
   desconto: number
+  porItem: boolean
   juros: number
   total: number
   parcelas: number
@@ -14,13 +15,14 @@ interface ResumoPagamentoProps {
 export function ResumoPagamento({
   subtotal,
   desconto,
+  porItem,
   juros,
   total,
   parcelas,
   valorParcela,
   taxaJuros,
 }: ResumoPagamentoProps) {
-  const linhas = linhasDoPagamento({ subtotal, desconto, juros, taxaJuros })
+  const linhas = linhasDoPagamento({ subtotal, desconto, porItem, juros, taxaJuros })
 
   return (
     <dl className="ml-auto max-w-sm text-sm tabular-nums">

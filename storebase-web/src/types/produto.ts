@@ -36,7 +36,10 @@ export type ProdutoEntrada = Omit<Produto, 'id' | 'ativo' | 'situacaoEstoque'>
 export type ProdutoDoItem = Pick<
   Produto,
   'id' | 'nome' | 'codigo' | 'precoVenda' | 'custo' | 'quantidadeEstoque'
->
+> & {
+  /** Só vem no orçamento. */
+  categoria?: string | null
+}
 
 export interface HistoricoPreco {
   id: number

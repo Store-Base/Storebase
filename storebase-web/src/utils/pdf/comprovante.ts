@@ -4,19 +4,15 @@ import type { TributosVenda, Venda } from '../../types'
 import { formatarDocumento } from '../documento'
 import { formatarNcm } from '../fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../formatadores'
-import { linhasDoPagamento, NOME_FORMA_PAGAMENTO, resumoDaVenda } from '../pagamento'
-
-const MARGEM = 15
-const AZUL = '#1e3a5f'
-const CINZA = '#56606b'
-
-/** Onde a última tabela terminou. O tipo do jsPDF não traz o que o autoTable acrescenta. */
-function fimDaTabela(doc: jsPDF): number {
-  return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY
-}
+import { linhasDoPagamento, resumoDaVenda, totalDoItem } from '../pagamento'
+import { AZUL, CINZA, fimDaTabela, MARGEM } from './comum'
 
 /** O bloco fiscal só sai quando a venda tem tributo gravado. */
-export function gerarComprovante(venda: Venda, { itens, totais }: TributosVenda): jsPDF {
+export function gerarComprovante(
+  venda: Venda,
+  { itens, totais }: TributosVenda,
+  nomePagamento: string,
+): jsPDF {
   const doc = new jsPDF()
   const direita = doc.internal.pageSize.getWidth() - MARGEM
   const margin = { left: MARGEM, right: MARGEM, bottom: 20 }
@@ -39,10 +35,7 @@ export function gerarComprovante(venda: Venda, { itens, totais }: TributosVenda)
       ['Cliente', venda.clienteNome],
       ...(venda.cliente ? [['CPF ou CNPJ', formatarDocumento(venda.cliente.cpf)]] : []),
       ['Atendimento', venda.funcionarioNome ?? ''],
-      [
-        'Pagamento',
-        venda.formaPagamento ? NOME_FORMA_PAGAMENTO[venda.formaPagamento] : 'Não informado',
-      ],
+      ['Pagamento', nomePagamento],
     ],
   })
 
@@ -54,7 +47,7 @@ export function gerarComprovante(venda: Venda, { itens, totais }: TributosVenda)
       [
         'Produto',
         ...(totais ? ['NCM', 'CST', 'cClassTrib'] : []),
-        ...['Quantidade', 'Preço', 'Total'].map(aDireita),
+        ...['Quantidade', 'Preço', ...(resumo.porItem ? ['Desc. por un.'] : []), 'Total'].map(aDireita),
       ],
     ],
     body: venda.itens.map((item) => {
@@ -71,7 +64,8 @@ export function gerarComprovante(venda: Venda, { itens, totais }: TributosVenda)
         ...[
           String(item.quantidade),
           formatarMoeda(item.precoUnitario),
-          formatarMoeda(item.subtotal),
+          ...(resumo.porItem ? [formatarMoeda(item.descontoUnitario)] : []),
+          formatarMoeda(totalDoItem(item)),
         ].map(aDireita),
       ]
     }),
@@ -152,6 +146,10 @@ function aDireita(content: string) {
   return { content, styles: { halign: 'right' as const } }
 }
 
-export function baixarComprovante(venda: Venda, tributos: TributosVenda): void {
-  gerarComprovante(venda, tributos).save(`comprovante-${formatarCodigo(venda.id)}.pdf`)
+export function baixarComprovante(
+  venda: Venda,
+  tributos: TributosVenda,
+  nomePagamento: string,
+): void {
+  gerarComprovante(venda, tributos, nomePagamento).save(`comprovante-${formatarCodigo(venda.id)}.pdf`)
 }

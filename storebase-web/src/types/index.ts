@@ -1,3 +1,4 @@
+export type * from './categoria'
 export type * from './cliente'
 export type * from './comum'
 export type * from './dashboard'

@@ -6,7 +6,8 @@ import { usePagamento } from '../../hooks/usePagamento'
 import { atualizarOrcamento, criarOrcamento } from '../../services/orcamentos'
 import type { Orcamento } from '../../types'
 import { documentoValido } from '../../utils/documento'
-import { formatarCodigo, formatarData } from '../../utils/formatadores'
+import { descontoUnitario, type RegrasVenda } from '../../utils/desconto'
+import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, Campo, Modal } from '../ui'
@@ -17,28 +18,42 @@ import { ResumoPagamento } from '../vendas/ResumoPagamento'
 interface FormularioOrcamentoProps {
   /** Sem orçamento, o formulário cria um novo. */
   orcamento: Orcamento | null
+  regras: RegrasVenda
   aoFechar: () => void
   aoSalvar: () => void
 }
 
 const VALIDADE_MAXIMA = 365
 
-export function FormularioOrcamento({ orcamento, aoFechar, aoSalvar }: FormularioOrcamentoProps) {
+export function FormularioOrcamento({
+  orcamento,
+  regras,
+  aoFechar,
+  aoSalvar,
+}: FormularioOrcamentoProps) {
   const idForm = useId()
   const { sessao } = useAuth()
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(
     orcamento?.clienteId ? { id: orcamento.clienteId, nome: orcamento.clienteNome } : null,
   )
-  const { itens, subtotal, adicionar, mudarQuantidade, remover } = useCarrinho(
-    orcamento?.itens.map(({ produto, precoUnitario, quantidade }) => ({
+  const { itens, subtotal, adicionar, mudarItem, remover } = useCarrinho(
+    orcamento?.itens.map(({ produto, precoUnitario, quantidade, descontoUnitario: desconto }) => ({
       produtoId: produto.id,
       nome: produto.nome,
+      categoria: produto.categoria,
       precoUnitario,
       quantidade,
+      desconto: desconto > 0 ? String(desconto) : '',
+      descontoEmPercentual: false,
     })),
   )
   const [validade, setValidade] = useState(String(orcamento?.validadeDias ?? 7))
-  const pagamento = usePagamento(subtotal, orcamento ?? undefined)
+  const pagamento = usePagamento(itens, subtotal, regras, orcamento ?? undefined)
+  /** Dado antes de a loja trocar para o desconto por item. */
+  const descontoAntigo =
+    regras.descontoPorItem && !orcamento?.itens.some((item) => item.descontoUnitario > 0)
+      ? (orcamento?.desconto ?? 0)
+      : 0
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
@@ -77,10 +92,11 @@ export function FormularioOrcamento({ orcamento, aoFechar, aoSalvar }: Formulari
       usuarioId: orcamento?.usuarioId ?? sessao.id,
       validadeDias: dias,
       ...pagamento.condicao,
-      itens: itens.map(({ produtoId, quantidade, precoUnitario }) => ({
-        produtoId,
-        quantidade,
-        precoUnitario,
+      itens: itens.map((item) => ({
+        produtoId: item.produtoId,
+        quantidade: item.quantidade,
+        precoUnitario: item.precoUnitario,
+        descontoUnitario: regras.descontoPorItem ? descontoUnitario(item) : 0,
       })),
     }
     setSalvando(true)
@@ -121,7 +137,13 @@ export function FormularioOrcamento({ orcamento, aoFechar, aoSalvar }: Formulari
         />
 
         <BuscaProduto erro={visiveis.itens} aoEscolher={adicionar} />
-        <ItensCarrinho itens={itens} aoMudarQuantidade={mudarQuantidade} aoRemover={remover} />
+        {descontoAntigo > 0 && (
+          <p className="rounded-lg bg-aviso-fundo px-4 py-3 text-sm text-aviso-texto">
+            Este orçamento tinha {formatarMoeda(descontoAntigo)} de desconto no total. Agora o
+            desconto da loja é por item: ao salvar, vale o que estiver em cada item abaixo.
+          </p>
+        )}
+        <ItensCarrinho itens={itens} regras={regras} aoMudar={mudarItem} aoRemover={remover} />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo

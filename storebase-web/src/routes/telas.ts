@@ -3,7 +3,6 @@ import {
   ChartColumn,
   FileText,
   Landmark,
-  LayoutDashboard,
   type LucideIcon,
   Package,
   Settings,
@@ -17,26 +16,45 @@ export interface Tela {
   caminho: string
   titulo: string
   perfis: Cargo[]
-  /** Sem ícone, a tela existe mas não aparece no menu. */
+  /** Direto no menu. Sem ícone nem grupo, a tela existe mas não aparece nele. */
   icone?: LucideIcon
+  /** Item do menu que abre os caminhos dentro dele. */
+  grupo?: GrupoMenu
+  /** Nome dentro do grupo. */
+  nomeNoGrupo?: string
 }
+
+export interface GrupoMenu {
+  titulo: string
+  icone: LucideIcon
+}
+
+const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 
 /**
  * Fonte única das rotas, do menu e dos perfis. Segue a tabela de perfis
  * da API; quem garante o acesso é sempre o servidor.
  */
 export const TELAS: Tela[] = [
+  // Fora do menu: o nome StoreBase, no alto, volta para ele.
   {
     caminho: '/dashboard',
     titulo: 'Dashboard',
     perfis: ['ADMINISTRADOR', 'VENDEDOR', 'GERENTE_ESTOQUE'],
-    icone: LayoutDashboard,
   },
   {
     caminho: '/produtos',
     titulo: 'Produtos',
     perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
-    icone: Package,
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Produto',
+  },
+  {
+    caminho: '/categorias',
+    titulo: 'Categorias',
+    perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Categoria',
   },
   {
     caminho: '/clientes',

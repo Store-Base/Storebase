@@ -1,14 +1,21 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { type ItemCarrinho, passaDoEstoque } from '../../hooks/useCarrinho'
+import { useId, useState } from 'react'
+import {
+  type ItemCarrinho,
+  passaDoEstoque,
+  totalNoCarrinho,
+  type useCarrinho,
+} from '../../hooks/useCarrinho'
+import { erroDescontoItem, type RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
-import { somarItens } from '../../utils/pagamento'
 import { BotaoIcone, type Coluna, Tabela, Vazio } from '../ui'
 import { CLASSE_CONTROLE } from '../ui/controle'
+import { CampoDesconto } from './CampoDesconto'
 
 interface ItensCarrinhoProps {
   itens: ItemCarrinho[]
-  aoMudarQuantidade: (produtoId: number, quantidade: number) => void
+  regras: RegrasVenda
+  aoMudar: ReturnType<typeof useCarrinho>['mudarItem']
   aoRemover: (produtoId: number) => void
   /** Na venda. O orçamento pode passar do estoque. */
   avisarEstoque?: boolean
@@ -16,16 +23,25 @@ interface ItensCarrinhoProps {
 
 export function ItensCarrinho({
   itens,
-  aoMudarQuantidade,
+  regras,
+  aoMudar,
   aoRemover,
   avisarEstoque = false,
 }: ItensCarrinhoProps) {
+  const idBase = useId()
+  const { descontoPorItem, limites } = regras
   const colunas: Coluna<ItemCarrinho>[] = [
     {
       titulo: 'Produto',
       celula: (item) => (
         <>
           <span className="font-medium">{item.nome}</span>
+          {/* O campo de desconto toma o lugar da coluna de preço. */}
+          {descontoPorItem && (
+            <span className="block text-xs text-texto-suave tabular-nums">
+              {formatarMoeda(item.precoUnitario)} por unidade
+            </span>
+          )}
           {avisarEstoque && passaDoEstoque(item) && (
             <span role="alert" className="block text-xs font-semibold text-erro-texto">
               Estoque insuficiente: {item.estoque} {item.estoque === 1 ? 'disponível' : 'disponíveis'}
@@ -34,7 +50,15 @@ export function ItensCarrinho({
         </>
       ),
     },
-    { titulo: 'Preço', numerica: true, celula: (item) => formatarMoeda(item.precoUnitario) },
+    ...(descontoPorItem
+      ? []
+      : [
+          {
+            titulo: 'Preço',
+            numerica: true,
+            celula: (item: ItemCarrinho) => formatarMoeda(item.precoUnitario),
+          },
+        ]),
     {
       titulo: 'Quantidade',
       celula: (item) => (
@@ -44,22 +68,51 @@ export function ItensCarrinho({
             dica="Diminuir"
             alvo={item.nome}
             disabled={item.quantidade === 1}
-            onClick={() => aoMudarQuantidade(item.produtoId, item.quantidade - 1)}
+            onClick={() => aoMudar(item.produtoId, { quantidade: item.quantidade - 1 })}
           />
           <CampoQuantidade
             item={item}
-            aoMudar={(quantidade) => aoMudarQuantidade(item.produtoId, quantidade)}
+            aoMudar={(quantidade) => aoMudar(item.produtoId, { quantidade })}
           />
           <BotaoIcone
             icone={Plus}
             dica="Aumentar"
             alvo={item.nome}
-            onClick={() => aoMudarQuantidade(item.produtoId, item.quantidade + 1)}
+            onClick={() => aoMudar(item.produtoId, { quantidade: item.quantidade + 1 })}
           />
         </div>
       ),
     },
-    { titulo: 'Total', numerica: true, celula: (item) => formatarMoeda(somarItens([item])) },
+    ...(descontoPorItem
+      ? [
+          {
+            titulo: 'Desconto por unidade',
+            celula: (item: ItemCarrinho) => (
+              <div className="flex w-28 flex-col gap-1">
+                <CampoDesconto
+                  id={`${idBase}-desconto-${item.produtoId}`}
+                  nome={`Desconto por unidade: ${item.nome}`}
+                  valor={item.desconto}
+                  emPercentual={item.descontoEmPercentual}
+                  erro={erroDescontoItem(item, limites)}
+                  aoMudar={(desconto) => aoMudar(item.produtoId, { desconto })}
+                  aoMudarEmPercentual={(descontoEmPercentual) =>
+                    aoMudar(item.produtoId, { descontoEmPercentual, desconto: '' })
+                  }
+                />
+              </div>
+            ),
+          },
+        ]
+      : []),
+    {
+      titulo: 'Total',
+      numerica: true,
+      celula: (item) =>
+        formatarMoeda(
+          descontoPorItem ? totalNoCarrinho(item) : item.precoUnitario * item.quantidade,
+        ),
+    },
     {
       titulo: 'Ações',
       celula: (item) => (
@@ -102,7 +155,7 @@ function CampoQuantidade({
       inputMode="numeric"
       aria-label={`Quantidade: ${item.nome}`}
       // Em style porque a classe do controle já define a largura.
-      style={{ width: '5rem' }}
+      style={{ width: '4.5rem' }}
       className={`${CLASSE_CONTROLE} text-right tabular-nums`}
       value={rascunho ?? item.quantidade}
       onChange={(evento) => {

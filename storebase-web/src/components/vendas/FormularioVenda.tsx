@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '../../hooks/useAuth'
-import { passaDoEstoque, useCarrinho } from '../../hooks/useCarrinho'
+import { type ItemCarrinho, passaDoEstoque, useCarrinho } from '../../hooks/useCarrinho'
 import { useConsulta } from '../../hooks/useConsulta'
 import { usePagamento } from '../../hooks/usePagamento'
 import { useSimulacaoTributos } from '../../hooks/useSimulacaoTributos'
 import { buscarConfiguracaoTributaria } from '../../services/tributos'
 import { registrarVenda } from '../../services/vendas'
+import { descontoUnitario, type RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
-import { NOME_FORMA_PAGAMENTO } from '../../utils/pagamento'
+import { nomeFormaPagamento } from '../../utils/pagamento'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, CaixaMarcar, Cartao, Confirmacao } from '../ui'
@@ -18,16 +19,25 @@ import { ResumoPagamento } from './ResumoPagamento'
 import { ResumoTributos } from './ResumoTributos'
 
 /** Quem usa troca a key depois de aoRegistrar, para começar outra venda do zero. */
-export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => void }) {
+export function FormularioVenda({
+  regras,
+  aoRegistrar,
+}: {
+  regras: RegrasVenda
+  aoRegistrar: (id: number) => void
+}) {
   const { sessao } = useAuth()
-  const { itens, subtotal, adicionar, mudarQuantidade, remover } = useCarrinho()
+  const { itens, subtotal, adicionar, mudarItem, remover } = useCarrinho()
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
-  const pagamento = usePagamento(subtotal)
+  const pagamento = usePagamento(itens, subtotal, regras)
   const [entrega, setEntrega] = useState(false)
   const [observacoes, setObservacoes] = useState('')
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const [salvando, setSalvando] = useState(false)
+
+  const descontoDoItem = (item: ItemCarrinho) =>
+    regras.descontoPorItem ? descontoUnitario(item) : 0
 
   const unidades = itens.reduce((soma, item) => soma + item.quantidade, 0)
   const semEstoque = itens.some(passaDoEstoque)
@@ -41,10 +51,11 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
           clienteId: cliente?.id ?? null,
           entrega,
           desconto: pagamento.condicao.desconto,
-          itens: itens.map(({ produtoId, quantidade, precoUnitario }) => ({
-            produtoId,
-            quantidade,
-            precoUnitario,
+          itens: itens.map((item) => ({
+            produtoId: item.produtoId,
+            quantidade: item.quantidade,
+            precoUnitario: item.precoUnitario,
+            descontoUnitario: descontoDoItem(item),
           })),
         }
       : null,
@@ -68,7 +79,11 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
         ...pagamento.condicao,
         entrega,
         observacoes: observacoes.trim() || null,
-        itens: itens.map(({ produtoId, quantidade }) => ({ produtoId, quantidade })),
+        itens: itens.map((item) => ({
+          produtoId: item.produtoId,
+          quantidade: item.quantidade,
+          descontoUnitario: descontoDoItem(item),
+        })),
       })
       toast.success('Venda registrada.')
       // O servidor usa o preço cadastrado, que pode ter mudado com o carrinho aberto.
@@ -100,7 +115,8 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
           <ItensCarrinho
             avisarEstoque
             itens={itens}
-            aoMudarQuantidade={mudarQuantidade}
+            regras={regras}
+            aoMudar={mudarItem}
             aoRemover={remover}
           />
           <p role="status" className="mt-4 text-right text-sm text-texto-suave">
@@ -136,6 +152,11 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
           <div className="border-t border-borda pt-4">
             <ResumoPagamento {...pagamento.resumo} />
           </div>
+          {tentou && regras.descontoPorItem && pagamento.erros.desconto && (
+            <p role="alert" className="text-sm font-medium text-erro-texto">
+              Há item com desconto acima do permitido.
+            </p>
+          )}
           {tentou && semEstoque && (
             <p role="alert" className="text-sm font-medium text-erro-texto">
               Há item com quantidade acima do estoque.
@@ -148,7 +169,7 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
       <Confirmacao
         aberto={confirmando}
         titulo="Finalizar venda"
-        mensagem={`${cliente ? cliente.nome : 'Venda avulsa'}, ${formatarMoeda(total)} em ${NOME_FORMA_PAGAMENTO[formaPagamento]}${parcelas > 1 ? `, ${parcelas}x` : ''}. O estoque será baixado.`}
+        mensagem={`${cliente ? cliente.nome : 'Venda avulsa'}, ${formatarMoeda(total)} em ${nomeFormaPagamento(formaPagamento, regras.formas)}${parcelas > 1 ? `, ${parcelas}x` : ''}. O estoque será baixado.`}
         textoConfirmar="Confirmar venda"
         carregando={salvando}
         aoConfirmar={() => void finalizar()}

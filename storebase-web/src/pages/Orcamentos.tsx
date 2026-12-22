@@ -17,6 +17,8 @@ import {
   Vazio,
 } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
+import { useFormasPagamento } from '../hooks/useFormasPagamento'
+import { buscarRegrasVenda } from '../services/configuracaoVenda'
 import {
   buscarOrcamento,
   converterOrcamento,
@@ -26,8 +28,8 @@ import {
 import { buscarConfiguracaoTributaria } from '../services/tributos'
 import type { Orcamento } from '../types'
 import { combinaComBusca } from '../utils/busca'
+import type { RegrasVenda } from '../utils/desconto'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
-import { NOME_FORMA_PAGAMENTO } from '../utils/pagamento'
 import { paginar } from '../utils/pagina'
 
 type Situacao = 'aberto' | 'vencido' | 'convertido'
@@ -50,8 +52,12 @@ export function Orcamentos() {
   const [busca, setBusca] = useState('')
   const [situacao, setSituacao] = useState<Situacao | ''>('')
   const [paginaPedida, setPaginaPedida] = useState(0)
-  /** Orçamento em edição, ou "novo". */
-  const [formulario, setFormulario] = useState<Orcamento | 'novo'>()
+  /** Sem orçamento, o formulário cria um novo. */
+  const [formulario, setFormulario] = useState<{
+    orcamento: Orcamento | null
+    regras: RegrasVenda
+  }>()
+  const { nomeForma } = useFormasPagamento()
   const [aConverter, setAConverter] = useState<Orcamento>()
   const [entrega, setEntrega] = useState(false)
   const [aExcluir, setAExcluir] = useState<Orcamento>()
@@ -66,9 +72,13 @@ export function Orcamentos() {
   )
   const { linhas, pagina, totalPaginas } = paginar(encontrados, paginaPedida)
 
-  async function editar(id: number) {
+  async function abrirFormulario(id?: number) {
     try {
-      setFormulario(await buscarOrcamento(id))
+      const [orcamento, regras] = await Promise.all([
+        id === undefined ? null : buscarOrcamento(id),
+        buscarRegrasVenda(),
+      ])
+      setFormulario({ orcamento, regras })
     } catch {
       // O http.ts já mostrou o aviso.
     }
@@ -118,7 +128,7 @@ export function Orcamentos() {
     {
       titulo: 'Pagamento',
       celula: (orcamento) =>
-        NOME_FORMA_PAGAMENTO[orcamento.formaPagamento] +
+        nomeForma(orcamento.formaPagamento) +
         (orcamento.parcelas > 1 ? ` em ${orcamento.parcelas}x` : ''),
     },
     { titulo: 'Total', numerica: true, celula: (orcamento) => formatarMoeda(orcamento.total) },
@@ -153,7 +163,7 @@ export function Orcamentos() {
               icone={Pencil}
               dica="Editar"
               alvo={alvo}
-              onClick={() => editar(orcamento.id)}
+              onClick={() => void abrirFormulario(orcamento.id)}
             />
             <BotaoIcone
               icone={Trash2}
@@ -196,7 +206,7 @@ export function Orcamentos() {
             setPaginaPedida(0)
           }}
         />
-        <Botao onClick={() => setFormulario('novo')}>
+        <Botao onClick={() => void abrirFormulario()}>
           <Plus aria-hidden className="size-4" /> Novo orçamento
         </Botao>
       </div>
@@ -238,7 +248,7 @@ export function Orcamentos() {
 
       {formulario && (
         <FormularioOrcamento
-          orcamento={formulario === 'novo' ? null : formulario}
+          {...formulario}
           aoFechar={() => setFormulario(undefined)}
           aoSalvar={() => {
             setFormulario(undefined)
@@ -251,7 +261,7 @@ export function Orcamentos() {
         titulo="Converter em venda"
         mensagem={
           aConverter
-            ? `A venda para ${aConverter.clienteNome} sai com o total de ${formatarMoeda(aConverter.total)} em ${NOME_FORMA_PAGAMENTO[aConverter.formaPagamento]}${aConverter.parcelas > 1 ? `, ${aConverter.parcelas}x de ${formatarMoeda(aConverter.valorParcela)}` : ''}. O estoque é baixado e o orçamento não pode mais ser alterado.`
+            ? `A venda para ${aConverter.clienteNome} sai com o total de ${formatarMoeda(aConverter.total)} em ${nomeForma(aConverter.formaPagamento)}${aConverter.parcelas > 1 ? `, ${aConverter.parcelas}x de ${formatarMoeda(aConverter.valorParcela)}` : ''}. O estoque é baixado e o orçamento não pode mais ser alterado.`
             : ''
         }
         textoConfirmar="Converter"

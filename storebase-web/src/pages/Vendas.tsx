@@ -15,19 +15,20 @@ import {
 } from '../components/ui'
 import { DetalheVendaModal } from '../components/vendas/DetalheVendaModal'
 import { useConsulta } from '../hooks/useConsulta'
+import { useFormasPagamento } from '../hooks/useFormasPagamento'
 import { listarVendas } from '../services/vendas'
-import type { FormaPagamento, Venda } from '../types'
+import type { Venda } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarDocumento } from '../utils/documento'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
-import { NOME_FORMA_PAGAMENTO, OPCOES_FORMA_PAGAMENTO } from '../utils/pagamento'
 import { paginar } from '../utils/pagina'
 
 export function Vendas() {
   const navegar = useNavigate()
+  const { formas, nomeForma } = useFormasPagamento()
   const [dataInicio, setDataInicio] = useState('')
   const [dataFim, setDataFim] = useState('')
-  const [formaPagamento, setFormaPagamento] = useState<FormaPagamento | ''>('')
+  const [formaPagamento, setFormaPagamento] = useState('')
   const [cliente, setCliente] = useState('')
   const [paginaPedida, setPaginaPedida] = useState(0)
   const [detalhe, setDetalhe] = useState<number>()
@@ -69,7 +70,7 @@ export function Vendas() {
       titulo: 'Pagamento',
       celula: (venda) => (
         <>
-          {venda.formaPagamento ? NOME_FORMA_PAGAMENTO[venda.formaPagamento] : 'Não informado'}
+          {nomeForma(venda.formaPagamento)}
           {venda.parcelas > 1 && ` em ${venda.parcelas}x`}
         </>
       ),
@@ -134,10 +135,10 @@ export function Vendas() {
           <Selecao
             rotulo="Pagamento"
             textoVazio="Todas as formas"
-            opcoes={OPCOES_FORMA_PAGAMENTO}
+            opcoes={formas.map(({ codigo, nome }) => ({ valor: codigo, texto: nome }))}
             value={formaPagamento}
             onChange={(evento) => {
-              setFormaPagamento(evento.target.value as FormaPagamento | '')
+              setFormaPagamento(evento.target.value)
               setPaginaPedida(0)
             }}
           />

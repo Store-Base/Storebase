@@ -1,5 +1,4 @@
 import type { Cliente } from './cliente'
-import type { FormaPagamento } from './comum'
 import type { Funcionario } from './funcionario'
 import type { ProdutoDoItem } from './produto'
 
@@ -8,6 +7,9 @@ export interface ItemVenda {
   nomeProduto: string | null
   quantidade: number
   precoUnitario: number
+  /** Em reais, por unidade. Zero quando o desconto é no total. */
+  descontoUnitario: number
+  /** Sem tirar o desconto do item. */
   subtotal: number
 }
 
@@ -24,7 +26,7 @@ export interface Venda {
   total: number
   desconto: number
   /** Nula em venda convertida de orçamento antes da v1.6. */
-  formaPagamento: FormaPagamento | null
+  formaPagamento: string | null
   status: string
   /** AAAA-MM-DD. */
   data: string
@@ -39,7 +41,7 @@ export interface Venda {
 export interface FiltroVendas {
   dataInicio?: string
   dataFim?: string
-  formaPagamento?: FormaPagamento
+  formaPagamento?: string
 }
 
 export interface ListaVendas {
@@ -52,7 +54,8 @@ export interface VendaEntrada {
   /** Sem cliente, a venda é avulsa. */
   clienteId?: number | null
   funcionarioId: number
-  formaPagamento: FormaPagamento
+  formaPagamento: string
+  /** Total, em reais. Com o desconto por item, é a soma dos itens. */
   desconto?: number
   parcelas?: number
   taxaJuros?: number
@@ -60,7 +63,7 @@ export interface VendaEntrada {
   /** Verdadeiro grava os tributos com o município do cliente como destino; falso, com o da loja. */
   entrega?: boolean
   /** O preço não vai: o servidor usa o preço cadastrado. */
-  itens: { produtoId: number; quantidade: number }[]
+  itens: { produtoId: number; quantidade: number; descontoUnitario?: number }[]
 }
 
 export interface Comprovante {
@@ -71,7 +74,7 @@ export interface Comprovante {
   itens: ItemVenda[]
   desconto: number
   valorTotal: number
-  formaPagamento: FormaPagamento | null
+  formaPagamento: string | null
 }
 
 /** Resposta da criação de venda e de orçamento. */
