@@ -177,7 +177,8 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 | `/funcionarios` | ADMINISTRADOR |
 | `/relatorios` | ADMINISTRADOR |
 | `GET /emitente` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
-| `PUT /emitente` e `/tributos/matriz` | ADMINISTRADOR |
+| `PUT /emitente`, `PUT /tributos/configuracao` e `/tributos/matriz` | ADMINISTRADOR |
+| `GET /tributos/configuracao` e `POST /tributos/simular` | ADMINISTRADOR, VENDEDOR |
 | `/dashboard/stats*`, `/dashboard/grafico`, `/dashboard/ultimas-vendas` | ADMINISTRADOR |
 | `/dashboard/*-vendedor`, `/dashboard/minhas-vendas` | VENDEDOR |
 | `/dashboard/stats-estoque` | GERENTE_ESTOQUE |
@@ -305,8 +306,19 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 Cada regra vale para um `ncm` e uma `ufDestino`, entre `vigenciaInicio` e `vigenciaFim` (opcional). Com
 `codigoIbgeDestino`, vale só para o município e ganha da regra da UF. Duas regras do mesmo NCM e destino
 não podem ter vigências sobrepostas. `cstIbsCbs` e `cClassTrib` são obrigatórios. O servidor confere só o
-formato: os códigos e as alíquotas são de quem cadastra e devem sair da tabela oficial em vigor. A
-matriz ainda não entra no cálculo da venda.
+formato: os códigos e as alíquotas são de quem cadastra e devem sair da tabela oficial em vigor.
+
+### Reforma Tributária na venda — `/tributos`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/tributos/configuracao` | Diz se a Reforma está ligada: `reformaAtiva`, que começa em `false` |
+| PUT | `/tributos/configuracao` | Liga ou desliga |
+| POST | `/tributos/simular` | Calcula os tributos de uma venda aberta, sem gravar |
+
+`POST /tributos/simular` recebe `clienteId` (opcional), `entrega`, `desconto` e `itens` com `produtoId`,
+`quantidade` e `precoUnitario` (opcional; sem ele, vale o preço cadastrado). Devolve os códigos e os
+tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, devolve só
+`reformaAtiva: false`, com as listas vazias.
 
 ### Dashboard — `/dashboard`
 | Método | Rota | Descrição |
@@ -328,6 +340,47 @@ matriz ainda não entra no cálculo da venda.
 | GET | `/relatorios/estoque` | Posição de estoque |
 | GET | `/relatorios/clientes?dataInicio=&dataFim=` | Clientes com total e quantidade de compras; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/faturamento?ano=` | Faturamento por mês: bruto antes do desconto, líquido com desconto e juros |
+
+---
+
+## Reforma Tributária
+
+O sistema simula na Nova Venda os tributos da Reforma: a **CBS** (federal), o **IBS** (parte da UF e parte
+do município) e o **IS**, Imposto Seletivo, só para o produto marcado no cadastro. A simulação não muda o
+total cobrado, não é gravada na venda e não serve como nota fiscal nem para apuração.
+
+### Como usar
+
+1. Em **Configurações**, preencha os dados fiscais da loja e marque **Usar a Reforma Tributária na venda**. Desmarcado, a venda não mostra nenhum tributo.
+2. Em **Produtos**, informe o NCM e, se for o caso, marque a incidência do Imposto Seletivo.
+3. Em **Matriz tributária**, clique em **Nova regra** e informe:
+   - o NCM, a UF de destino e, se a regra for só de um município, o código IBGE dele;
+   - o início da vigência. O fim fica em branco até a regra ser encerrada;
+   - o CST e o cClassTrib. Os 3 primeiros dígitos do cClassTrib são o CST;
+   - as alíquotas, em percentual. A redução abate a mesma parte da CBS e do IBS.
+4. Na **Nova Venda**, os códigos e os tributos aparecem abaixo do carrinho.
+
+Quando uma alíquota mudar, encerre a regra antiga e cadastre outra, em vez de editar.
+
+**O sistema não traz nenhum código nem alíquota.** Os valores dos testes e dos exemplos são fictícios. Os
+reais saem da legislação e da tabela cClassTrib do Portal da NF-e, e mudam com frequência.
+
+### Como é calculado
+
+- **Destino:** o município da loja na venda presencial e o do cliente na venda com entrega.
+- **Regra:** a que vale hoje para o NCM e o destino. A do município ganha da regra da UF. Produto sem NCM ou sem regra gera aviso, fica sem tributo e pode ser vendido.
+- **Valor do item:** quantidade vezes preço, menos a parte dele no desconto.
+- **IS:** valor do item vezes a alíquota, mais o valor por unidade vezes a quantidade.
+- **CBS e IBS:** valor do item mais o IS, vezes a alíquota já com a redução. São somados por fora do preço.
+- **ICMS e IPI:** valor do item vezes a alíquota da matriz. São só informativos e não entram no total com tributos.
+
+### Confirme com o contador
+
+- Os juros do parcelamento não entram na base. O art. 12, § 1º, II, da LC 214/2025 inclui juros no valor da operação.
+- O IS entra na base do IBS e da CBS, pela leitura do art. 12 da mesma lei.
+- O município de destino de cada tipo de venda.
+- Loja que recolhe IBS e CBS dentro do Simples Nacional e venda a órgão público: a simulação avisa, mas usa a regra da matriz sem ajuste.
+- Os códigos com redução diferente para IBS e CBS: a matriz guarda uma redução só.
 
 ---
 

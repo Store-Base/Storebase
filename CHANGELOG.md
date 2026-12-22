@@ -2,6 +2,16 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v1.9] - 2026-12-22
+
+### Adicionado
+- Opção em Configurações para ligar ou desligar a Reforma Tributária na venda, em `GET` e `PUT /tributos/configuracao`. Começa desligada.
+- `storebase-web`: tela Matriz tributária, só para o administrador, com filtro por NCM e UF, cadastro, edição e encerramento de vigência (`US34`).
+- Cálculo de CBS, IBS da UF, IBS do município, Imposto Seletivo, ICMS e IPI por item, com o desconto rateado (`US35`), e testes com valores fictícios (`T22`).
+- `POST /tributos/simular`, com os tributos por item, os totais e os avisos do que falta no cadastro (`US36`).
+- `storebase-web`: a Nova Venda mostra CST, cClassTrib e tributos de cada item e tem a opção de entrega. O total cobrado não muda e os tributos não são gravados (`US37`).
+- Seção no README sobre a Reforma Tributária (`T21`).
+
 ## [v1.8] - 2026-12-22
 
 ### Adicionado
