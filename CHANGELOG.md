@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.1] - 2026-12-22
+
+### Adicionado
+- Cadastro de categorias em `/categorias`, com limite de desconto. As categorias já usadas nos produtos são cadastradas sozinhas, sem limite.
+- Desconto por item ou no total, na venda e no orçamento, escolhido em Configurações (`/configuracoes/venda`). Começa no total. Passar do limite da categoria bloqueia; no total, o desconto é dividido entre os itens.
+- Cadastro de formas de pagamento em `/formas-pagamento`, com máximo de parcelas e a opção de desativar.
+- `storebase-web`: relatório de vendas com evolução, ticket médio, vendedores, clientes que mais compraram, produtos e todas as vendas.
+- `storebase-web`: PDF próprio para todos os relatórios, com os dados da loja, gráfico, totais e páginas numeradas. No de vendas, é possível detalhar os itens.
+
+### Alterado
+- `storebase-web`: o menu perdeu o botão Dashboard, e o nome StoreBase leva a ele. Produtos abre Produto e Categoria.
+- `storebase-web`: o tipo do desconto agora é uma caixa acima do campo: marcada, percentual; desmarcada, reais.
+- `POST` e `PUT /produtos` recusam categoria que não está cadastrada.
+- `GET /relatorios/vendas` devolve o relatório completo. Os campos antigos continuam.
+
 ## [v2.0] - 2026-12-22
 
 ### Adicionado

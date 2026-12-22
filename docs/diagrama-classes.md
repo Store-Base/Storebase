@@ -61,6 +61,18 @@ classDiagram
         String cfop
         String cst
     }
+    class Categoria {
+        int id
+        String nome
+        Double limiteDesconto
+        int produtos
+    }
+    class FormaPagamento {
+        String codigo
+        String nome
+        int maximoParcelas
+        boolean ativo
+    }
     class HistoricoPreco {
         int id
         int produtoId
@@ -83,6 +95,7 @@ classDiagram
     }
     class ItemVenda {
         int quantidade
+        double descontoUnitario
         double subtotal
     }
     class Orcamento {
@@ -104,6 +117,7 @@ classDiagram
         int orcamentoId
         int quantidade
         double precoUnitario
+        double descontoUnitario
         double subtotal
     }
 
@@ -116,6 +130,9 @@ classDiagram
     Orcamento "1" *-- "*" ItemOrcamento
     ItemOrcamento "*" --> "1" Produto
     Orcamento ..> Venda : vira
+    Produto "*" ..> "0..1" Categoria : nome
+    Venda "*" ..> "0..1" FormaPagamento : codigo
+    Orcamento "*" ..> "1" FormaPagamento : codigo
     HistoricoPreco "*" ..> "1" Produto : produtoId
 ```
 

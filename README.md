@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -175,6 +175,10 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 |---|---|
 | `GET /produtos`, `/produtos/{id}`, `/produtos/buscar` e `/produtos/codigo-barras/{codigo}` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
 | demais rotas de `/produtos` e `/estoque` | ADMINISTRADOR, GERENTE_ESTOQUE |
+| `GET /categorias` e `GET /formas-pagamento` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
+| demais rotas de `/categorias` | ADMINISTRADOR, GERENTE_ESTOQUE |
+| demais rotas de `/formas-pagamento` e `PUT /configuracoes/venda` | ADMINISTRADOR |
+| `GET /configuracoes/venda` | ADMINISTRADOR, VENDEDOR |
 | `/clientes`, `/orcamentos`, `/vendas` | ADMINISTRADOR, VENDEDOR |
 | `/funcionarios` | ADMINISTRADOR |
 | `/relatorios` | ADMINISTRADOR |
@@ -254,6 +258,35 @@ Dados fiscais: `ncm` com 8 dígitos e `cest` com 7 (os pontos são aceitos e des
 8, `unidadeTributavel` de até 6 caracteres (padrão `UN`) e `incideImpostoSeletivo`. No `PUT`, campo
 não enviado mantém o gravado. `icms`, `ipi`, `pis` e `cofins` são só informativos.
 
+`categoria` precisa estar cadastrada em `/categorias`, ou ficar vazia.
+
+### Categorias — `/categorias`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/categorias` | Lista, com o limite de desconto e a quantidade de produtos de cada uma |
+| POST | `/categorias` | Cadastra |
+| PUT | `/categorias/{id}` | Atualiza; o nome novo passa para os produtos |
+| DELETE | `/categorias/{id}` | Exclui, se nenhum produto usar |
+
+`limiteDesconto` é um percentual de 0 a 100. Nulo, a categoria não tem limite; zero, não aceita desconto.
+
+### Formas de pagamento — `/formas-pagamento`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/formas-pagamento` | Lista todas, inclusive as desativadas |
+| POST | `/formas-pagamento` | Cadastra com `nome` e `maximoParcelas` (1 a 12); o `codigo` sai do nome |
+| PUT | `/formas-pagamento/{codigo}` | Atualiza `nome`, `maximoParcelas` e `ativo`; o campo não enviado mantém o gravado |
+
+### Desconto — `/configuracoes/venda`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/configuracoes/venda` | `descontoPorItem`, que começa em `false` |
+| PUT | `/configuracoes/venda` | Escolhe entre o desconto por item e o desconto no total |
+
+Com `descontoPorItem` ligado, a venda e o orçamento aceitam `descontoUnitario` em cada item, em reais por
+unidade, e recusam `desconto` no total. Desligado, é o contrário. O desconto no total é dividido entre os
+itens, na proporção do valor de cada um. Nos dois casos, passar do limite da categoria devolve `400`.
+
 ### Vendas — `/vendas`
 | Método | Rota | Descrição |
 |---|---|---|
@@ -264,8 +297,8 @@ não enviado mantém o gravado. `icms`, `ipi`, `pis` e `cofins` são só informa
 | GET | `/vendas/{id}/tributos` | Tributos gravados no momento da venda, por item, e os totais |
 | POST | `/vendas` | Registra nova venda (baixa o estoque) |
 
-`POST` segue as regras de pagamento do orçamento: `formaPagamento` obrigatória, `parcelas` de 1 a 12
-(mais de uma só em `CARTAO_CREDITO` e `BOLETO`), `taxaJuros` não negativa e `desconto` até o total
+`POST` segue as regras de pagamento do orçamento: `formaPagamento` obrigatória, `parcelas` até o
+máximo da forma, `taxaJuros` não negativa e `desconto` até o total
 dos itens. O preço é sempre o cadastrado. Com a Reforma ligada, os tributos são gravados junto; `entrega`
 (padrão `false`) usa como destino o município do cliente, em vez do da loja.
 
@@ -285,7 +318,7 @@ dos itens. O preço é sempre o cadastrado. Com a Reforma ligada, os tributos s�
 | DELETE | `/orcamentos/{id}` | Remove |
 
 `POST` e `PUT` aceitam `validadeDias` (padrão 7), `desconto`, `formaPagamento` (padrão `PIX`),
-`parcelas` (de 1 a 12; mais de uma só em `CARTAO_CREDITO` e `BOLETO`) e `taxaJuros`. O total é
+`parcelas` (até o máximo da forma) e `taxaJuros`. O total é
 calculado pelo servidor. A venda convertida mantém preço, desconto e pagamento do orçamento.
 Orçamento vencido não converte, e orçamento convertido não pode mais ser editado.
 
@@ -323,7 +356,8 @@ formato: os códigos e as alíquotas são de quem cadastra e devem sair da tabel
 | POST | `/tributos/simular` | Calcula os tributos de uma venda aberta, sem gravar |
 
 `POST /tributos/simular` recebe `clienteId` (opcional), `entrega`, `desconto` e `itens` com `produtoId`,
-`quantidade` e `precoUnitario` (opcional; sem ele, vale o preço cadastrado). Devolve os códigos e os
+`quantidade`, `precoUnitario` (opcional; sem ele, vale o preço cadastrado) e `descontoUnitario` (opcional,
+já somado em `desconto`). Devolve os códigos e os
 tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, devolve só
 `reformaAtiva: false`, com as listas vazias.
 
@@ -342,7 +376,7 @@ tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, de
 ### Relatórios — `/relatorios`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/relatorios/vendas?dataInicio=&dataFim=` | Total, quantidade e vendas por forma de pagamento |
+| GET | `/relatorios/vendas?dataInicio=&dataFim=` | Relatório completo: totais, evolução por dia, formas de pagamento, vendedores, clientes, produtos e todas as vendas com os itens |
 | GET | `/relatorios/produtos?dataInicio=&dataFim=` | Produtos vendidos no período |
 | GET | `/relatorios/produtos-mais-vendidos?limite=&dataInicio=&dataFim=` | Ranking de produtos; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/estoque` | Posição de estoque |
