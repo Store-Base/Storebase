@@ -39,11 +39,12 @@ public class ProdutoRepository {
         p.setCst(rs.getString("cst"));
         p.setAtivo(rs.getBoolean("ativo")); // Mapeamento da nova coluna!
         p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
+        p.setCodigoBarras(rs.getString("codigo_barras"));
         return p;
     };
 
     public void salvar(Produto produto) {
-        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -61,6 +62,7 @@ public class ProdutoRepository {
             stmt.setString(12, produto.getCfop());
             stmt.setString(13, produto.getCst());
             stmt.setInt(14, produto.getEstoqueMinimo());
+            stmt.setString(15, produto.getCodigoBarras());
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
@@ -68,12 +70,12 @@ public class ProdutoRepository {
 
     public void atualizar(Produto produto) {
         // Coluna 'ativo' adicionada no UPDATE!
-        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, quantidade_estoque=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=? WHERE id=?";
+        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, quantidade_estoque=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=? WHERE id=?";
         jdbcTemplate.update(sql,
                 produto.getNome(), produto.getCodigo(), produto.getPrecoVenda(), produto.getCusto(),
                 produto.getCategoria(), produto.getQuantidadeEstoque(), produto.getIcms(), produto.getIpi(),
                 produto.getPis(), produto.getCofins(), produto.getNcm(), produto.getCfop(), produto.getCst(),
-                produto.isAtivo(), produto.getEstoqueMinimo(), produto.getId());
+                produto.isAtivo(), produto.getEstoqueMinimo(), produto.getCodigoBarras(), produto.getId());
     }
 
     public int baixarEstoque(int produtoId, int quantidade) {
@@ -101,15 +103,15 @@ public class ProdutoRepository {
         return jdbcTemplate.query("SELECT * FROM produto WHERE ativo = true ORDER BY nome", MAPPER);
     }
 
-    /** Procura no nome, na referencia, na categoria e no codigo automatico. */
+    /** Procura no nome, na referencia, na categoria, no codigo automatico e no codigo de barras inteiro. */
     public Pagina<Produto> listarPagina(boolean ativo, int page, int size, String search) {
         String filtro = "ativo = ?";
         List<Object> parametros = new ArrayList<>(List.of(ativo));
         if (!search.isBlank()) {
             filtro += " AND (" + BuscaSql.coluna("nome") + " OR " + BuscaSql.coluna("codigo")
-                    + " OR " + BuscaSql.coluna("categoria") + " OR id = ?)";
+                    + " OR " + BuscaSql.coluna("categoria") + " OR id = ? OR codigo_barras = ?)";
             String termo = BuscaSql.contem(search);
-            parametros.addAll(List.of(termo, termo, termo, BuscaSql.codigo(search)));
+            parametros.addAll(List.of(termo, termo, termo, BuscaSql.codigo(search), search.trim()));
         }
         return Paginador.consultar(jdbcTemplate, MAPPER, "produto", filtro, parametros, page, size);
     }
@@ -128,6 +130,12 @@ public class ProdutoRepository {
     public Optional<Produto> buscarPorCodigo(String codigo) {
         String sql = "SELECT * FROM produto WHERE codigo=?";
         return jdbcTemplate.query(sql, MAPPER, codigo).stream().findFirst();
+    }
+
+    /** Traz tambem o produto inativo, porque o codigo de barras dele continua ocupado no banco. */
+    public Optional<Produto> buscarPorCodigoBarras(String codigoBarras) {
+        String sql = "SELECT * FROM produto WHERE codigo_barras=?";
+        return jdbcTemplate.query(sql, MAPPER, codigoBarras).stream().findFirst();
     }
 
     public List<Produto> listarEstoqueBaixo(int limite) {

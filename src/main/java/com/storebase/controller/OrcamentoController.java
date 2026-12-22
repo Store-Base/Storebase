@@ -45,60 +45,33 @@ public class OrcamentoController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> criar(@RequestBody Map<String, Object> body) {
-        Orcamento orc = new Orcamento();
-
-        Object clienteId = body.get("clienteId");
-        orc.setClienteId(clienteId != null ? ((Number) clienteId).intValue() : 0);
-
-        Object usuarioId = body.get("usuarioId");
-        orc.setUsuarioId(usuarioId != null ? ((Number) usuarioId).intValue() : 1);
-
-        String clienteNome = body.get("clienteNome") != null ? (String) body.get("clienteNome") : "Sem nome";
-        orc.setNomeComprador(clienteNome);
-        orc.setCpfCnpj((String) body.get("cpfCnpj"));
-
-        Object total = body.get("total");
-        orc.setValorTotal(total != null ? ((Number) total).doubleValue() : 0);
-
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> itensJson = (List<Map<String, Object>>) body.get("itens");
-        if (itensJson != null) {
-            List<ItemOrcamento> itens = new ArrayList<>();
-            for (Map<String, Object> itemJson : itensJson) {
-                Produto p = new Produto();
-                p.setId(((Number) itemJson.get("produtoId")).intValue());
-                int qtd = ((Number) itemJson.get("quantidade")).intValue();
-                double preco = ((Number) itemJson.get("precoUnitario")).doubleValue();
-                itens.add(new ItemOrcamento(0, p, qtd, preco));
-            }
-            orc.setItens(itens);
-        }
-
+        Orcamento orc = lerOrcamento(body);
         orcamentoService.criar(orc);
-
-        Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("id",    orc.getId());
-        resp.put("total", orc.getValorTotal());
-        return ResponseEntity.status(201).body(resp);
+        return ResponseEntity.status(201).body(resumo(orc));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Map<String, Object>> atualizar(@PathVariable int id, @RequestBody Map<String, Object> body) {
-        Orcamento orc = new Orcamento();
+        Orcamento orc = lerOrcamento(body);
         orc.setId(id);
+        orcamentoService.atualizar(orc);
+        return ResponseEntity.ok(resumo(orc));
+    }
 
-        Object clienteId = body.get("clienteId");
-        orc.setClienteId(clienteId != null ? ((Number) clienteId).intValue() : 0);
-
-        Object usuarioId = body.get("usuarioId");
-        orc.setUsuarioId(usuarioId != null ? ((Number) usuarioId).intValue() : 1);
-
-        String clienteNome = body.get("clienteNome") != null ? (String) body.get("clienteNome") : "Sem nome";
-        orc.setNomeComprador(clienteNome);
+    /** O total enviado pela tela e ignorado: quem calcula e o service. */
+    private static Orcamento lerOrcamento(Map<String, Object> body) {
+        Orcamento orc = new Orcamento();
+        Integer clienteId = inteiro(body.get("clienteId"));
+        orc.setClienteId(clienteId != null ? clienteId : 0);
+        Integer usuarioId = inteiro(body.get("usuarioId"));
+        orc.setUsuarioId(usuarioId != null ? usuarioId : 1);
+        orc.setNomeComprador(body.get("clienteNome") != null ? (String) body.get("clienteNome") : "Sem nome");
         orc.setCpfCnpj((String) body.get("cpfCnpj"));
-
-        Object total = body.get("total");
-        orc.setValorTotal(total != null ? ((Number) total).doubleValue() : 0);
+        orc.setValidadeDias(inteiro(body.get("validadeDias")));
+        orc.setDesconto(decimal(body.get("desconto")));
+        orc.setFormaPagamento((String) body.get("formaPagamento"));
+        orc.setParcelas(inteiro(body.get("parcelas")));
+        orc.setTaxaJuros(decimal(body.get("taxaJuros")));
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> itensJson = (List<Map<String, Object>>) body.get("itens");
@@ -113,13 +86,22 @@ public class OrcamentoController {
             }
             orc.setItens(itens);
         }
+        return orc;
+    }
 
-        orcamentoService.atualizar(orc);
-
+    private static Map<String, Object> resumo(Orcamento orc) {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id",    orc.getId());
         resp.put("total", orc.getValorTotal());
-        return ResponseEntity.ok(resp);
+        return resp;
+    }
+
+    private static Integer inteiro(Object valor) {
+        return valor != null ? ((Number) valor).intValue() : null;
+    }
+
+    private static Double decimal(Object valor) {
+        return valor != null ? ((Number) valor).doubleValue() : null;
     }
 
     @DeleteMapping("/{id}")

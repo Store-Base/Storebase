@@ -32,6 +32,11 @@ public class OrcamentoRepository {
         o.setUsuarioId(rs.getInt("usuario_id"));
         o.setNomeComprador(rs.getString("nome_comprador"));
         o.setCpfCnpj(rs.getString("cpf_cnpj"));
+        o.setValidadeDias(rs.getInt("validade_dias"));
+        o.setDesconto(rs.getDouble("desconto"));
+        o.setFormaPagamento(rs.getString("forma_pagamento"));
+        o.setParcelas(rs.getInt("parcelas"));
+        o.setTaxaJuros(rs.getDouble("taxa_juros"));
         Timestamp ts = rs.getTimestamp("data");
         if (ts != null) o.setData(ts.toLocalDateTime().toLocalDate().toString());
         return o;
@@ -58,7 +63,7 @@ public class OrcamentoRepository {
      * que amarra orcamento + itens fica em OrcamentoService (@Transactional).
      */
     public int inserirOrcamento(Orcamento orc) {
-        String sql = "INSERT INTO orcamento (valor_total, status, cliente_id, usuario_id, nome_comprador, cpf_cnpj) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO orcamento (valor_total, status, cliente_id, usuario_id, nome_comprador, cpf_cnpj, validade_dias, desconto, forma_pagamento, parcelas, taxa_juros) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -72,18 +77,24 @@ public class OrcamentoRepository {
             stmt.setInt(4, orc.getUsuarioId());
             stmt.setString(5, orc.getNomeComprador());
             stmt.setString(6, orc.getCpfCnpj());
+            stmt.setInt(7, orc.getValidadeDias());
+            stmt.setDouble(8, orc.getDesconto());
+            stmt.setString(9, orc.getFormaPagamento());
+            stmt.setInt(10, orc.getParcelas());
+            stmt.setDouble(11, orc.getTaxaJuros());
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
     }
 
     public void atualizarOrcamento(Orcamento orc) {
-        String sql = "UPDATE orcamento SET valor_total=?, cliente_id=?, usuario_id=?, nome_comprador=? WHERE id=?";
+        String sql = "UPDATE orcamento SET valor_total=?, cliente_id=?, usuario_id=?, nome_comprador=?, cpf_cnpj=?, validade_dias=?, desconto=?, forma_pagamento=?, parcelas=?, taxa_juros=? WHERE id=?";
         Object clienteId = orc.getClienteId() > 0
                 ? orc.getClienteId()
                 : new SqlParameterValue(Types.INTEGER, null);
         jdbcTemplate.update(sql, orc.getValorTotal(), clienteId, orc.getUsuarioId(),
-                orc.getNomeComprador(), orc.getId());
+                orc.getNomeComprador(), orc.getCpfCnpj(), orc.getValidadeDias(), orc.getDesconto(),
+                orc.getFormaPagamento(), orc.getParcelas(), orc.getTaxaJuros(), orc.getId());
     }
 
     /** INSERT simples de item, usado dentro das transacoes de criar/atualizar. */

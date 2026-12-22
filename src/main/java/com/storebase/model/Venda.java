@@ -46,11 +46,6 @@ public class Venda {
         this.valorTotal = soma;
     }
 
-    public void aplicarDesconto(double desconto) {
-        this.desconto = desconto;
-        this.valorTotal = this.valorTotal - desconto;
-    }
-
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 

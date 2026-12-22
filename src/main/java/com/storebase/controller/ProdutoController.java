@@ -61,6 +61,14 @@ public class ProdutoController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/codigo-barras/{codigo}")
+    @PreAuthorize(LEITURA)
+    public ResponseEntity<Produto> buscarPorCodigoBarras(@PathVariable String codigo) {
+        return produtoService.buscarPorCodigoBarras(codigo)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @PostMapping
     public ResponseEntity<Void> cadastrar(@RequestBody Produto produto) {
         produtoService.cadastrar(produto);

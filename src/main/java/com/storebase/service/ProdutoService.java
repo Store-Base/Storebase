@@ -39,6 +39,7 @@ public class ProdutoService {
             produto.setEstoqueMinimo(Produto.ESTOQUE_MINIMO_PADRAO);
         }
         validarEstoqueMinimo(produto);
+        prepararCodigoBarras(produto);
         produtoRepository.salvar(produto);
     }
 
@@ -53,6 +54,11 @@ public class ProdutoService {
             produto.setEstoqueMinimo(existente.getEstoqueMinimo());
         }
         validarEstoqueMinimo(produto);
+        // Ela tambem nao envia o codigo de barras. Para apagar, o campo vem vazio.
+        if (produto.getCodigoBarras() == null) {
+            produto.setCodigoBarras(existente.getCodigoBarras());
+        }
+        prepararCodigoBarras(produto);
         // Inativar e reativar tem rotas proprias; editar nao muda isso.
         produto.setAtivo(existente.isAtivo());
 
@@ -112,6 +118,10 @@ public class ProdutoService {
         return produtoRepository.buscarPorCodigo(codigo).filter(Produto::isAtivo);
     }
 
+    public Optional<Produto> buscarPorCodigoBarras(String codigoBarras) {
+        return produtoRepository.buscarPorCodigoBarras(codigoBarras.trim()).filter(Produto::isAtivo);
+    }
+
     /** Sem limite, vale o estoque minimo de cada produto. */
     public List<Produto> listarEstoqueBaixo(Integer limite) {
         if (limite == null) {
@@ -130,6 +140,23 @@ public class ProdutoService {
         Produto produto = buscarAtivoPorId(produtoId);
         produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + quantidade);
         produtoRepository.atualizar(produto);
+    }
+
+    /** Vazio vira nulo, que nao entra no indice unico; preenchido, nao pode ser de outro produto. */
+    private void prepararCodigoBarras(Produto produto) {
+        String codigo = produto.getCodigoBarras();
+        if (codigo == null || codigo.isBlank()) {
+            produto.setCodigoBarras(null);
+            return;
+        }
+        String limpo = codigo.trim();
+        produto.setCodigoBarras(limpo);
+        produtoRepository.buscarPorCodigoBarras(limpo)
+                .filter(outro -> outro.getId() != produto.getId())
+                .ifPresent(outro -> {
+                    throw new IllegalArgumentException("O código de barras " + limpo + " já é do produto "
+                            + (outro.isAtivo() ? "" : "inativo ") + outro.getNome() + ".");
+                });
     }
 
     private void validarEstoqueMinimo(Produto produto) {

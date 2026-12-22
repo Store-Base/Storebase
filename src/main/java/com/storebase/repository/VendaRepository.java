@@ -61,7 +61,10 @@ public class VendaRepository {
         p.setPrecoVenda(rs.getDouble("preco_venda"));
         p.setCusto(rs.getDouble("custo"));
         p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
-        return new ItemVenda(p, rs.getInt("quantidade"));
+        ItemVenda item = new ItemVenda(p, rs.getInt("quantidade"));
+        // O preco da venda, e nao o atual do produto, que pode ter mudado depois.
+        item.setSubtotal(rs.getDouble("preco_unitario") * item.getQuantidade());
+        return item;
     };
 
     private static final String SELECT_BASE =
