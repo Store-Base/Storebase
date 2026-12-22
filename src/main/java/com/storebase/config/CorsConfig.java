@@ -9,10 +9,7 @@ import java.util.Arrays;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
-    private static final String[] ORIGENS_PADRAO = {
-            "http://localhost:5173",
-            "http://127.0.0.1:5500"
-    };
+    private static final String[] ORIGENS_PADRAO = {"http://localhost:5173"};
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {

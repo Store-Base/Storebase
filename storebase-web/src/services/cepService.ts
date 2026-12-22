@@ -1,6 +1,6 @@
 import type { EnderecoCliente } from '../types'
 
-type EnderecoDoCep = Record<
+export type EnderecoDoCep = Record<
   keyof Pick<EnderecoCliente, 'logradouro' | 'bairro' | 'cidade' | 'uf' | 'codigoIbge'>,
   string
 >

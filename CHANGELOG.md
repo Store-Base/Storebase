@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v1.8] - 2026-12-22
+
+### Adicionado
+- Dados fiscais do produto: NCM com 8 dígitos, CEST, origem, unidade tributável e incidência do Imposto Seletivo (`US30`).
+- Dados fiscais do cliente: indicador e número da inscrição estadual e marcação de órgão público (`US31`).
+- Cadastro dos dados fiscais da loja em `GET` e `PUT /emitente`, com a tela Configurações no `storebase-web`, só para o administrador (`US32`).
+- Matriz tributária por NCM, destino e vigência em `/tributos/matriz`, sem tela por enquanto. A regra do município ganha da regra da UF, e vigências sobrepostas são recusadas (`US33`).
+- `storebase-web`: desconto em percentual na Nova Venda e no orçamento. O valor é gravado em reais.
+- Testes do `VendaService` (`T18`) e dos cadastros fiscais.
+
+### Alterado
+- NCM já gravado com pontos passa a ficar só com os dígitos quando tem 8. NCM antigo de outro tamanho continua editável; a conferência só vale quando ele muda (`US30`).
+- A origem `http://127.0.0.1:5500` saiu do padrão do CORS. Quem ainda precisa dela usa `CORS_ORIGINS` (`T20`).
+
+### Removido
+- Front antigo, em `storebase-spring/`. O `storebase-web` é o único front (`T20`).
+
+### Corrigido
+- `storebase-web`: as janelas com formulário abrem com o foco no primeiro campo, e não no botão Fechar (`T19`).
+
 ## [v1.7] - 2026-12-22
 
 ### Adicionado

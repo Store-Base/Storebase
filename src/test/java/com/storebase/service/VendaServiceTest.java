@@ -1,0 +1,143 @@
+package com.storebase.service;
+
+import com.storebase.model.ItemVenda;
+import com.storebase.model.Produto;
+import com.storebase.model.Venda;
+import com.storebase.repository.ProdutoRepository;
+import com.storebase.repository.VendaRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** CT47: estoque, desconto, parcelas com juros e preco vindo do orcamento. */
+@ExtendWith(MockitoExtension.class)
+class VendaServiceTest {
+
+    @Mock
+    private VendaRepository vendaRepository;
+
+    @Mock
+    private ProdutoRepository produtoRepository;
+
+    @InjectMocks
+    private VendaService vendaService;
+
+    @Test
+    void semEstoqueSuficienteNaoGravaNada() {
+        cadastrado(100, 1);
+
+        assertTrue(erroAoRegistrar(venda(50, 2)).contains("Estoque insuficiente"));
+        verify(vendaRepository, never()).inserirPedido(any());
+        verify(produtoRepository, never()).baixarEstoque(anyInt(), anyInt());
+    }
+
+    @Test
+    void estoqueLevadoPorOutraVendaAoMesmoTempoERecusado() {
+        cadastrado(100, 5);
+        when(produtoRepository.baixarEstoque(1, 2)).thenReturn(0);
+
+        assertTrue(erroAoRegistrar(venda(50, 2)).contains("ao mesmo tempo"));
+    }
+
+    @Test
+    void descontoSaiDoTotalEOPrecoEODoCadastro() {
+        cadastrado(100, 5);
+        baixaFunciona();
+        Venda venda = venda(1, 2);
+        venda.setDesconto(20);
+
+        vendaService.registrarVenda(venda);
+
+        assertEquals(180, venda.getValorTotal());
+        assertEquals(200, venda.getItens().get(0).getSubtotal());
+        verify(produtoRepository).baixarEstoque(1, 2);
+    }
+
+    @Test
+    void descontoMaiorQueOsItensOuNegativoERecusado() {
+        cadastrado(100, 5);
+        Venda venda = venda(100, 2);
+        venda.setDesconto(200.01);
+        assertTrue(erroAoRegistrar(venda).contains("desconto"));
+        venda.setDesconto(-1);
+        assertTrue(erroAoRegistrar(venda).contains("desconto"));
+        verify(vendaRepository, never()).inserirPedido(any());
+    }
+
+    @Test
+    void jurosPorParcelaIncidemSobreOValorComDesconto() {
+        cadastrado(100, 5);
+        baixaFunciona();
+        Venda venda = venda(100, 2);
+        venda.setDesconto(20);
+        venda.setFormaPagamento("CARTAO_CREDITO");
+        venda.setParcelas(3);
+        venda.setTaxaJuros(2);
+
+        vendaService.registrarVenda(venda);
+
+        // 180 + 2% x 3 parcelas
+        assertEquals(190.80, venda.getValorTotal(), 0.001);
+        assertEquals(63.60, venda.getValorParcela(), 0.001);
+    }
+
+    @Test
+    void vendaDeOrcamentoMantemOPrecoCombinado() {
+        cadastrado(100, 5);
+        baixaFunciona();
+        Venda venda = venda(80, 2);
+
+        vendaService.registrarVendaDeOrcamento(venda);
+
+        assertEquals(160, venda.getValorTotal());
+    }
+
+    @Test
+    void produtoInativoVendaSemItensEQuantidadeZeroSaoRecusados() {
+        assertTrue(erroAoRegistrar(venda(100, 0)).contains("Quantidade"));
+        cadastrado(100, 5).setAtivo(false);
+        assertTrue(erroAoRegistrar(venda(100, 1)).contains("inativo"));
+        assertTrue(erroAoRegistrar(new Venda()).contains("item"));
+    }
+
+    private String erroAoRegistrar(Venda venda) {
+        return assertThrows(IllegalArgumentException.class, () -> vendaService.registrarVenda(venda)).getMessage();
+    }
+
+    private void baixaFunciona() {
+        when(produtoRepository.baixarEstoque(1, 2)).thenReturn(1);
+    }
+
+    private Produto cadastrado(double preco, int estoque) {
+        Produto produto = produto(preco);
+        produto.setQuantidadeEstoque(estoque);
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
+        return produto;
+    }
+
+    private static Produto produto(double preco) {
+        Produto produto = new Produto("Mouse", "MS-001", preco, 0, "Periféricos", 5);
+        produto.setId(1);
+        return produto;
+    }
+
+    private static Venda venda(double precoEnviado, int quantidade) {
+        Venda venda = new Venda();
+        venda.setFormaPagamento("PIX");
+        venda.adicionarItem(new ItemVenda(produto(precoEnviado), quantidade));
+        return venda;
+    }
+}

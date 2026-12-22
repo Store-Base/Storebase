@@ -1,16 +1,12 @@
 import { type ComponentProps, type FormEvent, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { buscarCep } from '../../services/cepService'
+import { useBuscaCep } from '../../hooks/useBuscaCep'
 import { atualizarCliente, cadastrarCliente } from '../../services/clientes'
 import type { Cliente, ClienteEntrada } from '../../types'
 import { documentoValido, formatarDocumento, limparDocumento } from '../../utils/documento'
-import {
-  formatarCep,
-  formatarCodigo,
-  formatarTelefone,
-  soNumeros,
-} from '../../utils/formatadores'
-import { AreaTexto, Botao, Campo, Modal } from '../ui'
+import { formatarCodigoIbge, formatarUf, OPCOES_INDICADOR_IE } from '../../utils/fiscal'
+import { formatarCep, formatarCodigo, formatarTelefone, soNumeros } from '../../utils/formatadores'
+import { Abas, AreaTexto, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 
 interface FormularioClienteProps {
   /** Sem cliente, o formulário cadastra um novo. */
@@ -19,8 +15,13 @@ interface FormularioClienteProps {
   aoSalvar: () => void
 }
 
-type Valores = ClienteEntrada
-type Erros = Partial<Record<keyof Valores, string>>
+/** O indicador fica como texto, o valor da lista. */
+type Valores = Omit<ClienteEntrada, 'indicadorIe'> & { indicadorIe: string }
+type CampoTexto = Exclude<keyof Valores, 'orgaoPublico'>
+type Erros = Partial<Record<CampoTexto, string>>
+
+const CONTRIBUINTE = '1'
+const ISENTO = '2'
 
 function valoresIniciais(cliente: Cliente | null): Valores {
   const telefone = soNumeros(cliente?.telefone ?? '')
@@ -33,6 +34,9 @@ function valoresIniciais(cliente: Cliente | null): Valores {
     telefone: trocado ? '' : formatarTelefone(telefone),
     celular: formatarTelefone(trocado ? telefone : (cliente?.celular ?? '')),
     observacoes: cliente?.observacoes ?? '',
+    indicadorIe: String(cliente?.indicadorIe ?? ''),
+    inscricaoEstadual: cliente?.inscricaoEstadual ?? '',
+    orgaoPublico: cliente?.orgaoPublico ?? false,
     cep: formatarCep(cliente?.cep ?? ''),
     logradouro: cliente?.logradouro ?? '',
     numero: cliente?.numero ?? '',
@@ -66,27 +70,41 @@ function validar(valores: Valores, documentoAtual: string | undefined): Erros {
   }
   if (valores.uf && !valores.codigoIbge) erros.codigoIbge = 'Informe junto com a UF.'
   if (valores.codigoIbge && !valores.uf) erros.uf = 'Informe junto com o código IBGE.'
+  const inscricao = valores.inscricaoEstadual.replace(/[^0-9a-z]/gi, '')
+  if (
+    inscricao
+      ? !/\d/.test(inscricao) || inscricao.length > 20
+      : valores.indicadorIe === CONTRIBUINTE
+  ) {
+    erros.inscricaoEstadual = 'Informe o número da inscrição estadual.'
+  }
   return erros
 }
 
 export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioClienteProps) {
   const idForm = useId()
   const refNumero = useRef<HTMLInputElement>(null)
-  /** Último CEP digitado: uma resposta atrasada de outro CEP é ignorada. */
-  const refCep = useRef('')
   const [valores, setValores] = useState(() => valoresIniciais(cliente))
-  const [avisoCep, setAvisoCep] = useState<string>()
+  const [aba, setAba] = useState<'dados' | 'fiscal'>('dados')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const documentoAtual = cliente ? limparDocumento(cliente.cpf) : undefined
   const erros = tentou ? validar(valores, documentoAtual) : {}
 
-  function mudar(nome: keyof Valores, valor: string) {
+  const buscaCep = useBuscaCep({
+    textoEncontrado: 'Endereço preenchido. Confira e complete o número.',
+    aoEncontrar: (endereco) => {
+      setValores((atuais) => ({ ...atuais, ...endereco }))
+      refNumero.current?.focus()
+    },
+  })
+
+  function mudar(nome: CampoTexto, valor: string) {
     setValores((atuais) => ({ ...atuais, [nome]: valor }))
   }
 
   function campo(
-    nome: keyof Valores,
+    nome: CampoTexto,
     rotulo: string,
     formatar: (texto: string) => string = (texto) => texto,
     extras?: Partial<ComponentProps<typeof Campo>>,
@@ -102,40 +120,22 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
     )
   }
 
-  async function mudarCep(texto: string) {
-    const cep = soNumeros(texto).slice(0, 8)
-    mudar('cep', formatarCep(texto))
-    if (cep === refCep.current) return
-    refCep.current = cep
-    setAvisoCep(undefined)
-    if (cep.length !== 8) return
-
-    setAvisoCep('Buscando o endereço...')
-    try {
-      const endereco = await buscarCep(cep)
-      if (refCep.current !== cep) return
-      if (!endereco) {
-        setAvisoCep('CEP não encontrado. Confira o número ou preencha o endereço à mão.')
-        return
-      }
-      setValores((atuais) => ({ ...atuais, ...endereco }))
-      setAvisoCep('Endereço preenchido. Confira e complete o número.')
-      refNumero.current?.focus()
-    } catch {
-      if (refCep.current === cep) {
-        setAvisoCep('Não foi possível buscar o CEP agora. Preencha o endereço à mão.')
-      }
-    }
-  }
-
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    if (Object.keys(validar(valores, documentoAtual)).length > 0) return
+    const comErro = Object.keys(validar(valores, documentoAtual))
+    if (comErro.length > 0) {
+      // Mostra a aba em que está o erro.
+      setAba(comErro.every((nome) => nome === 'inscricaoEstadual') ? 'fiscal' : 'dados')
+      return
+    }
 
-    const entrada = Object.fromEntries(
-      Object.entries(valores).map(([nome, valor]) => [nome, valor.trim()]),
-    ) as ClienteEntrada
+    const { indicadorIe, orgaoPublico, ...textos } = valores
+    const entrada = {
+      ...Object.fromEntries(Object.entries(textos).map(([nome, valor]) => [nome, valor.trim()])),
+      indicadorIe: indicadorIe ? Number(indicadorIe) : null,
+      orgaoPublico,
+    } as ClienteEntrada
     setSalvando(true)
     try {
       if (cliente) await atualizarCliente(cliente.id, entrada)
@@ -166,77 +166,147 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
         </>
       }
     >
-      <form id={idForm} onSubmit={enviar} noValidate className="grid gap-4 sm:grid-cols-6">
-        <div className="sm:col-span-6">
-          {campo('nome', 'Nome', undefined, { required: true, autoFocus: true, maxLength: 255 })}
-        </div>
-        <div className="sm:col-span-3">
-          {campo('cpf', 'CPF ou CNPJ', formatarDocumento, {
-            required: true,
-            placeholder: '000.000.000-00',
-          })}
-        </div>
-        <div className="sm:col-span-3">
-          {campo('email', 'E-mail', undefined, { type: 'email', maxLength: 255 })}
-        </div>
-        <div className="sm:col-span-3">
-          {campo('telefone', 'Telefone', (texto) => formatarTelefone(soNumeros(texto).slice(0, 10)), {
-            type: 'tel',
-            placeholder: '(43) 3322-0000',
-          })}
-        </div>
-        <div className="sm:col-span-3">
-          {campo('celular', 'Celular', formatarTelefone, {
-            type: 'tel',
-            placeholder: '(43) 99999-0000',
-          })}
-        </div>
+      <form id={idForm} onSubmit={enviar} noValidate>
+        <Abas
+          rotulo="Partes do cadastro"
+          ativa={aba}
+          aoMudar={setAba}
+          abas={[
+            {
+              id: 'dados',
+              titulo: 'Dados',
+              conteudo: (
+                <div className="grid gap-4 sm:grid-cols-6">
+                  <div className="sm:col-span-6">
+                    {campo('nome', 'Nome', undefined, {
+                      required: true,
+                     
+                      maxLength: 255,
+                    })}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo('cpf', 'CPF ou CNPJ', formatarDocumento, {
+                      required: true,
+                      placeholder: '000.000.000-00',
+                    })}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo('email', 'E-mail', undefined, { type: 'email', maxLength: 255 })}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo(
+                      'telefone',
+                      'Telefone',
+                      (texto) => formatarTelefone(soNumeros(texto).slice(0, 10)),
+                      {
+                        type: 'tel',
+                        placeholder: '(43) 3322-0000',
+                      },
+                    )}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo('celular', 'Celular', formatarTelefone, {
+                      type: 'tel',
+                      placeholder: '(43) 99999-0000',
+                    })}
+                  </div>
 
-        <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-6">Endereço</h3>
-        {soTemTexto && (
-          <p className="text-sm text-texto-suave sm:col-span-6">
-            Endereço atual: {cliente.endereco}. Ele continua valendo até você preencher os campos.
-          </p>
-        )}
-        <div className="sm:col-span-2">
-          <Campo
-            rotulo="CEP"
-            value={valores.cep}
-            onChange={(evento) => mudarCep(evento.target.value)}
-            erro={erros.cep}
-            placeholder="00000-000"
-            {...numerico}
-          />
-        </div>
-        <p role="status" className="self-end pb-2 text-sm text-texto-suave sm:col-span-4">
-          {avisoCep ?? 'Com o CEP completo, o endereço é preenchido sozinho.'}
-        </p>
-        <div className="sm:col-span-4">
-          {campo('logradouro', 'Logradouro', undefined, { maxLength: 150 })}
-        </div>
-        <div className="sm:col-span-2">
-          {campo('numero', 'Número', undefined, { maxLength: 10, ref: refNumero })}
-        </div>
-        <div className="sm:col-span-3">
-          {campo('complemento', 'Complemento', undefined, { maxLength: 100 })}
-        </div>
-        <div className="sm:col-span-3">{campo('bairro', 'Bairro', undefined, { maxLength: 100 })}</div>
-        <div className="sm:col-span-3">{campo('cidade', 'Cidade', undefined, { maxLength: 100 })}</div>
-        <div className="sm:col-span-1">
-          {campo('uf', 'UF', (texto) => texto.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase())}
-        </div>
-        <div className="sm:col-span-2">
-          {campo('codigoIbge', 'Código IBGE', (texto) => soNumeros(texto).slice(0, 7), numerico)}
-        </div>
+                  <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-6">
+                    Endereço
+                  </h3>
+                  {soTemTexto && (
+                    <p className="text-sm text-texto-suave sm:col-span-6">
+                      Endereço atual: {cliente.endereco}. Ele continua valendo até você preencher os
+                      campos.
+                    </p>
+                  )}
+                  <div className="sm:col-span-2">
+                    <Campo
+                      rotulo="CEP"
+                      value={valores.cep}
+                      onChange={(evento) => {
+                        mudar('cep', formatarCep(evento.target.value))
+                        void buscaCep.procurar(evento.target.value)
+                      }}
+                      erro={erros.cep}
+                      placeholder="00000-000"
+                      {...numerico}
+                    />
+                  </div>
+                  <p role="status" className="self-end pb-2 text-sm text-texto-suave sm:col-span-4">
+                    {buscaCep.aviso ?? 'Com o CEP completo, o endereço é preenchido sozinho.'}
+                  </p>
+                  <div className="sm:col-span-4">
+                    {campo('logradouro', 'Logradouro', undefined, { maxLength: 150 })}
+                  </div>
+                  <div className="sm:col-span-2">
+                    {campo('numero', 'Número', undefined, { maxLength: 10, ref: refNumero })}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo('complemento', 'Complemento', undefined, { maxLength: 100 })}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo('bairro', 'Bairro', undefined, { maxLength: 100 })}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo('cidade', 'Cidade', undefined, { maxLength: 100 })}
+                  </div>
+                  <div className="sm:col-span-1">{campo('uf', 'UF', formatarUf)}</div>
+                  <div className="sm:col-span-2">
+                    {campo('codigoIbge', 'Código IBGE', formatarCodigoIbge, numerico)}
+                  </div>
 
-        <div className="border-t border-borda pt-4 sm:col-span-6">
-          <AreaTexto
-            rotulo="Observações"
-            value={valores.observacoes}
-            onChange={(evento) => mudar('observacoes', evento.target.value)}
-            placeholder="Preferências, combinados, anotações gerais..."
-          />
-        </div>
+                  <div className="border-t border-borda pt-4 sm:col-span-6">
+                    <AreaTexto
+                      rotulo="Observações"
+                      value={valores.observacoes}
+                      onChange={(evento) => mudar('observacoes', evento.target.value)}
+                      placeholder="Preferências, combinados, anotações gerais..."
+                    />
+                  </div>
+                </div>
+              ),
+            },
+            {
+              id: 'fiscal',
+              titulo: 'Fiscal',
+              conteudo: (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Selecao
+                    rotulo="Contribuinte do ICMS"
+                    textoVazio="Não informado"
+                    opcoes={OPCOES_INDICADOR_IE}
+                    value={valores.indicadorIe}
+                    onChange={(evento) =>
+                      setValores((atuais) => ({
+                        ...atuais,
+                        indicadorIe: evento.target.value,
+                        // O isento não tem número para informar.
+                        inscricaoEstadual:
+                          evento.target.value === ISENTO ? '' : atuais.inscricaoEstadual,
+                      }))
+                    }
+                  />
+                  {campo('inscricaoEstadual', 'Inscrição estadual', undefined, {
+                    required: valores.indicadorIe === CONTRIBUINTE,
+                    disabled: valores.indicadorIe === ISENTO,
+                    maxLength: 25,
+                  })}
+                  <div className="sm:col-span-2">
+                    <CaixaMarcar
+                      rotulo="É órgão público"
+                      dica="Marque para prefeituras, autarquias e outros órgãos do governo."
+                      checked={valores.orgaoPublico}
+                      onChange={(evento) =>
+                        setValores((atuais) => ({ ...atuais, orgaoPublico: evento.target.checked }))
+                      }
+                    />
+                  </div>
+                </div>
+              ),
+            },
+          ]}
+        />
       </form>
     </Modal>
   )

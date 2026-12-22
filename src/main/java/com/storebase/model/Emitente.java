@@ -1,0 +1,11 @@
+package com.storebase.model;
+
+/**
+ * Dados fiscais da loja.
+ *
+ * @param crt          codigo de regime tributario, campo CRT da NF-e: 1 a 4
+ * @param regimeIbsCbs REGULAR ou SIMPLES (IBS e CBS recolhidos dentro do Simples Nacional)
+ */
+public record Emitente(String razaoSocial, String cnpj, String uf, String codigoIbge,
+                       Integer crt, String regimeIbsCbs) {
+}

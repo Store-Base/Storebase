@@ -2,8 +2,9 @@ import { type ComponentProps, type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { atualizarProduto, cadastrarProduto } from '../../services/produtos'
 import type { Produto } from '../../types'
-import { formatarCodigo, formatarMargem } from '../../utils/formatadores'
-import { Abas, Botao, Campo, Modal } from '../ui'
+import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
+import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatadores'
+import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 
 interface FormularioProdutoProps {
   /** Sem produto, o formulário cadastra um novo. */
@@ -27,19 +28,27 @@ function valoresIniciais(produto: Produto | null) {
     ipi: produto?.ipi ? String(produto.ipi) : '',
     pis: produto?.pis ? String(produto.pis) : '',
     cofins: produto?.cofins ? String(produto.cofins) : '',
-    ncm: produto?.ncm ?? '',
+    // Código antigo com dígitos demais aparece como está, sem ser cortado pela máscara.
+    ncm: soNumeros(produto?.ncm ?? '').length > 8 ? produto!.ncm! : formatarNcm(produto?.ncm ?? ''),
+    cest: formatarCest(produto?.cest ?? ''),
+    origem: String(produto?.origem ?? 0),
+    unidadeTributavel: produto?.unidadeTributavel ?? 'UN',
+    incideImpostoSeletivo: produto?.incideImpostoSeletivo ?? false,
     cfop: produto?.cfop ?? '',
     cst: produto?.cst ?? '',
   }
 }
 
 type Valores = ReturnType<typeof valoresIniciais>
-type Erros = Partial<Record<keyof Valores, string>>
+type CampoTexto = Exclude<keyof Valores, 'incideImpostoSeletivo'>
+type Erros = Partial<Record<CampoTexto, string>>
 
 const IMPOSTOS = ['icms', 'ipi', 'pis', 'cofins'] as const
+/** Campos da aba Impostos que têm conferência. */
+const NA_ABA_IMPOSTOS: readonly string[] = [...IMPOSTOS, 'ncm', 'cest', 'unidadeTributavel']
 const INTEIROS = ['quantidadeEstoque', 'estoqueMinimo'] as const
 
-function validar(valores: Valores): Erros {
+function validar(valores: Valores, ncmAtual: string): Erros {
   const erros: Erros = {}
   if (!valores.nome.trim()) erros.nome = 'Informe o nome.'
   if (!valores.codigo.trim()) erros.codigo = 'Informe a referência.'
@@ -55,6 +64,11 @@ function validar(valores: Valores): Erros {
     const numero = Number(valores[campo])
     if (numero < 0 || numero > 100) erros[campo] = 'Informe um percentual de 0 a 100.'
   }
+  const ncm = soNumeros(valores.ncm)
+  // Como no servidor, o NCM de um cadastro antigo só é conferido quando muda.
+  if (ncm && ncm.length !== 8 && ncm !== ncmAtual) erros.ncm = 'Informe os 8 dígitos.'
+  if (valores.cest && soNumeros(valores.cest).length !== 7) erros.cest = 'Informe os 7 dígitos.'
+  if (!valores.unidadeTributavel.trim()) erros.unidadeTributavel = 'Informe a unidade.'
   return erros
 }
 
@@ -64,16 +78,22 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   const [aba, setAba] = useState<'dados' | 'impostos'>('dados')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
-  const erros = tentou ? validar(valores) : {}
+  const ncmAtual = soNumeros(produto?.ncm ?? '')
+  const erros = tentou ? validar(valores, ncmAtual) : {}
   const preco = Number(valores.precoVenda)
   const custo = Number(valores.custo)
 
-  function campo(nome: keyof Valores, rotulo: string, extras?: Partial<ComponentProps<'input'>>) {
+  function campo(
+    nome: CampoTexto,
+    rotulo: string,
+    extras?: Partial<ComponentProps<typeof Campo>>,
+    formatar: (texto: string) => string = (texto) => texto,
+  ) {
     return (
       <Campo
         rotulo={rotulo}
         value={valores[nome]}
-        onChange={(evento) => setValores({ ...valores, [nome]: evento.target.value })}
+        onChange={(evento) => setValores({ ...valores, [nome]: formatar(evento.target.value) })}
         erro={erros[nome]}
         {...extras}
       />
@@ -83,11 +103,10 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    const comErro = Object.keys(validar(valores))
+    const comErro = Object.keys(validar(valores, ncmAtual))
     if (comErro.length > 0) {
       // Mostra a aba em que está o erro.
-      const soImpostos = comErro.every((nome) => (IMPOSTOS as readonly string[]).includes(nome))
-      setAba(soImpostos ? 'impostos' : 'dados')
+      setAba(comErro.every((nome) => NA_ABA_IMPOSTOS.includes(nome)) ? 'impostos' : 'dados')
       return
     }
 
@@ -106,6 +125,10 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
       pis: Number(valores.pis),
       cofins: Number(valores.cofins),
       ncm: valores.ncm.trim(),
+      cest: valores.cest,
+      origem: Number(valores.origem),
+      unidadeTributavel: valores.unidadeTributavel.trim(),
+      incideImpostoSeletivo: valores.incideImpostoSeletivo,
       cfop: valores.cfop.trim(),
       cst: valores.cst.trim(),
     }
@@ -151,7 +174,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
               conteudo: (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    {campo('nome', 'Nome', { required: true, autoFocus: true, maxLength: 255 })}
+                    {campo('nome', 'Nome', { required: true, maxLength: 255 })}
                   </div>
                   {campo('codigo', 'Referência', {
                     required: true,
@@ -196,14 +219,51 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
               titulo: 'Impostos',
               conteudo: (
                 <div className="grid gap-4 sm:grid-cols-2">
+                  {campo(
+                    'ncm',
+                    'NCM',
+                    { inputMode: 'numeric', placeholder: 'Ex.: 8471.30.19' },
+                    formatarNcm,
+                  )}
+                  {campo(
+                    'cest',
+                    'CEST',
+                    { inputMode: 'numeric', placeholder: '00.000.00' },
+                    formatarCest,
+                  )}
+                  <div className="sm:col-span-2">
+                    <Selecao
+                      rotulo="Origem da mercadoria"
+                      opcoes={OPCOES_ORIGEM}
+                      value={valores.origem}
+                      onChange={(evento) => setValores({ ...valores, origem: evento.target.value })}
+                    />
+                  </div>
+                  {campo(
+                    'unidadeTributavel',
+                    'Unidade tributável',
+                    { required: true, maxLength: 6, placeholder: 'Ex.: UN, KG, L' },
+                    (texto) => texto.toUpperCase(),
+                  )}
+                  <div className="self-end">
+                    <CaixaMarcar
+                      rotulo="Incide Imposto Seletivo"
+                      checked={valores.incideImpostoSeletivo}
+                      onChange={(evento) =>
+                        setValores({ ...valores, incideImpostoSeletivo: evento.target.checked })
+                      }
+                    />
+                  </div>
+                  <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-2">
+                    Dados informativos
+                  </h3>
                   <p className="text-sm text-texto-suave sm:col-span-2">
-                    Dados informativos: ainda não entram em nenhum cálculo.
+                    Estes campos não entram em nenhum cálculo.
                   </p>
                   {campo('icms', 'ICMS (%)', dinheiro)}
                   {campo('ipi', 'IPI (%)', dinheiro)}
                   {campo('pis', 'PIS (%)', dinheiro)}
                   {campo('cofins', 'COFINS (%)', dinheiro)}
-                  {campo('ncm', 'NCM', { maxLength: 20, placeholder: 'Ex.: 8471.30.19' })}
                   {campo('cfop', 'CFOP', { maxLength: 10, placeholder: 'Ex.: 5.101' })}
                   {campo('cst', 'CST', { maxLength: 5, placeholder: 'Ex.: 00' })}
                 </div>

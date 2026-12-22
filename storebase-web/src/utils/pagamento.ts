@@ -13,6 +13,8 @@ export const OPCOES_FORMA_PAGAMENTO = Object.entries(NOME_FORMA_PAGAMENTO).map(
   ([valor, texto]) => ({ valor, texto }),
 )
 
+export type TipoDesconto = 'VALOR' | 'PERCENTUAL'
+
 export const MAXIMO_PARCELAS = 12
 
 /** Só estas formas aceitam mais de uma parcela. */
@@ -24,8 +26,15 @@ function centavos(valor: number): number {
   return Math.round(valor * 100)
 }
 
+/** Quanto o percentual vale em reais, com 2 casas, como o servidor grava. */
+export function descontoPercentual(subtotal: number, percentual: number): number {
+  return Math.round((centavos(subtotal) * percentual) / 100) / 100
+}
+
 export function somarItens(itens: { precoUnitario: number; quantidade: number }[]): number {
-  return itens.reduce((soma, item) => soma + centavos(item.precoUnitario) * item.quantidade, 0) / 100
+  return (
+    itens.reduce((soma, item) => soma + centavos(item.precoUnitario) * item.quantidade, 0) / 100
+  )
 }
 
 /**
@@ -45,7 +54,14 @@ export function calcularPagamento(
 }
 
 /** Valores de uma venda gravada. O total gravado manda: os juros são o que ele tem além dos itens. */
-export function resumoDaVenda({ itens, desconto, total, parcelas, valorParcela, taxaJuros }: Venda) {
+export function resumoDaVenda({
+  itens,
+  desconto,
+  total,
+  parcelas,
+  valorParcela,
+  taxaJuros,
+}: Venda) {
   const subtotal = somarItens(itens)
   const juros = (centavos(total) - centavos(subtotal) + centavos(desconto)) / 100
   return { subtotal, desconto, juros, total, parcelas, valorParcela, taxaJuros }

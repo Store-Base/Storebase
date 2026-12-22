@@ -17,7 +17,14 @@ export interface Produto {
   ipi: number
   pis: number
   cofins: number
+  /** 8 dígitos, sem pontos. Cadastro antigo pode ter outro formato. */
   ncm: string | null
+  /** 7 dígitos, sem pontos. */
+  cest: string | null
+  /** Campo orig da NF-e, de 0 a 8. */
+  origem: number
+  unidadeTributavel: string
+  incideImpostoSeletivo: boolean
   cfop: string | null
   cst: string | null
   ativo: boolean

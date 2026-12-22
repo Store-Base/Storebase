@@ -96,6 +96,20 @@ public class Cliente {
     public String getCodigoIbge() { return codigoIbge; }
     public void setCodigoIbge(String codigoIbge) { this.codigoIbge = codigoIbge; }
 
+    // Dados fiscais do destinatario.
+    private Integer indicadorIe;       // campo indIEDest da NF-e: 1, 2 ou 9
+    private String inscricaoEstadual;
+    private Boolean orgaoPublico;
+
+    public Integer getIndicadorIe() { return indicadorIe; }
+    public void setIndicadorIe(Integer indicadorIe) { this.indicadorIe = indicadorIe; }
+
+    public String getInscricaoEstadual() { return inscricaoEstadual; }
+    public void setInscricaoEstadual(String inscricaoEstadual) { this.inscricaoEstadual = inscricaoEstadual; }
+
+    public Boolean getOrgaoPublico() { return orgaoPublico; }
+    public void setOrgaoPublico(Boolean orgaoPublico) { this.orgaoPublico = orgaoPublico; }
+
     private String observacoes;
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }

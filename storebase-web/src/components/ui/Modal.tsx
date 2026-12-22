@@ -17,6 +17,7 @@ const LARGURAS = { pequena: 'max-w-md', media: 'max-w-xl', grande: 'max-w-4xl' }
 /** Usa o dialog do navegador, que prende o foco, fecha no Esc e devolve o foco ao sair. */
 export function Modal({ aberto, titulo, aoFechar, children, rodape, largura = 'media' }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const refConteudo = useRef<HTMLDivElement>(null)
   const idTitulo = useId()
 
   // Antes de sair da página, senão o close não devolve o foco.
@@ -24,6 +25,8 @@ export function Modal({ aberto, titulo, aoFechar, children, rodape, largura = 'm
     const dialog = ref.current
     if (!dialog || !aberto) return
     dialog.showModal()
+    // O navegador escolheria o botão Fechar. O autoFocus do React age antes de a janela abrir.
+    refConteudo.current?.querySelector<HTMLElement>('input, select, textarea')?.focus()
     trazerAvisosParaFrente()
     return () => dialog.close()
   }, [aberto])
@@ -53,7 +56,9 @@ export function Modal({ aberto, titulo, aoFechar, children, rodape, largura = 'm
               <X aria-hidden className="size-5" />
             </button>
           </div>
-          <div className="px-5 py-4">{children}</div>
+          <div ref={refConteudo} className="px-5 py-4">
+            {children}
+          </div>
           {rodape && (
             <div className="flex flex-wrap justify-end gap-2 border-t border-borda bg-rebaixado px-5 py-3">
               {rodape}

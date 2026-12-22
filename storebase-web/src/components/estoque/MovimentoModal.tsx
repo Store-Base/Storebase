@@ -70,7 +70,6 @@ export function MovimentoModal({ tipo, item, aoFechar, aoSalvar }: MovimentoModa
         <Campo
           rotulo={entrada ? 'Quantidade a adicionar' : 'Nova quantidade'}
           required
-          autoFocus
           type="number"
           min={minimo}
           step={1}

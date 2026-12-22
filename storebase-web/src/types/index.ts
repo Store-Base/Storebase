@@ -1,6 +1,7 @@
 export type * from './cliente'
 export type * from './comum'
 export type * from './dashboard'
+export type * from './emitente'
 export type * from './estoque'
 export type * from './funcionario'
 export type * from './orcamento'

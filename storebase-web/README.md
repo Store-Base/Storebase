@@ -1,7 +1,6 @@
 # storebase-web
 
-Frontend novo do StoreBase, em React com TypeScript, Vite e Tailwind CSS. As telas são
-migradas uma a uma; até lá, o sistema em uso continua em `storebase-spring/frontend`.
+Frontend do StoreBase, em React com TypeScript, Vite e Tailwind CSS.
 
 ## Comandos
 
@@ -56,8 +55,8 @@ baixadas quando a tela precisa delas.
 
 ## Busca de CEP
 
-O cadastro de cliente consulta `https://viacep.com.br` direto do navegador, sem mandar o token
-do sistema. Sem resposta, o endereço é preenchido à mão.
+O cadastro de cliente e as Configurações consultam `https://viacep.com.br` direto do navegador, sem mandar o token
+do sistema. Sem resposta, os campos são preenchidos à mão.
 
 ## Cores
 

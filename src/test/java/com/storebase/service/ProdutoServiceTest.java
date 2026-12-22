@@ -173,6 +173,73 @@ class ProdutoServiceTest {
         assertTrue(produtoService.buscarPorCodigoBarras("789").isEmpty());
     }
 
+    /** CT50. */
+    @Test
+    void ncmFicaSoComOs8DigitosEOutroTamanhoERecusado() {
+        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        produto.setNcm("1234.56.78");
+        produto.setCest("12.345.67");
+        produtoService.cadastrar(produto);
+        assertEquals("12345678", produto.getNcm());
+        assertEquals("1234567", produto.getCest());
+
+        produto.setNcm("1234567");
+        assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
+        produto.setNcm("1234567A8");
+        assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
+        verify(produtoRepository).salvar(produto);
+    }
+
+    @Test
+    void dadosFiscaisNaoInformadosUsamOPadraoNoCadastroESaoMantidosNaEdicao() {
+        Produto novo = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        produtoService.cadastrar(novo);
+        assertNull(novo.getNcm());
+        assertEquals(0, novo.getOrigem());
+        assertEquals("UN", novo.getUnidadeTributavel());
+        assertFalse(novo.getIncideImpostoSeletivo());
+
+        Produto existente = gravado(true);
+        existente.setNcm("12345678");
+        existente.setOrigem(2);
+        existente.setUnidadeTributavel("KG");
+        existente.setIncideImpostoSeletivo(true);
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(existente));
+        Produto edicao = gravado(true);
+        produtoService.atualizar(edicao);
+        assertEquals("12345678", edicao.getNcm());
+        assertEquals(2, edicao.getOrigem());
+        assertEquals("KG", edicao.getUnidadeTributavel());
+        assertTrue(edicao.getIncideImpostoSeletivo());
+
+        edicao.setNcm("");
+        produtoService.atualizar(edicao);
+        assertNull(edicao.getNcm());
+    }
+
+    @Test
+    void ncmAntigoForaDoTamanhoNaoTravaAEdicao() {
+        Produto existente = gravado(true);
+        existente.setNcm("8471.30");
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(existente));
+        Produto edicao = gravado(true);
+        edicao.setNcm("847130");
+
+        produtoService.atualizar(edicao);
+
+        assertEquals("8471.30", edicao.getNcm());
+    }
+
+    @Test
+    void origemEUnidadeForaDoPadraoSaoRecusadas() {
+        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        produto.setOrigem(9);
+        assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
+        produto.setOrigem(8);
+        produto.setUnidadeTributavel("UNIDADE");
+        assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
+    }
+
     private static Produto gravado(boolean ativo) {
         Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
         produto.setId(1);

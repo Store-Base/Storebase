@@ -61,7 +61,7 @@ public class OrcamentoService {
         boolean mesmoCliente = orcamento.getClienteId() == existente.getClienteId();
         orcamento.setCpfCnpj(prepararDocumento(orcamento.getCpfCnpj(),
                 mesmoCliente ? existente.getCpfCnpj() : SEM_DOCUMENTO));
-        // A tela antiga nao envia validade, desconto nem pagamento: vale o que ja estava gravado.
+        // Quem chama a API pode nao enviar validade, desconto nem pagamento: vale o que ja estava gravado.
         prepararCondicoes(orcamento, existente);
         orcamentoRepository.atualizarOrcamento(orcamento);
         orcamentoRepository.removerItens(orcamento.getId());

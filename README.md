@@ -15,9 +15,7 @@ O StoreBase centraliza o controle de uma loja em uma API REST com interface web,
 | Banco de Dados | PostgreSQL |
 | Acesso a Dados | Spring JDBC (sem ORM) |
 | Build | Maven |
-| Frontend atual | HTML + CSS + JavaScript (vanilla, sem build) |
-| Bibliotecas (CDN) | Chart.js, Lucide Icons, Toastify |
-| Frontend novo (em construção) | React + TypeScript, Vite e Tailwind CSS |
+| Frontend | React + TypeScript, Vite e Tailwind CSS |
 
 ---
 
@@ -36,14 +34,16 @@ Storebase/
 ├── src/main/resources/
 │   ├── application.properties        # Configuração do banco
 │   └── schema.sql                    # Criação das tabelas + dados de exemplo
-└── storebase-spring/frontend/        # Frontend — site estático
-    ├── index.html                    # Página única (SPA simples)
-    ├── css/                          # Estilos
-    └── js/                           # Lógica, roteamento e chamadas à API
+└── storebase-web/                    # Frontend — React
+    └── src/
+        ├── pages/                    # Uma página por tela
+        ├── components/               # Formulários e componentes de interface
+        ├── services/                 # Chamadas à API
+        └── routes/                   # Rotas, menu e perfis
 ```
 
 - O **backend** roda em `http://localhost:8080` e expõe a API REST.
-- O **frontend** é um site estático servido separadamente (não é empacotado pelo Spring). Ele consome a API a partir de `API_BASE` definido em `storebase-spring/frontend/js/api.js`.
+- O **frontend** é servido separadamente (não é empacotado pelo Spring). No desenvolvimento ele roda em `http://localhost:5173` e repassa `/api` ao backend; em outro endereço, a URL da API vai em `VITE_API_URL` na hora do build.
 - O schema do banco e os dados de exemplo são criados automaticamente a cada inicialização (de forma idempotente — não duplica).
 
 ---
@@ -107,11 +107,10 @@ $bytes = New-Object byte[] 64
 > com uma mensagem indicando a propriedade não resolvida.
 
 **2.3.** Opcional: defina `CORS_ORIGINS` com as origens do front, separadas por
-vírgula, se forem diferentes do padrão (`http://localhost:5173` e
-`http://127.0.0.1:5500`):
+vírgula, se forem diferentes do padrão (`http://localhost:5173`):
 
 ```powershell
-$env:CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5500"
+$env:CORS_ORIGINS="http://localhost:5173,https://loja.exemplo.com"
 ```
 
 > O `schema.sql` cria as tabelas, os usuários de demonstração e popula produtos e clientes de exemplo na primeira execução.
@@ -124,18 +123,9 @@ mvn spring-boot:run
 
 A API ficará disponível em `http://localhost:8080`.
 
-### 4. Abra o frontend atual
+### 4. Suba o frontend
 
-Abra o arquivo `storebase-spring/frontend/index.html` no navegador.
-
-> Dica: para evitar problemas de cache durante o desenvolvimento, use um servidor estático (ex.: a extensão **Live Server** do VS Code) ou recarregue com `Ctrl+Shift+R`.
-
-### 5. Frontend novo (opcional)
-
-O `storebase-web/` vai substituir o frontend atual. Por enquanto tem login, menu por
-perfil, tema claro, escuro ou do sistema e as telas de Produtos, Estoque, Clientes e
-Funcionários; as outras ainda mostram "em construção".
-Precisa do Node.js 22 e do backend rodando.
+Com o backend rodando, em outro terminal (precisa do Node.js 22):
 
 ```bash
 cd storebase-web
@@ -159,7 +149,7 @@ A tela de login já vem com três usuários de exemplo, um para cada perfil:
 
 ### Perfis de acesso
 
-- **Administrador** — acesso completo: dashboard gerencial, produtos, clientes, funcionários, vendas, orçamentos, estoque e relatórios.
+- **Administrador** — acesso completo: dashboard gerencial, produtos, clientes, funcionários, vendas, orçamentos, estoque, relatórios e configurações.
 - **Vendedor** — dashboard de vendas, nova venda, clientes e orçamentos.
 - **Gerente de Estoque** — dashboard de estoque, produtos e controle de estoque.
 
@@ -186,6 +176,8 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 | `/clientes`, `/orcamentos`, `/vendas` | ADMINISTRADOR, VENDEDOR |
 | `/funcionarios` | ADMINISTRADOR |
 | `/relatorios` | ADMINISTRADOR |
+| `GET /emitente` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
+| `PUT /emitente` e `/tributos/matriz` | ADMINISTRADOR |
 | `/dashboard/stats*`, `/dashboard/grafico`, `/dashboard/ultimas-vendas` | ADMINISTRADOR |
 | `/dashboard/*-vendedor`, `/dashboard/minhas-vendas` | VENDEDOR |
 | `/dashboard/stats-estoque` | GERENTE_ESTOQUE |
@@ -231,6 +223,10 @@ O campo `cpf` aceita CPF ou CNPJ, inclusive o CNPJ com letras, e é gravado sem 
 `telefone` tem 10 dígitos e `celular`, 11. No endereço, `cep` tem 8 dígitos, e `uf` e
 `codigoIbge` vão sempre juntos; o texto de `endereco` é montado pelo servidor.
 
+Dados fiscais: `indicadorIe` usa os valores do campo indIEDest da NF-e (`1` contribuinte do ICMS, com
+`inscricaoEstadual` obrigatória; `2` isento, sem o número; `9` não contribuinte), e `orgaoPublico` é
+verdadeiro ou falso. Sem nenhum dos três campos no `PUT`, os gravados são mantidos.
+
 A lista paginada devolve `{content, totalElements, totalPages, currentPage, size}`. A página
 começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta é a lista inteira.
 
@@ -250,6 +246,10 @@ começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta 
 | PATCH | `/produtos/{id}/estoque` | Registra entrada de estoque |
 | DELETE | `/produtos/{id}` | Inativa (o produto continua nas vendas antigas) |
 | PATCH | `/produtos/{id}/reativar` | Reativa |
+
+Dados fiscais: `ncm` com 8 dígitos e `cest` com 7 (os pontos são aceitos e descartados), `origem` de 0 a
+8, `unidadeTributavel` de até 6 caracteres (padrão `UN`) e `incideImpostoSeletivo`. No `PUT`, campo
+não enviado mantém o gravado. `icms`, `ipi`, `pis` e `cofins` são só informativos.
 
 ### Vendas — `/vendas`
 | Método | Rota | Descrição |
@@ -287,6 +287,26 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 | GET | `/estoque` | Posição de estoque + alertas. Situação pelo estoque mínimo do produto: `CRITICO` abaixo da metade, `BAIXO` abaixo do mínimo e `OK` no resto |
 | POST | `/estoque/entrada` | Registra entrada (soma à quantidade) |
 | POST | `/estoque/ajuste` | Ajusta para uma quantidade exata |
+
+### Emitente — `/emitente`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/emitente` | Dados fiscais da loja; `404` enquanto não foram cadastrados |
+| PUT | `/emitente` | Cadastra ou altera `razaoSocial`, `cnpj`, `uf`, `codigoIbge`, `crt` (1 a 4) e `regimeIbsCbs` (`REGULAR` ou `SIMPLES`) |
+
+### Matriz tributária — `/tributos/matriz`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/tributos/matriz?ncm=&uf=` | Lista as regras (filtros opcionais) |
+| GET | `/tributos/matriz/vigente?ncm=&uf=&codigoIbge=&data=` | Regra que vale nesse destino e nessa data (sem `data`, hoje); `404` se não houver |
+| POST | `/tributos/matriz` | Cadastra uma regra |
+| PUT | `/tributos/matriz/{id}` | Atualiza; para encerrar uma regra, preencha `vigenciaFim` |
+
+Cada regra vale para um `ncm` e uma `ufDestino`, entre `vigenciaInicio` e `vigenciaFim` (opcional). Com
+`codigoIbgeDestino`, vale só para o município e ganha da regra da UF. Duas regras do mesmo NCM e destino
+não podem ter vigências sobrepostas. `cstIbsCbs` e `cClassTrib` são obrigatórios. O servidor confere só o
+formato: os códigos e as alíquotas são de quem cadastra e devem sair da tabela oficial em vigor. A
+matriz ainda não entra no cálculo da venda.
 
 ### Dashboard — `/dashboard`
 | Método | Rota | Descrição |

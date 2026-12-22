@@ -16,11 +16,18 @@ public class Produto {
     private double ipi;       // percentual
     private double pis;       // percentual
     private double cofins;    // percentual
-    private String ncm;       // código, ex: "8471.30.19"
+    private String ncm;       // 8 digitos, sem pontos
     private String cfop;      // código, ex: "5.101"
     private String cst;       // código, ex: "00"
     private String codigoBarras; // nulo quando o produto nao tem
     private boolean ativo = true;
+
+    // Dados que identificam a tributacao. As aliquotas ficam so na matriz tributaria (D15).
+    private String cest;                     // 7 digitos, sem pontos
+    private Integer origem;                  // 0 a 8, campo orig da NF-e
+    private String unidadeTributavel;
+    private Boolean incideImpostoSeletivo;
+
     private Integer estoqueMinimo; // nulo quando nao foi informado ou carregado
 
     public boolean isAtivo() {
@@ -88,6 +95,20 @@ public class Produto {
 
     public String getCodigoBarras() { return codigoBarras; }
     public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
+
+    public String getCest() { return cest; }
+    public void setCest(String cest) { this.cest = cest; }
+
+    public Integer getOrigem() { return origem; }
+    public void setOrigem(Integer origem) { this.origem = origem; }
+
+    public String getUnidadeTributavel() { return unidadeTributavel; }
+    public void setUnidadeTributavel(String unidadeTributavel) { this.unidadeTributavel = unidadeTributavel; }
+
+    public Boolean getIncideImpostoSeletivo() { return incideImpostoSeletivo; }
+    public void setIncideImpostoSeletivo(Boolean incideImpostoSeletivo) {
+        this.incideImpostoSeletivo = incideImpostoSeletivo;
+    }
 
     public Integer getEstoqueMinimo() { return estoqueMinimo; }
     public void setEstoqueMinimo(Integer estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
