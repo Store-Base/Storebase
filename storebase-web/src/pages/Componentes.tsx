@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { AlternarTema } from '../components/layout/AlternarTema'
 import {
   Botao,
   Campo,
@@ -59,7 +60,10 @@ export default function Componentes() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-bold">Componentes</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Componentes</h1>
+        <AlternarTema />
+      </div>
 
       <Cartao titulo="Botao">
         <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Avisos } from './components/ui'
+import { TemaProvider } from './contexts/TemaProvider'
 
 // Fora do desenvolvimento a página de exemplo nem entra no pacote.
 const Componentes = import.meta.env.DEV ? lazy(() => import('./pages/Componentes')) : null
@@ -18,15 +19,17 @@ function Inicio() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Suspense>
-        <Routes>
-          {Componentes && <Route path="/componentes" element={<Componentes />} />}
-          <Route path="*" element={<Inicio />} />
-        </Routes>
-      </Suspense>
-      <Avisos />
-    </BrowserRouter>
+    <TemaProvider>
+      <BrowserRouter>
+        <Suspense>
+          <Routes>
+            {Componentes && <Route path="/componentes" element={<Componentes />} />}
+            <Route path="*" element={<Inicio />} />
+          </Routes>
+        </Suspense>
+        <Avisos />
+      </BrowserRouter>
+    </TemaProvider>
   )
 }
 
