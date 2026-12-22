@@ -3,6 +3,7 @@ import type {
   FiltroVendas,
   ListaVendas,
   RegistroCriado,
+  TributosVenda,
   Venda,
   VendaEntrada,
 } from '../types'
@@ -14,6 +15,10 @@ export async function listarVendas(filtro: FiltroVendas = {}): Promise<ListaVend
 
 export async function buscarVenda(id: number): Promise<Venda> {
   return (await http.get<Venda>(`/vendas/${id}`)).data
+}
+
+export async function buscarTributosVenda(id: number): Promise<TributosVenda> {
+  return (await http.get<TributosVenda>(`/vendas/${id}/tributos`)).data
 }
 
 export async function listarVendasDoCliente(clienteId: number): Promise<Venda[]> {

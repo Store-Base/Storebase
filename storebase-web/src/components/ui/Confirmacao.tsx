@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Botao } from './Botao'
 import { Modal } from './Modal'
 
@@ -5,6 +6,8 @@ interface ConfirmacaoProps {
   aberto: boolean
   titulo: string
   mensagem: string
+  /** Alguma opção para escolher antes de confirmar. */
+  children?: ReactNode
   textoConfirmar?: string
   /** Botão vermelho, para ação que apaga ou cancela algo. */
   perigo?: boolean
@@ -17,6 +20,7 @@ export function Confirmacao({
   aberto,
   titulo,
   mensagem,
+  children,
   textoConfirmar = 'Confirmar',
   perigo = false,
   carregando = false,
@@ -45,6 +49,7 @@ export function Confirmacao({
       }
     >
       <p>{mensagem}</p>
+      {children && <div className="mt-4">{children}</div>}
     </Modal>
   )
 }

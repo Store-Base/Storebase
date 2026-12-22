@@ -41,6 +41,8 @@ export async function removerItemOrcamento(id: number, produtoId: number): Promi
 }
 
 /** A venda volta sem os dados do cliente e do vendedor. Para o detalhe, use buscarVenda. */
-export async function converterOrcamento(id: number): Promise<RegistroCriado> {
-  return (await http.post<RegistroCriado>(`/orcamentos/${id}/converter`)).data
+export async function converterOrcamento(id: number, entrega: boolean): Promise<RegistroCriado> {
+  return (
+    await http.post<RegistroCriado>(`/orcamentos/${id}/converter`, null, { params: { entrega } })
+  ).data
 }

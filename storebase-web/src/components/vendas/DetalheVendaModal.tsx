@@ -2,12 +2,14 @@ import { Download } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
-import { buscarVenda } from '../../services/vendas'
-import type { ItemVenda, Venda } from '../../types'
+import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
+import type { ItemVenda, TributosVenda, Venda } from '../../types'
+import { textoLegado } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { NOME_FORMA_PAGAMENTO, resumoDaVenda } from '../../utils/pagamento'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { ResumoPagamento } from './ResumoPagamento'
+import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
 const COLUNAS: Coluna<ItemVenda>[] = [
   { titulo: 'Produto', celula: (item) => item.nomeProduto },
@@ -27,16 +29,17 @@ export function DetalheVendaModal({
   titulo = `Venda ${formatarCodigo(id)}`,
   aoFechar,
 }: DetalheVendaModalProps) {
-  const consultar = useCallback(() => buscarVenda(id), [id])
-  const { dados: venda, carregando } = useConsulta(consultar)
+  const consultar = useCallback(() => Promise.all([buscarVenda(id), buscarTributosVenda(id)]), [id])
+  const { dados, carregando } = useConsulta(consultar)
+  const [venda, tributos] = dados ?? []
   const [baixando, setBaixando] = useState(false)
 
-  async function baixar(vendaCarregada: Venda) {
+  async function baixar(vendaCarregada: Venda, tributosGravados: TributosVenda) {
     setBaixando(true)
     try {
       // Só aqui, porque a biblioteca de PDF é grande.
       const { baixarComprovante } = await import('../../utils/pdf/comprovante')
-      baixarComprovante(vendaCarregada)
+      baixarComprovante(vendaCarregada, tributosGravados)
     } catch {
       toast.error('Não foi possível gerar o comprovante.')
     } finally {
@@ -49,13 +52,14 @@ export function DetalheVendaModal({
       aberto
       titulo={titulo}
       aoFechar={aoFechar}
+      largura={tributos?.totais ? 'grande' : 'media'}
       rodape={
         <>
           <Botao variante="secundario" onClick={aoFechar}>
             Fechar
           </Botao>
-          {venda && (
-            <Botao carregando={baixando} onClick={() => void baixar(venda)}>
+          {venda && tributos && (
+            <Botao carregando={baixando} onClick={() => void baixar(venda, tributos)}>
               <Download aria-hidden className="size-4" /> Baixar comprovante
             </Botao>
           )}
@@ -64,7 +68,7 @@ export function DetalheVendaModal({
     >
       {carregando ? (
         <Carregando />
-      ) : !venda ? (
+      ) : !venda || !tributos ? (
         <Vazio titulo="Não foi possível carregar a venda" />
       ) : (
         <div className="flex flex-col gap-4">
@@ -98,6 +102,24 @@ export function DetalheVendaModal({
             </p>
           )}
           <ResumoPagamento {...resumoDaVenda(venda)} />
+          {tributos.totais && (
+            <section className="flex flex-col gap-3 border-t border-borda pt-4">
+              <h3 className="font-semibold">Tributos gravados na venda</h3>
+              <TabelaTributos itens={tributos.itens} />
+              <TotaisTributos
+                totais={tributos.totais}
+                nomeProdutos="Itens com tributo, com desconto"
+                nomeTotal="Total de CBS, IBS e IS"
+                valorTotal={tributos.totais.totalReforma}
+              />
+              <p className="text-sm text-texto-suave">
+                {tributos.itens.length < venda.itens.length &&
+                  'Item sem regra na matriz no dia da venda não aparece aqui. '}
+                {textoLegado(tributos.totais)}
+                Os tributos não foram somados ao total cobrado.
+              </p>
+            </section>
+          )}
         </div>
       )}
     </Modal>

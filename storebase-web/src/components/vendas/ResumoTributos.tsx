@@ -1,77 +1,8 @@
 import { TriangleAlert } from 'lucide-react'
 import type { useSimulacaoTributos } from '../../hooks/useSimulacaoTributos'
-import type { ItemSimulado } from '../../types'
-import { formatarAliquota, formatarNcm } from '../../utils/fiscal'
-import { formatarMoeda } from '../../utils/formatadores'
-import { Cartao, type Coluna, Etiqueta, Tabela, Vazio } from '../ui'
-
-/** Valor do tributo com a alíquota embaixo. Sem regra vigente, um traço. */
-function Tributo({ valor, aliquota }: { valor?: number; aliquota?: number }) {
-  if (valor === undefined) return <span className="text-texto-suave">-</span>
-  return (
-    <>
-      {formatarMoeda(valor)}
-      {aliquota !== undefined && (
-        <span className="block text-xs text-texto-suave">{formatarAliquota(aliquota)}</span>
-      )}
-    </>
-  )
-}
-
-const COLUNAS: Coluna<ItemSimulado>[] = [
-  {
-    titulo: 'Produto',
-    celula: ({ nomeProduto, ncm }) => (
-      <>
-        <span className="font-medium">{nomeProduto}</span>
-        <span className="block text-xs text-texto-suave">
-          {ncm ? `NCM ${formatarNcm(ncm)}` : 'Sem NCM'}
-        </span>
-      </>
-    ),
-  },
-  {
-    titulo: 'CST / cClassTrib',
-    celula: ({ cstIbsCbs, cClassTrib }) =>
-      cClassTrib ? (
-        <span className="flex gap-1">
-          <Etiqueta tom="info">{cstIbsCbs}</Etiqueta>
-          <Etiqueta tom="roxo">{cClassTrib}</Etiqueta>
-        </span>
-      ) : (
-        <Etiqueta tom="aviso">Sem regra</Etiqueta>
-      ),
-  },
-  {
-    titulo: 'Base',
-    numerica: true,
-    celula: ({ tributos }) => <Tributo valor={tributos?.baseCalculo} />,
-  },
-  {
-    titulo: 'CBS',
-    numerica: true,
-    celula: ({ tributos }) => <Tributo valor={tributos?.valorCbs} aliquota={tributos?.aliqCbs} />,
-  },
-  {
-    titulo: 'IBS UF',
-    numerica: true,
-    celula: ({ tributos }) => (
-      <Tributo valor={tributos?.valorIbsUf} aliquota={tributos?.aliqIbsUf} />
-    ),
-  },
-  {
-    titulo: 'IBS Mun.',
-    numerica: true,
-    celula: ({ tributos }) => (
-      <Tributo valor={tributos?.valorIbsMun} aliquota={tributos?.aliqIbsMun} />
-    ),
-  },
-  {
-    titulo: 'IS',
-    numerica: true,
-    celula: ({ tributos }) => <Tributo valor={tributos?.valorIs} />,
-  },
-]
+import { textoLegado } from '../../utils/fiscal'
+import { Cartao, Vazio } from '../ui'
+import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
 export function ResumoTributos({
   simulacao,
@@ -108,34 +39,16 @@ export function ResumoTributos({
               </ul>
             </div>
           )}
-          <Tabela
-            legenda="Tributos por item"
-            colunas={COLUNAS}
-            linhas={simulacao.itens}
-            chave={(item) => item.produtoId}
+          <TabelaTributos itens={simulacao.itens} />
+          <TotaisTributos
+            totais={totais}
+            nomeProdutos="Produtos, com desconto"
+            nomeTotal="Total com tributos"
+            valorTotal={totais.totalComReforma}
           />
-          <dl className="ml-auto w-full max-w-sm text-sm tabular-nums">
-            {[
-              ['Produtos, com desconto', totais.valorProdutos],
-              ['CBS', totais.valorCbs],
-              ['IBS da UF', totais.valorIbsUf],
-              ['IBS do município', totais.valorIbsMun],
-              ['Imposto Seletivo', totais.valorIs],
-            ].map(([nome, valor]) => (
-              <div key={nome} className="flex justify-between gap-4 py-0.5 text-texto-suave">
-                <dt>{nome}</dt>
-                <dd>{formatarMoeda(Number(valor))}</dd>
-              </div>
-            ))}
-            <div className="flex justify-between gap-4 pt-1 text-base font-bold">
-              <dt>Total com tributos</dt>
-              <dd>{formatarMoeda(totais.totalComReforma)}</dd>
-            </div>
-          </dl>
           <p className="text-sm text-texto-suave">
-            {totais.totalLegado > 0 &&
-              `ICMS de ${formatarMoeda(totais.valorIcms)} e IPI de ${formatarMoeda(totais.valorIpi)}, só informativos. `}
-            Os tributos não mudam o total cobrado e não são gravados na venda.
+            {textoLegado(totais)}
+            Os tributos não mudam o total cobrado. Ao finalizar, eles ficam gravados na venda.
           </p>
         </div>
       )}

@@ -1,4 +1,5 @@
-import { soNumeros } from './formatadores'
+import type { TotaisSimulados } from '../types'
+import { formatarMoeda, soNumeros } from './formatadores'
 
 /** Campo orig da NF-e, com os textos do leiaute. */
 export const OPCOES_ORIGEM = [
@@ -63,4 +64,10 @@ const ALIQUOTA = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 })
 /** Percentual com até 4 casas, como o servidor guarda. */
 export function formatarAliquota(valor: number): string {
   return `${ALIQUOTA.format(valor)}%`
+}
+
+/** ICMS e IPI só aparecem quando a matriz tem alíquota deles. */
+export function textoLegado({ totalLegado, valorIcms, valorIpi }: TotaisSimulados): string {
+  if (totalLegado === 0) return ''
+  return `ICMS de ${formatarMoeda(valorIcms)} e IPI de ${formatarMoeda(valorIpi)}, só informativos. `
 }
