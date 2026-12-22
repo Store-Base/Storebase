@@ -2,12 +2,18 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
-## [Não lançado]
+## [v1.2] - 2026-12-21
 
 ### Adicionado
 - Swagger com o botão **Authorize** para colar o token JWT (`T10`).
 - Testes do token: geração, leitura, prazo, token vencido e assinatura errada (`T11`).
 - Testes de API, sem banco, para os erros e para o acesso por perfil.
+
+### Já presente no código desde a v1.1
+Pertence ao escopo da v1.2, mas entrou na `main` em setembro e não foi registrado na versão anterior.
+- Senhas gravadas com hash BCrypt (`US01`).
+- Login com token JWT assinado, válido por 8 horas, conferido pelo servidor nas rotas protegidas (`US02`).
+- Acesso às rotas conforme o perfil do funcionário (`US03`).
 
 ### Alterado
 - Tratamento de erros reunido no `GlobalExceptionHandler`: os erros da API chegam como `{"message": "..."}` (`T09`).
