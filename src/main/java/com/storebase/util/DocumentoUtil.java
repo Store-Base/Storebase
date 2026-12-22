@@ -41,6 +41,19 @@ public final class DocumentoUtil {
                 && digito(limpo, base + 1, pesos) == limpo.charAt(base + 1) - '0';
     }
 
+    /** Chave de acesso da NF-e: 44 posicoes, com o digito no fim. As letras sao do CNPJ alfanumerico. */
+    public static boolean chaveValida(String chave) {
+        if (chave == null || !chave.matches("[0-9A-Z]{43}\\d")) {
+            return false;
+        }
+        int soma = 0;
+        for (int i = 0; i < 43; i++) {
+            soma += (chave.charAt(42 - i) - '0') * (2 + i % 8); // pesos de 2 a 9, da direita para a esquerda
+        }
+        int resto = soma % 11;
+        return chave.charAt(43) - '0' == (resto < 2 ? 0 : 11 - resto);
+    }
+
     /** Modulo 11. Cada caractere vale o codigo ASCII menos 48: '0' vale 0 e 'A' vale 17. */
     private static int digito(String documento, int quantidade, int[] pesos) {
         int soma = 0;

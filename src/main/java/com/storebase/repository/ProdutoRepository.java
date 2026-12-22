@@ -76,12 +76,12 @@ public class ProdutoRepository {
         produto.setId(keyHolder.getKey().intValue());
     }
 
+    /** Nao mexe na quantidade em estoque, para nao desfazer uma venda feita ao mesmo tempo. */
     public void atualizar(Produto produto) {
-        // Coluna 'ativo' adicionada no UPDATE!
-        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, quantidade_estoque=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=? WHERE id=?";
+        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=? WHERE id=?";
         jdbcTemplate.update(sql,
                 produto.getNome(), produto.getCodigo(), produto.getPrecoVenda(), produto.getCusto(),
-                produto.getCategoria(), produto.getQuantidadeEstoque(), produto.getIcms(), produto.getIpi(),
+                produto.getCategoria(), produto.getIcms(), produto.getIpi(),
                 produto.getPis(), produto.getCofins(), produto.getNcm(), produto.getCfop(), produto.getCst(),
                 produto.isAtivo(), produto.getEstoqueMinimo(), produto.getCodigoBarras(),
                 produto.getCest(), produto.getOrigem(), produto.getUnidadeTributavel(),
@@ -91,6 +91,21 @@ public class ProdutoRepository {
     public int baixarEstoque(int produtoId, int quantidade) {
         String sql = "UPDATE produto SET quantidade_estoque = quantidade_estoque - ? WHERE id = ? AND quantidade_estoque >= ?";
         return jdbcTemplate.update(sql, quantidade, produtoId, quantidade);
+    }
+
+    /** Soma (ou tira, se negativo) do que estiver no banco. Devolve 0 se o estoque fosse ficar negativo. */
+    public int somarEstoque(int produtoId, int quantidade) {
+        return jdbcTemplate.update("UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
+                + "WHERE id = ? AND quantidade_estoque + ? >= 0", quantidade, produtoId, quantidade);
+    }
+
+    /** Contagem fisica: vale o numero contado, e nao a diferenca. */
+    public void definirEstoque(int produtoId, int quantidade) {
+        jdbcTemplate.update("UPDATE produto SET quantidade_estoque = ? WHERE id = ?", quantidade, produtoId);
+    }
+
+    public void atualizarCusto(int produtoId, double custo) {
+        jdbcTemplate.update("UPDATE produto SET custo = ? WHERE id = ?", custo, produtoId);
     }
 
     public void deletar(int id) {

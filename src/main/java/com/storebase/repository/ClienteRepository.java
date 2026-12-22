@@ -44,6 +44,9 @@ public class ClienteRepository {
         c.setInscricaoEstadual(rs.getString("inscricao_estadual"));
         c.setOrgaoPublico(rs.getBoolean("orgao_publico"));
         c.setObservacoes(rs.getString("observacoes"));
+        c.setSaldoCredito(rs.getDouble("saldo_credito"));
+        double limite = rs.getDouble("limite_credito");
+        c.setLimiteCredito(rs.wasNull() ? null : limite);
         c.setAtivo(rs.getBoolean("ativo")); // Mapeando o status do banco para o objeto!
         return c;
     };

@@ -23,7 +23,7 @@ public class DashboardRepository {
         Map<String, Object> stats = new HashMap<>();
 
         jdbcTemplate.query(
-                "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total),0) AS total FROM pedido WHERE DATE(data)=CURRENT_DATE",
+                "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total - valor_devolvido),0) AS total FROM pedido WHERE DATE(data)=CURRENT_DATE",
                 (RowCallbackHandler) rs -> {
                     stats.put("vendasHojeQtd", rs.getInt("qtd"));
                     stats.put("vendasHojeTotal", rs.getDouble("total"));
@@ -42,13 +42,13 @@ public class DashboardRepository {
         stats.put("orcamentosAbertos",
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM orcamento WHERE status='aberto'", Integer.class));
         stats.put("totalVendasMes",
-                jdbcTemplate.queryForObject("SELECT COALESCE(SUM(valor_total),0) FROM pedido", Double.class));
+                jdbcTemplate.queryForObject("SELECT COALESCE(SUM(valor_total - valor_devolvido),0) FROM pedido", Double.class));
 
         return stats;
     }
 
     public List<Map<String, Object>> getGrafico7Dias() {
-        String sql = "SELECT CAST(data AS DATE) AS dia, COALESCE(SUM(valor_total),0) AS total " +
+        String sql = "SELECT CAST(data AS DATE) AS dia, COALESCE(SUM(valor_total - valor_devolvido),0) AS total " +
                      "FROM pedido WHERE data >= CURRENT_DATE - INTERVAL '6 days' " +
                      "GROUP BY dia ORDER BY dia";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -61,7 +61,7 @@ public class DashboardRepository {
     }
 
     public List<Map<String, Object>> getUltimasVendas(int limit) {
-        String sql = "SELECT p.id, p.valor_total, p.forma_pagamento, p.data, " +
+        String sql = "SELECT p.id, p.valor_total - p.valor_devolvido AS valor_total, p.forma_pagamento, p.data, " +
                      "COALESCE(c.nome,'Avulso') AS cliente_nome, u.nome AS func_nome " +
                      "FROM pedido p LEFT JOIN cliente c ON p.cliente_id=c.id " +
                      "JOIN usuario u ON p.usuario_id=u.id ORDER BY p.data DESC LIMIT ?";
@@ -72,14 +72,14 @@ public class DashboardRepository {
         Map<String, Object> stats = new HashMap<>();
 
         jdbcTemplate.query(
-                "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total),0) AS total FROM pedido WHERE DATE(data)=CURRENT_DATE AND usuario_id=?",
+                "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total - valor_devolvido),0) AS total FROM pedido WHERE DATE(data)=CURRENT_DATE AND usuario_id=?",
                 (RowCallbackHandler) rs -> {
                     stats.put("vendasHojeQtd", rs.getInt("qtd"));
                     stats.put("vendasHojeTotal", rs.getDouble("total"));
                 }, funcId);
 
         jdbcTemplate.query(
-                "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total),0) AS total FROM pedido WHERE usuario_id=?",
+                "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total - valor_devolvido),0) AS total FROM pedido WHERE usuario_id=?",
                 (RowCallbackHandler) rs -> {
                     stats.put("totalVendasQtd", rs.getInt("qtd"));
                     stats.put("totalVendasMes", rs.getDouble("total"));
@@ -93,7 +93,7 @@ public class DashboardRepository {
     }
 
     public List<Map<String, Object>> getGraficoVendedor(int funcId) {
-        String sql = "SELECT CAST(data AS DATE) AS dia, COALESCE(SUM(valor_total),0) AS total " +
+        String sql = "SELECT CAST(data AS DATE) AS dia, COALESCE(SUM(valor_total - valor_devolvido),0) AS total " +
                      "FROM pedido WHERE usuario_id=? AND data>=CURRENT_DATE-INTERVAL '6 days' " +
                      "GROUP BY dia ORDER BY dia";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -106,7 +106,7 @@ public class DashboardRepository {
     }
 
     public List<Map<String, Object>> getMinhasVendas(int funcId, int limit) {
-        String sql = "SELECT p.id, p.valor_total, p.forma_pagamento, p.data, " +
+        String sql = "SELECT p.id, p.valor_total - p.valor_devolvido AS valor_total, p.forma_pagamento, p.data, " +
                      "COALESCE(c.nome,'Avulso') AS cliente_nome, u.nome AS func_nome " +
                      "FROM pedido p LEFT JOIN cliente c ON p.cliente_id=c.id " +
                      "JOIN usuario u ON p.usuario_id=u.id WHERE p.usuario_id=? " +

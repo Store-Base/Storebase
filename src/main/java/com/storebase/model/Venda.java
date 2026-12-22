@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +20,8 @@ public class Venda {
     private int parcelas = 1;
     private double taxaJuros;
     private String observacoes;
+    private double creditoUsado;   // parte do total paga com o credito do cliente
+    private double valorDevolvido; // soma das devolucoes desta venda
 
     public Venda() {
         this.itens = new ArrayList<>();
@@ -82,11 +86,20 @@ public class Venda {
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
 
+    public double getCreditoUsado() { return creditoUsado; }
+    public void setCreditoUsado(double creditoUsado) { this.creditoUsado = creditoUsado; }
+
+    public double getValorDevolvido() { return valorDevolvido; }
+    public void setValorDevolvido(double valorDevolvido) { this.valorDevolvido = valorDevolvido; }
+
+    /** O que a venda rendeu, ja sem as devolucoes. */
+    public double getValorLiquido() { return Dinheiro.arredondar(valorTotal - valorDevolvido); }
+
     // Aliases para o frontend (estrutura achatada)
     public double getTotal() { return this.valorTotal; }
 
     public double getValorParcela() {
-        return parcelas > 0 ? valorTotal / parcelas : valorTotal;
+        return (valorTotal - creditoUsado) / Math.max(parcelas, 1); // o credito e abatido na hora
     }
 
     public String getDataHora() { return data != null ? data.toString() : null; }

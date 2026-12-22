@@ -30,6 +30,9 @@ public class FormaPagamentoService {
         if (codigo.isEmpty()) {
             throw new IllegalArgumentException("O nome da forma de pagamento precisa ter letras ou números.");
         }
+        if (codigo.equals(FormaPagamento.CREDITO_DO_CLIENTE.codigo())) {
+            throw new IllegalArgumentException("O crédito do cliente já é usado na própria venda. Use outro nome.");
+        }
         formaRepository.buscar(codigo).ifPresent(outra -> {
             throw new IllegalArgumentException("O nome é parecido demais com a forma " + outra.nome()
                     + ". Use outro nome.");

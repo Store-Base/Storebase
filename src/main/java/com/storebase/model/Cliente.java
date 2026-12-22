@@ -12,6 +12,10 @@ public class Cliente {
     private String endereco;
     private List<Venda> historicoCompras;
 
+    // So leitura: o cadastro do cliente nao muda o credito, que tem rota propria.
+    private double saldoCredito;
+    private Double limiteCredito;
+
     private boolean ativo = true;
 
     public boolean isAtivo() {
@@ -21,6 +25,13 @@ public class Cliente {
     public void setAtivo(boolean ativo) {
         this.ativo = ativo;
     }
+
+    public double getSaldoCredito() { return saldoCredito; }
+    public void setSaldoCredito(double saldoCredito) { this.saldoCredito = saldoCredito; }
+
+    /** Saldo maximo que o cliente pode juntar. Nulo quando nao ha limite. */
+    public Double getLimiteCredito() { return limiteCredito; }
+    public void setLimiteCredito(Double limiteCredito) { this.limiteCredito = limiteCredito; }
 
     public Cliente() {
         this.historicoCompras = new ArrayList<>();

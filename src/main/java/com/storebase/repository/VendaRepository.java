@@ -34,6 +34,8 @@ public class VendaRepository {
         v.setParcelas(rs.getInt("parcelas"));
         v.setTaxaJuros(rs.getDouble("taxa_juros"));
         v.setObservacoes(rs.getString("observacoes"));
+        v.setCreditoUsado(rs.getDouble("credito_usado"));
+        v.setValorDevolvido(rs.getDouble("valor_devolvido"));
         int cId = rs.getInt("c_id");
         if (!rs.wasNull()) {
             Cliente c = new Cliente();
@@ -65,11 +67,14 @@ public class VendaRepository {
         // O preco da venda, e nao o atual do produto, que pode ter mudado depois.
         item.setSubtotal(rs.getDouble("preco_unitario") * item.getQuantidade());
         item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
+        item.setQuantidadeDevolvida(rs.getInt("quantidade_devolvida"));
+        item.setValorDevolvido(rs.getDouble("valor_devolvido"));
         return item;
     };
 
     private static final String SELECT_BASE =
             "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, v.observacoes, " +
+            "v.credito_usado, v.valor_devolvido, " +
             "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
             "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
             "FROM pedido v ";
@@ -79,7 +84,7 @@ public class VendaRepository {
      * amarra pedido + itens fica em VendaService.registrarVenda (@Transactional).
      */
     public int inserirPedido(Venda venda) {
-        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes, credito_usado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -96,6 +101,7 @@ public class VendaRepository {
             stmt.setInt(7, venda.getParcelas());
             stmt.setDouble(8, venda.getTaxaJuros());
             stmt.setString(9, venda.getObservacoes());
+            stmt.setDouble(10, venda.getCreditoUsado());
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
@@ -142,7 +148,7 @@ public class VendaRepository {
     }
 
     private List<ItemVenda> carregarItens(int vendaId) {
-        String sql = "SELECT i.quantidade, i.preco_unitario, i.desconto_unitario, " +
+        String sql = "SELECT i.quantidade, i.preco_unitario, i.desconto_unitario, i.quantidade_devolvida, i.valor_devolvido, " +
                 "p.id AS p_id, p.nome AS p_nome, p.codigo, p.preco_venda, p.custo, p.quantidade_estoque " +
                 "FROM item_pedido i JOIN produto p ON i.produto_id = p.id " +
                 "WHERE i.pedido_id = ?";

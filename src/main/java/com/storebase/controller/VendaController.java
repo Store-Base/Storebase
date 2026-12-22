@@ -46,7 +46,7 @@ public class VendaController {
         }
 
         double receita = 0;
-        for (Venda v : filtradas) receita += v.getValorTotal();
+        for (Venda v : filtradas) receita += v.getValorLiquido();
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("vendas", filtradas);
@@ -97,6 +97,8 @@ public class VendaController {
         venda.setParcelas(parc != null ? ((Number) parc).intValue() : 1);
         Object taxa = body.get("taxaJuros");
         venda.setTaxaJuros(taxa != null ? ((Number) taxa).doubleValue() : 0);
+        Object credito = body.get("creditoUsado");
+        venda.setCreditoUsado(credito != null ? ((Number) credito).doubleValue() : 0);
         venda.setObservacoes((String) body.get("observacoes"));
 
         @SuppressWarnings("unchecked")

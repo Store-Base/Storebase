@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
@@ -49,6 +50,7 @@ public class ProdutoService {
         produtoRepository.salvar(produto);
     }
 
+    @Transactional
     public void atualizar(Produto produto) {
         if (produto.getPrecoVenda() <= 0) {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
@@ -80,6 +82,38 @@ public class ProdutoService {
         }
 
         produtoRepository.atualizar(produto);
+
+        // So a diferenca digitada entra: a venda feita com a tela aberta continua valendo.
+        int anterior = produto.getQuantidadeAnterior() == null
+                ? existente.getQuantidadeEstoque() : produto.getQuantidadeAnterior();
+        int diferenca = produto.getQuantidadeEstoque() - anterior;
+        if (diferenca != 0) {
+            somarEstoque(produto, diferenca);
+        }
+    }
+
+    private void somarEstoque(Produto produto, int quantidade) {
+        if (produtoRepository.somarEstoque(produto.getId(), quantidade) == 0) {
+            throw new IllegalArgumentException("O estoque de " + produto.getNome()
+                    + " ficaria negativo. Atualize a tela e confira a quantidade.");
+        }
+    }
+
+    /** Grava o custo novo e guarda a mudanca no historico de precos. */
+    public void atualizarCusto(Produto produto, double custo) {
+        if (produto.getCusto() != custo) {
+            historicoPrecoRepository.registrar(produto.getId(), produto.getPrecoVenda(), produto.getPrecoVenda(),
+                    produto.getCusto(), custo);
+            produtoRepository.atualizarCusto(produto.getId(), custo);
+        }
+    }
+
+    public void ajustarEstoque(int produtoId, int quantidade) {
+        if (quantidade < 0) {
+            throw new IllegalArgumentException("A quantidade em estoque não pode ser negativa.");
+        }
+        buscarAtivoPorId(produtoId);
+        produtoRepository.definirEstoque(produtoId, quantidade);
     }
 
     public void deletar(int id) {
@@ -145,9 +179,7 @@ public class ProdutoService {
         if (quantidade <= 0) {
             throw new IllegalArgumentException("Quantidade de entrada deve ser maior que zero.");
         }
-        Produto produto = buscarAtivoPorId(produtoId);
-        produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + quantidade);
-        produtoRepository.atualizar(produto);
+        somarEstoque(buscarAtivoPorId(produtoId), quantidade);
     }
 
     /** Vazio vira nulo, que nao entra no indice unico; preenchido, nao pode ser de outro produto. */
