@@ -2,6 +2,27 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v1.5] - 2026-12-22
+
+### Adicionado
+- `GET /produtos`, `/produtos/inativos` e `/clientes` aceitam `page`, `size` e `search`. Sem `page`, a resposta continua sendo a lista inteira (`T16`).
+- `storebase-web`: tela de Clientes com busca, paginação e histórico de compras (`US12`).
+- CPF ou CNPJ no mesmo campo, com conferência dos dígitos verificadores, inclusive do CNPJ com letras (`US13`).
+- Telefone fixo e celular em campos separados (`US14`).
+- Endereço do cliente em campos separados (`US15`), preenchido pelo CEP com a ViaCEP (`US16`).
+- `storebase-web`: tela de Funcionários (`US17`).
+- Testes do `ClienteService`, do documento e da paginação (`T17`).
+
+### Alterado
+- O documento do cliente passa a ser gravado sem máscara. Cadastro antigo com documento inválido continua editável; a conferência só vale quando o documento muda (`US13`).
+- O texto de `endereco` é montado pelo servidor quando os campos separados são enviados (`US15`).
+- `POST` e `PUT /orcamentos` aceitam `cpfCnpj`, opcional, com a mesma conferência (`US13`).
+- Tela de Produtos do `storebase-web` busca e pagina no servidor (`T16`).
+- Front antigo: documento mostrado com máscara, e a busca da Nova Venda feita no servidor.
+
+### Corrigido
+- Cadastrar cliente com o documento de um excluído respondia só "Já existe um registro"; agora a mensagem diz de quem é (`US13`).
+
 ## [v1.4] - 2026-12-22
 
 ### Adicionado
