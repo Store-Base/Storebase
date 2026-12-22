@@ -4,7 +4,15 @@ import { useBuscaCep } from '../../hooks/useBuscaCep'
 import { atualizarCliente, cadastrarCliente } from '../../services/clientes'
 import type { Cliente, ClienteEntrada } from '../../types'
 import { documentoValido, formatarDocumento, limparDocumento } from '../../utils/documento'
-import { formatarCodigoIbge, formatarUf, OPCOES_INDICADOR_IE } from '../../utils/fiscal'
+import {
+  formatarCnae,
+  formatarCodigoIbge,
+  formatarUf,
+  OPCOES_ATIVIDADE,
+  OPCOES_FINALIDADE,
+  OPCOES_INDICADOR_IE,
+  OPCOES_REGIME,
+} from '../../utils/fiscal'
 import { formatarCep, formatarCodigo, formatarTelefone, soNumeros } from '../../utils/formatadores'
 import { Abas, AreaTexto, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 
@@ -22,6 +30,7 @@ type Erros = Partial<Record<CampoTexto, string>>
 
 const CONTRIBUINTE = '1'
 const ISENTO = '2'
+const NA_ABA_FISCAL = ['inscricaoEstadual', 'cnae']
 
 function valoresIniciais(cliente: Cliente | null): Valores {
   const telefone = soNumeros(cliente?.telefone ?? '')
@@ -37,6 +46,11 @@ function valoresIniciais(cliente: Cliente | null): Valores {
     indicadorIe: String(cliente?.indicadorIe ?? ''),
     inscricaoEstadual: cliente?.inscricaoEstadual ?? '',
     orgaoPublico: cliente?.orgaoPublico ?? false,
+    atividade: cliente?.atividade ?? '',
+    cnae: formatarCnae(cliente?.cnae ?? ''),
+    regimeTributario: cliente?.regimeTributario ?? '',
+    finalidadeCompra: cliente?.finalidadeCompra ?? '',
+    inscricaoMunicipal: cliente?.inscricaoMunicipal ?? '',
     cep: formatarCep(cliente?.cep ?? ''),
     logradouro: cliente?.logradouro ?? '',
     numero: cliente?.numero ?? '',
@@ -78,6 +92,7 @@ function validar(valores: Valores, documentoAtual: string | undefined): Erros {
   ) {
     erros.inscricaoEstadual = 'Informe o número da inscrição estadual.'
   }
+  if (valores.cnae && soNumeros(valores.cnae).length !== 7) erros.cnae = 'Informe os 7 dígitos.'
   return erros
 }
 
@@ -126,7 +141,7 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
     const comErro = Object.keys(validar(valores, documentoAtual))
     if (comErro.length > 0) {
       // Mostra a aba em que está o erro.
-      setAba(comErro.every((nome) => nome === 'inscricaoEstadual') ? 'fiscal' : 'dados')
+      setAba(comErro.every((nome) => NA_ABA_FISCAL.includes(nome)) ? 'fiscal' : 'dados')
       return
     }
 
@@ -273,9 +288,35 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
               conteudo: (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Selecao
+                    rotulo="Atividade"
+                    textoVazio="Não informada"
+                    opcoes={OPCOES_ATIVIDADE}
+                    value={valores.atividade}
+                    onChange={(evento) => mudar('atividade', evento.target.value)}
+                  />
+                  <Selecao
+                    rotulo="Para que compra"
+                    textoVazio="Não informado"
+                    opcoes={OPCOES_FINALIDADE}
+                    value={valores.finalidadeCompra}
+                    onChange={(evento) => mudar('finalidadeCompra', evento.target.value)}
+                  />
+                  {campo('cnae', 'CNAE principal', formatarCnae, {
+                    ...numerico,
+                    placeholder: '0000-0/00',
+                  })}
+                  <Selecao
+                    rotulo="Regime tributário"
+                    textoVazio="Não informado"
+                    opcoes={OPCOES_REGIME}
+                    value={valores.regimeTributario}
+                    onChange={(evento) => mudar('regimeTributario', evento.target.value)}
+                  />
+                  <Selecao
                     rotulo="Contribuinte do ICMS"
                     textoVazio="Não informado"
                     opcoes={OPCOES_INDICADOR_IE}
+                    dica="Define quais CFOP e CST a venda aceita."
                     value={valores.indicadorIe}
                     onChange={(evento) =>
                       setValores((atuais) => ({
@@ -291,6 +332,9 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
                     required: valores.indicadorIe === CONTRIBUINTE,
                     disabled: valores.indicadorIe === ISENTO,
                     maxLength: 25,
+                  })}
+                  {campo('inscricaoMunicipal', 'Inscrição municipal', undefined, {
+                    maxLength: 15,
                   })}
                   <div className="sm:col-span-2">
                     <CaixaMarcar
