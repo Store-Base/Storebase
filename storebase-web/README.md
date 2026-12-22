@@ -41,6 +41,16 @@ A função ainda rejeita com `FalhaApi`, então a tela precisa de um `catch` par
 estado de carregamento, sem mostrar a mensagem de novo. Para exibir o erro na própria
 tela, como no login, passe `erroNaTela: true` na chamada.
 
+## Listas
+
+`useListaPaginada` faz busca e página no servidor. `useConsulta` com `paginar` serve às rotas
+que devolvem a lista inteira, como estoque e funcionários.
+
+## Busca de CEP
+
+O cadastro de cliente consulta `https://viacep.com.br` direto do navegador, sem mandar o token
+do sistema. Sem resposta, o endereço é preenchido à mão.
+
 ## Cores
 
 Use os nomes definidos em `src/index.css` (`bg-superficie`, `text-texto-suave` e assim por

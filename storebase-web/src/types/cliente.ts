@@ -1,23 +1,35 @@
 import type { Venda } from './venda'
 
-export interface Cliente {
+/** Campos separados. Nulos no cliente antigo, que só tem o texto em endereco. */
+export interface EnderecoCliente {
+  /** 8 dígitos, sem máscara. */
+  cep: string | null
+  logradouro: string | null
+  numero: string | null
+  complemento: string | null
+  bairro: string | null
+  cidade: string | null
+  uf: string | null
+  codigoIbge: string | null
+}
+
+export interface Cliente extends EnderecoCliente {
   id: number
   nome: string
+  /** CPF (11 caracteres) ou CNPJ (14), sem máscara. */
   cpf: string
   email: string
+  /** Montado pelo servidor a partir dos campos separados. */
   endereco: string | null
   telefone: string | null
+  celular: string | null
   observacoes: string | null
   ativo: boolean
   /** Vem vazio nas listagens. Para as compras, use listarHistoricoCliente. */
   historicoCompras: Venda[]
 }
 
-export interface ClienteEntrada {
-  nome: string
-  cpf: string
-  email: string
-  endereco?: string | null
-  telefone?: string | null
-  observacoes?: string | null
+/** Campo opcional vazio vai como texto vazio: nulo faz o servidor manter o que já estava gravado. */
+export type ClienteEntrada = {
+  [campo in 'nome' | 'cpf' | 'email' | 'telefone' | 'celular' | 'observacoes' | keyof EnderecoCliente]: string
 }

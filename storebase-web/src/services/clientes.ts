@@ -1,8 +1,13 @@
-import type { Cliente, ClienteEntrada, Venda } from '../types'
+import type { Cliente, ClienteEntrada, FiltroPagina, Pagina, Venda } from '../types'
+import { limparDocumento } from '../utils/documento'
 import { http } from './http'
 
 export async function listarClientes(): Promise<Cliente[]> {
   return (await http.get<Cliente[]>('/clientes')).data
+}
+
+export async function listarPaginaClientes(filtro: FiltroPagina): Promise<Pagina<Cliente>> {
+  return (await http.get<Pagina<Cliente>>('/clientes', { params: filtro })).data
 }
 
 export async function buscarCliente(id: number): Promise<Cliente> {
@@ -13,8 +18,9 @@ export async function buscarClientesPorNome(nome: string): Promise<Cliente[]> {
   return (await http.get<Cliente[]>('/clientes/buscar', { params: { nome } })).data
 }
 
-export async function buscarClientePorCpf(cpf: string): Promise<Cliente> {
-  return (await http.get<Cliente>(`/clientes/cpf/${encodeURIComponent(cpf)}`)).data
+/** CPF ou CNPJ. Vai sem máscara: o servidor recusa a barra do CNPJ no endereço. */
+export async function buscarClientePorCpf(documento: string): Promise<Cliente> {
+  return (await http.get<Cliente>(`/clientes/cpf/${limparDocumento(documento)}`)).data
 }
 
 export async function listarHistoricoCliente(id: number): Promise<Venda[]> {

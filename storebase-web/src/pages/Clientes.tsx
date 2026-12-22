@@ -1,0 +1,183 @@
+import { History, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { FormularioCliente } from '../components/clientes/FormularioCliente'
+import { HistoricoComprasModal } from '../components/clientes/HistoricoComprasModal'
+import {
+  Botao,
+  BotaoIcone,
+  Campo,
+  Cartao,
+  type Coluna,
+  Confirmacao,
+  Etiqueta,
+  Paginacao,
+  Tabela,
+  Vazio,
+} from '../components/ui'
+import { useListaPaginada } from '../hooks/useListaPaginada'
+import { buscarCliente, excluirCliente, listarPaginaClientes } from '../services/clientes'
+import type { Cliente } from '../types'
+import { ehCnpj, formatarDocumento } from '../utils/documento'
+import { formatarCodigo, formatarTelefone } from '../utils/formatadores'
+
+export function Clientes() {
+  /** Cliente em edição, ou "novo". */
+  const [formulario, setFormulario] = useState<Cliente | 'novo'>()
+  const [historico, setHistorico] = useState<Cliente>()
+  const [aExcluir, setAExcluir] = useState<Cliente>()
+  const [ocupado, setOcupado] = useState(false)
+  const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
+    useListaPaginada(listarPaginaClientes)
+
+  async function editar(id: number) {
+    try {
+      setFormulario(await buscarCliente(id))
+    } catch {
+      // O http.ts já mostrou o aviso.
+    }
+  }
+
+  async function excluir(cliente: Cliente) {
+    setOcupado(true)
+    try {
+      await excluirCliente(cliente.id)
+      toast.success('Cliente excluído.')
+      setAExcluir(undefined)
+      recarregar()
+    } catch {
+      // O http.ts já mostrou o aviso.
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  const colunas: Coluna<Cliente>[] = [
+    {
+      titulo: 'Código',
+      celula: (cliente) => <span className="tabular-nums">{formatarCodigo(cliente.id)}</span>,
+    },
+    { titulo: 'Nome', celula: (cliente) => <span className="font-medium">{cliente.nome}</span> },
+    {
+      titulo: 'CPF ou CNPJ',
+      celula: (cliente) => (
+        <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
+          <Etiqueta tom={ehCnpj(cliente.cpf) ? 'roxo' : 'info'}>
+            {ehCnpj(cliente.cpf) ? 'PJ' : 'PF'}
+          </Etiqueta>
+          {formatarDocumento(cliente.cpf)}
+        </span>
+      ),
+    },
+    {
+      titulo: 'Contato',
+      celula: (cliente) => (
+        <>
+          <span className="block whitespace-nowrap tabular-nums">
+            {formatarTelefone(cliente.celular || cliente.telefone || '')}
+          </span>
+          <span className="block text-texto-suave">{cliente.email}</span>
+        </>
+      ),
+    },
+    {
+      titulo: 'Endereço',
+      celula: (cliente) => (
+        <span className="block max-w-56 truncate" title={cliente.endereco ?? undefined}>
+          {cliente.endereco}
+        </span>
+      ),
+    },
+    {
+      titulo: 'Ações',
+      celula: (cliente) => (
+        <div className="flex gap-1">
+          <BotaoIcone
+            icone={History}
+            dica="Histórico de compras"
+            alvo={cliente.nome}
+            onClick={() => setHistorico(cliente)}
+          />
+          <BotaoIcone
+            icone={Pencil}
+            dica="Editar"
+            alvo={cliente.nome}
+            onClick={() => editar(cliente.id)}
+          />
+          <BotaoIcone
+            icone={Trash2}
+            dica="Excluir"
+            alvo={cliente.nome}
+            onClick={() => setAExcluir(cliente)}
+          />
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <Cartao>
+      <div className="mb-4 flex flex-wrap items-end gap-4">
+        <div className="min-w-60 flex-1">
+          <Campo
+            rotulo="Buscar"
+            type="search"
+            placeholder="Nome, código, CPF, CNPJ ou e-mail"
+            value={busca}
+            onChange={(evento) => setBusca(evento.target.value)}
+          />
+        </div>
+        <Botao onClick={() => setFormulario('novo')}>
+          <Plus aria-hidden className="size-4" /> Novo cliente
+        </Botao>
+      </div>
+
+      <Tabela
+        legenda="Clientes"
+        colunas={colunas}
+        linhas={linhas}
+        chave={(cliente) => cliente.id}
+        carregando={carregando}
+        vazio={
+          falhou ? (
+            <Vazio
+              titulo="Não foi possível carregar os clientes"
+              acao={
+                <Botao variante="secundario" onClick={recarregar}>
+                  Tentar novamente
+                </Botao>
+              }
+            />
+          ) : (
+            <Vazio icone={Users} titulo="Nenhum cliente encontrado" />
+          )
+        }
+      />
+      {paginacao && <Paginacao {...paginacao} aoMudar={setPagina} />}
+
+      {formulario && (
+        <FormularioCliente
+          cliente={formulario === 'novo' ? null : formulario}
+          aoFechar={() => setFormulario(undefined)}
+          aoSalvar={() => {
+            setFormulario(undefined)
+            recarregar()
+          }}
+        />
+      )}
+      {historico && (
+        <HistoricoComprasModal cliente={historico} aoFechar={() => setHistorico(undefined)} />
+      )}
+      <Confirmacao
+        aberto={aExcluir !== undefined}
+        titulo="Excluir cliente"
+        mensagem={`"${aExcluir?.nome}" sai das listas e das vendas novas. As vendas antigas não mudam.`}
+        textoConfirmar="Excluir"
+        perigo
+        carregando={ocupado}
+        aoCancelar={() => setAExcluir(undefined)}
+        aoConfirmar={() => aExcluir && excluir(aExcluir)}
+      />
+    </Cartao>
+  )
+}

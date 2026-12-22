@@ -40,6 +40,8 @@ export function useConsulta<T>(consultar: () => Promise<T>) {
   const valida = resposta?.consultar === consultar ? resposta : undefined
   return {
     dados: valida?.dados ?? null,
+    /** Pode ser de uma consulta anterior, enquanto a atual não chega. */
+    ultimosDados: resposta?.dados ?? null,
     carregando: !valida,
     falhou: valida ? valida.falhou && valida.dados === null : false,
     recarregar,

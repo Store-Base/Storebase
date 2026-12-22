@@ -1,5 +1,6 @@
 export { Abas } from './Abas'
 export { Avisos } from './Avisos'
+export { AreaTexto } from './AreaTexto'
 export { Botao } from './Botao'
 export { BotaoIcone } from './BotaoIcone'
 export { Campo } from './Campo'

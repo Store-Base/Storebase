@@ -16,36 +16,27 @@ import {
   Tabela,
   Vazio,
 } from '../components/ui'
-import { useConsulta } from '../hooks/useConsulta'
+import { useListaPaginada } from '../hooks/useListaPaginada'
 import {
   buscarProduto,
   inativarProduto,
-  listarProdutos,
-  listarProdutosInativos,
+  listarPaginaProdutos,
+  listarPaginaProdutosInativos,
   reativarProduto,
 } from '../services/produtos'
 import type { Produto } from '../types'
-import { combinaComBusca } from '../utils/busca'
 import { formatarCodigo, formatarMoeda } from '../utils/formatadores'
-import { paginar } from '../utils/pagina'
 
 export function Produtos() {
   const [inativos, setInativos] = useState(false)
-  const [busca, setBusca] = useState('')
-  const [paginaPedida, setPaginaPedida] = useState(0)
   /** Produto em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Produto | 'novo'>()
   const [historico, setHistorico] = useState<Produto>()
   const [aConfirmar, setAConfirmar] = useState<Produto>()
   const [ocupado, setOcupado] = useState(false)
 
-  const { dados, carregando, falhou, recarregar } = useConsulta(
-    inativos ? listarProdutosInativos : listarProdutos,
-  )
-  const encontrados = (dados ?? []).filter((produto) =>
-    combinaComBusca(busca, produto.id, [produto.nome, produto.codigo, produto.categoria]),
-  )
-  const { linhas, pagina, totalPaginas } = paginar(encontrados, paginaPedida)
+  const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
+    useListaPaginada(inativos ? listarPaginaProdutosInativos : listarPaginaProdutos)
 
   async function editar(id: number) {
     try {
@@ -123,10 +114,7 @@ export function Produtos() {
             type="search"
             placeholder="Nome, código, referência ou categoria"
             value={busca}
-            onChange={(evento) => {
-              setBusca(evento.target.value)
-              setPaginaPedida(0)
-            }}
+            onChange={(evento) => setBusca(evento.target.value)}
           />
         </div>
         <Selecao
@@ -138,7 +126,7 @@ export function Produtos() {
           value={inativos ? 'inativos' : 'ativos'}
           onChange={(evento) => {
             setInativos(evento.target.value === 'inativos')
-            setPaginaPedida(0)
+            setPagina(0)
           }}
         />
         <Botao onClick={() => setFormulario('novo')}>
@@ -170,14 +158,7 @@ export function Produtos() {
           )
         }
       />
-      {encontrados.length > 0 && (
-        <Paginacao
-          pagina={pagina}
-          totalPaginas={totalPaginas}
-          totalItens={encontrados.length}
-          aoMudar={setPaginaPedida}
-        />
-      )}
+      {paginacao && <Paginacao {...paginacao} aoMudar={setPagina} />}
 
       {formulario && (
         <FormularioProduto
