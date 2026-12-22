@@ -154,7 +154,7 @@ class DescontoVendaTest extends ApiTestBase {
         mvc.perform(delete("/orcamentos/5/itens/1").header(AUTHORIZATION, token("VENDEDOR")))
                 .andExpect(status().isNoContent());
 
-        verify(orcamentoRepository).atualizarTotais(5, 0, 20);
+        verify(orcamentoRepository).atualizarTotais(5, 0, 0, 20);
     }
 
     @Test

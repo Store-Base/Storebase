@@ -25,7 +25,8 @@ public class MatrizTributariaRepository {
             rs.getBigDecimal("aliq_cbs"), rs.getBigDecimal("aliq_ibs_uf"), rs.getBigDecimal("aliq_ibs_mun"),
             rs.getBigDecimal("perc_reducao"), rs.getBigDecimal("aliq_is"), rs.getBigDecimal("valor_is_unitario"),
             rs.getString("cst_icms"), rs.getBigDecimal("aliq_icms"),
-            rs.getString("cst_ipi"), rs.getBigDecimal("aliq_ipi"));
+            rs.getString("cst_ipi"), rs.getBigDecimal("aliq_ipi"),
+            rs.getBigDecimal("perc_reducao_icms"), rs.getBigDecimal("mva_st"), rs.getBigDecimal("aliq_icms_st"));
 
     /** A regra do municipio ganha da regra da UF. */
     public Optional<RegraTributaria> buscarVigente(String ncm, String uf, String codigoIbge, LocalDate data) {
@@ -68,8 +69,9 @@ public class MatrizTributariaRepository {
     public void inserir(RegraTributaria regra) {
         String sql = "INSERT INTO matriz_tributaria (ncm, uf_destino, codigo_ibge_destino, vigencia_inicio, "
                 + "vigencia_fim, cst_ibs_cbs, c_class_trib, aliq_cbs, aliq_ibs_uf, aliq_ibs_mun, perc_reducao, "
-                + "aliq_is, valor_is_unitario, cst_icms, aliq_icms, cst_ipi, aliq_ipi) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "aliq_is, valor_is_unitario, cst_icms, aliq_icms, cst_ipi, aliq_ipi, "
+                + "perc_reducao_icms, mva_st, aliq_icms_st) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         jdbcTemplate.update(sql, campos(regra).toArray());
     }
 
@@ -78,7 +80,8 @@ public class MatrizTributariaRepository {
         String sql = "UPDATE matriz_tributaria SET ncm = ?, uf_destino = ?, codigo_ibge_destino = ?, "
                 + "vigencia_inicio = ?, vigencia_fim = ?, cst_ibs_cbs = ?, c_class_trib = ?, aliq_cbs = ?, "
                 + "aliq_ibs_uf = ?, aliq_ibs_mun = ?, perc_reducao = ?, aliq_is = ?, valor_is_unitario = ?, "
-                + "cst_icms = ?, aliq_icms = ?, cst_ipi = ?, aliq_ipi = ? WHERE id = ?";
+                + "cst_icms = ?, aliq_icms = ?, cst_ipi = ?, aliq_ipi = ?, "
+                + "perc_reducao_icms = ?, mva_st = ?, aliq_icms_st = ? WHERE id = ?";
         List<Object> parametros = campos(regra);
         parametros.add(regra.id());
         return jdbcTemplate.update(sql, parametros.toArray());
@@ -103,6 +106,9 @@ public class MatrizTributariaRepository {
         campos.add(r.aliqIcms());
         campos.add(r.cstIpi());
         campos.add(r.aliqIpi());
+        campos.add(r.percReducaoIcms());
+        campos.add(r.mvaSt());
+        campos.add(r.aliqIcmsSt());
         return campos;
     }
 }

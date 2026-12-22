@@ -34,6 +34,7 @@ public class OrcamentoRepository {
         o.setCpfCnpj(rs.getString("cpf_cnpj"));
         o.setValidadeDias(rs.getInt("validade_dias"));
         o.setDesconto(rs.getDouble("desconto"));
+        o.setImpostosSomados(rs.getDouble("impostos_somados"));
         o.setFormaPagamento(rs.getString("forma_pagamento"));
         o.setParcelas(rs.getInt("parcelas"));
         o.setTaxaJuros(rs.getDouble("taxa_juros"));
@@ -65,7 +66,7 @@ public class OrcamentoRepository {
      * que amarra orcamento + itens fica em OrcamentoService (@Transactional).
      */
     public int inserirOrcamento(Orcamento orc) {
-        String sql = "INSERT INTO orcamento (valor_total, status, cliente_id, usuario_id, nome_comprador, cpf_cnpj, validade_dias, desconto, forma_pagamento, parcelas, taxa_juros) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO orcamento (valor_total, status, cliente_id, usuario_id, nome_comprador, cpf_cnpj, validade_dias, desconto, forma_pagamento, parcelas, taxa_juros, impostos_somados) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -84,19 +85,20 @@ public class OrcamentoRepository {
             stmt.setString(9, orc.getFormaPagamento());
             stmt.setInt(10, orc.getParcelas());
             stmt.setDouble(11, orc.getTaxaJuros());
+            stmt.setDouble(12, orc.getImpostosSomados());
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
     }
 
     public void atualizarOrcamento(Orcamento orc) {
-        String sql = "UPDATE orcamento SET valor_total=?, cliente_id=?, usuario_id=?, nome_comprador=?, cpf_cnpj=?, validade_dias=?, desconto=?, forma_pagamento=?, parcelas=?, taxa_juros=? WHERE id=?";
+        String sql = "UPDATE orcamento SET valor_total=?, cliente_id=?, usuario_id=?, nome_comprador=?, cpf_cnpj=?, validade_dias=?, desconto=?, forma_pagamento=?, parcelas=?, taxa_juros=?, impostos_somados=? WHERE id=?";
         Object clienteId = orc.getClienteId() > 0
                 ? orc.getClienteId()
                 : new SqlParameterValue(Types.INTEGER, null);
         jdbcTemplate.update(sql, orc.getValorTotal(), clienteId, orc.getUsuarioId(),
                 orc.getNomeComprador(), orc.getCpfCnpj(), orc.getValidadeDias(), orc.getDesconto(),
-                orc.getFormaPagamento(), orc.getParcelas(), orc.getTaxaJuros(), orc.getId());
+                orc.getFormaPagamento(), orc.getParcelas(), orc.getTaxaJuros(), orc.getImpostosSomados(), orc.getId());
     }
 
     /** INSERT simples de item, usado dentro das transacoes de criar/atualizar. */
@@ -155,8 +157,8 @@ public class OrcamentoRepository {
         jdbcTemplate.update("UPDATE orcamento SET status = ? WHERE id = ?", status, id);
     }
 
-    public void atualizarTotais(int orcamentoId, double desconto, double valorTotal) {
-        jdbcTemplate.update("UPDATE orcamento SET desconto = ?, valor_total = ? WHERE id = ?",
-                desconto, valorTotal, orcamentoId);
+    public void atualizarTotais(int orcamentoId, double desconto, double impostosSomados, double valorTotal) {
+        jdbcTemplate.update("UPDATE orcamento SET desconto = ?, impostos_somados = ?, valor_total = ? WHERE id = ?",
+                desconto, impostosSomados, valorTotal, orcamentoId);
     }
 }

@@ -57,6 +57,7 @@ public class RelatorioVendasService {
         return new RelatorioVendas(vendas.size(), total, porPagamento,
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::subtotal).sum()),
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::desconto).sum()),
+                Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::impostos).sum()),
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::juros).sum()),
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::devolvido).sum()),
                 vendas.isEmpty() ? 0 : Dinheiro.arredondar(total / vendas.size()),
@@ -72,8 +73,9 @@ public class RelatorioVendasService {
                 cliente == null ? null : cliente.getNome(), cliente == null ? null : cliente.getCpf(),
                 venda.getFuncionarioNome(), venda.getFormaPagamento(), venda.getParcelas(),
                 venda.getItens().stream().mapToInt(RelatorioVendasService::quantidadeLiquida).sum(),
-                subtotal, venda.getDesconto(),
-                Dinheiro.arredondar(venda.getValorTotal() - (subtotal - venda.getDesconto())),
+                subtotal, venda.getDesconto(), venda.getImpostosSomados(),
+                Dinheiro.arredondar(venda.getValorTotal()
+                        - (subtotal - venda.getDesconto() + venda.getImpostosSomados())),
                 venda.getValorLiquido(), venda.getCreditoUsado(), venda.getValorDevolvido(),
                 venda.getItens().stream().map(RelatorioVendasService::montarItem).toList());
     }

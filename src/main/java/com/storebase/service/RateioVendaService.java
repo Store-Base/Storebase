@@ -33,9 +33,13 @@ public class RateioVendaService {
                 BigDecimal.valueOf(Dinheiro.arredondar(venda.getDesconto() - nosItens)));
     }
 
-    /** O que o cliente pagou por item, com a parte dele nos juros. A soma e sempre o total da venda. */
+    /** O que o cliente pagou por item, com os impostos dele e a parte dele nos juros. A soma e sempre o total da venda. */
     public List<BigDecimal> valoresPagos(Venda venda) {
-        List<BigDecimal> liquidos = dividirDesconto(venda);
+        List<BigDecimal> liquidos = new ArrayList<>(dividirDesconto(venda));
+        for (int i = 0; i < liquidos.size(); i++) {
+            BigDecimal impostos = BigDecimal.valueOf(venda.getItens().get(i).getImpostosSomados());
+            liquidos.set(i, liquidos.get(i).add(impostos));
+        }
         BigDecimal soma = liquidos.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         List<BigDecimal> pagos = new ArrayList<>();
         BigDecimal acumulado = BigDecimal.ZERO;

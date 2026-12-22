@@ -1,14 +1,18 @@
 package com.storebase.service;
 
 import com.storebase.model.Cliente;
+import com.storebase.model.CodigosVenda;
 import com.storebase.model.ConfiguracaoTributaria;
 import com.storebase.model.Emitente;
 import com.storebase.model.ItemCalculo;
+import com.storebase.model.OperacaoFiscal;
 import com.storebase.model.Produto;
+import com.storebase.model.RegimeTributario;
 import com.storebase.model.RegraTributaria;
 import com.storebase.model.ResultadoImposto;
 import com.storebase.model.SimulacaoEntrada;
 import com.storebase.model.SimulacaoTributos;
+import com.storebase.model.Tributo;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ConfiguracaoTributariaRepository;
 import com.storebase.repository.EmitenteRepository;
@@ -22,9 +26,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -32,6 +38,12 @@ import java.util.function.Function;
  */
 @Service
 public class SimulacaoTributosService {
+
+    /**
+     * IBS, CBS e IS so passam a ser cobrados nesta data (acordo homologado no STF em 21/12/2026, que ainda vai
+     * ao plenario). Ela pode mudar, e por isso tambem fica em Configuracoes.
+     */
+    static final LocalDate INICIO_COBRANCA = LocalDate.of(2027, 3, 1);
 
     @Autowired
     private ConfiguracaoTributariaRepository configuracaoRepository;
@@ -45,19 +57,26 @@ public class SimulacaoTributosService {
     private MatrizTributariaRepository matrizRepository;
     @Autowired
     private CalculadoraTributariaService calculadora;
+    @Autowired
+    private CodigosFiscaisService codigosService;
 
     private record Destino(String uf, String codigoIbge) {
     }
 
     public ConfiguracaoTributaria buscarConfiguracao() {
-        return new ConfiguracaoTributaria(configuracaoRepository.reformaAtiva());
+        return new ConfiguracaoTributaria(configuracaoRepository.reformaAtiva(), inicioCobranca());
     }
 
     public void salvarConfiguracao(ConfiguracaoTributaria configuracao) {
         if (configuracao.reformaAtiva() == null) {
-            throw new IllegalArgumentException("Informe se a Reforma Tributária fica ativa.");
+            throw new IllegalArgumentException("Informe se o cálculo dos impostos fica ativo.");
         }
-        configuracaoRepository.salvar(configuracao.reformaAtiva());
+        configuracaoRepository.salvar(configuracao.reformaAtiva(),
+                configuracao.inicioCobranca() == null ? inicioCobranca() : configuracao.inicioCobranca());
+    }
+
+    private LocalDate inicioCobranca() {
+        return configuracaoRepository.inicioCobranca().orElse(INICIO_COBRANCA);
     }
 
     public SimulacaoTributos simular(SimulacaoEntrada entrada) {
@@ -65,7 +84,7 @@ public class SimulacaoTributosService {
             throw new IllegalArgumentException("Informe ao menos um item.");
         }
         if (!configuracaoRepository.reformaAtiva()) {
-            return new SimulacaoTributos(false, List.of(), null, List.of());
+            return new SimulacaoTributos(false, List.of(), null, List.of(), null);
         }
 
         List<Produto> produtos = new ArrayList<>();
@@ -88,15 +107,47 @@ public class SimulacaoTributosService {
         List<BigDecimal> liquidos = calculadora.ratearDesconto(valores, noTotal);
 
         List<String> avisos = new ArrayList<>();
-        Optional<Destino> destino = definirDestino(entrada, avisos);
+        Optional<Emitente> emitente = emitenteRepository.buscar();
+        Optional<Destino> destino = definirDestino(entrada, emitente, avisos);
         LocalDate hoje = LocalDate.now();
+        LocalDate inicio = inicioCobranca();
+        Set<Tributo> somam = emitente.map(e -> definirSoma(e, !hoje.isBefore(inicio))).orElse(Set.of());
+        List<CodigosVenda.Item> codigos = codigosService.conferir(entrada).itens();
         List<SimulacaoTributos.Item> itens = new ArrayList<>();
         for (int i = 0; i < produtos.size(); i++) {
             Produto produto = produtos.get(i);
             RegraTributaria regra = destino.flatMap(d -> buscarRegra(produto, d, hoje, avisos)).orElse(null);
-            itens.add(montarItem(produto, entrada.itens().get(i).quantidade(), liquidos.get(i), regra));
+            OperacaoFiscal operacao = codigos.isEmpty() ? OperacaoFiscal.SEM_DADOS
+                    : new OperacaoFiscal(codigos.get(i).cfop(), codigos.get(i).cst(), somam);
+            itens.add(montarItem(produto, entrada.itens().get(i).quantidade(), liquidos.get(i), regra, operacao));
         }
-        return new SimulacaoTributos(true, itens, somar(itens), avisos);
+        return new SimulacaoTributos(true, itens, somar(itens), avisos, hoje.isBefore(inicio) ? inicio : null);
+    }
+
+    /**
+     * O que o regime deixa somar ao total. No Simples, o IPI, o IBS e a CBS vao na guia unica; acima do
+     * sublimite, so o IBS sai dela. O MEI paga valor fixo e nao cobra nenhum.
+     */
+    private static Set<Tributo> definirSoma(Emitente emitente, boolean reformaCobrada) {
+        int crt = emitente.crt();
+        if (crt == RegimeTributario.CRT_MEI) {
+            return Set.of();
+        }
+        Set<Tributo> somam = EnumSet.of(Tributo.ICMS_ST);
+        if (crt == RegimeTributario.CRT_NORMAL) {
+            somam.add(Tributo.IPI);
+        }
+        if (reformaCobrada) {
+            somam.add(Tributo.IS);
+            boolean regular = RegimeTributario.REGULAR.equals(emitente.regimeIbsCbs());
+            if (regular) {
+                somam.add(Tributo.CBS);
+            }
+            if (regular || crt == RegimeTributario.CRT_EXCESSO) {
+                somam.add(Tributo.IBS);
+            }
+        }
+        return somam;
     }
 
     private Produto buscarProduto(SimulacaoEntrada.Item item) {
@@ -133,11 +184,11 @@ public class SimulacaoTributosService {
     }
 
     /** Vazio quando nao da para saber o destino: a venda inteira fica sem tributo, com um aviso so. */
-    private Optional<Destino> definirDestino(SimulacaoEntrada entrada, List<String> avisos) {
-        Optional<Emitente> emitente = emitenteRepository.buscar();
-        if (emitente.filter(e -> "SIMPLES".equals(e.regimeIbsCbs())).isPresent()) {
-            avisos.add("A loja recolhe IBS e CBS dentro do Simples Nacional. Os valores seguem a matriz tributária "
-                    + "e podem não ser os que a loja recolhe.");
+    private Optional<Destino> definirDestino(SimulacaoEntrada entrada, Optional<Emitente> emitente,
+                                             List<String> avisos) {
+        if (emitente.filter(e -> RegimeTributario.SIMPLES.equals(e.regimeIbsCbs())).isPresent()) {
+            avisos.add("A loja recolhe IBS e CBS dentro do Simples Nacional. Os valores da matriz tributária são só "
+                    + "uma referência e podem não ser os que a loja recolhe.");
         }
 
         Optional<Cliente> cliente = Optional.empty();
@@ -188,15 +239,17 @@ public class SimulacaoTributosService {
     }
 
     private SimulacaoTributos.Item montarItem(Produto produto, int quantidade, BigDecimal valor,
-                                              RegraTributaria regra) {
+                                              RegraTributaria regra, OperacaoFiscal operacao) {
         if (regra == null) {
             return new SimulacaoTributos.Item(produto.getId(), produto.getNome(), produto.getNcm(),
-                    null, null, null, null, valor, null);
+                    null, null, operacao.cfop(), operacao.cst(), null, valor, null);
         }
         ResultadoImposto tributos = calculadora.calcular(
-                new ItemCalculo(quantidade, valor, Boolean.TRUE.equals(produto.getIncideImpostoSeletivo())), regra);
+                new ItemCalculo(quantidade, valor, Boolean.TRUE.equals(produto.getIncideImpostoSeletivo())), regra,
+                operacao);
         return new SimulacaoTributos.Item(produto.getId(), produto.getNome(), produto.getNcm(),
-                regra.cstIbsCbs(), regra.cClassTrib(), regra.cstIcms(), regra.cstIpi(), valor, tributos);
+                regra.cstIbsCbs(), regra.cClassTrib(), operacao.cfop(),
+                operacao.cst() == null ? regra.cstIcms() : operacao.cst(), regra.cstIpi(), valor, tributos);
     }
 
     static SimulacaoTributos.Totais somar(List<SimulacaoTributos.Item> itens) {
@@ -208,9 +261,13 @@ public class SimulacaoTributosService {
         BigDecimal is = somar(itens, ResultadoImposto::valorIs);
         BigDecimal icms = somar(itens, ResultadoImposto::valorIcms);
         BigDecimal ipi = somar(itens, ResultadoImposto::valorIpi);
+        BigDecimal icmsSt = somar(itens, ResultadoImposto::valorIcmsSt);
+        BigDecimal somado = somar(itens, ResultadoImposto::valorSomado);
+        Set<Tributo> somados = EnumSet.noneOf(Tributo.class);
+        itens.stream().filter(item -> item.tributos() != null).forEach(item -> somados.addAll(item.tributos().somados()));
         BigDecimal reforma = cbs.add(ibsUf).add(ibsMun).add(is);
-        return new SimulacaoTributos.Totais(produtos, cbs, ibsUf, ibsMun, is, icms, ipi,
-                reforma, icms.add(ipi), produtos.add(reforma));
+        return new SimulacaoTributos.Totais(produtos, cbs, ibsUf, ibsMun, is, icms, icmsSt, ipi,
+                reforma, icms.add(icmsSt).add(ipi), somado, produtos.add(somado), somados);
     }
 
     private static BigDecimal somar(List<SimulacaoTributos.Item> itens,

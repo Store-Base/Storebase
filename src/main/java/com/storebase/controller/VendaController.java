@@ -111,15 +111,20 @@ public class VendaController {
             ItemVenda item = new ItemVenda(produto, qtd);
             Object descontoItem = itemJson.get("descontoUnitario");
             item.setDescontoUnitario(descontoItem != null ? ((Number) descontoItem).doubleValue() : 0);
+            item.setCfop((String) itemJson.get("cfop"));
+            item.setCst((String) itemJson.get("cst"));
             itens.add(item);
         }
         venda.setItens(itens);
 
-        vendaService.registrarVenda(venda, Boolean.TRUE.equals(body.get("entrega")));
+        Object impostos = body.get("impostosSomados");
+        vendaService.registrarVenda(venda, Boolean.TRUE.equals(body.get("entrega")),
+                impostos != null ? ((Number) impostos).doubleValue() : null);
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id",    venda.getId());
         resp.put("total", venda.getValorTotal());
+        resp.put("impostosSomados", venda.getImpostosSomados());
         return ResponseEntity.status(201).body(resp);
     }
 

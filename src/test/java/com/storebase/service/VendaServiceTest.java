@@ -78,7 +78,7 @@ class VendaServiceTest {
         Venda venda = venda(1, 2);
         venda.setDesconto(20);
 
-        vendaService.registrarVenda(venda, false);
+        vendaService.registrarVenda(venda, false, null);
 
         assertEquals(180, venda.getValorTotal());
         assertEquals(200, venda.getItens().get(0).getSubtotal());
@@ -106,7 +106,7 @@ class VendaServiceTest {
         venda.setParcelas(3);
         venda.setTaxaJuros(2);
 
-        vendaService.registrarVenda(venda, false);
+        vendaService.registrarVenda(venda, false, null);
 
         // 180 + 2% x 3 parcelas
         assertEquals(190.80, venda.getValorTotal(), 0.001);
@@ -119,7 +119,7 @@ class VendaServiceTest {
         baixaFunciona();
         Venda venda = venda(80, 2);
 
-        vendaService.registrarVendaDeOrcamento(venda, false);
+        vendaService.registrarVendaDeOrcamento(venda, false, null);
 
         assertEquals(160, venda.getValorTotal());
     }
@@ -133,7 +133,7 @@ class VendaServiceTest {
     }
 
     private String erroAoRegistrar(Venda venda) {
-        return assertThrows(IllegalArgumentException.class, () -> vendaService.registrarVenda(venda, false)).getMessage();
+        return assertThrows(IllegalArgumentException.class, () -> vendaService.registrarVenda(venda, false, null)).getMessage();
     }
 
     private void baixaFunciona() {

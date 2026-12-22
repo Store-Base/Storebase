@@ -35,6 +35,7 @@ public class RelatorioRepository {
         v.setParcelas(rs.getInt("parcelas"));
         v.setTaxaJuros(rs.getDouble("taxa_juros"));
         v.setCreditoUsado(rs.getDouble("credito_usado"));
+        v.setImpostosSomados(rs.getDouble("impostos_somados"));
         v.setValorDevolvido(rs.getDouble("valor_devolvido"));
         int clienteId = rs.getInt("c_id");
         if (!rs.wasNull()) {
@@ -72,7 +73,7 @@ public class RelatorioRepository {
     /** Inclui a venda avulsa, sem cliente. Os itens de todas as vendas vem numa consulta so. */
     public List<Venda> listarVendasPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
         String sql = "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, " +
-                     "v.credito_usado, v.valor_devolvido, " +
+                     "v.credito_usado, v.valor_devolvido, v.impostos_somados, " +
                      "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
                      "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
                      "FROM pedido v " +
@@ -116,7 +117,7 @@ public class RelatorioRepository {
     }
 
     /**
-     * O valor_total do pedido ja vem com o desconto abatido e os juros somados. Por isso o
+     * O valor_total do pedido ja vem com o desconto abatido, e os impostos e os juros somados. Por isso o
      * liquido e o valor_total menos o que foi devolvido, e o bruto devolve o desconto.
      */
     public Map<String, Double> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {

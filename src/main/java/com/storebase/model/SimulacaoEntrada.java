@@ -15,8 +15,9 @@ public record SimulacaoEntrada(Integer clienteId, boolean entrega, BigDecimal de
     /**
      * @param precoUnitario    nulo usa o preco cadastrado
      * @param descontoUnitario em reais, por unidade. Nulo e o mesmo que zero
+     * @param cfop             nulo, assim como o CST, usa o sugerido pelo cadastro do produto
      */
     public record Item(Integer produtoId, Integer quantidade, BigDecimal precoUnitario,
-                       BigDecimal descontoUnitario) {
+                       BigDecimal descontoUnitario, String cfop, String cst) {
     }
 }

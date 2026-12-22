@@ -77,7 +77,7 @@ class EntradaNotaTest extends ApiTestBase {
     @Test
     void leOXmlEReconheceOProdutoPeloCodigoDeBarras() throws Exception {
         when(emitenteRepository.buscar())
-                .thenReturn(Optional.of(new Emitente("Loja", "12345678000195", "SP", "3550308", 1, "REGULAR")));
+                .thenReturn(Optional.of(new Emitente("Loja", "12345678000195", "SP", "3550308", 1, "REGULAR", null)));
         ler(NOTA).andExpect(status().isOk())
                 .andExpect(jsonPath("$.numero").value("1234"))
                 .andExpect(jsonPath("$.chaveAcesso").value(CHAVE))
@@ -98,7 +98,7 @@ class EntradaNotaTest extends ApiTestBase {
     @Test
     void reconhecePelaEntradaAnteriorEAvisaOQueMereceAtencao() throws Exception {
         when(emitenteRepository.buscar())
-                .thenReturn(Optional.of(new Emitente("Loja", "99999999000191", "SP", "3550308", 1, "REGULAR")));
+                .thenReturn(Optional.of(new Emitente("Loja", "99999999000191", "SP", "3550308", 1, "REGULAR", null)));
         when(entradaNotaRepository.buscarProduto("11222333000181", "F-2")).thenReturn(Optional.of(1));
         when(entradaNotaRepository.buscarDuplicada(CHAVE, "11222333000181", "1234", "1")).thenReturn(Optional.of(9));
         ler(NOTA.replace("<cStat>100</cStat>", "")).andExpect(status().isOk())

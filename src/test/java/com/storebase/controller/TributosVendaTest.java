@@ -45,7 +45,8 @@ class TributosVendaTest extends ApiTestBase {
     void cenario() {
         when(configuracaoTributariaRepository.reformaAtiva()).thenReturn(true);
         when(emitenteRepository.buscar()).thenReturn(Optional.of(
-                new Emitente("Loja Teste", "11222333000181", "PR", "4113700", 3, "REGULAR")));
+                new Emitente("Loja Teste", "11222333000181", "PR", "4113700", 3, "REGULAR", null)));
+        when(configuracaoTributariaRepository.inicioCobranca()).thenReturn(Optional.of(LocalDate.now().plusDays(1)));
         produto(1, 50, "12345678");
         produto(2, 100, null);
         when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
@@ -66,7 +67,7 @@ class TributosVendaTest extends ApiTestBase {
         // Itens de 100 e 100, desconto de 20: 90 para cada.
         vender("\"desconto\":20,", "{\"produtoId\":1,\"quantidade\":2},{\"produtoId\":2,\"quantidade\":1}")
                 .andExpect(status().isCreated())
-                // O total cobrado nao muda com os tributos.
+                // Antes da data de cobranca, o total nao muda com os tributos.
                 .andExpect(jsonPath("$.total").value(180.0));
 
         SimulacaoTributos.Item gravado = gravado();
@@ -143,7 +144,7 @@ class TributosVendaTest extends ApiTestBase {
     void painelESoDoAdministradorEConfereOPeriodo() throws Exception {
         BigDecimal um = BigDecimal.ONE;
         when(tributoVendaRepository.somarPeriodo(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31)))
-                .thenReturn(new PainelTributos(BigDecimal.TEN, um, um, um, um, um, um, um, um, um));
+                .thenReturn(new PainelTributos(BigDecimal.TEN, um, um, um, um, um, um, um, um, um, um, um));
 
         painel("ADMINISTRADOR", "2027-01-01", "2027-01-31").andExpect(status().isOk())
                 .andExpect(jsonPath("$.receitaLiquida").value(10));
@@ -184,6 +185,6 @@ class TributosVendaTest extends ApiTestBase {
         BigDecimal zero = BigDecimal.ZERO;
         return new RegraTributaria(1L, "12345678", "PR", null, LocalDate.of(2020, 1, 1), null, "999", "999001",
                 new BigDecimal(aliqCbs), new BigDecimal("2"), BigDecimal.ONE, zero, zero, zero,
-                "00", BigDecimal.TEN, null, zero);
+                "00", BigDecimal.TEN, null, zero, zero, zero, zero);
     }
 }

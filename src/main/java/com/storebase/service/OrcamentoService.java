@@ -38,6 +38,9 @@ public class OrcamentoService {
     private DescontoService descontoService;
 
     @Autowired
+    private TributosVendaService tributosService;
+
+    @Autowired
     private FormaPagamentoService formaPagamentoService;
 
     @Transactional
@@ -114,7 +117,14 @@ public class OrcamentoService {
         }
         CondicaoPagamento.validarJuros(orcamento.getTaxaJuros());
         orcamento.setDesconto(descontoService.conferir(orcamento.getDesconto(), itensDoDesconto(orcamento)));
+        CondicaoPagamento.validarDesconto(orcamento.getDesconto(), orcamento.somarItens());
+        orcamento.setImpostosSomados(estimarImpostos(orcamento));
         orcamento.calcularTotal();
+    }
+
+    /** O que falta no cadastro nao impede o orcamento: os impostos sao calculados de novo na venda. */
+    private double estimarImpostos(Orcamento orcamento) {
+        return orcamento.getItens().isEmpty() ? 0 : tributosService.estimar(orcamento);
     }
 
     /** O item que chega na requisicao so traz o id do produto. Sem desconto, o nome e a categoria nao fazem falta. */
@@ -195,16 +205,19 @@ public class OrcamentoService {
         List<DescontoService.Item> itens = itensDoDesconto(orcamento);
         descontoService.conferirLimites(descontoNoTotal, itens);
         orcamento.setDesconto(Dinheiro.arredondar(descontoNoTotal + DescontoService.somar(itens)));
+        orcamento.setImpostosSomados(estimarImpostos(orcamento));
         orcamento.calcularTotal();
-        orcamentoRepository.atualizarTotais(orcamentoId, orcamento.getDesconto(), orcamento.getValorTotal());
+        orcamentoRepository.atualizarTotais(orcamentoId, orcamento.getDesconto(), orcamento.getImpostosSomados(),
+                orcamento.getValorTotal());
     }
 
     /**
      * @param entrega define o destino dos tributos da venda, como em VendaService.registrarVenda
      * @param credito parte do total paga com o credito do cliente
+     * @param impostosConferidos como em VendaService.registrarVenda
      */
     @Transactional
-    public Venda converterEmVenda(int orcamentoId, boolean entrega, double credito) {
+    public Venda converterEmVenda(int orcamentoId, boolean entrega, double credito, Double impostosConferidos) {
         Orcamento orcamento = buscarPorId(orcamentoId);
 
         if (CONVERTIDO.equals(orcamento.getStatus())) {
@@ -245,7 +258,7 @@ public class OrcamentoService {
             venda.getItens().add(item);
         }
 
-        vendaService.registrarVendaDeOrcamento(venda, entrega);
+        vendaService.registrarVendaDeOrcamento(venda, entrega, impostosConferidos);
         orcamentoRepository.atualizarStatus(orcamentoId, CONVERTIDO);
 
         return venda;
