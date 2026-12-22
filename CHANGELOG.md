@@ -2,7 +2,7 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
-## [Não lançado]
+## [v1.3] - 2026-12-21
 
 ### Adicionado
 - `storebase-web`: tipos do JSON e uma função por rota da API, com tratamento global de erro (`T12`).
