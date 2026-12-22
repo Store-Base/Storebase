@@ -189,6 +189,12 @@ CREATE TABLE IF NOT EXISTS matriz_tributaria (
 CREATE INDEX IF NOT EXISTS idx_matriz_busca
     ON matriz_tributaria (ncm, uf_destino, codigo_ibge_destino, vigencia_inicio);
 
+-- M15 feature/configuracao-reforma (a M14 fica reservada para os tributos gravados na venda, na v2.0)
+CREATE TABLE IF NOT EXISTS configuracao_tributaria (
+    id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    reforma_ativa BOOLEAN NOT NULL DEFAULT FALSE
+);
+
 CREATE TABLE IF NOT EXISTS historico_preco_produto (
     id SERIAL PRIMARY KEY,
     produto_id INT NOT NULL,

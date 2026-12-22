@@ -1,6 +1,7 @@
 package com.storebase;
 
 import com.storebase.repository.ClienteRepository;
+import com.storebase.repository.ConfiguracaoTributariaRepository;
 import com.storebase.repository.DashboardRepository;
 import com.storebase.repository.EmitenteRepository;
 import com.storebase.repository.FuncionarioRepository;
@@ -40,6 +41,8 @@ public abstract class ApiTestBase {
 
     @MockBean
     protected ClienteRepository clienteRepository;
+    @MockBean
+    protected ConfiguracaoTributariaRepository configuracaoTributariaRepository;
     @MockBean
     protected DashboardRepository dashboardRepository;
     @MockBean
