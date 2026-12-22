@@ -89,7 +89,7 @@ export function RelatorioEstoqueAtual() {
   )
 }
 
-const SEM_DESCONTO = 'O valor dos itens não considera o desconto nem os juros da venda.'
+const SEM_DESCONTO = 'O valor dos itens não considera o desconto, os impostos nem os juros da venda.'
 
 const VAZIO = <Vazio titulo="Nenhum produto vendido no período" />
 

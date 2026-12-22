@@ -9,9 +9,11 @@ export interface Periodo {
 export interface RelatorioVendas {
   quantidadeTotal: number
   totalGeral: number
-  /** Soma dos itens, antes do desconto e dos juros. */
+  /** Soma dos itens, antes do desconto, dos impostos e dos juros. */
   subtotal: number
   desconto: number
+  /** Tributos somados ao total, por fora do preço. */
+  impostos: number
   juros: number
   /** Devoluções das vendas do período. O totalGeral já está sem elas. */
   devolvido: number
@@ -70,6 +72,8 @@ export interface VendaRelatorio {
   quantidadeItens: number
   subtotal: number
   desconto: number
+  /** Tributos somados ao total, por fora do preço. */
+  impostos: number
   juros: number
   /** Já sem o devolvido, como a quantidade de itens. */
   total: number
@@ -99,7 +103,7 @@ export interface FaturamentoMes {
   mes: string
   /** Antes do desconto. */
   receitaBruta: number
-  /** O que ficou na loja: com desconto e juros, sem as devoluções. */
+  /** O que ficou na loja: com desconto, impostos somados e juros, sem as devoluções. */
   receitaLiquida: number
 }
 

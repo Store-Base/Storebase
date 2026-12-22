@@ -1,26 +1,25 @@
 import { useState } from 'react'
-import { erroDescontoItem, erroDescontoTotal, type RegrasVenda } from '../utils/desconto'
-import { calcularPagamento, descontoPercentual, FORMA_CREDITO } from '../utils/pagamento'
-import { type ItemCarrinho, totalNoCarrinho } from './useCarrinho'
+import type { RegrasVenda } from '../utils/desconto'
+import { calcularPagamento, FORMA_CREDITO, valorAPagar } from '../utils/pagamento'
+import type { Desconto } from './useDesconto'
 
 interface CondicaoGravada {
-  desconto: number
   formaPagamento: string
   parcelas: number
   taxaJuros: number
 }
 
-/** Desconto, forma de pagamento e parcelas da venda ou do orçamento, com as regras do servidor. */
+/** Forma de pagamento e parcelas da venda ou do orçamento, com as regras do servidor. */
 export function usePagamento(
-  itens: ItemCarrinho[],
   subtotal: number,
-  { descontoPorItem, limites, formas }: RegrasVenda,
+  desconto: Desconto,
+  /** Os que somam ao total. */
+  impostos: number,
+  formas: RegrasVenda['formas'],
   inicial?: CondicaoGravada,
   /** Crédito que o cliente escolhido tem na loja. */
   saldoCredito = 0,
 ) {
-  const [emPercentual, setEmPercentual] = useState(false)
-  const [desconto, setDesconto] = useState(inicial?.desconto ? String(inicial.desconto) : '')
   const [forma, setForma] = useState(() => {
     const ativas = formas.filter(({ ativo }) => ativo)
     return (
@@ -40,23 +39,11 @@ export function usePagamento(
     return codigo === inicial?.formaPagamento ? Math.max(doCadastro, inicial.parcelas) : doCadastro
   }
 
-  // Em centavos, para a soma não acumular erro de arredondamento.
-  const nosItens =
-    itens.reduce(
-      (soma, item) =>
-        soma + Math.round((item.precoUnitario * item.quantidade - totalNoCarrinho(item)) * 100),
-      0,
-    ) / 100
-  const noTotal = emPercentual
-    ? descontoPercentual(subtotal, Number(desconto))
-    : Math.round(Number(desconto) * 100) / 100
-  // O servidor só conhece o desconto em reais.
-  const descontoTotal = descontoPorItem ? nosItens : noTotal
-  const aPagar = Math.round((subtotal - descontoTotal) * 100) / 100
+  const aPagar = valorAPagar(subtotal, desconto.valor, impostos)
   const creditoUsado = Math.round(Number(credito) * 100) / 100
   const soCredito = creditoUsado > 0 && creditoUsado === aPagar
   const condicao = {
-    desconto: descontoTotal,
+    desconto: desconto.valor,
     formaPagamento: soCredito ? FORMA_CREDITO : forma,
     parcelas: soCredito ? 1 : parcelas,
     taxaJuros: !soCredito && parcelas > 1 ? Number(taxa) : 0,
@@ -67,26 +54,17 @@ export function usePagamento(
     setParcelas(Math.min(parcelas, maximoParcelas(nova)))
   }
 
-  function mudarEmPercentual(novo: boolean) {
-    setEmPercentual(novo)
-    // 10 reais não podem virar 10% sem a pessoa perceber.
-    setDesconto('')
-  }
-
   return {
     /** O que os campos mostram, como a pessoa digitou. */
-    campos: { emPercentual, desconto, forma, parcelas, taxa, credito },
+    campos: { forma, parcelas, taxa, credito },
     saldoCredito,
     /** O maior crédito que cabe nesta venda. */
     maximoCredito: Math.max(0, Math.min(saldoCredito, aPagar)),
     /** O crédito cobre a venda inteira: não há o que pagar de outra forma. */
     soCredito,
-    descontoPorItem,
     /** As ativas e a que já estava no orçamento, mesmo desativada. */
     formas: formas.filter(({ ativo, codigo }) => ativo || codigo === inicial?.formaPagamento),
     maximoParcelas: maximoParcelas(forma),
-    mudarEmPercentual,
-    setDesconto,
     mudarForma,
     setParcelas,
     setTaxa,
@@ -97,21 +75,14 @@ export function usePagamento(
     resumo: {
       ...condicao,
       subtotal,
-      porItem: descontoPorItem,
+      porItem: desconto.porItem,
+      impostos,
       creditoUsado,
-      ...calcularPagamento(
-        subtotal,
-        condicao.desconto,
-        condicao.parcelas,
-        condicao.taxaJuros,
-        creditoUsado,
-      ),
+      ...calcularPagamento(aPagar, condicao.parcelas, condicao.taxaJuros, creditoUsado),
     },
     erros: {
       credito: erroCredito(creditoUsado, saldoCredito, aPagar),
-      desconto: descontoPorItem
-        ? itens.map((item) => erroDescontoItem(item, limites)).find(Boolean)
-        : erroDescontoTotal(noTotal, subtotal, itens, limites),
+      desconto: desconto.erro,
       taxa: condicao.taxaJuros < 0 ? 'A taxa não pode ser negativa.' : undefined,
     },
   }

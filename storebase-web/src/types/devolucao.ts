@@ -29,7 +29,7 @@ export interface ItemDisponivel {
   codigo: string
   quantidade: number
   quantidadeDevolvida: number
-  /** O que o cliente pagou pela quantidade vendida, com os descontos e os juros. */
+  /** O que o cliente pagou pela quantidade vendida, com os descontos, os impostos somados e os juros. */
   valorPago: number
   valorDevolvido: number
 }

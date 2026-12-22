@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '../../hooks/useAuth'
 import { type ItemCarrinho, passaDoEstoque, useCarrinho } from '../../hooks/useCarrinho'
-import { useConsulta } from '../../hooks/useConsulta'
+import { useDesconto } from '../../hooks/useDesconto'
+import { useImpostosVenda } from '../../hooks/useImpostosVenda'
 import { usePagamento } from '../../hooks/usePagamento'
-import { useSimulacaoTributos } from '../../hooks/useSimulacaoTributos'
-import { buscarConfiguracaoTributaria } from '../../services/tributos'
 import { registrarVenda } from '../../services/vendas'
 import { descontoUnitario, type RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
@@ -14,9 +13,9 @@ import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, CaixaMarcar, Cartao, Confirmacao } from '../ui'
 import { CamposPagamento } from './CamposPagamento'
+import { ImpostosDaVenda } from './ImpostosDaVenda'
 import { ItensCarrinho } from './ItensCarrinho'
 import { ResumoPagamento } from './ResumoPagamento'
-import { ResumoTributos } from './ResumoTributos'
 
 /** Quem usa troca a key depois de aoRegistrar, para começar outra venda do zero. */
 export function FormularioVenda({
@@ -29,7 +28,6 @@ export function FormularioVenda({
   const { sessao } = useAuth()
   const { itens, subtotal, adicionar, mudarItem, remover } = useCarrinho()
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
-  const pagamento = usePagamento(itens, subtotal, regras, undefined, cliente?.saldoCredito)
   const [entrega, setEntrega] = useState(false)
   const [observacoes, setObservacoes] = useState('')
   const [tentou, setTentou] = useState(false)
@@ -41,30 +39,35 @@ export function FormularioVenda({
 
   const unidades = itens.reduce((soma, item) => soma + item.quantidade, 0)
   const semEstoque = itens.some(passaDoEstoque)
-  const { total, parcelas, formaPagamento } = pagamento.resumo
+  const itensDaVenda = itens.map((item) => ({
+    produtoId: item.produtoId,
+    quantidade: item.quantidade,
+    descontoUnitario: descontoDoItem(item),
+    cfop: item.cfop || null,
+    cst: item.cst || null,
+  }))
 
-  const { dados: configuracao } = useConsulta(buscarConfiguracaoTributaria)
-  const reformaAtiva = configuracao?.reformaAtiva ?? false
-  const tributos = useSimulacaoTributos(
-    reformaAtiva && itens.length > 0 && !pagamento.erros.desconto
-      ? {
-          clienteId: cliente?.id ?? null,
-          entrega,
-          desconto: pagamento.condicao.desconto,
-          itens: itens.map((item) => ({
-            produtoId: item.produtoId,
-            quantidade: item.quantidade,
-            precoUnitario: item.precoUnitario,
-            descontoUnitario: descontoDoItem(item),
-          })),
-        }
+  const desconto = useDesconto(itens, subtotal, regras)
+  const tributos = useImpostosVenda(
+    itens.length > 0 && !desconto.erro
+      ? { clienteId: cliente?.id ?? null, entrega, desconto: desconto.valor, itens: itensDaVenda }
       : null,
   )
+  const pagamento = usePagamento(
+    subtotal,
+    desconto,
+    tributos.impostos,
+    regras.formas,
+    undefined,
+    cliente?.saldoCredito,
+  )
+  const { total, parcelas, formaPagamento } = pagamento.resumo
+  const codigosErrados = tributos.codigos?.itens.some(({ erro }) => erro) ?? false
 
   function conferir() {
     setTentou(true)
     if (itens.length === 0) return
-    if (semEstoque) return
+    if (semEstoque || codigosErrados || tributos.calculando || tributos.falhou) return
     if (Object.values(pagamento.erros).some(Boolean)) return
     setConfirmando(true)
   }
@@ -78,13 +81,10 @@ export function FormularioVenda({
         funcionarioId: sessao.id,
         ...pagamento.condicao,
         creditoUsado: pagamento.creditoUsado,
+        impostosSomados: tributos.impostos,
         entrega,
         observacoes: observacoes.trim() || null,
-        itens: itens.map((item) => ({
-          produtoId: item.produtoId,
-          quantidade: item.quantidade,
-          descontoUnitario: descontoDoItem(item),
-        })),
+        itens: itensDaVenda,
       })
       toast.success('Venda registrada.')
       // O servidor usa o preço cadastrado, que pode ter mudado com o carrinho aberto.
@@ -99,6 +99,8 @@ export function FormularioVenda({
       // Mantém o carrinho, para a pessoa corrigir e tentar de novo.
       setSalvando(false)
       setConfirmando(false)
+      // Os impostos podem ter mudado com o carrinho aberto.
+      tributos.recalcular()
     }
   }
 
@@ -124,7 +126,7 @@ export function FormularioVenda({
             {unidades} {unidades === 1 ? 'unidade' : 'unidades'} no carrinho
           </p>
         </Cartao>
-        {reformaAtiva && <ResumoTributos {...tributos} />}
+        <ImpostosDaVenda impostos={tributos} itens={itens} aoMudar={mudarItem} />
       </div>
 
       <Cartao titulo="Fechamento">
@@ -142,15 +144,13 @@ export function FormularioVenda({
               <p className="mt-1 text-sm text-texto-suave">Sem cliente, a venda é avulsa.</p>
             )}
           </div>
-          {reformaAtiva && (
-            <CaixaMarcar
-              rotulo="Venda com entrega"
-              dica="Os tributos seguem o município do cliente. Sem entrega, o da loja."
-              checked={entrega}
-              onChange={(evento) => setEntrega(evento.target.checked)}
-            />
-          )}
-          <CamposPagamento pagamento={pagamento} mostrarErros />
+          <CaixaMarcar
+            rotulo="Venda com entrega"
+            dica="O CFOP e os impostos seguem o endereço do cliente. Sem entrega, o da loja."
+            checked={entrega}
+            onChange={(evento) => setEntrega(evento.target.checked)}
+          />
+          <CamposPagamento desconto={desconto} pagamento={pagamento} mostrarErros />
           <AreaTexto
             rotulo="Observações"
             rows={2}
@@ -170,7 +170,19 @@ export function FormularioVenda({
               Há item com quantidade acima do estoque.
             </p>
           )}
-          <Botao onClick={conferir}>Finalizar venda</Botao>
+          {tentou && codigosErrados && (
+            <p role="alert" className="text-sm font-medium text-erro-texto">
+              Há item com CFOP e CST que não podem ser usados. Veja em Impostos da venda.
+            </p>
+          )}
+          {tentou && tributos.falhou && (
+            <p role="alert" className="text-sm font-medium text-erro-texto">
+              Os impostos não foram calculados. Tente de novo em Impostos da venda.
+            </p>
+          )}
+          <Botao carregando={tributos.calculando} onClick={conferir}>
+            Finalizar venda
+          </Botao>
         </div>
       </Cartao>
 

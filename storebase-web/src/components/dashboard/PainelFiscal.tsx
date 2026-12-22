@@ -8,7 +8,7 @@ import { formatarMoeda } from '../../utils/formatadores'
 import { GraficoRosca } from '../graficos/GraficoRosca'
 import { Campo, Cartao, Indicadores, ResultadoConsulta, Vazio } from '../ui'
 
-/** Receita e tributos gravados nas vendas do período. Só aparece com a Reforma ligada. */
+/** Receita e tributos gravados nas vendas do período. Só aparece com o cálculo dos impostos ligado. */
 export function PainelFiscal() {
   const { dados: configuracao } = useConsulta(buscarConfiguracaoTributaria)
   const [hoje] = useState(() => dataIso(new Date()))
@@ -63,7 +63,7 @@ function Valores(painel: PainelTributos) {
     { nome: 'CBS', valor: painel.valorCbs, cor: 'azul' },
     { nome: 'IBS (UF e município)', valor: painel.valorIbsUf + painel.valorIbsMun, cor: 'laranja' },
     { nome: 'Imposto Seletivo', valor: painel.valorIs, cor: 'verde' },
-    { nome: 'ICMS', valor: painel.valorIcms, cor: 'amarelo' },
+    { nome: 'ICMS e ICMS-ST', valor: painel.valorIcms + painel.valorIcmsSt, cor: 'amarelo' },
     { nome: 'IPI', valor: painel.valorIpi, cor: 'roxo' },
   ] as const
   const comValor = partes.filter(({ valor }) => valor > 0)
@@ -81,19 +81,24 @@ function Valores(painel: PainelTributos) {
           {
             nome: 'Tributos da Reforma',
             valor: formatarMoeda(painel.totalReforma),
-            detalhe: 'CBS, IBS e IS, por fora do preço',
+            detalhe: 'CBS, IBS e IS, somados ou não',
           },
           {
             nome: 'ICMS e IPI',
             valor: formatarMoeda(painel.totalLegado),
-            detalhe: 'só informativos',
+            detalhe: 'com o ICMS-ST, somados ou não',
+          },
+          {
+            nome: 'Somado às vendas',
+            valor: formatarMoeda(painel.totalSomado),
+            detalhe: 'cobrado do cliente, por fora do preço',
           },
         ]}
       />
       {comValor.length === 0 ? (
         <Vazio
           titulo="Nenhum tributo gravado no período"
-          descricao="Os tributos são gravados nas vendas feitas com a Reforma ligada e com regra na matriz."
+          descricao="Os tributos são gravados nas vendas feitas com o cálculo ligado e com regra na matriz."
         />
       ) : (
         <GraficoRosca
@@ -103,7 +108,7 @@ function Valores(painel: PainelTributos) {
         />
       )}
       <p className="text-sm text-texto-suave">
-        Receita com o desconto e sem os juros. Os valores não servem para apuração.
+        Receita com o desconto, sem os juros e sem os impostos somados. Os valores não servem para apuração.
       </p>
     </>
   )

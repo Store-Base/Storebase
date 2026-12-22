@@ -2,6 +2,8 @@ import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '../../hooks/useAuth'
 import { useCarrinho } from '../../hooks/useCarrinho'
+import { useDesconto } from '../../hooks/useDesconto'
+import { useImpostosVenda } from '../../hooks/useImpostosVenda'
 import { usePagamento } from '../../hooks/usePagamento'
 import { atualizarOrcamento, criarOrcamento } from '../../services/orcamentos'
 import type { Orcamento } from '../../types'
@@ -45,10 +47,35 @@ export function FormularioOrcamento({
       quantidade,
       desconto: desconto > 0 ? String(desconto) : '',
       descontoEmPercentual: false,
+      cfop: '',
+      cst: '',
     })),
   )
   const [validade, setValidade] = useState(String(orcamento?.validadeDias ?? 7))
-  const pagamento = usePagamento(itens, subtotal, regras, orcamento ?? undefined)
+  const itensDoOrcamento = itens.map((item) => ({
+    produtoId: item.produtoId,
+    quantidade: item.quantidade,
+    precoUnitario: item.precoUnitario,
+    descontoUnitario: regras.descontoPorItem ? descontoUnitario(item) : 0,
+  }))
+  const desconto = useDesconto(itens, subtotal, regras, orcamento?.desconto)
+  const { impostos } = useImpostosVenda(
+    itens.length > 0 && !desconto.erro
+      ? {
+          clienteId: cliente?.id ?? null,
+          entrega: false,
+          desconto: desconto.valor,
+          itens: itensDoOrcamento,
+        }
+      : null,
+  )
+  const pagamento = usePagamento(
+    subtotal,
+    desconto,
+    impostos,
+    regras.formas,
+    orcamento ?? undefined,
+  )
   /** Dado antes de a loja trocar para o desconto por item. */
   const descontoAntigo =
     regras.descontoPorItem && !orcamento?.itens.some((item) => item.descontoUnitario > 0)
@@ -92,12 +119,7 @@ export function FormularioOrcamento({
       usuarioId: orcamento?.usuarioId ?? sessao.id,
       validadeDias: dias,
       ...pagamento.condicao,
-      itens: itens.map((item) => ({
-        produtoId: item.produtoId,
-        quantidade: item.quantidade,
-        precoUnitario: item.precoUnitario,
-        descontoUnitario: regras.descontoPorItem ? descontoUnitario(item) : 0,
-      })),
+      itens: itensDoOrcamento,
     }
     setSalvando(true)
     try {
@@ -159,10 +181,15 @@ export function FormularioOrcamento({
             erro={visiveis.validade}
             dica={vencimento()}
           />
-          <CamposPagamento pagamento={pagamento} mostrarErros={tentou} />
+          <CamposPagamento desconto={desconto} pagamento={pagamento} mostrarErros={tentou} />
         </div>
 
         <ResumoPagamento {...pagamento.resumo} />
+        {impostos > 0 && (
+          <p className="text-right text-sm text-texto-suave">
+            Impostos estimados para retirada na loja. A venda calcula de novo ao converter.
+          </p>
+        )}
       </form>
     </Modal>
   )

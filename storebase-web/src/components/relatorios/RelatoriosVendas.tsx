@@ -34,7 +34,7 @@ export function RelatorioFaturamentoAno({ ano }: { ano: number }) {
         const liquida = formatarMoeda(somar('receitaLiquida'))
         const indicadores = [
           { nome: `Receita bruta em ${ano}`, valor: bruta, detalhe: 'antes do desconto' },
-          { nome: `Receita líquida em ${ano}`, valor: liquida, detalhe: 'com desconto e juros' },
+          { nome: `Receita líquida em ${ano}`, valor: liquida, detalhe: 'com desconto, impostos somados e juros' },
         ]
         return (
           <div className="flex flex-col gap-4">

@@ -192,7 +192,7 @@ export function FormularioDevolucao({
           chave={({ item }) => item.produtoId}
         />
         <p className="mt-3 text-sm text-texto-suave">
-          O valor pago já considera os descontos e os juros da venda. Desmarque
+          O valor pago já considera os descontos, os impostos somados e os juros da venda. Desmarque
           &quot;Volta&quot; quando o produto vier com defeito e não puder ir
           para o estoque.
         </p>
