@@ -63,7 +63,7 @@ public class OrcamentoService {
 
     public void adicionarItem(int orcamentoId, ItemOrcamento item) {
         Orcamento orcamento = buscarPorId(orcamentoId);
-        Produto produto = produtoService.buscarPorId(item.getProduto().getId());
+        Produto produto = produtoService.buscarAtivoPorId(item.getProduto().getId());
 
         item.setOrcamentoId(orcamentoId);
         item.setProduto(produto);

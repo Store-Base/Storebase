@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -7,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.storebase.model.Produto;
+import com.storebase.model.SituacaoEstoque;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.ProdutoRepository;
 
@@ -24,11 +26,18 @@ public class ProdutoService {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
         }
         if (produto.getCodigo() == null || produto.getCodigo().isBlank()) {
-            throw new IllegalArgumentException("Código do produto não pode ser vazio.");
+            throw new IllegalArgumentException("Código de referência do produto não pode ser vazio.");
         }
         produtoRepository.buscarPorCodigo(produto.getCodigo()).ifPresent(p -> {
-            throw new IllegalArgumentException("Já existe um produto com o código: " + produto.getCodigo());
+            throw new IllegalArgumentException(p.isAtivo()
+                    ? "Já existe um produto com o código de referência: " + produto.getCodigo()
+                    : "O código de referência " + produto.getCodigo() + " é do produto inativo " + p.getNome()
+                            + ". Reative esse produto ou use outro código.");
         });
+        if (produto.getEstoqueMinimo() == null) {
+            produto.setEstoqueMinimo(Produto.ESTOQUE_MINIMO_PADRAO);
+        }
+        validarEstoqueMinimo(produto);
         produtoRepository.salvar(produto);
     }
 
@@ -37,6 +46,14 @@ public class ProdutoService {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
         }
         Produto existente = buscarPorId(produto.getId());
+
+        // A tela antiga nao envia o estoque minimo: sem ele, vale o que ja estava gravado.
+        if (produto.getEstoqueMinimo() == null) {
+            produto.setEstoqueMinimo(existente.getEstoqueMinimo());
+        }
+        validarEstoqueMinimo(produto);
+        // Inativar e reativar tem rotas proprias; editar nao muda isso.
+        produto.setAtivo(existente.isAtivo());
 
         if (existente.getPrecoVenda() != produto.getPrecoVenda()
                 || existente.getCusto() != produto.getCusto()) {
@@ -51,14 +68,31 @@ public class ProdutoService {
     }
 
     public void deletar(int id) {
-        Produto produto = buscarPorId(id);
-        produto.setAtivo(false);
-        produtoRepository.atualizar(produto);
+        buscarPorId(id);
+        produtoRepository.deletar(id);
+    }
+
+    public void reativar(int id) {
+        buscarPorId(id);
+        produtoRepository.reativar(id);
     }
 
     public Produto buscarPorId(int id) {
         return produtoRepository.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Produto não encontrado com id: " + id));
+    }
+
+    /** Para vender, orcar ou movimentar estoque: o produto precisa estar ativo. */
+    public Produto buscarAtivoPorId(int id) {
+        Produto produto = buscarPorId(id);
+        if (!produto.isAtivo()) {
+            throw new IllegalArgumentException("Produto inativo: " + produto.getNome());
+        }
+        return produto;
+    }
+
+    public List<Produto> listarInativos() {
+        return produtoRepository.listarInativos();
     }
 
     public List<Produto> listarTodos() {
@@ -70,10 +104,17 @@ public class ProdutoService {
     }
 
     public Optional<Produto> buscarPorCodigo(String codigo) {
-        return produtoRepository.buscarPorCodigo(codigo);
+        return produtoRepository.buscarPorCodigo(codigo).filter(Produto::isAtivo);
     }
 
-    public List<Produto> listarEstoqueBaixo(int limite) {
+    /** Sem limite, vale o estoque minimo de cada produto. */
+    public List<Produto> listarEstoqueBaixo(Integer limite) {
+        if (limite == null) {
+            return listarTodos().stream()
+                    .filter(p -> p.getSituacaoEstoque() != SituacaoEstoque.OK)
+                    .sorted(Comparator.comparingInt(Produto::getQuantidadeEstoque))
+                    .toList();
+        }
         return produtoRepository.listarEstoqueBaixo(limite);
     }
 
@@ -81,8 +122,14 @@ public class ProdutoService {
         if (quantidade <= 0) {
             throw new IllegalArgumentException("Quantidade de entrada deve ser maior que zero.");
         }
-        Produto produto = buscarPorId(produtoId);
+        Produto produto = buscarAtivoPorId(produtoId);
         produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + quantidade);
         produtoRepository.atualizar(produto);
+    }
+
+    private void validarEstoqueMinimo(Produto produto) {
+        if (produto.getEstoqueMinimo() < 0) {
+            throw new IllegalArgumentException("Estoque mínimo não pode ser negativo.");
+        }
     }
 }

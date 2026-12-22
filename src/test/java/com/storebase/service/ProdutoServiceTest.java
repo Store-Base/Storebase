@@ -11,7 +11,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -62,5 +65,77 @@ class ProdutoServiceTest {
         produtoService.cadastrar(produto);
 
         verify(produtoRepository).salvar(produto);
+    }
+
+    @Test
+    void cadastrarSemEstoqueMinimoUsaOPadrao() {
+        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+
+        produtoService.cadastrar(produto);
+
+        assertEquals(10, produto.getEstoqueMinimo());
+    }
+
+    @Test
+    void cadastrarComEstoqueMinimoNegativoLancaExcecao() {
+        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        produto.setEstoqueMinimo(-1);
+
+        assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
+        verify(produtoRepository, never()).salvar(any());
+    }
+
+    @Test
+    void cadastrarComCodigoDeProdutoInativoOrientaAReativar() {
+        when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.of(gravado(false)));
+
+        var erro = assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(
+                new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5)));
+        assertTrue(erro.getMessage().contains("Reative"));
+    }
+
+    @Test
+    void atualizarMantemOMinimoNaoInformadoEASituacaoDoCadastro() {
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado(false)));
+        Produto edicao = new Produto("Mouse novo", "MS-001", 89.90, 55, "Periféricos", 5);
+        edicao.setId(1);
+
+        produtoService.atualizar(edicao);
+
+        assertEquals(50, edicao.getEstoqueMinimo());
+        assertFalse(edicao.isAtivo());
+        verify(produtoRepository).atualizar(edicao);
+    }
+
+    @Test
+    void deletarSoInativa() {
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado(true)));
+
+        produtoService.deletar(1);
+
+        verify(produtoRepository).deletar(1);
+    }
+
+    @Test
+    void buscaPorCodigoIgnoraInativo() {
+        when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.of(gravado(false)));
+
+        assertTrue(produtoService.buscarPorCodigo("MS-001").isEmpty());
+    }
+
+    @Test
+    void entradaEmProdutoInativoLancaExcecao() {
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado(false)));
+
+        assertThrows(IllegalArgumentException.class, () -> produtoService.registrarEntrada(1, 5));
+        verify(produtoRepository, never()).atualizar(any());
+    }
+
+    private static Produto gravado(boolean ativo) {
+        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        produto.setId(1);
+        produto.setEstoqueMinimo(50);
+        produto.setAtivo(ativo);
+        return produto;
     }
 }

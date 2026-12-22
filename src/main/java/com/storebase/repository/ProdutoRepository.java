@@ -35,11 +35,12 @@ public class ProdutoRepository {
         p.setCfop(rs.getString("cfop"));
         p.setCst(rs.getString("cst"));
         p.setAtivo(rs.getBoolean("ativo")); // Mapeamento da nova coluna!
+        p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
         return p;
     };
 
     public void salvar(Produto produto) {
-        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -56,6 +57,7 @@ public class ProdutoRepository {
             stmt.setString(11, produto.getNcm());
             stmt.setString(12, produto.getCfop());
             stmt.setString(13, produto.getCst());
+            stmt.setInt(14, produto.getEstoqueMinimo());
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
@@ -63,12 +65,12 @@ public class ProdutoRepository {
 
     public void atualizar(Produto produto) {
         // Coluna 'ativo' adicionada no UPDATE!
-        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, quantidade_estoque=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=? WHERE id=?";
+        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, quantidade_estoque=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=? WHERE id=?";
         jdbcTemplate.update(sql,
                 produto.getNome(), produto.getCodigo(), produto.getPrecoVenda(), produto.getCusto(),
                 produto.getCategoria(), produto.getQuantidadeEstoque(), produto.getIcms(), produto.getIpi(),
                 produto.getPis(), produto.getCofins(), produto.getNcm(), produto.getCfop(), produto.getCst(),
-                produto.isAtivo(), produto.getId());
+                produto.isAtivo(), produto.getEstoqueMinimo(), produto.getId());
     }
 
     public int baixarEstoque(int produtoId, int quantidade) {
@@ -81,9 +83,13 @@ public class ProdutoRepository {
         jdbcTemplate.update("UPDATE produto SET ativo = false WHERE id=?", id);
     }
 
+    public void reativar(int id) {
+        jdbcTemplate.update("UPDATE produto SET ativo = true WHERE id=?", id);
+    }
+
+    /** Traz tambem o produto inativo: vendas antigas e a reativacao dependem disso. */
     public Optional<Produto> buscarPorId(int id) {
-        // Filtro ativo = true
-        String sql = "SELECT * FROM produto WHERE id=? AND ativo = true";
+        String sql = "SELECT * FROM produto WHERE id=?";
         return jdbcTemplate.query(sql, MAPPER, id).stream().findFirst();
     }
 
@@ -92,15 +98,19 @@ public class ProdutoRepository {
         return jdbcTemplate.query("SELECT * FROM produto WHERE ativo = true ORDER BY nome", MAPPER);
     }
 
+    public List<Produto> listarInativos() {
+        return jdbcTemplate.query("SELECT * FROM produto WHERE ativo = false ORDER BY nome", MAPPER);
+    }
+
     public List<Produto> buscarPorNome(String nome) {
         // Filtro ativo = true
         String sql = "SELECT * FROM produto WHERE nome ILIKE ? AND ativo = true ORDER BY nome";
         return jdbcTemplate.query(sql, MAPPER, "%" + nome + "%");
     }
 
+    /** Traz tambem o produto inativo, porque o codigo dele continua ocupado no banco. */
     public Optional<Produto> buscarPorCodigo(String codigo) {
-        // Filtro ativo = true
-        String sql = "SELECT * FROM produto WHERE codigo=? AND ativo = true";
+        String sql = "SELECT * FROM produto WHERE codigo=?";
         return jdbcTemplate.query(sql, MAPPER, codigo).stream().findFirst();
     }
 

@@ -36,6 +36,9 @@ public class VendaService {
             Produto produtoDoBanco = produtoRepository.buscarPorId(item.getProduto().getId())
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Produto não encontrado com id: " + item.getProduto().getId()));
+            if (!produtoDoBanco.isAtivo()) {
+                throw new IllegalArgumentException("Produto inativo não pode ser vendido: " + produtoDoBanco.getNome());
+            }
             item.setProduto(produtoDoBanco);
             item.calcularSubtotal(); // recalcula com o preço real do banco
 
