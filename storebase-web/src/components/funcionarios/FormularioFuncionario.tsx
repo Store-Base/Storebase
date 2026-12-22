@@ -85,7 +85,6 @@ export function FormularioFuncionario({
           <Campo
             rotulo="Nome"
             required
-            autoFocus
             maxLength={255}
             value={nome}
             onChange={(evento) => setNome(evento.target.value)}

@@ -59,7 +59,7 @@ export default function Componentes() {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
+    <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Componentes</h1>
         <AlternarTema />
@@ -172,6 +172,6 @@ export default function Componentes() {
           toast.success('Registro de exemplo excluído.')
         }}
       />
-    </div>
+    </main>
   )
 }
