@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.Produto;
+import com.storebase.model.SituacaoEstoque;
 import com.storebase.service.ProdutoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,10 +25,7 @@ public class EstoqueController {
         List<Map<String, Object>> alertas = new ArrayList<>();
 
         for (Produto p : todos) {
-            String status;
-            if (p.getQuantidadeEstoque() < 5)       status = "CRITICO";
-            else if (p.getQuantidadeEstoque() < 10) status = "BAIXO";
-            else                                     status = "OK";
+            SituacaoEstoque status = p.getSituacaoEstoque();
 
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("produtoId",   p.getId());
@@ -35,10 +33,11 @@ public class EstoqueController {
             item.put("codigo",      p.getCodigo());
             item.put("categoria",   p.getCategoria());
             item.put("quantidade",  p.getQuantidadeEstoque());
+            item.put("estoqueMinimo", p.getEstoqueMinimo());
             item.put("status",      status);
 
             items.add(item);
-            if (!"OK".equals(status)) alertas.add(item);
+            if (status != SituacaoEstoque.OK) alertas.add(item);
         }
 
         Map<String, Object> result = new HashMap<>();
@@ -60,7 +59,7 @@ public class EstoqueController {
     public Map<String, Object> ajustarEstoque(@RequestBody Map<String, Integer> body) {
         int produtoId  = body.get("produtoId");
         int quantidade = body.get("quantidade");
-        Produto p = produtoService.buscarPorId(produtoId);
+        Produto p = produtoService.buscarAtivoPorId(produtoId);
         p.setQuantidadeEstoque(quantidade);
         produtoService.atualizar(p);
         return Map.of("produtoId", p.getId(), "novaQuantidade", quantidade);

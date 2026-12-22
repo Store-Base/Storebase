@@ -49,13 +49,11 @@ public class RelatorioController {
         List<Produto> produtos = relatorioService.listarEstoque();
         List<Map<String, Object>> result = new ArrayList<>();
         for (Produto p : produtos) {
-            String status = p.getQuantidadeEstoque() < 5 ? "CRITICO"
-                    : p.getQuantidadeEstoque() < 10 ? "BAIXO" : "OK";
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("nomeProduto", p.getNome());
             m.put("codigo", p.getCodigo());
             m.put("quantidade", p.getQuantidadeEstoque());
-            m.put("status", status);
+            m.put("status", p.getSituacaoEstoque());
             result.add(m);
         }
         return result;

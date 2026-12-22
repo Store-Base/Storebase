@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.model.SituacaoEstoque;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -7,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,16 +32,12 @@ public class DashboardRepository {
         stats.put("totalClientes", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cliente", Integer.class));
         stats.put("totalFuncionarios", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM usuario", Integer.class));
 
-        jdbcTemplate.query(
-                "SELECT SUM(CASE WHEN quantidade_estoque<5 THEN 1 ELSE 0 END) AS criticos," +
-                "SUM(CASE WHEN quantidade_estoque>=5 AND quantidade_estoque<10 THEN 1 ELSE 0 END) AS baixos FROM produto",
-                (RowCallbackHandler) rs -> {
-                    int criticos = rs.getInt("criticos");
-                    int baixos = rs.getInt("baixos");
-                    stats.put("alertasCriticos", criticos);
-                    stats.put("alertasBaixos", baixos);
-                    stats.put("alertasEstoque", criticos + baixos);
-                });
+        Map<SituacaoEstoque, Integer> situacoes = contarPorSituacao();
+        int criticos = situacoes.get(SituacaoEstoque.CRITICO);
+        int baixos = situacoes.get(SituacaoEstoque.BAIXO);
+        stats.put("alertasCriticos", criticos);
+        stats.put("alertasBaixos", baixos);
+        stats.put("alertasEstoque", criticos + baixos);
 
         stats.put("orcamentosAbertos",
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM orcamento WHERE status='aberto'", Integer.class));
@@ -120,21 +118,21 @@ public class DashboardRepository {
         Map<String, Object> stats = new HashMap<>();
 
         jdbcTemplate.query(
-                "SELECT COUNT(*) AS total," +
-                "SUM(CASE WHEN quantidade_estoque<5 THEN 1 ELSE 0 END) AS criticos," +
-                "SUM(CASE WHEN quantidade_estoque>=5 AND quantidade_estoque<10 THEN 1 ELSE 0 END) AS baixos," +
-                "SUM(CASE WHEN quantidade_estoque>=10 THEN 1 ELSE 0 END) AS ok," +
-                "COALESCE(SUM(quantidade_estoque*custo),0) AS valor_total FROM produto",
+                "SELECT COUNT(*) AS total, COALESCE(SUM(quantidade_estoque*custo),0) AS valor_total " +
+                "FROM produto WHERE ativo = true",
                 (RowCallbackHandler) rs -> {
                     stats.put("totalProdutos", rs.getInt("total"));
-                    stats.put("produtosCriticos", rs.getInt("criticos"));
-                    stats.put("produtosBaixos", rs.getInt("baixos"));
-                    stats.put("produtosOK", rs.getInt("ok"));
                     stats.put("valorTotalEstoque", rs.getDouble("valor_total"));
                 });
 
+        Map<SituacaoEstoque, Integer> situacoes = contarPorSituacao();
+        stats.put("produtosCriticos", situacoes.get(SituacaoEstoque.CRITICO));
+        stats.put("produtosBaixos", situacoes.get(SituacaoEstoque.BAIXO));
+        stats.put("produtosOK", situacoes.get(SituacaoEstoque.OK));
+
         List<Map<String, Object>> alertas = jdbcTemplate.query(
-                "SELECT id, nome, codigo, quantidade_estoque FROM produto WHERE quantidade_estoque<10 ORDER BY quantidade_estoque",
+                "SELECT id, nome, codigo, quantidade_estoque, estoque_minimo FROM produto " +
+                "WHERE ativo = true AND quantidade_estoque < estoque_minimo ORDER BY quantidade_estoque",
                 (rs, rowNum) -> {
                     Map<String, Object> a = new HashMap<>();
                     a.put("produtoId", rs.getInt("id"));
@@ -142,12 +140,23 @@ public class DashboardRepository {
                     a.put("codigo", rs.getString("codigo"));
                     int qty = rs.getInt("quantidade_estoque");
                     a.put("quantidade", qty);
-                    a.put("status", qty < 5 ? "CRITICO" : "BAIXO");
+                    a.put("status", SituacaoEstoque.de(qty, rs.getInt("estoque_minimo")));
                     return a;
                 });
 
         stats.put("alertas", alertas);
         return stats;
+    }
+
+    /** Conta os produtos ativos em cada situacao. A regra fica so na SituacaoEstoque. */
+    private Map<SituacaoEstoque, Integer> contarPorSituacao() {
+        Map<SituacaoEstoque, Integer> total = new EnumMap<>(SituacaoEstoque.class);
+        for (SituacaoEstoque situacao : SituacaoEstoque.values()) total.put(situacao, 0);
+        jdbcTemplate.query("SELECT quantidade_estoque, estoque_minimo FROM produto WHERE ativo = true",
+                (RowCallbackHandler) rs -> total.merge(
+                        SituacaoEstoque.de(rs.getInt("quantidade_estoque"), rs.getInt("estoque_minimo")),
+                        1, Integer::sum));
+        return total;
     }
 
     private static Map<String, Object> mapVendaResumo(ResultSet rs, int rowNum) throws SQLException {

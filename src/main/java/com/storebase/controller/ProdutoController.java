@@ -70,6 +70,17 @@ public class ProdutoController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{id}/reativar")
+    public ResponseEntity<Void> reativar(@PathVariable int id) {
+        produtoService.reativar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/inativos")
+    public List<Produto> listarInativos() {
+        return produtoService.listarInativos();
+    }
+
     @PatchMapping("/{id}/estoque")
     public ResponseEntity<Void> registrarEntrada(@PathVariable int id, @RequestBody EntradaEstoque entrada) {
         produtoService.registrarEntrada(id, entrada.getQuantidade());
@@ -77,7 +88,7 @@ public class ProdutoController {
     }
 
     @GetMapping("/estoque-baixo")
-    public List<Produto> listarEstoqueBaixo(@RequestParam(defaultValue = "10") int limite) {
+    public List<Produto> listarEstoqueBaixo(@RequestParam(required = false) Integer limite) {
         return produtoService.listarEstoqueBaixo(limite);
     }
 

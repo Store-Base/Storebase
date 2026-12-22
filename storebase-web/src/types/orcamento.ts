@@ -1,10 +1,10 @@
-import type { Produto } from './produto'
+import type { ProdutoDoItem } from './produto'
 
 export type StatusOrcamento = 'ABERTO' | 'FECHADO'
 
 export interface ItemOrcamento {
   orcamentoId: number
-  produto: Produto
+  produto: ProdutoDoItem
   quantidade: number
   precoUnitario: number
   subtotal: number

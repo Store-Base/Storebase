@@ -5,6 +5,11 @@ export async function listarProdutos(): Promise<Produto[]> {
   return (await http.get<Produto[]>('/produtos')).data
 }
 
+export async function listarProdutosInativos(): Promise<Produto[]> {
+  return (await http.get<Produto[]>('/produtos/inativos')).data
+}
+
+/** Traz também o produto inativo. */
 export async function buscarProduto(id: number): Promise<Produto> {
   return (await http.get<Produto>(`/produtos/${id}`)).data
 }
@@ -17,6 +22,7 @@ export async function buscarProdutoPorCodigo(codigo: string): Promise<Produto> {
   return (await http.get<Produto>(`/produtos/codigo/${encodeURIComponent(codigo)}`)).data
 }
 
+/** Sem limite, a API usa o estoque mínimo de cada produto. */
 export async function listarProdutosEstoqueBaixo(limite?: number): Promise<Produto[]> {
   return (await http.get<Produto[]>('/produtos/estoque-baixo', { params: { limite } })).data
 }
@@ -33,8 +39,13 @@ export async function atualizarProduto(id: number, produto: ProdutoEntrada): Pro
   await http.put(`/produtos/${id}`, produto)
 }
 
-export async function excluirProduto(id: number): Promise<void> {
+/** O produto sai das listas, mas continua nas vendas antigas. */
+export async function inativarProduto(id: number): Promise<void> {
   await http.delete(`/produtos/${id}`)
+}
+
+export async function reativarProduto(id: number): Promise<void> {
+  await http.patch(`/produtos/${id}/reativar`)
 }
 
 /** Soma a quantidade ao estoque atual. */

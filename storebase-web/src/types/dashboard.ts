@@ -24,7 +24,7 @@ export interface ResumoVendedor {
   meusOrcamentosAbertos: number
 }
 
-export type AlertaEstoque = Omit<ItemEstoque, 'categoria'>
+export type AlertaEstoque = Omit<ItemEstoque, 'categoria' | 'estoqueMinimo'>
 
 export interface ResumoEstoque {
   totalProdutos: number

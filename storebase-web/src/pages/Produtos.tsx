@@ -1,0 +1,211 @@
+import { History, Package, Pencil, Plus, Power, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
+import { FormularioProduto } from '../components/produtos/FormularioProduto'
+import { HistoricoPrecoModal } from '../components/produtos/HistoricoPrecoModal'
+import {
+  Botao,
+  BotaoIcone,
+  Campo,
+  Cartao,
+  type Coluna,
+  Confirmacao,
+  Paginacao,
+  Selecao,
+  Tabela,
+  Vazio,
+} from '../components/ui'
+import { useConsulta } from '../hooks/useConsulta'
+import {
+  buscarProduto,
+  inativarProduto,
+  listarProdutos,
+  listarProdutosInativos,
+  reativarProduto,
+} from '../services/produtos'
+import type { Produto } from '../types'
+import { combinaComBusca } from '../utils/busca'
+import { formatarCodigo, formatarMoeda } from '../utils/formatadores'
+import { paginar } from '../utils/pagina'
+
+export function Produtos() {
+  const [inativos, setInativos] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [paginaPedida, setPaginaPedida] = useState(0)
+  /** Produto em edição, ou "novo". */
+  const [formulario, setFormulario] = useState<Produto | 'novo'>()
+  const [historico, setHistorico] = useState<Produto>()
+  const [aConfirmar, setAConfirmar] = useState<Produto>()
+  const [ocupado, setOcupado] = useState(false)
+
+  const { dados, carregando, falhou, recarregar } = useConsulta(
+    inativos ? listarProdutosInativos : listarProdutos,
+  )
+  const encontrados = (dados ?? []).filter((produto) =>
+    combinaComBusca(busca, produto.id, [produto.nome, produto.codigo, produto.categoria]),
+  )
+  const { linhas, pagina, totalPaginas } = paginar(encontrados, paginaPedida)
+
+  async function editar(id: number) {
+    try {
+      // Busca de novo: o estoque pode ter mudado desde que a lista abriu.
+      setFormulario(await buscarProduto(id))
+    } catch {
+      // O http.ts já mostrou o aviso.
+    }
+  }
+
+  async function trocarSituacao(produto: Produto) {
+    setOcupado(true)
+    try {
+      await (produto.ativo ? inativarProduto(produto.id) : reativarProduto(produto.id))
+      toast.success(produto.ativo ? 'Produto inativado.' : 'Produto reativado.')
+      setAConfirmar(undefined)
+      recarregar()
+    } catch {
+      // O http.ts já mostrou o aviso.
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  const colunas: Coluna<Produto>[] = [
+    {
+      titulo: 'Código',
+      celula: (produto) => <span className="tabular-nums">{formatarCodigo(produto.id)}</span>,
+    },
+    { titulo: 'Nome', celula: (produto) => <span className="font-medium">{produto.nome}</span> },
+    { titulo: 'Referência', celula: (produto) => produto.codigo },
+    { titulo: 'Categoria', celula: (produto) => produto.categoria },
+    { titulo: 'Preço', numerica: true, celula: (produto) => formatarMoeda(produto.precoVenda) },
+    { titulo: 'Custo', numerica: true, celula: (produto) => formatarMoeda(produto.custo) },
+    { titulo: 'Estoque', numerica: true, celula: (produto) => produto.quantidadeEstoque },
+    {
+      titulo: 'Situação',
+      celula: (produto) => <EtiquetaSituacao situacao={produto.situacaoEstoque} />,
+    },
+    {
+      titulo: 'Ações',
+      celula: (produto) => (
+        <div className="flex gap-1">
+          <BotaoIcone
+            icone={History}
+            dica="Histórico de preço"
+            alvo={produto.nome}
+            onClick={() => setHistorico(produto)}
+          />
+          {produto.ativo && (
+            <BotaoIcone
+              icone={Pencil}
+              dica="Editar"
+              alvo={produto.nome}
+              onClick={() => editar(produto.id)}
+            />
+          )}
+          <BotaoIcone
+            icone={produto.ativo ? Power : RotateCcw}
+            dica={produto.ativo ? 'Inativar' : 'Reativar'}
+            alvo={produto.nome}
+            onClick={() => setAConfirmar(produto)}
+          />
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <Cartao>
+      <div className="mb-4 flex flex-wrap items-end gap-4">
+        <div className="min-w-60 flex-1">
+          <Campo
+            rotulo="Buscar"
+            type="search"
+            placeholder="Nome, código, referência ou categoria"
+            value={busca}
+            onChange={(evento) => {
+              setBusca(evento.target.value)
+              setPaginaPedida(0)
+            }}
+          />
+        </div>
+        <Selecao
+          rotulo="Mostrar"
+          opcoes={[
+            { valor: 'ativos', texto: 'Produtos ativos' },
+            { valor: 'inativos', texto: 'Produtos inativos' },
+          ]}
+          value={inativos ? 'inativos' : 'ativos'}
+          onChange={(evento) => {
+            setInativos(evento.target.value === 'inativos')
+            setPaginaPedida(0)
+          }}
+        />
+        <Botao onClick={() => setFormulario('novo')}>
+          <Plus aria-hidden className="size-4" /> Novo produto
+        </Botao>
+      </div>
+
+      <Tabela
+        legenda={inativos ? 'Produtos inativos' : 'Produtos ativos'}
+        colunas={colunas}
+        linhas={linhas}
+        chave={(produto) => produto.id}
+        carregando={carregando}
+        vazio={
+          falhou ? (
+            <Vazio
+              titulo="Não foi possível carregar os produtos"
+              acao={
+                <Botao variante="secundario" onClick={recarregar}>
+                  Tentar novamente
+                </Botao>
+              }
+            />
+          ) : (
+            <Vazio
+              icone={Package}
+              titulo={inativos ? 'Nenhum produto inativo encontrado' : 'Nenhum produto encontrado'}
+            />
+          )
+        }
+      />
+      {encontrados.length > 0 && (
+        <Paginacao
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          totalItens={encontrados.length}
+          aoMudar={setPaginaPedida}
+        />
+      )}
+
+      {formulario && (
+        <FormularioProduto
+          produto={formulario === 'novo' ? null : formulario}
+          aoFechar={() => setFormulario(undefined)}
+          aoSalvar={() => {
+            setFormulario(undefined)
+            recarregar()
+          }}
+        />
+      )}
+      {historico && (
+        <HistoricoPrecoModal produto={historico} aoFechar={() => setHistorico(undefined)} />
+      )}
+      <Confirmacao
+        aberto={aConfirmar !== undefined}
+        titulo={aConfirmar?.ativo ? 'Inativar produto' : 'Reativar produto'}
+        mensagem={
+          aConfirmar?.ativo
+            ? `"${aConfirmar.nome}" sai das listas e das vendas novas. As vendas antigas não mudam, e você pode reativar o produto depois.`
+            : `"${aConfirmar?.nome}" volta para as listas e pode ser vendido de novo.`
+        }
+        textoConfirmar={aConfirmar?.ativo ? 'Inativar' : 'Reativar'}
+        perigo={aConfirmar?.ativo}
+        carregando={ocupado}
+        aoCancelar={() => setAConfirmar(undefined)}
+        aoConfirmar={() => aConfirmar && trocarSituacao(aConfirmar)}
+      />
+    </Cartao>
+  )
+}

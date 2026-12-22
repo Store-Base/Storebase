@@ -2,6 +2,8 @@ package com.storebase.model;
 
 public class Produto {
 
+    public static final int ESTOQUE_MINIMO_PADRAO = 10;
+
     private int id;
     private String nome;
     private String codigo;
@@ -18,6 +20,7 @@ public class Produto {
     private String cfop;      // código, ex: "5.101"
     private String cst;       // código, ex: "00"
     private boolean ativo = true;
+    private Integer estoqueMinimo; // nulo quando nao foi informado ou carregado
 
     public boolean isAtivo() {
         return ativo;
@@ -81,6 +84,14 @@ public class Produto {
 
     public String getCst() { return cst; }
     public void setCst(String cst) { this.cst = cst; }
+
+    public Integer getEstoqueMinimo() { return estoqueMinimo; }
+    public void setEstoqueMinimo(Integer estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
+
+    /** Nula quando o estoque minimo nao foi carregado, como no produto dentro do item de venda. */
+    public SituacaoEstoque getSituacaoEstoque() {
+        return estoqueMinimo == null ? null : SituacaoEstoque.de(quantidadeEstoque, estoqueMinimo);
+    }
 
     @Override
     public String toString() {

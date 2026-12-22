@@ -1,10 +1,10 @@
 import type { Cliente } from './cliente'
 import type { FormaPagamento } from './comum'
 import type { Funcionario } from './funcionario'
-import type { Produto } from './produto'
+import type { ProdutoDoItem } from './produto'
 
 export interface ItemVenda {
-  produto: Produto
+  produto: ProdutoDoItem
   nomeProduto: string | null
   quantidade: number
   precoUnitario: number

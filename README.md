@@ -228,15 +228,17 @@ token**, não por parâmetro — um vendedor não consegue ver os números de ou
 ### Produtos — `/produtos`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/produtos` | Lista todos |
-| GET | `/produtos/{id}` | Busca por ID |
+| GET | `/produtos` | Lista os ativos |
+| GET | `/produtos/inativos` | Lista os inativos |
+| GET | `/produtos/{id}` | Busca por ID, inclusive inativo |
 | GET | `/produtos/buscar?nome=` | Busca por nome |
 | GET | `/produtos/codigo/{codigo}` | Busca por código |
-| GET | `/produtos/estoque-baixo?limite=` | Produtos com estoque abaixo do limite |
+| GET | `/produtos/estoque-baixo?limite=` | Produtos abaixo do estoque mínimo de cada um ou, com `limite`, até essa quantidade |
 | POST | `/produtos` | Cadastra novo |
 | PUT | `/produtos/{id}` | Atualiza |
 | PATCH | `/produtos/{id}/estoque` | Registra entrada de estoque |
-| DELETE | `/produtos/{id}` | Remove |
+| DELETE | `/produtos/{id}` | Inativa (o produto continua nas vendas antigas) |
+| PATCH | `/produtos/{id}/reativar` | Reativa |
 
 ### Vendas — `/vendas`
 | Método | Rota | Descrição |
@@ -262,7 +264,7 @@ token**, não por parâmetro — um vendedor não consegue ver os números de ou
 ### Estoque — `/estoque`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/estoque` | Posição de estoque + alertas |
+| GET | `/estoque` | Posição de estoque + alertas. Situação pelo estoque mínimo do produto: `CRITICO` abaixo da metade, `BAIXO` abaixo do mínimo e `OK` no resto |
 | POST | `/estoque/entrada` | Registra entrada (soma à quantidade) |
 | POST | `/estoque/ajuste` | Ajusta para uma quantidade exata |
 
