@@ -62,7 +62,7 @@ public class RelatorioService {
         }
     }
 
-    /** Sem data, o relatorio vale para todas as vendas, como na tela antiga. */
+    /** Sem data, o relatorio vale para todas as vendas. */
     private static LocalDate inicioOuTudo(LocalDate data) {
         return data != null ? data : LocalDate.of(1900, 1, 1);
     }

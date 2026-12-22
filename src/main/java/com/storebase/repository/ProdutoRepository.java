@@ -40,11 +40,15 @@ public class ProdutoRepository {
         p.setAtivo(rs.getBoolean("ativo")); // Mapeamento da nova coluna!
         p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
         p.setCodigoBarras(rs.getString("codigo_barras"));
+        p.setCest(rs.getString("cest"));
+        p.setOrigem(rs.getInt("origem"));
+        p.setUnidadeTributavel(rs.getString("unidade_tributavel"));
+        p.setIncideImpostoSeletivo(rs.getBoolean("incide_imposto_seletivo"));
         return p;
     };
 
     public void salvar(Produto produto) {
-        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -63,6 +67,10 @@ public class ProdutoRepository {
             stmt.setString(13, produto.getCst());
             stmt.setInt(14, produto.getEstoqueMinimo());
             stmt.setString(15, produto.getCodigoBarras());
+            stmt.setString(16, produto.getCest());
+            stmt.setInt(17, produto.getOrigem());
+            stmt.setString(18, produto.getUnidadeTributavel());
+            stmt.setBoolean(19, produto.getIncideImpostoSeletivo());
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
@@ -70,12 +78,14 @@ public class ProdutoRepository {
 
     public void atualizar(Produto produto) {
         // Coluna 'ativo' adicionada no UPDATE!
-        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, quantidade_estoque=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=? WHERE id=?";
+        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, quantidade_estoque=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=? WHERE id=?";
         jdbcTemplate.update(sql,
                 produto.getNome(), produto.getCodigo(), produto.getPrecoVenda(), produto.getCusto(),
                 produto.getCategoria(), produto.getQuantidadeEstoque(), produto.getIcms(), produto.getIpi(),
                 produto.getPis(), produto.getCofins(), produto.getNcm(), produto.getCfop(), produto.getCst(),
-                produto.isAtivo(), produto.getEstoqueMinimo(), produto.getCodigoBarras(), produto.getId());
+                produto.isAtivo(), produto.getEstoqueMinimo(), produto.getCodigoBarras(),
+                produto.getCest(), produto.getOrigem(), produto.getUnidadeTributavel(),
+                produto.getIncideImpostoSeletivo(), produto.getId());
     }
 
     public int baixarEstoque(int produtoId, int quantidade) {

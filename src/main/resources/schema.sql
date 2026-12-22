@@ -139,6 +139,56 @@ ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50) NOT N
 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS parcelas INT NOT NULL DEFAULT 1 CHECK (parcelas BETWEEN 1 AND 12);
 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS taxa_juros DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (taxa_juros >= 0);
 
+-- M10 feature/cadastro-fiscal-produto
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS cest VARCHAR(7);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS origem SMALLINT NOT NULL DEFAULT 0 CHECK (origem BETWEEN 0 AND 8);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS unidade_tributavel VARCHAR(6) NOT NULL DEFAULT 'UN';
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS incide_imposto_seletivo BOOLEAN NOT NULL DEFAULT FALSE;
+-- NCM já gravado com pontos fica só com os 8 dígitos; o que não tem 8 dígitos fica como está.
+UPDATE produto SET ncm = regexp_replace(ncm, '[. -]', '', 'g')
+WHERE ncm ~ '[. -]' AND regexp_replace(ncm, '[. -]', '', 'g') ~ '^[0-9]{8}$';
+
+-- M11 feature/cadastro-fiscal-cliente
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS indicador_ie SMALLINT;
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS inscricao_estadual VARCHAR(20);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS orgao_publico BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- M12 feature/emitente
+CREATE TABLE IF NOT EXISTS emitente (
+    id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    razao_social VARCHAR(150) NOT NULL,
+    cnpj VARCHAR(18) NOT NULL,
+    uf CHAR(2) NOT NULL,
+    codigo_ibge VARCHAR(7) NOT NULL,
+    crt SMALLINT NOT NULL,
+    regime_ibs_cbs VARCHAR(20) NOT NULL DEFAULT 'REGULAR'
+);
+
+-- M13 feature/matriz-tributaria
+CREATE TABLE IF NOT EXISTS matriz_tributaria (
+    id BIGSERIAL PRIMARY KEY,
+    ncm VARCHAR(8) NOT NULL,
+    uf_destino CHAR(2) NOT NULL,
+    codigo_ibge_destino VARCHAR(7),
+    vigencia_inicio DATE NOT NULL,
+    vigencia_fim DATE,
+    cst_ibs_cbs VARCHAR(3) NOT NULL,
+    c_class_trib VARCHAR(6) NOT NULL,
+    aliq_cbs NUMERIC(7,4) NOT NULL DEFAULT 0,
+    aliq_ibs_uf NUMERIC(7,4) NOT NULL DEFAULT 0,
+    aliq_ibs_mun NUMERIC(7,4) NOT NULL DEFAULT 0,
+    perc_reducao NUMERIC(7,4) NOT NULL DEFAULT 0,
+    aliq_is NUMERIC(7,4) NOT NULL DEFAULT 0,
+    valor_is_unitario NUMERIC(12,4) NOT NULL DEFAULT 0,
+    cst_icms VARCHAR(3),
+    aliq_icms NUMERIC(7,4) NOT NULL DEFAULT 0,
+    cst_ipi VARCHAR(2),
+    aliq_ipi NUMERIC(7,4) NOT NULL DEFAULT 0,
+    CHECK (vigencia_fim IS NULL OR vigencia_fim >= vigencia_inicio)
+);
+CREATE INDEX IF NOT EXISTS idx_matriz_busca
+    ON matriz_tributaria (ncm, uf_destino, codigo_ibge_destino, vigencia_inicio);
+
 CREATE TABLE IF NOT EXISTS historico_preco_produto (
     id SERIAL PRIMARY KEY,
     produto_id INT NOT NULL,

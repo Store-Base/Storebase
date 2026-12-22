@@ -166,7 +166,7 @@ class OrcamentoVendaTest extends ApiTestBase {
         verify(orcamentoRepository, never()).inserirOrcamento(any());
     }
 
-    private ResultActions editarPelaTelaAntiga(int clienteId) throws Exception {
+    private ResultActions editarSemCondicoes(int clienteId) throws Exception {
         return mvc.perform(put("/orcamentos/5").header(AUTHORIZATION, token("VENDEDOR"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"clienteId\":" + clienteId + ",\"clienteNome\":\"Maria\",\"usuarioId\":1,\"total\":200,"
@@ -180,12 +180,12 @@ class OrcamentoVendaTest extends ApiTestBase {
     }
 
     @Test
-    void editarPelaTelaAntigaMantemAsCondicoesGravadas() throws Exception {
+    void editarSemCondicoesMantemAsGravadas() throws Exception {
         Orcamento orcamento = gravado(1, 100);
         orcamento.setDesconto(20.0);
         orcamento.setValidadeDias(30);
 
-        editarPelaTelaAntiga(2).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(180.0));
+        editarSemCondicoes(2).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(180.0));
 
         assertEquals(30, orcamentoEditado().getValidadeDias());
         assertEquals("52998224725", orcamentoEditado().getCpfCnpj());
@@ -195,7 +195,7 @@ class OrcamentoVendaTest extends ApiTestBase {
     void trocarOClienteNaoMantemODocumentoDoAnterior() throws Exception {
         gravado(1, 100);
 
-        editarPelaTelaAntiga(3).andExpect(status().isOk());
+        editarSemCondicoes(3).andExpect(status().isOk());
 
         assertEquals("N/A", orcamentoEditado().getCpfCnpj());
     }
@@ -204,7 +204,7 @@ class OrcamentoVendaTest extends ApiTestBase {
     void orcamentoConvertidoNaoPodeSerEditado() throws Exception {
         gravado(1, 100).setStatus("convertido");
 
-        editarPelaTelaAntiga(2).andExpect(status().isBadRequest());
+        editarSemCondicoes(2).andExpect(status().isBadRequest());
         verify(orcamentoRepository, never()).atualizarOrcamento(any());
     }
 

@@ -22,7 +22,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** CT29, CT30, CT31 e CT34: documento, telefones e endereco do cliente. */
+/** CT29, CT30, CT31, CT34 e CT51: documento, telefones, endereco e dados fiscais do cliente. */
 @ExtendWith(MockitoExtension.class)
 class ClienteServiceTest {
 
@@ -118,7 +118,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    void celularNoCampoTelefoneDaTelaAntigaVaiParaOCelular() {
+    void celularNoCampoTelefoneVaiParaOCelular() {
         Cliente cliente = novo(CPF);
         cliente.setTelefone("(43) 99901-1111");
 
@@ -134,9 +134,9 @@ class ClienteServiceTest {
         existente.setCelular("43999011111");
         when(clienteRepository.buscarPorId(1)).thenReturn(Optional.of(existente));
 
-        Cliente telaAntiga = edicao(CPF);
-        clienteService.atualizar(telaAntiga);
-        assertEquals("43999011111", telaAntiga.getCelular());
+        Cliente semCelular = edicao(CPF);
+        clienteService.atualizar(semCelular);
+        assertEquals("43999011111", semCelular.getCelular());
 
         Cliente telaNova = edicao(CPF);
         telaNova.setCelular("");
@@ -176,7 +176,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    void telaAntigaSemMexerNoEnderecoMantemOsCampos() {
+    void enderecoReenviadoSoEmTextoMantemOsCampos() {
         Cliente existente = comEndereco(gravado());
         existente.setEndereco("Praça da Sé, 10");
         when(clienteRepository.buscarPorId(1)).thenReturn(Optional.of(existente));
@@ -194,7 +194,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    void camposVaziosNaTelaNovaNaoApagamOEnderecoAntigoEmTexto() {
+    void camposVaziosNaoApagamOEnderecoAntigoEmTexto() {
         Cliente existente = gravado();
         existente.setEndereco("Rua das Flores, 123");
         when(clienteRepository.buscarPorId(1)).thenReturn(Optional.of(existente));
@@ -204,6 +204,50 @@ class ClienteServiceTest {
         clienteService.atualizar(edicao);
 
         assertEquals("Rua das Flores, 123", edicao.getEndereco());
+    }
+
+    /** CT51. */
+    @Test
+    void contribuinteSemInscricaoEstadualERecusado() {
+        assertTrue(erroAoCadastrar(fiscal(1, "", false)).contains("Informe a inscrição estadual"));
+        assertTrue(erroAoCadastrar(fiscal(1, "ISENTO", false)).contains("Inscrição estadual inválida"));
+        assertTrue(erroAoCadastrar(fiscal(2, "123", false)).contains("isento"));
+        assertTrue(erroAoCadastrar(fiscal(3, "123", false)).contains("Indicador"));
+
+        Cliente contribuinte = fiscal(1, "110.042.490.114", true);
+        clienteService.cadastrar(contribuinte);
+        assertEquals("110042490114", contribuinte.getInscricaoEstadual());
+        clienteService.cadastrar(fiscal(9, "110042490114", false));
+        clienteService.cadastrar(fiscal(9, null, false));
+    }
+
+    @Test
+    void dadosFiscaisNaoEnviadosSaoMantidos() {
+        Cliente gravado = gravado();
+        gravado.setIndicadorIe(1);
+        gravado.setInscricaoEstadual("110042490114");
+        gravado.setOrgaoPublico(true);
+        when(clienteRepository.buscarPorId(1)).thenReturn(Optional.of(gravado));
+
+        Cliente semFiscal = edicao(CPF);
+        clienteService.atualizar(semFiscal);
+        assertEquals(1, semFiscal.getIndicadorIe());
+        assertEquals("110042490114", semFiscal.getInscricaoEstadual());
+        assertTrue(semFiscal.getOrgaoPublico());
+
+        Cliente apagando = edicao(CPF);
+        apagando.setInscricaoEstadual("");
+        clienteService.atualizar(apagando);
+        assertNull(apagando.getIndicadorIe());
+        assertNull(apagando.getInscricaoEstadual());
+    }
+
+    private static Cliente fiscal(int indicador, String inscricao, boolean orgaoPublico) {
+        Cliente cliente = novo(CPF);
+        cliente.setIndicadorIe(indicador);
+        cliente.setInscricaoEstadual(inscricao);
+        cliente.setOrgaoPublico(orgaoPublico);
+        return cliente;
     }
 
     private String erroAoCadastrar(Cliente cliente) {

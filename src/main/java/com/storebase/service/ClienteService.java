@@ -20,6 +20,11 @@ public class ClienteService {
 
     private static final int TAMANHO_ENDERECO = 255;
 
+    // Valores do campo indIEDest da NF-e.
+    private static final int CONTRIBUINTE = 1;
+    private static final int ISENTO = 2;
+    private static final int NAO_CONTRIBUINTE = 9;
+
     @Autowired
     private ClienteRepository clienteRepository;
 
@@ -31,6 +36,7 @@ public class ClienteService {
         validarDocumento(cliente);
         prepararTelefones(cliente);
         prepararEndereco(cliente, new Cliente());
+        prepararDadosFiscais(cliente, new Cliente());
         clienteRepository.salvar(cliente);
     }
 
@@ -45,11 +51,12 @@ public class ClienteService {
         }
         boolean semCelular = cliente.getCelular() == null;
         prepararTelefones(cliente);
-        // A tela antiga nao envia o celular: sem ele, vale o que ja estava gravado.
+        // Quem chama a API pode nao enviar o celular: sem ele, vale o que ja estava gravado.
         if (semCelular && cliente.getCelular() == null) {
             cliente.setCelular(existente.getCelular());
         }
         prepararEndereco(cliente, existente);
+        prepararDadosFiscais(cliente, existente);
         clienteRepository.atualizar(cliente);
     }
 
@@ -109,7 +116,7 @@ public class ClienteService {
     private void prepararTelefones(Cliente cliente) {
         String telefone = soNumeros(cliente.getTelefone());
         String celular = soNumeros(cliente.getCelular());
-        // A tela antiga so tem o campo Telefone e aceita celular nele.
+        // Celular enviado no campo do telefone vai para o campo certo.
         if (celular == null && telefone != null && telefone.length() == 11) {
             celular = telefone;
             telefone = null;
@@ -124,9 +131,44 @@ public class ClienteService {
         cliente.setCelular(celular);
     }
 
+    /**
+     * Indicador da inscricao estadual com os valores do campo indIEDest da NF-e. Sem nenhum dos tres
+     * campos, vale o que estava gravado.
+     */
+    private void prepararDadosFiscais(Cliente cliente, Cliente existente) {
+        if (cliente.getIndicadorIe() == null && cliente.getInscricaoEstadual() == null
+                && cliente.getOrgaoPublico() == null) {
+            cliente.setIndicadorIe(existente.getIndicadorIe());
+            cliente.setInscricaoEstadual(existente.getInscricaoEstadual());
+            cliente.setOrgaoPublico(existente.getOrgaoPublico());
+        }
+        cliente.setOrgaoPublico(Boolean.TRUE.equals(cliente.getOrgaoPublico()));
+
+        String inscricao = cliente.getInscricaoEstadual() == null ? ""
+                : cliente.getInscricaoEstadual().replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
+        cliente.setInscricaoEstadual(inscricao.isEmpty() ? null : inscricao);
+        if (inscricao.length() > 20 || (!inscricao.isEmpty() && !inscricao.matches(".*\\d.*"))) {
+            throw new IllegalArgumentException("Inscrição estadual inválida. Informe o número, com até 20 caracteres.");
+        }
+
+        Integer indicador = cliente.getIndicadorIe();
+        if (indicador == null) {
+            return;
+        }
+        if (indicador != CONTRIBUINTE && indicador != ISENTO && indicador != NAO_CONTRIBUINTE) {
+            throw new IllegalArgumentException("Indicador de inscrição estadual inválido. Use 1, 2 ou 9.");
+        }
+        if (indicador == CONTRIBUINTE && inscricao.isEmpty()) {
+            throw new IllegalArgumentException("Informe a inscrição estadual do cliente contribuinte do ICMS.");
+        }
+        if (indicador == ISENTO && !inscricao.isEmpty()) {
+            throw new IllegalArgumentException("Cliente isento de inscrição estadual não pode ter o número dela.");
+        }
+    }
+
     private void prepararEndereco(Cliente cliente, Cliente existente) {
-        boolean telaAntiga = camposDeEndereco(cliente).allMatch(campo -> campo == null);
-        if (telaAntiga) {
+        boolean soTexto = camposDeEndereco(cliente).allMatch(campo -> campo == null);
+        if (soTexto) {
             // Endereco em texto igual ao gravado: a pessoa nao mexeu nele, os campos continuam valendo.
             // Se mudou, o texto novo e o certo e os campos separados ficam vazios.
             if (textoOuNulo(cliente.getEndereco()) == null
@@ -164,8 +206,8 @@ public class ClienteService {
             cliente.setEndereco(montarEndereco(cliente));
         } else {
             // Cliente antigo, que so tem o texto, nao perde o endereco ao salvar outra coisa.
-            boolean soTexto = camposDeEndereco(existente).allMatch(campo -> campo == null);
-            cliente.setEndereco(soTexto ? existente.getEndereco() : null);
+            boolean gravadoSoTexto = camposDeEndereco(existente).allMatch(campo -> campo == null);
+            cliente.setEndereco(gravadoSoTexto ? existente.getEndereco() : null);
         }
     }
 

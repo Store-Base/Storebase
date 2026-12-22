@@ -2,6 +2,7 @@ package com.storebase.service;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,7 @@ public class ProdutoService {
         }
         validarEstoqueMinimo(produto);
         prepararCodigoBarras(produto);
+        prepararDadosFiscais(produto, new Produto());
         produtoRepository.salvar(produto);
     }
 
@@ -49,16 +51,17 @@ public class ProdutoService {
         }
         Produto existente = buscarPorId(produto.getId());
 
-        // A tela antiga nao envia o estoque minimo: sem ele, vale o que ja estava gravado.
+        // Quem chama a API pode nao enviar o estoque minimo: sem ele, vale o que ja estava gravado.
         if (produto.getEstoqueMinimo() == null) {
             produto.setEstoqueMinimo(existente.getEstoqueMinimo());
         }
         validarEstoqueMinimo(produto);
-        // Ela tambem nao envia o codigo de barras. Para apagar, o campo vem vazio.
+        // O mesmo para o codigo de barras. Para apagar, o campo vem vazio.
         if (produto.getCodigoBarras() == null) {
             produto.setCodigoBarras(existente.getCodigoBarras());
         }
         prepararCodigoBarras(produto);
+        prepararDadosFiscais(produto, existente);
         // Inativar e reativar tem rotas proprias; editar nao muda isso.
         produto.setAtivo(existente.isAtivo());
 
@@ -157,6 +160,50 @@ public class ProdutoService {
                     throw new IllegalArgumentException("O código de barras " + limpo + " já é do produto "
                             + (outro.isAtivo() ? "" : "inativo ") + outro.getNome() + ".");
                 });
+    }
+
+    /** Campo fiscal nao enviado mantem o que estava gravado; vazio apaga o NCM e o CEST. */
+    private void prepararDadosFiscais(Produto produto, Produto existente) {
+        produto.setNcm(codigoFiscal("NCM", 8, produto.getNcm(), existente.getNcm()));
+        produto.setCest(codigoFiscal("CEST", 7, produto.getCest(), existente.getCest()));
+
+        if (produto.getOrigem() == null) {
+            produto.setOrigem(existente.getOrigem() == null ? 0 : existente.getOrigem());
+        }
+        if (produto.getOrigem() < 0 || produto.getOrigem() > 8) {
+            throw new IllegalArgumentException("A origem da mercadoria deve ficar entre 0 e 8.");
+        }
+
+        String unidade = produto.getUnidadeTributavel() == null
+                ? existente.getUnidadeTributavel() : produto.getUnidadeTributavel();
+        unidade = unidade == null || unidade.isBlank() ? "UN" : unidade.trim().toUpperCase(Locale.ROOT);
+        if (unidade.length() > 6) {
+            throw new IllegalArgumentException("A unidade tributável deve ter até 6 caracteres.");
+        }
+        produto.setUnidadeTributavel(unidade);
+
+        if (produto.getIncideImpostoSeletivo() == null) {
+            produto.setIncideImpostoSeletivo(Boolean.TRUE.equals(existente.getIncideImpostoSeletivo()));
+        }
+    }
+
+    /** Guarda so os digitos. Codigo antigo fora do tamanho so e conferido quando muda. */
+    private static String codigoFiscal(String nome, int tamanho, String enviado, String gravado) {
+        if (enviado == null) {
+            return gravado;
+        }
+        if (enviado.isBlank()) {
+            return null;
+        }
+        String digitos = enviado.replaceAll("\\D", "");
+        if (gravado != null && digitos.equals(gravado.replaceAll("\\D", ""))
+                && digitos.length() != tamanho) {
+            return gravado;
+        }
+        if (digitos.length() != tamanho || !enviado.matches("[\\d.\\s-]+")) {
+            throw new IllegalArgumentException(nome + " deve ter " + tamanho + " dígitos.");
+        }
+        return digitos;
     }
 
     private void validarEstoqueMinimo(Produto produto) {
