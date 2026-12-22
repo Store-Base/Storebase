@@ -2,13 +2,14 @@ import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { useBuscaCep } from '../../hooks/useBuscaCep'
 import { salvarEmitente } from '../../services/emitente'
-import type { Emitente, RegimeIbsCbs } from '../../types'
+import type { Emitente, RegimeIbsCbs, RegimeTributario } from '../../types'
 import { documentoValido, ehCnpj, formatarDocumento, limparDocumento } from '../../utils/documento'
 import {
   formatarCodigoIbge,
   formatarUf,
-  OPCOES_CRT,
+  OPCOES_REGIME,
   OPCOES_REGIME_IBS_CBS,
+  REGIMES,
 } from '../../utils/fiscal'
 import { formatarCep } from '../../utils/formatadores'
 import { Botao, Campo, Selecao } from '../ui'
@@ -19,12 +20,17 @@ function valoresIniciais(emitente: Emitente | null) {
     cnpj: formatarDocumento(emitente?.cnpj ?? ''),
     uf: emitente?.uf ?? '',
     codigoIbge: emitente?.codigoIbge ?? '',
-    crt: emitente ? String(emitente.crt) : '',
+    regimeTributario: (emitente?.regimeTributario ?? '') as RegimeTributario | '',
     regimeIbsCbs: emitente?.regimeIbsCbs ?? '',
   }
 }
 
 type Valores = ReturnType<typeof valoresIniciais>
+
+function regimeDe({ regimeTributario }: Valores) {
+  return regimeTributario ? REGIMES[regimeTributario] : undefined
+}
+
 type Erros = Partial<Record<keyof Valores, string>>
 
 function validar(valores: Valores): Erros {
@@ -35,8 +41,8 @@ function validar(valores: Valores): Erros {
   }
   if (valores.uf.length !== 2) erros.uf = 'Informe as 2 letras.'
   if (valores.codigoIbge.length !== 7) erros.codigoIbge = 'Informe os 7 dígitos.'
-  if (!valores.crt) erros.crt = 'Escolha o regime tributário.'
-  if (!valores.regimeIbsCbs) erros.regimeIbsCbs = 'Escolha como a loja recolhe IBS e CBS.'
+  if (!valores.regimeTributario) erros.regimeTributario = 'Escolha o regime tributário.'
+  if (regimeDe(valores)?.escolheIbsCbs && !valores.regimeIbsCbs) erros.regimeIbsCbs = 'Escolha como a loja recolhe IBS e CBS.'
   return erros
 }
 
@@ -47,6 +53,7 @@ export function FormularioEmitente({ emitente }: { emitente: Emitente | null }) 
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const erros = tentou ? validar(valores) : {}
+  const regime = regimeDe(valores)
   const buscaCep = useBuscaCep({
     textoEncontrado: 'UF e código IBGE preenchidos.',
     aoEncontrar: ({ uf, codigoIbge }) => mudar({ uf, codigoIbge }),
@@ -68,8 +75,9 @@ export function FormularioEmitente({ emitente }: { emitente: Emitente | null }) 
         cnpj: limparDocumento(valores.cnpj),
         uf: valores.uf,
         codigoIbge: valores.codigoIbge,
-        crt: Number(valores.crt),
-        regimeIbsCbs: valores.regimeIbsCbs as RegimeIbsCbs,
+        regimeTributario: valores.regimeTributario as RegimeTributario,
+        // Fora do Simples não há escolha, e o servidor grava a única opção do regime.
+        regimeIbsCbs: (valores.regimeIbsCbs || 'REGULAR') as RegimeIbsCbs,
       })
       toast.success('Dados da loja salvos.')
     } catch {
@@ -139,27 +147,46 @@ export function FormularioEmitente({ emitente }: { emitente: Emitente | null }) 
 
       <div className="sm:col-span-3">
         <Selecao
-          rotulo="Regime tributário (CRT)"
+          rotulo="Regime tributário"
           required
           textoVazio="Escolha uma opção"
-          opcoes={OPCOES_CRT}
-          value={valores.crt}
-          onChange={(evento) => mudar({ crt: evento.target.value })}
-          erro={erros.crt}
+          opcoes={OPCOES_REGIME}
+          value={valores.regimeTributario}
+          onChange={(evento) => 
+            mudar({ regimeTributario: evento.target.value as RegimeTributario | '' })
+          }
+          erro={erros.regimeTributario}
+          dica={
+            emitente && !emitente.regimeTributario
+              ? `A loja está com o CRT ${emitente.crt}. Escolha qual dos regimes é o dela.`
+              : 'Na dúvida, confirme com o contador da loja.'
+          }
         />
       </div>
-      <div className="sm:col-span-3">
-        <Selecao
-          rotulo="Recolhimento de IBS e CBS"
-          required
-          textoVazio="Escolha uma opção"
-          opcoes={OPCOES_REGIME_IBS_CBS}
-          value={valores.regimeIbsCbs}
-          onChange={(evento) => mudar({ regimeIbsCbs: evento.target.value as RegimeIbsCbs | '' })}
-          erro={erros.regimeIbsCbs}
-          dica="Na dúvida, confirme com o contador da loja."
-        />
-      </div>
+      {regime?.escolheIbsCbs && (
+        <div className="sm:col-span-3">
+          <Selecao
+            rotulo="Recolhimento de IBS e CBS"
+            required
+            textoVazio="Escolha uma opção"
+            opcoes={OPCOES_REGIME_IBS_CBS}
+            value={valores.regimeIbsCbs}
+            onChange={(evento) => mudar({ regimeIbsCbs: evento.target.value as RegimeIbsCbs | '' })}
+            erro={erros.regimeIbsCbs}
+            dica="Só o Simples Nacional escolhe."
+          />
+        </div>
+      )}
+      {regime && (
+        <div className="rounded-md bg-rebaixado p-4 text-sm sm:col-span-6">
+          <p className="mb-1 font-semibold">O que muda na venda com {regime.nome}</p>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-texto-suave">
+            {regime.muda.map((texto) => (
+              <li key={texto}>{texto}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="flex justify-end sm:col-span-6">
         <Botao type="submit" carregando={salvando}>

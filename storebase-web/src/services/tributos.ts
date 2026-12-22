@@ -1,4 +1,5 @@
 import type {
+  CodigosVenda,
   ConfiguracaoTributaria,
   RegraTributaria,
   RegraTributariaEntrada,
@@ -19,6 +20,15 @@ export async function salvarConfiguracaoTributaria(
 
 export async function simularTributos(entrada: SimulacaoEntrada): Promise<SimulacaoTributos> {
   return (await http.post<SimulacaoTributos>('/tributos/simular', entrada)).data
+}
+
+/** Os códigos que os produtos da loja podem ter. */
+export async function listarCodigosFiscais(): Promise<CodigosVenda> {
+  return (await http.get<CodigosVenda>('/tributos/codigos')).data
+}
+
+export async function conferirCodigos(entrada: SimulacaoEntrada): Promise<CodigosVenda> {
+  return (await http.post<CodigosVenda>('/tributos/codigos', entrada)).data
 }
 
 export async function listarRegras(): Promise<RegraTributaria[]> {

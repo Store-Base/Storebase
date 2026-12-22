@@ -64,16 +64,16 @@ export function somarItens(itens: { precoUnitario: number; quantidade: number }[
 
 /**
  * A mesma conta do Dinheiro.total, no servidor: juros simples por parcela sobre o valor já
- * com desconto e sem o crédito do cliente. Conta em centavos para não acumular erro de arredondamento.
+ * com desconto e impostos e sem o crédito do cliente. Conta em centavos para não acumular erro de arredondamento.
  */
 export function calcularPagamento(
-  subtotal: number,
-  desconto: number,
+  /** Itens, menos o desconto, mais os impostos somados. */
+  aPagar: number,
   parcelas: number,
   taxaJuros: number,
   creditoUsado = 0,
 ) {
-  const base = centavos(subtotal) - centavos(desconto) - centavos(creditoUsado)
+  const base = centavos(aPagar) - centavos(creditoUsado)
   const juros = parcelas > 1 ? Math.round((base * centavos(taxaJuros) * parcelas) / 10_000) : 0
   return {
     juros: juros / 100,
@@ -82,10 +82,16 @@ export function calcularPagamento(
   }
 }
 
+/** O que a venda custa antes dos juros, em centavos exatos. */
+export function valorAPagar(subtotal: number, desconto: number, impostos: number): number {
+  return (centavos(subtotal) - centavos(desconto) + centavos(impostos)) / 100
+}
+
 /** Valores de uma venda gravada. O total gravado manda: os juros são o que ele tem além dos itens. */
 export function resumoDaVenda({
   itens,
   desconto,
+  impostosSomados: impostos,
   total,
   parcelas,
   valorParcela,
@@ -95,11 +101,12 @@ export function resumoDaVenda({
 }: Venda) {
   const subtotal = somarItens(itens)
   const porItem = itens.some((item) => item.descontoUnitario > 0)
-  const juros = (centavos(total) - centavos(subtotal) + centavos(desconto)) / 100
+  const juros = (centavos(total) - centavos(valorAPagar(subtotal, desconto, impostos))) / 100
   return {
     subtotal,
     desconto,
     porItem,
+    impostos,
     juros,
     total,
     parcelas,
@@ -115,6 +122,7 @@ export function linhasDoPagamento({
   subtotal,
   desconto,
   porItem,
+  impostos,
   juros,
   taxaJuros,
 }: {
@@ -122,6 +130,8 @@ export function linhasDoPagamento({
   desconto: number
   /** O desconto foi dado em cada item. */
   porItem: boolean
+  /** Só os que somam ao total. */
+  impostos: number
   juros: number
   taxaJuros: number
 }): { nome: string; valor: string }[] {
@@ -134,6 +144,9 @@ export function linhasDoPagamento({
             valor: `- ${formatarMoeda(desconto)}`,
           },
         ]
+      : []),
+    ...(impostos > 0
+      ? [{ nome: 'Impostos somados', valor: `+ ${formatarMoeda(impostos)}` }]
       : []),
     ...(juros > 0
       ? [

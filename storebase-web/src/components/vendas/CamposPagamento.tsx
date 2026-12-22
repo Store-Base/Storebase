@@ -1,24 +1,22 @@
 import { useId } from 'react'
+import type { Desconto } from '../../hooks/useDesconto'
 import type { Pagamento } from '../../hooks/usePagamento'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Botao, Campo, Selecao } from '../ui'
 import { CampoDesconto } from './CampoDesconto'
 
 interface CamposPagamentoProps {
+  desconto: Desconto
   pagamento: Pagamento
   mostrarErros: boolean
 }
 
-export function CamposPagamento({ pagamento, mostrarErros }: CamposPagamentoProps) {
+export function CamposPagamento({ desconto, pagamento, mostrarErros }: CamposPagamentoProps) {
   const {
     campos,
-    descontoPorItem,
     formas,
     maximoParcelas,
     erros,
-    resumo,
-    mudarEmPercentual,
-    setDesconto,
     mudarForma,
     setParcelas,
     setTaxa,
@@ -31,7 +29,7 @@ export function CamposPagamento({ pagamento, mostrarErros }: CamposPagamentoProp
 
   return (
     <>
-      {!descontoPorItem && (
+      {!desconto.porItem && (
         <div className="flex flex-col gap-1">
           <label htmlFor={idDesconto} className="text-sm font-medium">
             Desconto no total
@@ -39,17 +37,17 @@ export function CamposPagamento({ pagamento, mostrarErros }: CamposPagamentoProp
           <CampoDesconto
             id={idDesconto}
             nome="Desconto no total"
-            valor={campos.desconto}
-            emPercentual={campos.emPercentual}
+            valor={desconto.digitado}
+            emPercentual={desconto.emPercentual}
             // O limite da categoria aparece logo, sem esperar a pessoa finalizar.
-            erro={mostrarErros || campos.desconto ? erros.desconto : undefined}
+            erro={mostrarErros || desconto.digitado ? desconto.erro : undefined}
             dica={
-              campos.emPercentual && resumo.desconto > 0
-                ? `Equivale a ${formatarMoeda(resumo.desconto)}.`
+              desconto.emPercentual && desconto.valor > 0
+                ? `Equivale a ${formatarMoeda(desconto.valor)}.`
                 : undefined
             }
-            aoMudar={setDesconto}
-            aoMudarEmPercentual={mudarEmPercentual}
+            aoMudar={desconto.setDigitado}
+            aoMudarEmPercentual={desconto.mudarEmPercentual}
           />
         </div>
       )}

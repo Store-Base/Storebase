@@ -33,6 +33,22 @@ const LEGADO = [
   { cst: 'cstIpi', aliquota: 'aliqIpi', nome: 'IPI', digitos: 2, maximo: 999.9999 },
 ] as const
 
+const SUBSTITUICAO = [
+  {
+    campo: 'percReducaoIcms',
+    rotulo: 'Redução da base do ICMS (%)',
+    maximo: 100,
+    dica: 'Só nos CST com redução, como 20 e 70.',
+  },
+  { campo: 'mvaSt', rotulo: 'MVA do ICMS-ST (%)', maximo: 999.9999 },
+  {
+    campo: 'aliqIcmsSt',
+    rotulo: 'ICMS-ST (%)',
+    maximo: 100,
+    dica: 'Alíquota interna do estado de destino.',
+  },
+] as const
+
 function valoresIniciais(regra: RegraTributaria | null) {
   const numero = (valor?: number) => (valor ? String(valor) : '')
   return {
@@ -53,6 +69,9 @@ function valoresIniciais(regra: RegraTributaria | null) {
     aliqIcms: numero(regra?.aliqIcms),
     cstIpi: regra?.cstIpi ?? '',
     aliqIpi: numero(regra?.aliqIpi),
+    percReducaoIcms: numero(regra?.percReducaoIcms),
+    mvaSt: numero(regra?.mvaSt),
+    aliqIcmsSt: numero(regra?.aliqIcmsSt),
   }
 }
 
@@ -78,6 +97,7 @@ function validar(valores: Valores): Erros {
   }
   for (const { campo, maximo } of [
     ...ALIQUOTAS,
+    ...SUBSTITUICAO,
     ...LEGADO.map(({ aliquota, maximo }) => ({ campo: aliquota, maximo })),
   ]) {
     const valor = Number(valores[campo])
@@ -122,6 +142,9 @@ export function FormularioRegra({ regra, aoFechar, aoSalvar }: FormularioRegraPr
       aliqIcms: Number(valores.aliqIcms),
       cstIpi: valores.cstIpi || null,
       aliqIpi: Number(valores.aliqIpi),
+      percReducaoIcms: Number(valores.percReducaoIcms),
+      mvaSt: Number(valores.mvaSt),
+      aliqIcmsSt: Number(valores.aliqIcmsSt),
     }
     setSalvando(true)
     try {
@@ -252,7 +275,7 @@ export function FormularioRegra({ regra, aoFechar, aoSalvar }: FormularioRegraPr
         </fieldset>
 
         <fieldset className="grid gap-4 sm:grid-cols-4">
-          <legend className="mb-2 font-semibold">ICMS e IPI, só informativos</legend>
+          <legend className="mb-2 font-semibold">ICMS e IPI</legend>
           {LEGADO.map(({ cst, aliquota, nome, digitos, maximo }) => [
             <Campo
               key={cst}
@@ -265,6 +288,25 @@ export function FormularioRegra({ regra, aoFechar, aoSalvar }: FormularioRegraPr
             />,
             campoNumero(aliquota, `${nome} (%)`, maximo),
           ])}
+          <p className="text-sm text-texto-suave sm:col-span-4">
+            O IPI soma ao total com o CST 49, 50 ou 99, e só fora do Simples. O ICMS já está no
+            preço. Na venda, vale o CST do ICMS do item, e o daqui só é usado sem ele.
+          </p>
+        </fieldset>
+
+        <fieldset className="grid gap-4 sm:grid-cols-3">
+          <legend className="mb-2 font-semibold">Substituição tributária (ICMS-ST)</legend>
+          {SUBSTITUICAO.map((item) =>
+            campoNumero(
+              item.campo,
+              item.rotulo,
+              item.maximo,
+              'dica' in item ? item.dica : undefined,
+            ),
+          )}
+          <p className="text-sm text-texto-suave sm:col-span-3">
+            Só é cobrado quando o CFOP da venda é o de quem recolhe o ICMS-ST, como 5401 e 5403.
+          </p>
         </fieldset>
       </form>
     </Modal>

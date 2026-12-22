@@ -22,6 +22,8 @@ public class Orcamento {
     private String formaPagamento;
     private Integer parcelas;
     private Double taxaJuros;
+    // Estimativa do dia em que o orcamento foi gravado: a venda convertida calcula de novo.
+    private double impostosSomados;
     private List<ItemOrcamento> itens;
 
     public Orcamento() {
@@ -43,9 +45,9 @@ public class Orcamento {
         return Dinheiro.arredondar(itens.stream().mapToDouble(ItemOrcamento::getSubtotal).sum());
     }
 
-    /** A mesma conta da venda, para o orcamento convertido sair com o mesmo total. */
+    /** A mesma conta da venda. O convertido so muda de total se os impostos mudarem. */
     public void calcularTotal() {
-        this.valorTotal = Dinheiro.total(somarItens(), desconto, parcelas, taxaJuros);
+        this.valorTotal = Dinheiro.total(somarItens() + impostosSomados, desconto, parcelas, taxaJuros);
     }
 
     public int getId() { return id; }
@@ -89,6 +91,9 @@ public class Orcamento {
 
     public Double getTaxaJuros() { return taxaJuros; }
     public void setTaxaJuros(Double taxaJuros) { this.taxaJuros = taxaJuros; }
+
+    public double getImpostosSomados() { return impostosSomados; }
+    public void setImpostosSomados(double impostosSomados) { this.impostosSomados = impostosSomados; }
 
     /** Ultimo dia em que o orcamento vale, no formato AAAA-MM-DD. */
     public String getVenceEm() {

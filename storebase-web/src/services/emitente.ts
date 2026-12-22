@@ -1,4 +1,4 @@
-import type { Emitente } from '../types'
+import type { Emitente, EmitenteEntrada } from '../types'
 import { FalhaApi, http } from './http'
 
 /** Nulo enquanto a loja não foi cadastrada. */
@@ -11,6 +11,6 @@ export async function buscarEmitente(): Promise<Emitente | null> {
   }
 }
 
-export async function salvarEmitente(emitente: Emitente): Promise<void> {
+export async function salvarEmitente(emitente: EmitenteEntrada): Promise<void> {
   await http.put('/emitente', emitente)
 }

@@ -8,10 +8,11 @@ import java.math.BigDecimal;
  * @param receitaLiquida    itens de todas as vendas do periodo, menos o desconto e sem os juros
  * @param receitaComTributo a parte da receita liquida que tem tributo gravado
  * @param totalReforma      CBS, IBS e IS
- * @param totalLegado       ICMS e IPI, so informativos
+ * @param totalLegado       ICMS, ICMS-ST e IPI
+ * @param totalSomado       a parte que foi cobrada do cliente, por fora do preco
  */
 public record PainelTributos(BigDecimal receitaLiquida, BigDecimal receitaComTributo,
                              BigDecimal valorCbs, BigDecimal valorIbsUf, BigDecimal valorIbsMun, BigDecimal valorIs,
-                             BigDecimal valorIcms, BigDecimal valorIpi,
-                             BigDecimal totalReforma, BigDecimal totalLegado) {
+                             BigDecimal valorIcms, BigDecimal valorIcmsSt, BigDecimal valorIpi,
+                             BigDecimal totalReforma, BigDecimal totalLegado, BigDecimal totalSomado) {
 }

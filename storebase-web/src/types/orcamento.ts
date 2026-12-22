@@ -33,6 +33,8 @@ export interface Orcamento {
   /** Continua verdadeiro depois de convertido. */
   vencido: boolean
   desconto: number
+  /** Estimativa para retirada na loja, já dentro do total. A venda calcula de novo. */
+  impostosSomados: number
   formaPagamento: string
   parcelas: number
   taxaJuros: number

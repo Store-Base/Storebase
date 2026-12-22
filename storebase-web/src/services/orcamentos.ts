@@ -45,10 +45,12 @@ export async function converterOrcamento(
   id: number,
   entrega: boolean,
   credito: number,
+  /** O que a tela mostrou. Se o cálculo do servidor for outro, ele recusa a conversão. */
+  impostosSomados: number,
 ): Promise<RegistroCriado> {
   return (
     await http.post<RegistroCriado>(`/orcamentos/${id}/converter`, null, {
-      params: { entrega, credito },
+      params: { entrega, credito, impostosSomados },
     })
   ).data
 }

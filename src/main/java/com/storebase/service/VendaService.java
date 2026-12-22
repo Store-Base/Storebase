@@ -42,10 +42,11 @@ public class VendaService {
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
      * @param entrega define o destino dos tributos: verdadeiro, o municipio do cliente; falso, o da loja
+     * @param impostosConferidos o que a tela mostrou como somado ao total. A venda e recusada se mudou; nulo nao confere
      */
     @Transactional
-    public void registrarVenda(Venda venda, boolean entrega) {
-        registrar(venda, false, entrega);
+    public void registrarVenda(Venda venda, boolean entrega, Double impostosConferidos) {
+        registrar(venda, false, entrega, impostosConferidos);
     }
 
     /**
@@ -53,11 +54,11 @@ public class VendaService {
      * e o pagamento foram conferidos ao gravar o orcamento, e mudar a configuracao depois nao desfaz o acordo.
      */
     @Transactional
-    public void registrarVendaDeOrcamento(Venda venda, boolean entrega) {
-        registrar(venda, true, entrega);
+    public void registrarVendaDeOrcamento(Venda venda, boolean entrega, Double impostosConferidos) {
+        registrar(venda, true, entrega, impostosConferidos);
     }
 
-    private void registrar(Venda venda, boolean deOrcamento, boolean entrega) {
+    private void registrar(Venda venda, boolean deOrcamento, boolean entrega, Double impostosConferidos) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
             throw new IllegalArgumentException("A venda deve conter ao menos um item.");
         }
@@ -98,10 +99,17 @@ public class VendaService {
             venda.setDesconto(descontoService.conferir(venda.getDesconto(), itensDoDesconto(venda)));
         }
         CondicaoPagamento.validarDesconto(venda.getDesconto(), somaItens);
-        prepararPagamento(venda, Dinheiro.arredondar(somaItens - venda.getDesconto()), deOrcamento);
 
         // Antes de gravar, com as regras de hoje: mudar a matriz depois nao muda esta venda.
         List<SimulacaoTributos.Item> tributos = tributosService.calcular(venda, entrega);
+        venda.setImpostosSomados(Dinheiro.arredondar(
+                venda.getItens().stream().mapToDouble(ItemVenda::getImpostosSomados).sum()));
+        if (impostosConferidos != null && Dinheiro.arredondar(impostosConferidos) != venda.getImpostosSomados()) {
+            throw new IllegalArgumentException("Os impostos desta venda mudaram para "
+                    + Dinheiro.formatar(venda.getImpostosSomados()) + ". Confira o total e finalize de novo.");
+        }
+        prepararPagamento(venda, Dinheiro.arredondar(somaItens - venda.getDesconto() + venda.getImpostosSomados()),
+                deOrcamento);
 
         int vendaId = vendaRepository.inserirPedido(venda);
         venda.setId(vendaId);

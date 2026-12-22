@@ -11,6 +11,11 @@ export interface ItemVenda {
   descontoUnitario: number
   quantidadeDevolvida: number
   valorDevolvido: number
+  /** Nulos na venda feita antes da v2.3 ou sem os dados da loja. */
+  cfop: string | null
+  cst: string | null
+  /** Tributos deste item que entraram no total da venda. */
+  impostosSomados: number
   /** Sem tirar o desconto do item. */
   subtotal: number
 }
@@ -27,6 +32,8 @@ export interface Venda {
   /** Igual a valorTotal. */
   total: number
   desconto: number
+  /** Tributos por fora do preço, já dentro do total. */
+  impostosSomados: number
   /** Nula em venda convertida de orçamento antes da v1.6. */
   formaPagamento: string | null
   status: string
@@ -70,10 +77,19 @@ export interface VendaEntrada {
   /** Quando cobre a venda inteira, o servidor ignora a forma de pagamento. */
   creditoUsado?: number
   observacoes?: string | null
+  /** O que a tela mostrou. Se o cálculo do servidor for outro, ele recusa a venda. */
+  impostosSomados?: number
   /** Verdadeiro grava os tributos com o município do cliente como destino; falso, com o da loja. */
   entrega?: boolean
   /** O preço não vai: o servidor usa o preço cadastrado. */
-  itens: { produtoId: number; quantidade: number; descontoUnitario?: number }[]
+  itens: {
+    produtoId: number
+    quantidade: number
+    descontoUnitario?: number
+    /** Sem o código, vale o do cadastro do produto. */
+    cfop?: string | null
+    cst?: string | null
+  }[]
 }
 
 export interface Comprovante {

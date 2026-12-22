@@ -6,7 +6,7 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
 import type { ItemVenda, TributosVenda, Venda } from '../../types'
-import { textoLegado } from '../../utils/fiscal'
+import { textoCodigos } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
@@ -14,8 +14,22 @@ import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
 /** O desconto só aparece quando foi dado em algum item. */
-const colunas = (porItem: boolean, comDevolucao: boolean): Coluna<ItemVenda>[] => [
+const colunas = (
+  porItem: boolean,
+  comDevolucao: boolean,
+  comCodigos: boolean,
+): Coluna<ItemVenda>[] => [
   { titulo: 'Produto', celula: (item) => item.nomeProduto },
+  ...(comCodigos
+    ? [
+        {
+          titulo: 'CFOP / CST',
+          celula: (item: ItemVenda) => (
+            <span className="whitespace-nowrap tabular-nums">{textoCodigos(item)}</span>
+          ),
+        },
+      ]
+    : []),
   { titulo: 'Quantidade', numerica: true, celula: (item) => item.quantidade },
   ...(comDevolucao
     ? [
@@ -122,6 +136,7 @@ export function DetalheVendaModal({
             colunas={colunas(
               resumoDaVenda(venda).porItem,
               venda.itens.some((item) => item.quantidadeDevolvida > 0),
+              venda.itens.some((item) => item.cfop),
             )}
             linhas={venda.itens}
             chave={(item) => item.produto.id}
@@ -136,17 +151,11 @@ export function DetalheVendaModal({
             <section className="flex flex-col gap-3 border-t border-borda pt-4">
               <h3 className="font-semibold">Tributos gravados na venda</h3>
               <TabelaTributos itens={tributos.itens} />
-              <TotaisTributos
-                totais={tributos.totais}
-                nomeProdutos="Itens com tributo, com desconto"
-                nomeTotal="Total de CBS, IBS e IS"
-                valorTotal={tributos.totais.totalReforma}
-              />
+              <TotaisTributos itens={tributos.itens} />
               <p className="text-sm text-texto-suave">
                 {tributos.itens.length < venda.itens.length &&
                   'Item sem regra na matriz no dia da venda não aparece aqui. '}
-                {textoLegado(tributos.totais)}
-                Os tributos não foram somados ao total cobrado.
+                Os valores não servem para apuração.
               </p>
             </section>
           )}

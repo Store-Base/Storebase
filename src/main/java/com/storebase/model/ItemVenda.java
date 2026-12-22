@@ -8,6 +8,9 @@ public class ItemVenda {
     private double descontoUnitario;
     private int quantidadeDevolvida;
     private double valorDevolvido;
+    private String cfop;
+    private String cst;
+    private double impostosSomados;
 
     public ItemVenda() {}
 
@@ -40,6 +43,18 @@ public class ItemVenda {
 
     public double getValorDevolvido() { return valorDevolvido; }
     public void setValorDevolvido(double valorDevolvido) { this.valorDevolvido = valorDevolvido; }
+
+    /** Vale o desta venda, e nao o do produto. Nulo na venda antiga ou sem os dados da loja. */
+    public String getCfop() { return cfop; }
+    public void setCfop(String cfop) { this.cfop = cfop; }
+
+    /** CST do ICMS ou, no Simples e no MEI, CSOSN. */
+    public String getCst() { return cst; }
+    public void setCst(String cst) { this.cst = cst; }
+
+    /** Tributos do item que somaram ao total da venda. */
+    public double getImpostosSomados() { return impostosSomados; }
+    public void setImpostosSomados(double impostosSomados) { this.impostosSomados = impostosSomados; }
 
     // Aliases para o frontend
     public String getNomeProduto() { return produto != null ? produto.getNome() : null; }

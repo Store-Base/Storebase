@@ -9,6 +9,9 @@ export interface ItemCarrinho extends ItemComDesconto {
   quantidade: number
   /** Quanto havia ao escolher o produto. Quem decide é o servidor, ao gravar a venda. */
   estoque?: number
+  /** Escolhidos nesta venda. Vazios usam os do cadastro do produto. */
+  cfop: string
+  cst: string
 }
 
 export function passaDoEstoque({ quantidade, estoque }: ItemCarrinho): boolean {
@@ -41,6 +44,8 @@ export function useCarrinho(iniciais: ItemCarrinho[] = []) {
               desconto: '',
               descontoEmPercentual: false,
               estoque: quantidadeEstoque,
+              cfop: '',
+              cst: '',
             },
           ],
     )
@@ -48,7 +53,9 @@ export function useCarrinho(iniciais: ItemCarrinho[] = []) {
 
   function mudarItem(
     produtoId: number,
-    mudanca: Partial<Pick<ItemCarrinho, 'quantidade' | 'desconto' | 'descontoEmPercentual'>>,
+    mudanca: Partial<
+      Pick<ItemCarrinho, 'quantidade' | 'desconto' | 'descontoEmPercentual' | 'cfop' | 'cst'>
+    >,
   ) {
     setItens((atuais) =>
       atuais.map((item) => (item.produtoId === produtoId ? { ...item, ...mudanca } : item)),

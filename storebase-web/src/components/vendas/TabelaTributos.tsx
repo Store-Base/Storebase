@@ -1,38 +1,49 @@
-import type { ItemSimulado, TotaisSimulados } from '../../types'
-import { formatarAliquota, formatarNcm } from '../../utils/fiscal'
+import type { ItemSimulado } from '../../types'
+import {
+  formatarAliquota,
+  formatarNcm,
+  type ParteTributo,
+  separarTributos,
+  totaisPorTributo,
+} from '../../utils/fiscal'
 import { formatarMoeda } from '../../utils/formatadores'
 import { type Coluna, Etiqueta, Tabela } from '../ui'
 
-/** Valor do tributo com a alíquota embaixo. Sem regra vigente, um traço. */
-function Tributo({ valor, aliquota }: { valor?: number; aliquota?: number }) {
-  if (valor === undefined) return <span className="text-texto-suave">-</span>
+function Partes({ partes }: { partes: ParteTributo[] }) {
+  if (partes.length === 0) return <span className="text-texto-suave">Nenhum</span>
   return (
-    <>
-      {formatarMoeda(valor)}
-      {aliquota !== undefined && (
-        <span className="block text-xs text-texto-suave">{formatarAliquota(aliquota)}</span>
-      )}
-    </>
+    <ul className="flex flex-col gap-0.5 tabular-nums">
+      {partes.map(({ nome, valor, aliquota }) => (
+        <li key={nome} className="flex justify-between gap-3">
+          <span className="text-texto-suave">
+            {nome}
+            {aliquota !== undefined && ` ${formatarAliquota(aliquota)}`}
+          </span>
+          <span className="whitespace-nowrap">{formatarMoeda(valor)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
 const COLUNAS: Coluna<ItemSimulado>[] = [
   {
     titulo: 'Produto',
-    celula: ({ nomeProduto, ncm }) => (
+    celula: ({ nomeProduto, ncm, valor }) => (
       <>
         <span className="font-medium">{nomeProduto}</span>
         <span className="block text-xs text-texto-suave">
           {ncm ? `NCM ${formatarNcm(ncm)}` : 'Sem NCM'}
         </span>
+        <span className="block text-xs text-texto-suave">Valor {formatarMoeda(valor)}</span>
       </>
     ),
   },
   {
-    titulo: 'CST / cClassTrib',
+    titulo: 'Classe IBS/CBS',
     celula: ({ cstIbsCbs, cClassTrib }) =>
       cClassTrib ? (
-        <span className="flex gap-1">
+        <span className="flex flex-wrap gap-1">
           <Etiqueta tom="info">{cstIbsCbs}</Etiqueta>
           <Etiqueta tom="roxo">{cClassTrib}</Etiqueta>
         </span>
@@ -41,39 +52,26 @@ const COLUNAS: Coluna<ItemSimulado>[] = [
       ),
   },
   {
-    titulo: 'Base',
-    numerica: true,
-    celula: ({ tributos }) => <Tributo valor={tributos?.baseCalculo} />,
+    titulo: 'Somam ao total',
+    celula: ({ tributos }) =>
+      tributos ? (
+        <Partes partes={separarTributos(tributos).somam} />
+      ) : (
+        <span className="text-texto-suave">-</span>
+      ),
   },
   {
-    titulo: 'CBS',
-    numerica: true,
-    celula: ({ tributos }) => <Tributo valor={tributos?.valorCbs} aliquota={tributos?.aliqCbs} />,
-  },
-  {
-    titulo: 'IBS UF',
-    numerica: true,
-    celula: ({ tributos }) => (
-      <Tributo valor={tributos?.valorIbsUf} aliquota={tributos?.aliqIbsUf} />
-    ),
-  },
-  {
-    titulo: 'IBS Mun.',
-    numerica: true,
-    celula: ({ tributos }) => (
-      <Tributo valor={tributos?.valorIbsMun} aliquota={tributos?.aliqIbsMun} />
-    ),
-  },
-  {
-    titulo: 'IS',
-    numerica: true,
-    celula: ({ tributos }) => (
-      <Tributo valor={tributos?.valorIs} aliquota={tributos?.aliqIs || undefined} />
-    ),
+    titulo: 'Não somam',
+    celula: ({ tributos }) =>
+      tributos ? (
+        <Partes partes={separarTributos(tributos).naoSomam} />
+      ) : (
+        <span className="text-texto-suave">-</span>
+      ),
   },
 ]
 
-/** Códigos e tributos de cada item, na simulação e na venda gravada. */
+/** Códigos e tributos de cada item, na venda aberta e na gravada. */
 export function TabelaTributos({ itens }: { itens: ItemSimulado[] }) {
   return (
     <Tabela
@@ -85,39 +83,27 @@ export function TabelaTributos({ itens }: { itens: ItemSimulado[] }) {
   )
 }
 
-interface TotaisTributosProps {
-  totais: TotaisSimulados
-  nomeProdutos: string
-  nomeTotal: string
-  valorTotal: number
+function Grupo({ titulo, partes, total }: { titulo: string; partes: ParteTributo[]; total: number }) {
+  return (
+    <section className="rounded-md bg-rebaixado p-4 text-sm">
+      <h4 className="mb-2 font-semibold">{titulo}</h4>
+      <Partes partes={partes} />
+      <p className="mt-2 flex justify-between border-t border-borda pt-2 font-bold tabular-nums">
+        <span>Total</span> <span>{formatarMoeda(total)}</span>
+      </p>
+    </section>
+  )
 }
 
-export function TotaisTributos({
-  totais,
-  nomeProdutos,
-  nomeTotal,
-  valorTotal,
-}: TotaisTributosProps) {
+/** Os dois grupos lado a lado, com a soma de todos os itens. */
+export function TotaisTributos({ itens }: { itens: ItemSimulado[] }) {
+  const { somam, naoSomam } = totaisPorTributo(itens)
+  const somar = (partes: ParteTributo[]) =>
+    partes.reduce((soma, { valor }) => soma + Math.round(valor * 100), 0) / 100
   return (
-    <dl className="ml-auto w-full max-w-sm text-sm tabular-nums">
-      {(
-        [
-          [nomeProdutos, totais.valorProdutos],
-          ['CBS', totais.valorCbs],
-          ['IBS da UF', totais.valorIbsUf],
-          ['IBS do município', totais.valorIbsMun],
-          ['Imposto Seletivo', totais.valorIs],
-        ] as const
-      ).map(([nome, valor]) => (
-        <div key={nome} className="flex justify-between gap-4 py-0.5 text-texto-suave">
-          <dt>{nome}</dt>
-          <dd>{formatarMoeda(valor)}</dd>
-        </div>
-      ))}
-      <div className="flex justify-between gap-4 pt-1 text-base font-bold">
-        <dt>{nomeTotal}</dt>
-        <dd>{formatarMoeda(valorTotal)}</dd>
-      </div>
-    </dl>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Grupo titulo="Somam ao total da venda" partes={somam} total={somar(somam)} />
+      <Grupo titulo="Não somam ao total" partes={naoSomam} total={somar(naoSomam)} />
+    </div>
   )
 }

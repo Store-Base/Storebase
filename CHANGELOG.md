@@ -2,6 +2,24 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.3] - 2026-12-22
+
+### Adicionado
+- Regime tributário da loja em Configurações: MEI, Simples Nacional, Simples acima do sublimite, Lucro Presumido, Real e Arbitrado. O sistema ajusta os códigos e os impostos ao trocar.
+- CFOP e CST por item na Nova Venda, sem mudar o cadastro do produto. Os que não combinam bloqueiam a venda. Opções em `/tributos/codigos`.
+- ICMS-ST na venda, com MVA, alíquota e redução da base do ICMS na matriz tributária.
+- Perfil fiscal do cliente: atividade, CNAE, regime tributário, finalidade da compra e inscrição municipal.
+- Data de início da cobrança de IBS, CBS e Imposto Seletivo em Configurações. Vem como 01/03/2027.
+
+### Alterado
+- Os impostos cobrados por fora agora somam ao total da venda: IPI, ICMS-ST e, a partir do início da cobrança, IBS, CBS e Imposto Seletivo. A tela, o detalhe e o comprovante os separam dos que não somam. As vendas antigas não mudam.
+- O orçamento guarda uma estimativa dos impostos, calculada de novo na conversão.
+- Relatórios, Dashboard e devolução incluem os impostos somados.
+- `storebase-web`: a opção da Reforma em Configurações passou a ligar o cálculo de todos os impostos.
+
+### Corrigido
+- `storebase-web`: no PDF do relatório de vendas, a coluna do cliente ficava sem espaço quando havia juros e devolução no período.
+
 ## [v2.2] - 2026-12-22
 
 ### Adicionado

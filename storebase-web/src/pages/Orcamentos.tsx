@@ -1,11 +1,11 @@
 import { FileText, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { ConverterOrcamento, type OpcoesConversao } from '../components/orcamentos/ConverterOrcamento'
 import { FormularioOrcamento } from '../components/orcamentos/FormularioOrcamento'
 import {
   Botao,
   BotaoIcone,
-  CaixaMarcar,
   Campo,
   Cartao,
   type Coluna,
@@ -26,12 +26,10 @@ import {
   excluirOrcamento,
   listarOrcamentos,
 } from '../services/orcamentos'
-import { buscarConfiguracaoTributaria } from '../services/tributos'
 import type { Orcamento } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import type { RegrasVenda } from '../utils/desconto'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
-import { calcularPagamento, somarItens } from '../utils/pagamento'
 import { paginar } from '../utils/pagina'
 
 type Situacao = 'aberto' | 'vencido' | 'convertido'
@@ -61,13 +59,10 @@ export function Orcamentos() {
   }>()
   const { nomeForma } = useFormasPagamento()
   const [aConverter, setAConverter] = useState<Orcamento>()
-  const [entrega, setEntrega] = useState(false)
   const [saldoCredito, setSaldoCredito] = useState(0)
-  const [usarCredito, setUsarCredito] = useState(false)
   const [aExcluir, setAExcluir] = useState<Orcamento>()
   const [ocupado, setOcupado] = useState(false)
   const { dados, carregando, falhou, recarregar } = useConsulta(buscarTodos)
-  const { dados: configuracao } = useConsulta(buscarConfiguracaoTributaria)
 
   const encontrados = (dados ?? []).filter(
     (orcamento) =>
@@ -103,8 +98,6 @@ export function Orcamentos() {
 
   /** O cliente do orçamento pode ter crédito para abater na venda. */
   async function abrirConversao(orcamento: Orcamento) {
-    setEntrega(false)
-    setUsarCredito(false)
     setSaldoCredito(0)
     try {
       if (orcamento.clienteId > 0) {
@@ -116,21 +109,9 @@ export function Orcamentos() {
     setAConverter(orcamento)
   }
 
-  const semJuros = aConverter ? somarItens(aConverter.itens) - (aConverter.desconto ?? 0) : 0
-  const credito = Math.round(Math.min(saldoCredito, semJuros) * 100) / 100
-  const comCredito =
-    aConverter &&
-    calcularPagamento(
-      somarItens(aConverter.itens),
-      aConverter.desconto ?? 0,
-      aConverter.parcelas,
-      aConverter.taxaJuros,
-      credito,
-    )
-
-  function converter({ id }: Orcamento) {
+  function converter({ id }: Orcamento, { entrega, credito, impostosSomados }: OpcoesConversao) {
     return executar(async () => {
-      const venda = await converterOrcamento(id, entrega, usarCredito ? credito : 0)
+      const venda = await converterOrcamento(id, entrega, credito, impostosSomados)
       return `Orçamento convertido na venda ${formatarCodigo(venda.id)}.`
     }, () => setAConverter(undefined))
   }
@@ -284,36 +265,16 @@ export function Orcamentos() {
           }}
         />
       )}
-      <Confirmacao
-        aberto={aConverter !== undefined}
-        titulo="Converter em venda"
-        mensagem={
-          aConverter
-            ? `A venda para ${aConverter.clienteNome} sai com o total de ${formatarMoeda(aConverter.total)} em ${nomeForma(aConverter.formaPagamento)}${aConverter.parcelas > 1 ? `, ${aConverter.parcelas}x de ${formatarMoeda(aConverter.valorParcela)}` : ''}. O estoque é baixado e o orçamento não pode mais ser alterado.`
-            : ''
-        }
-        textoConfirmar="Converter"
-        carregando={ocupado}
-        aoCancelar={() => setAConverter(undefined)}
-        aoConfirmar={() => aConverter && converter(aConverter)}
-      >
-        {credito > 0 && comCredito && (
-          <CaixaMarcar
-            rotulo={`Usar ${formatarMoeda(credito)} do crédito do cliente`}
-            dica={`A venda fica em ${formatarMoeda(comCredito.total)}, e faltam ${formatarMoeda(comCredito.total - credito)} para pagar.`}
-            checked={usarCredito}
-            onChange={(evento) => setUsarCredito(evento.target.checked)}
-          />
-        )}
-        {configuracao?.reformaAtiva && (
-          <CaixaMarcar
-            rotulo="Venda com entrega"
-            dica="Os tributos gravados seguem o município do cliente. Sem entrega, o da loja."
-            checked={entrega}
-            onChange={(evento) => setEntrega(evento.target.checked)}
-          />
-        )}
-      </Confirmacao>
+      {aConverter && (
+        <ConverterOrcamento
+          orcamento={aConverter}
+          saldoCredito={saldoCredito}
+          nomeForma={nomeForma}
+          carregando={ocupado}
+          aoCancelar={() => setAConverter(undefined)}
+          aoConverter={(opcoes) => converter(aConverter, opcoes)}
+        />
+      )}
       <Confirmacao
         aberto={aExcluir !== undefined}
         titulo="Excluir orçamento"

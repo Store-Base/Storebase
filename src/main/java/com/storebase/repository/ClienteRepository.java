@@ -43,6 +43,11 @@ public class ClienteRepository {
         c.setIndicadorIe(rs.getObject("indicador_ie", Integer.class));
         c.setInscricaoEstadual(rs.getString("inscricao_estadual"));
         c.setOrgaoPublico(rs.getBoolean("orgao_publico"));
+        c.setAtividade(rs.getString("atividade"));
+        c.setCnae(rs.getString("cnae"));
+        c.setRegimeTributario(rs.getString("regime_tributario"));
+        c.setFinalidadeCompra(rs.getString("finalidade_compra"));
+        c.setInscricaoMunicipal(rs.getString("inscricao_municipal"));
         c.setObservacoes(rs.getString("observacoes"));
         c.setSaldoCredito(rs.getDouble("saldo_credito"));
         double limite = rs.getDouble("limite_credito");
@@ -54,8 +59,9 @@ public class ClienteRepository {
     public void salvar(Cliente cliente) {
         String sql = "INSERT INTO cliente (nome, cpf, email, endereco, telefone, observacoes, celular, "
                 + "cep, logradouro, numero, complemento, bairro, cidade, uf, codigo_ibge, "
-                + "indicador_ie, inscricao_estadual, orgao_publico) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "indicador_ie, inscricao_estadual, orgao_publico, atividade, cnae, "
+                + "regime_tributario, finalidade_compra, inscricao_municipal) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -77,6 +83,11 @@ public class ClienteRepository {
             stmt.setObject(16, cliente.getIndicadorIe(), Types.SMALLINT);
             stmt.setString(17, cliente.getInscricaoEstadual());
             stmt.setBoolean(18, cliente.getOrgaoPublico());
+            stmt.setString(19, cliente.getAtividade());
+            stmt.setString(20, cliente.getCnae());
+            stmt.setString(21, cliente.getRegimeTributario());
+            stmt.setString(22, cliente.getFinalidadeCompra());
+            stmt.setString(23, cliente.getInscricaoMunicipal());
             return stmt;
         }, keyHolder);
         cliente.setId(keyHolder.getKey().intValue());
@@ -85,14 +96,16 @@ public class ClienteRepository {
     public void atualizar(Cliente cliente) {
         String sql = "UPDATE cliente SET nome = ?, cpf = ?, email = ?, endereco = ?, telefone = ?, observacoes = ?, celular = ?, "
                 + "cep = ?, logradouro = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, codigo_ibge = ?, "
-                + "indicador_ie = ?, inscricao_estadual = ?, orgao_publico = ?, ativo = ? WHERE id = ?";
+                + "indicador_ie = ?, inscricao_estadual = ?, orgao_publico = ?, atividade = ?, cnae = ?, "
+                + "regime_tributario = ?, finalidade_compra = ?, inscricao_municipal = ?, ativo = ? WHERE id = ?";
         jdbcTemplate.update(sql,
                 cliente.getNome(), cliente.getCpf(), cliente.getEmail(),
                 cliente.getEndereco(), cliente.getTelefone(), cliente.getObservacoes(),
                 cliente.getCelular(), cliente.getCep(), cliente.getLogradouro(), cliente.getNumero(),
                 cliente.getComplemento(), cliente.getBairro(), cliente.getCidade(), cliente.getUf(),
                 cliente.getCodigoIbge(), cliente.getIndicadorIe(), cliente.getInscricaoEstadual(),
-                cliente.getOrgaoPublico(),
+                cliente.getOrgaoPublico(), cliente.getAtividade(), cliente.getCnae(), cliente.getRegimeTributario(),
+                cliente.getFinalidadeCompra(), cliente.getInscricaoMunicipal(),
                 cliente.isAtivo(), cliente.getId());
     }
 

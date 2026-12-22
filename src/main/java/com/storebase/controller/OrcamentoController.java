@@ -96,6 +96,7 @@ public class OrcamentoController {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id",    orc.getId());
         resp.put("total", orc.getValorTotal());
+        resp.put("impostosSomados", orc.getImpostosSomados());
         return resp;
     }
 
@@ -128,8 +129,9 @@ public class OrcamentoController {
     @PostMapping("/{id}/converter")
     public ResponseEntity<Venda> converter(@PathVariable int id,
                                            @RequestParam(defaultValue = "false") boolean entrega,
-                                           @RequestParam(defaultValue = "0") double credito) {
-        Venda venda = orcamentoService.converterEmVenda(id, entrega, credito);
+                                           @RequestParam(defaultValue = "0") double credito,
+                                           @RequestParam(required = false) Double impostosSomados) {
+        Venda venda = orcamentoService.converterEmVenda(id, entrega, credito, impostosSomados);
         return ResponseEntity.status(201).body(venda);
     }
 }

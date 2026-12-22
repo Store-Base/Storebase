@@ -40,11 +40,14 @@ class SimulacaoTributosTest extends ApiTestBase {
     private static final String ENTREGA =
             "{\"clienteId\":5,\"entrega\":true,\"itens\":[{\"produtoId\":1,\"quantidade\":2}]}";
 
+    private static final LocalDate FUTURO = LocalDate.now().plusDays(1);
+
     private final Cliente cliente = new Cliente();
 
     @BeforeEach
     void cenario() {
         when(configuracaoTributariaRepository.reformaAtiva()).thenReturn(true);
+        when(configuracaoTributariaRepository.inicioCobranca()).thenReturn(Optional.of(FUTURO));
         emitente("REGULAR");
         produto(1, "Mouse", 50, "12345678");
         produto(2, "Cabo", 20, null);
@@ -66,10 +69,10 @@ class SimulacaoTributosTest extends ApiTestBase {
 
         configurar("VENDEDOR", "{\"reformaAtiva\":false}").andExpect(status().isForbidden());
         configurar("ADMINISTRADOR", "{}").andExpect(status().isBadRequest());
-        verify(configuracaoTributariaRepository, never()).salvar(anyBoolean());
+        verify(configuracaoTributariaRepository, never()).salvar(anyBoolean(), any());
 
         configurar("ADMINISTRADOR", "{\"reformaAtiva\":false}").andExpect(status().isNoContent());
-        verify(configuracaoTributariaRepository).salvar(false);
+        verify(configuracaoTributariaRepository).salvar(false, FUTURO);
     }
 
     @Test
@@ -97,8 +100,10 @@ class SimulacaoTributosTest extends ApiTestBase {
                 .andExpect(jsonPath("$.totais.valorIbsMun").value(1.0))
                 .andExpect(jsonPath("$.totais.valorIcms").value(10.0))
                 .andExpect(jsonPath("$.totais.totalReforma").value(8.0))
-                // O ICMS ja esta no preco: nao entra no total.
-                .andExpect(jsonPath("$.totais.totalComReforma").value(108.0))
+                // Antes da data de cobranca, nada disso entra no total.
+                .andExpect(jsonPath("$.totais.totalComTributos").value(100.0))
+                .andExpect(jsonPath("$.totais.somados", hasSize(0)))
+                .andExpect(jsonPath("$.inicioCobranca").value(FUTURO.toString()))
                 .andExpect(jsonPath("$.avisos", hasSize(0)));
     }
 
@@ -191,7 +196,8 @@ class SimulacaoTributosTest extends ApiTestBase {
 
     private void emitente(String regime) {
         when(emitenteRepository.buscar()).thenReturn(Optional.of(
-                new Emitente("Loja Teste", "11222333000181", "PR", "4113700", 1, regime)));
+                new Emitente("Loja Teste", "11222333000181", "PR", "4113700",
+                        "SIMPLES".equals(regime) ? 1 : 3, regime, null)));
     }
 
     private void produto(int id, String nome, double preco, String ncm) {
@@ -205,6 +211,6 @@ class SimulacaoTributosTest extends ApiTestBase {
         BigDecimal zero = BigDecimal.ZERO;
         return new RegraTributaria(1L, "12345678", uf, null, LocalDate.of(2020, 1, 1), null, "999", "999001",
                 new BigDecimal(aliqCbs), new BigDecimal("2"), BigDecimal.ONE, zero, zero, zero,
-                "00", BigDecimal.TEN, null, zero);
+                "00", BigDecimal.TEN, null, zero, zero, zero, zero);
     }
 }

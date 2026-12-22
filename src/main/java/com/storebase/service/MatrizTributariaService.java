@@ -85,7 +85,10 @@ public class MatrizTributariaService {
                 codigoLegado("CST do ICMS", 2, 3, r.cstIcms()),
                 percentual("ICMS", r.aliqIcms()),
                 codigoLegado("CST do IPI", 2, 2, r.cstIpi()),
-                numero("IPI", r.aliqIpi(), new BigDecimal("999.9999")));
+                numero("IPI", r.aliqIpi(), new BigDecimal("999.9999")),
+                percentual("redução da base do ICMS", r.percReducaoIcms()),
+                numero("MVA", r.mvaSt(), new BigDecimal("999.9999")),
+                percentual("ICMS-ST", r.aliqIcmsSt()));
 
         matrizRepository.buscarSobreposta(regra).ifPresent(outra -> {
             throw new IllegalArgumentException("Já existe uma regra para esse NCM e destino com vigência "

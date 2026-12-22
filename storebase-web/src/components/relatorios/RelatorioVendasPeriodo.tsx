@@ -61,7 +61,7 @@ function indicadoresDe(dados: RelatorioVendas) {
     {
       nome: 'Faturamento',
       valor: formatarMoeda(dados.totalGeral),
-      detalhe: 'com desconto e juros, sem o devolvido',
+      detalhe: 'com impostos e juros, sem o devolvido',
     },
     {
       nome: 'Vendas',
@@ -75,6 +75,15 @@ function indicadoresDe(dados: RelatorioVendas) {
       detalhe: `${formatarParticipacao(dados.desconto, dados.subtotal)} do valor dos itens`,
     },
     { nome: 'Juros recebidos', valor: formatarMoeda(dados.juros), detalhe: 'nas vendas parceladas' },
+    ...(dados.impostos > 0
+      ? [
+          {
+            nome: 'Impostos somados',
+            valor: formatarMoeda(dados.impostos),
+            detalhe: 'cobrados por fora do preço',
+          },
+        ]
+      : []),
     ...(dados.devolvido > 0
       ? [
           {
@@ -277,8 +286,12 @@ function montarPdf(
   nomeForma: NomeForma,
 ): RelatorioPdf {
   const { passo, pontos } = evolucaoDasVendas(dados.porDia, periodo)
-  const comJuros = dados.juros > 0
-  const comDevolucao = dados.devolvido > 0
+  // Juros e impostos numa coluna só, e o devolvido junto do total, para o nome do cliente caber.
+  const comAcrescimos = dados.juros > 0 || dados.impostos > 0
+  const acrescimos = ({ juros, impostos }: { juros: number; impostos: number }) =>
+    formatarMoeda(Math.round((juros + impostos) * 100) / 100)
+  const totalComDevolvido = (valor: number, devolvido: number) =>
+    formatarMoeda(valor) + (devolvido > 0 ? `\n(devolvido ${formatarMoeda(devolvido)})` : '')
   const total = formatarMoeda(dados.totalGeral)
   const secaoGrupo = (titulo: string, coluna: string, grupos: GrupoVendas[]) => ({
     titulo,
@@ -350,13 +363,12 @@ function montarPdf(
           { titulo: 'Código', largura: 14 },
           { titulo: 'Data', largura: 18 },
           { titulo: 'Cliente' },
-          { titulo: 'Vendedor', largura: 27 },
-          { titulo: 'Pagamento', largura: 29 },
+          { titulo: 'Vendedor', largura: 25 },
+          { titulo: 'Pagamento', largura: 27 },
           { titulo: 'Itens', numerica: true, largura: 11 },
           { titulo: 'Desconto', numerica: true, largura: 20 },
-          ...(comJuros ? [{ titulo: 'Juros', numerica: true, largura: 20 }] : []),
-          ...(comDevolucao ? [{ titulo: 'Devolvido', numerica: true, largura: 20 }] : []),
-          { titulo: 'Total', numerica: true, largura: 23 },
+          ...(comAcrescimos ? [{ titulo: 'Acréscimos', numerica: true, largura: 20 }] : []),
+          { titulo: 'Total', numerica: true, largura: 25 },
         ],
         linhas: dados.vendas.map((venda) => [
           formatarCodigo(venda.id),
@@ -366,9 +378,8 @@ function montarPdf(
           textoPagamento(venda, nomeForma),
           String(venda.quantidadeItens),
           formatarMoeda(venda.desconto),
-          ...(comJuros ? [formatarMoeda(venda.juros)] : []),
-          ...(comDevolucao ? [formatarMoeda(venda.devolvido)] : []),
-          formatarMoeda(venda.total),
+          ...(comAcrescimos ? [acrescimos(venda)] : []),
+          totalComDevolvido(venda.total, venda.devolvido),
         ]),
         detalhes: comItens
           ? dados.vendas.map(({ id, itens }) =>
@@ -397,14 +408,14 @@ function montarPdf(
           '',
           String(dados.itensVendidos),
           formatarMoeda(dados.desconto),
-          ...(comJuros ? [formatarMoeda(dados.juros)] : []),
-          ...(comDevolucao ? [formatarMoeda(dados.devolvido)] : []),
-          total,
+          ...(comAcrescimos ? [acrescimos(dados)] : []),
+          totalComDevolvido(dados.totalGeral, dados.devolvido),
         ],
       },
     ],
     observacao:
-      'O total por produto considera o desconto e não considera os juros. ' +
+      (comAcrescimos ? 'Os acréscimos são os juros e os impostos somados à venda. ' : '') +
+      'O total por produto considera o desconto e não considera os acréscimos. ' +
       'A venda avulsa não entra na lista de clientes. ' +
       'A devolução é descontada na data da venda, e não na data em que foi feita.',
   }

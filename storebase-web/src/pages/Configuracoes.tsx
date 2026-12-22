@@ -1,5 +1,5 @@
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
-import { ConfiguracaoReforma } from '../components/configuracoes/ConfiguracaoReforma'
+import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
 import { Cartao, ResultadoConsulta } from '../components/ui'
@@ -23,14 +23,14 @@ export function Configuracoes() {
       <Cartao titulo="Formas de pagamento">
         <FormasPagamento />
       </Cartao>
-      <Cartao titulo="Reforma Tributária">
-        <ResultadoConsulta consultar={buscarConfiguracaoTributaria}>
-          {({ reformaAtiva }) => <ConfiguracaoReforma ativaInicial={reformaAtiva} />}
-        </ResultadoConsulta>
-      </Cartao>
-      <Cartao titulo="Dados fiscais da loja">
+      <Cartao titulo="Dados fiscais e regime da loja">
         <ResultadoConsulta consultar={consultarEmitente}>
           {({ emitente }) => <FormularioEmitente emitente={emitente} />}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Impostos na venda">
+        <ResultadoConsulta consultar={buscarConfiguracaoTributaria}>
+          {(configuracao) => <ConfiguracaoImpostos inicial={configuracao} />}
         </ResultadoConsulta>
       </Cartao>
     </div>

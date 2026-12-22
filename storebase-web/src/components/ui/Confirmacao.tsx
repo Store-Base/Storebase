@@ -12,6 +12,8 @@ interface ConfirmacaoProps {
   /** Botão vermelho, para ação que apaga ou cancela algo. */
   perigo?: boolean
   carregando?: boolean
+  /** Falta algo para poder confirmar. */
+  bloqueado?: boolean
   aoConfirmar: () => void
   aoCancelar: () => void
 }
@@ -24,6 +26,7 @@ export function Confirmacao({
   textoConfirmar = 'Confirmar',
   perigo = false,
   carregando = false,
+  bloqueado = false,
   aoConfirmar,
   aoCancelar,
 }: ConfirmacaoProps) {
@@ -41,6 +44,7 @@ export function Confirmacao({
           <Botao
             variante={perigo ? 'perigo' : 'primario'}
             carregando={carregando}
+            disabled={bloqueado}
             onClick={aoConfirmar}
           >
             {textoConfirmar}

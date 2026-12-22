@@ -1,8 +1,10 @@
 package com.storebase.service;
 
 import com.storebase.model.ItemCalculo;
+import com.storebase.model.OperacaoFiscal;
 import com.storebase.model.RegraTributaria;
 import com.storebase.model.ResultadoImposto;
+import com.storebase.model.Tributo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -11,6 +13,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -35,10 +39,12 @@ class CalculadoraTributariaServiceTest {
                                  BigDecimal is, BigDecimal isUnitario, BigDecimal icms, BigDecimal ipi,
                                  BigDecimal base, BigDecimal valorCbs, BigDecimal valorUf, BigDecimal valorMun,
                                  BigDecimal valorIs, BigDecimal valorIcms, BigDecimal valorIpi, BigDecimal total) {
+        BigDecimal zero = BigDecimal.ZERO;
         RegraTributaria regra = new RegraTributaria(1L, "12345678", "PR", null, LocalDate.of(2030, 1, 1), null,
-                cst, cst + "999", cbs, uf, mun, reducao, is, isUnitario, null, icms, null, ipi);
+                cst, cst + "999", cbs, uf, mun, reducao, is, isUnitario, null, icms, null, ipi, zero, zero, zero);
 
-        ResultadoImposto resultado = calculadora.calcular(new ItemCalculo(quantidade, valor, incideIs), regra);
+        ResultadoImposto resultado = calculadora.calcular(new ItemCalculo(quantidade, valor, incideIs), regra,
+                OperacaoFiscal.SEM_DADOS);
 
         assertEquals(List.of(base, valorCbs, valorUf, valorMun, valorIs, valorIcms, valorIpi, total),
                 List.of(resultado.baseCalculo(), resultado.valorCbs(), resultado.valorIbsUf(),
@@ -46,15 +52,50 @@ class CalculadoraTributariaServiceTest {
                         resultado.valorIpi(), resultado.totalTributos()));
     }
 
+    /** Valor de 1.000, ICMS de 18%, ICMS-ST de 18%, MVA de 40%, reducao de 50% e IPI de 10%. */
+    @ParameterizedTest(name = "CFOP {0}, CST {1}, somam {3}")
+    @CsvSource(delimiter = '|', textBlock = """
+            # cfop | cst | ipi | somam          | icms   | st     | somado
+            5102   | 00  | 50  | IPI            | 180.00 | 0.00   | 100.00
+            5102   | 00  | 53  | IPI            | 180.00 | 0.00   | 0.00
+            5102   | 00  | 50  |                | 180.00 | 0.00   | 0.00
+            5102   | 20  | 53  | IPI            | 90.00  | 0.00   | 0.00
+            5102   | 40  | 53  | IPI            | 0.00   | 0.00   | 0.00
+            5405   | 60  | 53  | ICMS_ST        | 0.00   | 0.00   | 0.00
+            5403   | 10  | 53  | ICMS_ST        | 180.00 | 72.00  | 72.00
+            5403   | 10  | 50  | IPI,ICMS_ST    | 180.00 | 97.20  | 197.20
+            5403   | 70  | 53  | ICMS_ST        | 90.00  | 36.00  | 36.00
+            5403   | 30  | 53  | ICMS_ST        | 0.00   | 252.00 | 252.00
+            5403   | 202 | 50  | ICMS_ST        | 0.00   | 72.00  | 72.00
+            5102   | 00  | 53  | CBS,IBS        | 180.00 | 0.00   | 110.00
+            5102   | 00  | 53  | IBS            | 180.00 | 0.00   | 10.00
+            """)
+    void somaSoOQueECobradoPorFora(String cfop, String cst, String cstIpi, String somam, BigDecimal icms,
+                                   BigDecimal st, BigDecimal somado) {
+        BigDecimal zero = BigDecimal.ZERO;
+        RegraTributaria regra = new RegraTributaria(1L, "12345678", "PR", null, LocalDate.of(2030, 1, 1), null,
+                "000", "000999", BigDecimal.TEN, new BigDecimal("0.6"), new BigDecimal("0.4"), zero, zero, zero,
+                null, new BigDecimal("18"), cstIpi, BigDecimal.TEN, new BigDecimal("50"), new BigDecimal("40"),
+                new BigDecimal("18"));
+        Set<Tributo> permitidos = somam == null ? Set.of()
+                : Arrays.stream(somam.split(",")).map(Tributo::valueOf).collect(Collectors.toSet());
+
+        ResultadoImposto resultado = calculadora.calcular(new ItemCalculo(1, new BigDecimal("1000.00"), false), regra,
+                new OperacaoFiscal(cfop, cst, permitidos));
+
+        assertEquals(List.of(icms, st, somado),
+                List.of(resultado.valorIcms(), resultado.valorIcmsSt(), resultado.valorSomado()));
+    }
+
     @Test
     void aliquotaComReducaoFicaComQuatroCasas() {
         BigDecimal zero = BigDecimal.ZERO;
         RegraTributaria regra = new RegraTributaria(1L, "12345678", "PR", null, LocalDate.of(2030, 1, 1), null,
                 "200", "200999", new BigDecimal("1.2345"), zero, zero, new BigDecimal("33.3333"),
-                zero, zero, null, zero, null, zero);
+                zero, zero, null, zero, null, zero, zero, zero, zero);
         // 1,2345 x 0,666667 = 0,82300041
         assertEquals(new BigDecimal("0.8230"),
-                calculadora.calcular(new ItemCalculo(1, BigDecimal.TEN, false), regra).aliqCbs());
+                calculadora.calcular(new ItemCalculo(1, BigDecimal.TEN, false), regra, OperacaoFiscal.SEM_DADOS).aliqCbs());
     }
 
     @ParameterizedTest(name = "{0} com desconto de {1}")

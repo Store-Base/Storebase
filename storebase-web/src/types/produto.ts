@@ -12,7 +12,7 @@ export interface Produto {
   estoqueMinimo: number
   /** Calculada pelo servidor. */
   situacaoEstoque: SituacaoEstoque
-  /** Percentuais informativos: não entram em cálculo de imposto (D15). */
+  /** Percentuais informativos: o cálculo usa os da matriz tributária (D15). */
   icms: number
   ipi: number
   pis: number
@@ -25,6 +25,7 @@ export interface Produto {
   origem: number
   unidadeTributavel: string
   incideImpostoSeletivo: boolean
+  /** O CFOP e o CST que a venda sugere. */
   cfop: string | null
   cst: string | null
   ativo: boolean

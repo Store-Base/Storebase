@@ -2,11 +2,13 @@ import { type ComponentProps, type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarCategorias } from '../../services/categorias'
+import { listarCodigosFiscais } from '../../services/tributos'
 import { atualizarProduto, cadastrarProduto } from '../../services/produtos'
 import type { Produto } from '../../types'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
 import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatadores'
 import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
+import { CodigosDoProduto } from './CodigosDoProduto'
 
 interface FormularioProdutoProps {
   /** Sem produto, o formulário cadastra um novo. */
@@ -87,6 +89,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   if (valores.categoria && !nomesCategorias.includes(valores.categoria)) {
     nomesCategorias.unshift(valores.categoria)
   }
+  const { dados: codigos } = useConsulta(listarCodigosFiscais)
   const limite = categorias?.find(({ nome }) => nome === valores.categoria)?.limiteDesconto
   const erros = tentou ? validar(valores, ncmAtual) : {}
   const preco = Number(valores.precoVenda)
@@ -281,17 +284,37 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     />
                   </div>
                   <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-2">
+                    Na venda
+                  </h3>
+                  <p className="text-sm text-texto-suave sm:col-span-2">
+                    A venda sugere estes códigos, e dá para trocar em cada item sem mudar o cadastro.
+                    {codigos?.disponivel === false &&
+                      ' Para escolher numa lista, cadastre o regime da loja em Configurações.'}
+                  </p>
+                  {codigos?.disponivel ? (
+                    <CodigosDoProduto
+                      codigos={codigos}
+                      cfop={valores.cfop}
+                      cst={valores.cst}
+                      aoMudar={(novos) => setValores({ ...valores, ...novos })}
+                    />
+                  ) : (
+                    <>
+                      {campo('cfop', 'CFOP', { maxLength: 10, placeholder: 'Ex.: 5102' })}
+                      {campo('cst', 'CST ou CSOSN', { maxLength: 5, placeholder: 'Ex.: 00' })}
+                    </>
+                  )}
+                  <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-2">
                     Dados informativos
                   </h3>
                   <p className="text-sm text-texto-suave sm:col-span-2">
-                    Estes campos não entram em nenhum cálculo.
+                    Estes percentuais não entram em nenhum cálculo: a venda usa os da matriz
+                    tributária.
                   </p>
                   {campo('icms', 'ICMS (%)', dinheiro)}
                   {campo('ipi', 'IPI (%)', dinheiro)}
                   {campo('pis', 'PIS (%)', dinheiro)}
                   {campo('cofins', 'COFINS (%)', dinheiro)}
-                  {campo('cfop', 'CFOP', { maxLength: 10, placeholder: 'Ex.: 5.101' })}
-                  {campo('cst', 'CST', { maxLength: 5, placeholder: 'Ex.: 00' })}
                 </div>
               ),
             },

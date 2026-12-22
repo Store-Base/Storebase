@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 /**
  * Linha da matriz tributaria: vale para um NCM e um destino, dentro da vigencia. Sem
- * codigoIbgeDestino, vale para a UF inteira. As aliquotas e a reducao sao percentuais.
+ * codigoIbgeDestino, vale para a UF inteira. As aliquotas, as reducoes e a MVA sao percentuais.
  */
 public record RegraTributaria(
         Long id,
@@ -28,5 +28,9 @@ public record RegraTributaria(
         String cstIcms,
         BigDecimal aliqIcms,
         String cstIpi,
-        BigDecimal aliqIpi) {
+        BigDecimal aliqIpi,
+        // Reducao da base do ICMS, e o que a substituicao tributaria usa quando a loja a cobra.
+        BigDecimal percReducaoIcms,
+        BigDecimal mvaSt,
+        BigDecimal aliqIcmsSt) {
 }

@@ -20,6 +20,7 @@ public class Venda {
     private int parcelas = 1;
     private double taxaJuros;
     private String observacoes;
+    private double impostosSomados; // tributos por fora do preco, dentro do valorTotal
     private double creditoUsado;   // parte do total paga com o credito do cliente
     private double valorDevolvido; // soma das devolucoes desta venda
 
@@ -85,6 +86,9 @@ public class Venda {
 
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
+
+    public double getImpostosSomados() { return impostosSomados; }
+    public void setImpostosSomados(double impostosSomados) { this.impostosSomados = impostosSomados; }
 
     public double getCreditoUsado() { return creditoUsado; }
     public void setCreditoUsado(double creditoUsado) { this.creditoUsado = creditoUsado; }

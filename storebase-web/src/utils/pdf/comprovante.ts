@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
 import type { TributosVenda, Venda } from '../../types'
 import { formatarDocumento } from '../documento'
-import { formatarNcm } from '../fiscal'
+import { formatarNcm, textoCodigos, totaisPorTributo } from '../fiscal'
 import { formatarCodigo, formatarData, formatarMoeda } from '../formatadores'
 import { linhasDepoisDoTotal, linhasDoPagamento, resumoDaVenda, totalDoItem } from '../pagamento'
 import { AZUL, CINZA, fimDaTabela, MARGEM } from './comum'
@@ -18,6 +18,7 @@ export function gerarComprovante(
   const margin = { left: MARGEM, right: MARGEM, bottom: 20 }
   const codigo = formatarCodigo(venda.id)
   const resumo = resumoDaVenda(venda)
+  const comCodigos = venda.itens.some((item) => item.cfop)
   doc.setProperties({ title: `Comprovante da venda ${codigo}` })
 
   doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(AZUL).text('StoreBase', MARGEM, 22)
@@ -46,7 +47,8 @@ export function gerarComprovante(
     head: [
       [
         'Produto',
-        ...(totais ? ['NCM', 'CST', 'cClassTrib'] : []),
+        ...(totais ? ['NCM', 'cClassTrib'] : []),
+        ...(comCodigos ? ['CFOP / CST'] : []),
         ...['Quantidade', 'Preço', ...(resumo.porItem ? ['Desc. por un.'] : []), 'Total'].map(aDireita),
       ],
     ],
@@ -55,12 +57,9 @@ export function gerarComprovante(
       return [
         item.nomeProduto ?? '',
         ...(totais
-          ? [
-              fiscal?.ncm ? formatarNcm(fiscal.ncm) : '-',
-              fiscal?.cstIbsCbs ?? '-',
-              fiscal?.cClassTrib ?? '-',
-            ]
+          ? [fiscal?.ncm ? formatarNcm(fiscal.ncm) : '-', fiscal?.cClassTrib ?? '-']
           : []),
+        ...(comCodigos ? [textoCodigos(item)] : []),
         ...[
           String(item.quantidade),
           formatarMoeda(item.precoUnitario),
@@ -93,26 +92,27 @@ export function gerarComprovante(
   })
 
   if (totais) {
+    const { somam, naoSomam } = totaisPorTributo(itens)
     autoTable(doc, {
       startY: fimDaTabela(doc) + 6,
       margin,
       pageBreak: 'avoid',
       theme: 'grid',
       headStyles: { fillColor: AZUL },
-      head: [['Total CBS', 'Total IBS (UF + município)', 'Total IS', 'Total dos tributos'].map(aDireita)],
+      head: [['Tributo', 'No total da venda', aDireita('Valor')]],
       body: [
-        [
-          totais.valorCbs,
-          totais.valorIbsUf + totais.valorIbsMun,
-          totais.valorIs,
-          totais.totalReforma,
-        ].map((valor) => aDireita(formatarMoeda(valor))),
+        ...somam.map(({ nome, valor }) => [nome, 'Somado', aDireita(formatarMoeda(valor))]),
+        ...naoSomam.map(({ nome, valor }) => [
+          nome,
+          nome === 'ICMS' ? 'Já está no preço' : 'Não somado',
+          aDireita(formatarMoeda(valor)),
+        ]),
         [
           {
             content:
-              'Tributos calculados pela matriz tributária da loja no momento da venda e não somados ' +
-              'ao total cobrado. Este documento não é nota fiscal.',
-            colSpan: 4,
+              'Tributos calculados pela matriz tributária da loja no momento da venda. ' +
+              'Este documento não é nota fiscal.',
+            colSpan: 3,
             styles: { textColor: CINZA, fontSize: 9 },
           },
         ],

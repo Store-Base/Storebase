@@ -1,4 +1,13 @@
+import type { RegimeTributario } from './emitente'
 import type { Venda } from './venda'
+
+export type AtividadeCliente =
+  | 'CONSUMIDOR'
+  | 'COMERCIO'
+  | 'INDUSTRIA'
+  | 'SERVICOS'
+  | 'PRODUTOR_RURAL'
+  | 'OUTRA'
 
 /** Campos separados. Nulos no cliente antigo, que só tem o texto em endereco. */
 export interface EnderecoCliente {
@@ -28,6 +37,12 @@ export interface Cliente extends EnderecoCliente {
   /** Letras e números, sem pontuação. */
   inscricaoEstadual: string | null
   orgaoPublico: boolean
+  atividade: AtividadeCliente | null
+  /** 7 dígitos, sem pontuação. */
+  cnae: string | null
+  regimeTributario: RegimeTributario | null
+  finalidadeCompra: 'CONSUMO' | 'REVENDA' | null
+  inscricaoMunicipal: string | null
   observacoes: string | null
   /** Só leitura: muda por lançamento, venda ou devolução. */
   saldoCredito: number
@@ -49,6 +64,11 @@ export type ClienteEntrada = {
       | 'celular'
       | 'observacoes'
       | 'inscricaoEstadual'
+      | 'inscricaoMunicipal'
+      | 'atividade'
+      | 'cnae'
+      | 'regimeTributario'
+      | 'finalidadeCompra'
       | keyof EnderecoCliente
   ]: string
 } & Pick<Cliente, 'indicadorIe' | 'orgaoPublico'>
