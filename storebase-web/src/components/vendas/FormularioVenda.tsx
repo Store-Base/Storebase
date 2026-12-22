@@ -2,16 +2,20 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '../../hooks/useAuth'
 import { passaDoEstoque, useCarrinho } from '../../hooks/useCarrinho'
+import { useConsulta } from '../../hooks/useConsulta'
 import { usePagamento } from '../../hooks/usePagamento'
+import { useSimulacaoTributos } from '../../hooks/useSimulacaoTributos'
+import { buscarConfiguracaoTributaria } from '../../services/tributos'
 import { registrarVenda } from '../../services/vendas'
 import { formatarMoeda } from '../../utils/formatadores'
 import { NOME_FORMA_PAGAMENTO } from '../../utils/pagamento'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
-import { AreaTexto, Botao, Cartao, Confirmacao } from '../ui'
+import { AreaTexto, Botao, CaixaMarcar, Cartao, Confirmacao } from '../ui'
 import { CamposPagamento } from './CamposPagamento'
 import { ItensCarrinho } from './ItensCarrinho'
 import { ResumoPagamento } from './ResumoPagamento'
+import { ResumoTributos } from './ResumoTributos'
 
 /** Quem usa troca a key depois de aoRegistrar, para começar outra venda do zero. */
 export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => void }) {
@@ -19,6 +23,7 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
   const { itens, subtotal, adicionar, mudarQuantidade, remover } = useCarrinho()
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
   const pagamento = usePagamento(subtotal)
+  const [entrega, setEntrega] = useState(false)
   const [observacoes, setObservacoes] = useState('')
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
@@ -27,6 +32,23 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
   const unidades = itens.reduce((soma, item) => soma + item.quantidade, 0)
   const semEstoque = itens.some(passaDoEstoque)
   const { total, parcelas, formaPagamento } = pagamento.resumo
+
+  const { dados: configuracao } = useConsulta(buscarConfiguracaoTributaria)
+  const reformaAtiva = configuracao?.reformaAtiva ?? false
+  const tributos = useSimulacaoTributos(
+    reformaAtiva && itens.length > 0 && !pagamento.erros.desconto
+      ? {
+          clienteId: cliente?.id ?? null,
+          entrega,
+          desconto: pagamento.condicao.desconto,
+          itens: itens.map(({ produtoId, quantidade, precoUnitario }) => ({
+            produtoId,
+            quantidade,
+            precoUnitario,
+          })),
+        }
+      : null,
+  )
 
   function conferir() {
     setTentou(true)
@@ -84,6 +106,7 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
             {unidades} {unidades === 1 ? 'unidade' : 'unidades'} no carrinho
           </p>
         </Cartao>
+        {reformaAtiva && <ResumoTributos {...tributos} />}
       </div>
 
       <Cartao titulo="Fechamento">
@@ -94,6 +117,14 @@ export function FormularioVenda({ aoRegistrar }: { aoRegistrar: (id: number) => 
               <p className="mt-1 text-sm text-texto-suave">Sem cliente, a venda é avulsa.</p>
             )}
           </div>
+          {reformaAtiva && (
+            <CaixaMarcar
+              rotulo="Venda com entrega"
+              dica="Os tributos seguem o município do cliente. Sem entrega, o da loja."
+              checked={entrega}
+              onChange={(evento) => setEntrega(evento.target.checked)}
+            />
+          )}
           <CamposPagamento pagamento={pagamento} mostrarErros />
           <AreaTexto
             rotulo="Observações"

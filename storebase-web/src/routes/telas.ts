@@ -2,6 +2,7 @@ import {
   Boxes,
   ChartColumn,
   FileText,
+  Landmark,
   LayoutDashboard,
   type LucideIcon,
   Package,
@@ -77,6 +78,12 @@ export const TELAS: Tela[] = [
     titulo: 'Relatórios',
     perfis: ['ADMINISTRADOR'],
     icone: ChartColumn,
+  },
+  {
+    caminho: '/matriz-tributaria',
+    titulo: 'Matriz tributária',
+    perfis: ['ADMINISTRADOR'],
+    icone: Landmark,
   },
   {
     caminho: '/configuracoes',
