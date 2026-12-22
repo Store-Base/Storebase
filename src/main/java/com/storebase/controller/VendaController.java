@@ -5,8 +5,10 @@ import com.storebase.model.Comprovante;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
+import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
 import com.storebase.service.VendaService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -58,6 +60,13 @@ public class VendaController {
         return ResponseEntity.ok(vendaService.buscarPorId(id));
     }
 
+    @Operation(summary = "Tributos gravados no momento da venda",
+            description = "Traz so os itens que tinham regra vigente. Sem nenhum, itens vem vazio e totais, nulo.")
+    @GetMapping("/{id}/tributos")
+    public TributosVenda buscarTributos(@PathVariable int id) {
+        return vendaService.buscarTributos(id);
+    }
+
     @GetMapping("/cliente/{clienteId}")
     public List<Venda> listarPorCliente(@PathVariable int clienteId) {
         return vendaService.listarPorCliente(clienteId);
@@ -101,7 +110,7 @@ public class VendaController {
         }
         venda.setItens(itens);
 
-        vendaService.registrarVenda(venda);
+        vendaService.registrarVenda(venda, Boolean.TRUE.equals(body.get("entrega")));
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id",    venda.getId());

@@ -18,8 +18,9 @@ public class CalculadoraTributariaService {
 
     public ResultadoImposto calcular(ItemCalculo item, RegraTributaria regra) {
         BigDecimal valor = item.valor();
+        BigDecimal aliqIs = item.incideImpostoSeletivo() ? regra.aliqIs() : BigDecimal.ZERO;
         BigDecimal is = item.incideImpostoSeletivo()
-                ? dinheiro(valor.multiply(regra.aliqIs()).movePointLeft(2)
+                ? dinheiro(valor.multiply(aliqIs).movePointLeft(2)
                         .add(regra.valorIsUnitario().multiply(BigDecimal.valueOf(item.quantidade()))))
                 : dinheiro(BigDecimal.ZERO);
         // O IS entra na base do IBS e da CBS (L08). ICMS, IPI e os proprios IBS e CBS ficam fora.
@@ -34,7 +35,8 @@ public class CalculadoraTributariaService {
         BigDecimal icms = percentual(valor, regra.aliqIcms());
         BigDecimal ipi = percentual(valor, regra.aliqIpi());
 
-        return new ResultadoImposto(base, aliqCbs, aliqIbsUf, aliqIbsMun, cbs, ibsUf, ibsMun, is, icms, ipi,
+        return new ResultadoImposto(base, aliqCbs, aliqIbsUf, aliqIbsMun, aliqIs, cbs, ibsUf, ibsMun, is,
+                icms, ipi,
                 cbs.add(ibsUf).add(ibsMun).add(is).add(icms).add(ipi));
     }
 

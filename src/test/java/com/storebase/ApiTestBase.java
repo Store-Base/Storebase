@@ -10,6 +10,7 @@ import com.storebase.repository.MatrizTributariaRepository;
 import com.storebase.repository.OrcamentoRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.RelatorioRepository;
+import com.storebase.repository.TributoVendaRepository;
 import com.storebase.repository.VendaRepository;
 import com.storebase.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +60,8 @@ public abstract class ApiTestBase {
     protected ProdutoRepository produtoRepository;
     @MockBean
     protected RelatorioRepository relatorioRepository;
+    @MockBean
+    protected TributoVendaRepository tributoVendaRepository;
     @MockBean
     protected VendaRepository vendaRepository;
 

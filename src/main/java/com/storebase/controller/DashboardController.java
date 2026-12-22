@@ -1,11 +1,16 @@
 package com.storebase.controller;
 
+import com.storebase.model.PainelTributos;
 import com.storebase.repository.DashboardRepository;
+import com.storebase.service.TributosVendaService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +20,9 @@ public class DashboardController {
 
     @Autowired
     private DashboardRepository dashboardRepository;
+
+    @Autowired
+    private TributosVendaService tributosService;
 
     @GetMapping("/stats")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
@@ -32,6 +40,17 @@ public class DashboardController {
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public List<Map<String, Object>> getUltimasVendas() {
         return dashboardRepository.getUltimasVendas(5);
+    }
+
+    @Operation(summary = "Receita e tributos gravados nas vendas do periodo",
+            description = "receitaLiquida soma todas as vendas do periodo; receitaComTributo, so os itens com "
+                    + "tributo gravado. As duas ja vem com o desconto e sem os juros.")
+    @GetMapping("/tributos")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public PainelTributos getTributos(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return tributosService.somarPeriodo(dataInicio, dataFim);
     }
 
     @GetMapping("/stats-vendedor")

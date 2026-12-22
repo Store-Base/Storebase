@@ -123,8 +123,9 @@ public class OrcamentoController {
     }
 
     @PostMapping("/{id}/converter")
-    public ResponseEntity<Venda> converter(@PathVariable int id) {
-        Venda venda = orcamentoService.converterEmVenda(id);
+    public ResponseEntity<Venda> converter(@PathVariable int id,
+                                           @RequestParam(defaultValue = "false") boolean entrega) {
+        Venda venda = orcamentoService.converterEmVenda(id, entrega);
         return ResponseEntity.status(201).body(venda);
     }
 }

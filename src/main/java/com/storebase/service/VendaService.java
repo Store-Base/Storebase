@@ -3,6 +3,8 @@ package com.storebase.service;
 import com.storebase.model.Comprovante;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
+import com.storebase.model.SimulacaoTributos;
+import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.VendaRepository;
@@ -23,19 +25,26 @@ public class VendaService {
     @Autowired
     private ProdutoRepository produtoRepository;
 
-    /** Venda comum: vale o preco cadastrado, e nao o que vier na requisicao. */
+    @Autowired
+    private TributosVendaService tributosService;
+
+    /**
+     * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
+     *
+     * @param entrega define o destino dos tributos: verdadeiro, o municipio do cliente; falso, o da loja
+     */
     @Transactional
-    public void registrarVenda(Venda venda) {
-        registrar(venda, false);
+    public void registrarVenda(Venda venda, boolean entrega) {
+        registrar(venda, false, entrega);
     }
 
     /** Venda convertida de orcamento: vale o preco combinado, que vem no produto de cada item. */
     @Transactional
-    public void registrarVendaDeOrcamento(Venda venda) {
-        registrar(venda, true);
+    public void registrarVendaDeOrcamento(Venda venda, boolean entrega) {
+        registrar(venda, true, entrega);
     }
 
-    private void registrar(Venda venda, boolean manterPreco) {
+    private void registrar(Venda venda, boolean manterPreco, boolean entrega) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
             throw new IllegalArgumentException("A venda deve conter ao menos um item.");
         }
@@ -75,6 +84,9 @@ public class VendaService {
         venda.setValorTotal(Dinheiro.total(somaItens, venda.getDesconto(),
                 venda.getParcelas(), venda.getTaxaJuros()));
 
+        // Antes de gravar, com as regras de hoje: mudar a matriz depois nao muda esta venda.
+        List<SimulacaoTributos.Item> tributos = tributosService.calcular(venda, entrega);
+
         int vendaId = vendaRepository.inserirPedido(venda);
         venda.setId(vendaId);
 
@@ -88,11 +100,17 @@ public class VendaService {
                                 + " (alterado por outra venda ao mesmo tempo).");
             }
         }
+        tributosService.gravar(vendaId, tributos);
     }
 
     public Venda buscarPorId(int id) {
         return vendaRepository.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Venda nao encontrada com id: " + id));
+    }
+
+    public TributosVenda buscarTributos(int id) {
+        buscarPorId(id);
+        return tributosService.buscar(id);
     }
 
     public List<Venda> listarTodas() {
