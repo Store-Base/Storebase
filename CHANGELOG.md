@@ -2,6 +2,16 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [Não lançado]
+
+### Adicionado
+- `storebase-web`: tipos do JSON e uma função por rota da API, com tratamento global de erro (`T12`).
+- `storebase-web`: componentes base da interface e página de exemplo em `/componentes`, só no desenvolvimento (`T13`).
+- `storebase-web`: menu lateral, cabeçalho e rotas por perfil. As telas ainda não migradas mostram "em construção" (`T14`).
+- `storebase-web`: tema claro, escuro e do sistema (`US04`).
+- `storebase-web`: login e sessão (`US05`).
+- Integração contínua: job `front` roda lint, conferência de tipos e build do `storebase-web` em todo pull request (`T15`).
+
 ## [v1.2] - 2026-12-21
 
 ### Adicionado
