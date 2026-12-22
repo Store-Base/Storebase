@@ -3,6 +3,7 @@ package com.storebase.controller;
 import com.storebase.model.Funcionario;
 import com.storebase.security.JwtUtil;
 import com.storebase.service.FuncionarioService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -54,6 +55,7 @@ public class FuncionarioController {
 
     @PostMapping("/autenticar")
     @PreAuthorize("permitAll()")
+    @SecurityRequirements // rota publica: sem cadeado no Swagger
     public ResponseEntity<Map<String, Object>> autenticar(@RequestBody Map<String, String> credenciais) {
         String login = credenciais.get("login");
         String senha = credenciais.get("senha");
