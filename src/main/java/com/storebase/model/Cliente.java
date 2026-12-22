@@ -111,6 +111,11 @@ public class Cliente {
     private Integer indicadorIe;       // campo indIEDest da NF-e: 1, 2 ou 9
     private String inscricaoEstadual;
     private Boolean orgaoPublico;
+    private String atividade;          // COMERCIO, INDUSTRIA, SERVICOS, PRODUTOR_RURAL, CONSUMIDOR ou OUTRA
+    private String cnae;               // atividade principal, com 7 digitos
+    private String regimeTributario;   // nome em RegimeTributario
+    private String finalidadeCompra;   // CONSUMO ou REVENDA
+    private String inscricaoMunicipal;
 
     public Integer getIndicadorIe() { return indicadorIe; }
     public void setIndicadorIe(Integer indicadorIe) { this.indicadorIe = indicadorIe; }
@@ -120,6 +125,21 @@ public class Cliente {
 
     public Boolean getOrgaoPublico() { return orgaoPublico; }
     public void setOrgaoPublico(Boolean orgaoPublico) { this.orgaoPublico = orgaoPublico; }
+
+    public String getAtividade() { return atividade; }
+    public void setAtividade(String atividade) { this.atividade = atividade; }
+
+    public String getCnae() { return cnae; }
+    public void setCnae(String cnae) { this.cnae = cnae; }
+
+    public String getRegimeTributario() { return regimeTributario; }
+    public void setRegimeTributario(String regimeTributario) { this.regimeTributario = regimeTributario; }
+
+    public String getFinalidadeCompra() { return finalidadeCompra; }
+    public void setFinalidadeCompra(String finalidadeCompra) { this.finalidadeCompra = finalidadeCompra; }
+
+    public String getInscricaoMunicipal() { return inscricaoMunicipal; }
+    public void setInscricaoMunicipal(String inscricaoMunicipal) { this.inscricaoMunicipal = inscricaoMunicipal; }
 
     private String observacoes;
     public String getObservacoes() { return observacoes; }

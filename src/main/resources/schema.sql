@@ -329,6 +329,38 @@ CREATE TABLE IF NOT EXISTS item_entrada_nota (
 );
 CREATE INDEX IF NOT EXISTS ix_item_entrada_nota_entrada ON item_entrada_nota (entrada_id);
 
+-- M23 feature/regime-tributario (o CRT 3 não diz se é Lucro Presumido, Real ou Arbitrado: fica nulo até alguém escolher)
+ALTER TABLE emitente ADD COLUMN IF NOT EXISTS regime_tributario VARCHAR(30);
+UPDATE emitente SET regime_tributario = CASE crt WHEN 1 THEN 'SIMPLES_NACIONAL' WHEN 2 THEN 'SIMPLES_EXCESSO_SUBLIMITE' ELSE 'MEI' END
+WHERE regime_tributario IS NULL AND crt IN (1, 2, 4);
+-- Só o Simples escolhe como recolhe IBS e CBS.
+UPDATE emitente SET regime_ibs_cbs = CASE crt WHEN 3 THEN 'REGULAR' ELSE 'SIMPLES' END
+WHERE (crt = 3 AND regime_ibs_cbs <> 'REGULAR') OR (crt = 4 AND regime_ibs_cbs <> 'SIMPLES');
+
+-- M24 feature/cfop-cst-na-venda (o produto não muda; cst guarda o CSOSN no Simples e no MEI)
+ALTER TABLE item_pedido ADD COLUMN IF NOT EXISTS cfop VARCHAR(4);
+ALTER TABLE item_pedido ADD COLUMN IF NOT EXISTS cst VARCHAR(3);
+
+-- M25 feature/impostos-no-total (vendas antigas ficam com zero: o total delas não muda)
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS impostos_somados DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_pedido ADD COLUMN IF NOT EXISTS impostos_somados DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS impostos_somados DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_pedido_imposto ADD COLUMN IF NOT EXISTS valor_icms_st NUMERIC(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_pedido_imposto ADD COLUMN IF NOT EXISTS valor_somado NUMERIC(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_pedido_imposto ADD COLUMN IF NOT EXISTS somados VARCHAR(40) NOT NULL DEFAULT '';
+ALTER TABLE matriz_tributaria ADD COLUMN IF NOT EXISTS perc_reducao_icms NUMERIC(7,4) NOT NULL DEFAULT 0;
+ALTER TABLE matriz_tributaria ADD COLUMN IF NOT EXISTS mva_st NUMERIC(7,4) NOT NULL DEFAULT 0;
+ALTER TABLE matriz_tributaria ADD COLUMN IF NOT EXISTS aliq_icms_st NUMERIC(7,4) NOT NULL DEFAULT 0;
+-- Dia em que IBS, CBS e Imposto Seletivo passam a somar ao total da venda.
+ALTER TABLE configuracao_tributaria ADD COLUMN IF NOT EXISTS inicio_cobranca DATE NOT NULL DEFAULT '2027-03-01';
+
+-- M26 feature/perfil-fiscal-cliente
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS atividade VARCHAR(20);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS cnae VARCHAR(7);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS regime_tributario VARCHAR(30);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS finalidade_compra VARCHAR(10);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS inscricao_municipal VARCHAR(15);
+
 CREATE TABLE IF NOT EXISTS historico_preco_produto (
     id SERIAL PRIMARY KEY,
     produto_id INT NOT NULL,

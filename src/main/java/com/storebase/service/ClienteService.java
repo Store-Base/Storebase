@@ -1,7 +1,9 @@
 package com.storebase.service;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.storebase.model.Cliente;
 import com.storebase.model.Pagina;
+import com.storebase.model.RegimeTributario;
 import com.storebase.model.Venda;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.VendaRepository;
@@ -25,6 +28,14 @@ public class ClienteService {
     private static final int ISENTO = 2;
     private static final int NAO_CONTRIBUINTE = 9;
 
+    private static final Set<String> ATIVIDADES =
+            Set.of("CONSUMIDOR", "COMERCIO", "INDUSTRIA", "SERVICOS", "PRODUTOR_RURAL", "OUTRA");
+    private static final Set<String> FINALIDADES = Set.of("CONSUMO", "REVENDA");
+    private static final Set<String> REGIMES = Arrays.stream(RegimeTributario.values())
+            .map(RegimeTributario::name).collect(Collectors.toSet());
+    private static final int TAMANHO_CNAE = 7;
+    private static final int TAMANHO_INSCRICAO_MUNICIPAL = 15; // campo IM da NF-e
+
     @Autowired
     private ClienteRepository clienteRepository;
 
@@ -37,6 +48,7 @@ public class ClienteService {
         prepararTelefones(cliente);
         prepararEndereco(cliente, new Cliente());
         prepararDadosFiscais(cliente, new Cliente());
+        prepararPerfilFiscal(cliente, new Cliente());
         clienteRepository.salvar(cliente);
     }
 
@@ -57,6 +69,7 @@ public class ClienteService {
         }
         prepararEndereco(cliente, existente);
         prepararDadosFiscais(cliente, existente);
+        prepararPerfilFiscal(cliente, existente);
         clienteRepository.atualizar(cliente);
     }
 
@@ -164,6 +177,40 @@ public class ClienteService {
         if (indicador == ISENTO && !inscricao.isEmpty()) {
             throw new IllegalArgumentException("Cliente isento de inscrição estadual não pode ter o número dela.");
         }
+    }
+
+    /** Campo nao enviado (nulo) fica como estava; vazio apaga. */
+    private void prepararPerfilFiscal(Cliente cliente, Cliente existente) {
+        cliente.setAtividade(escolher("Atividade", cliente.getAtividade(), existente.getAtividade(), ATIVIDADES));
+        cliente.setRegimeTributario(escolher("Regime tributário", cliente.getRegimeTributario(),
+                existente.getRegimeTributario(), REGIMES));
+        cliente.setFinalidadeCompra(escolher("Finalidade da compra", cliente.getFinalidadeCompra(),
+                existente.getFinalidadeCompra(), FINALIDADES));
+
+        String cnae = cliente.getCnae() == null ? existente.getCnae() : soNumeros(cliente.getCnae());
+        if (cnae != null && cnae.length() != TAMANHO_CNAE) {
+            throw new IllegalArgumentException("CNAE deve ter 7 dígitos.");
+        }
+        cliente.setCnae(cnae);
+
+        String municipal = cliente.getInscricaoMunicipal() == null
+                ? existente.getInscricaoMunicipal() : textoOuNulo(cliente.getInscricaoMunicipal());
+        if (municipal != null && municipal.length() > TAMANHO_INSCRICAO_MUNICIPAL) {
+            throw new IllegalArgumentException("Inscrição municipal deve ter até "
+                    + TAMANHO_INSCRICAO_MUNICIPAL + " caracteres.");
+        }
+        cliente.setInscricaoMunicipal(municipal);
+    }
+
+    private static String escolher(String campo, String novo, String atual, Set<String> opcoes) {
+        if (novo == null) {
+            return atual;
+        }
+        String valor = textoOuNulo(novo);
+        if (valor != null && !opcoes.contains(valor)) {
+            throw new IllegalArgumentException(campo + " do cliente inválido. Escolha uma opção da lista.");
+        }
+        return valor;
     }
 
     private void prepararEndereco(Cliente cliente, Cliente existente) {

@@ -2,6 +2,7 @@ package com.storebase.controller;
 
 import com.storebase.ApiTestBase;
 import com.storebase.model.Emitente;
+import com.storebase.model.RegimeTributario;
 import com.storebase.model.RegraTributaria;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,7 +42,8 @@ class CadastroFiscalTest extends ApiTestBase {
     @Test
     void emitenteEGravadoSemMascaraEConsultadoPorTodosOsPerfis() throws Exception {
         enviarEmitente("ADMINISTRADOR", EMITENTE).andExpect(status().isNoContent());
-        Emitente esperado = new Emitente("Loja Teste", "11222333000181", "PR", "4113700", 1, "SIMPLES");
+        Emitente esperado = new Emitente("Loja Teste", "11222333000181", "PR", "4113700", 1, "SIMPLES",
+                RegimeTributario.SIMPLES_NACIONAL);
         verify(emitenteRepository).salvar(esperado);
 
         when(emitenteRepository.buscar()).thenReturn(Optional.of(esperado));
@@ -51,6 +53,24 @@ class CadastroFiscalTest extends ApiTestBase {
                     .andExpect(jsonPath("$.razaoSocial").value("Loja Teste"))
                     .andExpect(jsonPath("$.crt").value(1));
         }
+    }
+
+    /** O CRT sai do regime, e so o Simples escolhe como recolhe IBS e CBS. */
+    @ParameterizedTest
+    @CsvSource({
+            "MEI, REGULAR, 4, SIMPLES",
+            "SIMPLES_NACIONAL, REGULAR, 1, REGULAR",
+            "SIMPLES_EXCESSO_SUBLIMITE, SIMPLES, 2, SIMPLES",
+            "LUCRO_PRESUMIDO, SIMPLES, 3, REGULAR",
+            "LUCRO_REAL, REGULAR, 3, REGULAR",
+            "LUCRO_ARBITRADO, REGULAR, 3, REGULAR"})
+    void regimeDefineOCrtEORecolhimento(RegimeTributario regime, String enviado, int crt, String gravado)
+            throws Exception {
+        enviarEmitente("ADMINISTRADOR", EMITENTE.replace("\"crt\":1", "\"regimeTributario\":\"" + regime + "\"")
+                .replace("\"SIMPLES\"", "\"" + enviado + "\"")).andExpect(status().isNoContent());
+
+        verify(emitenteRepository).salvar(
+                new Emitente("Loja Teste", "11222333000181", "PR", "4113700", crt, gravado, regime));
     }
 
     @Test
@@ -181,6 +201,6 @@ class CadastroFiscalTest extends ApiTestBase {
     private static RegraTributaria regra() {
         BigDecimal zero = BigDecimal.ZERO;
         return new RegraTributaria(1L, "12345678", "PR", null, LocalDate.of(2030, 1, 1), null,
-                "999", "999001", zero, zero, zero, zero, zero, zero, null, zero, null, zero);
+                "999", "999001", zero, zero, zero, zero, zero, zero, null, zero, null, zero, zero, zero, zero);
     }
 }

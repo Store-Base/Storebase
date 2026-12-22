@@ -70,6 +70,40 @@ class ClienteServiceTest {
         assertTrue(erroAoCadastrar(novo(CPF)).contains("excluído"));
     }
 
+    /** Nulo mantem o que estava gravado, e vazio apaga. */
+    @Test
+    void perfilFiscalNaoEnviadoFicaComoEstava() {
+        Cliente existente = gravado();
+        existente.setAtividade("COMERCIO");
+        existente.setCnae("4751201");
+        existente.setRegimeTributario("LUCRO_REAL");
+        when(clienteRepository.buscarPorId(existente.getId())).thenReturn(Optional.of(existente));
+        Cliente novo = novo(CPF);
+        novo.setId(existente.getId());
+        novo.setAtividade("");
+        novo.setFinalidadeCompra("REVENDA");
+
+        clienteService.atualizar(novo);
+
+        assertNull(novo.getAtividade());
+        assertEquals("4751201", novo.getCnae());
+        assertEquals("LUCRO_REAL", novo.getRegimeTributario());
+        assertEquals("REVENDA", novo.getFinalidadeCompra());
+    }
+
+    @Test
+    void perfilFiscalForaDaListaERecusado() {
+        Cliente cliente = novo(CPF);
+        cliente.setAtividade("BANCO");
+        assertTrue(erroAoCadastrar(cliente).contains("Atividade"));
+        cliente = novo(CPF);
+        cliente.setCnae("4751-2");
+        assertTrue(erroAoCadastrar(cliente).contains("CNAE"));
+        cliente = novo(CPF);
+        cliente.setRegimeTributario("OUTRO");
+        assertTrue(erroAoCadastrar(cliente).contains("Regime"));
+    }
+
     @Test
     void atualizarSoConfereODocumentoQuandoEleMuda() {
         Cliente existente = gravado();

@@ -1,21 +1,21 @@
 package com.storebase.service;
 
 import com.storebase.model.Emitente;
+import com.storebase.model.RegimeTributario;
 import com.storebase.repository.EmitenteRepository;
 import com.storebase.util.DocumentoUtil;
 import com.storebase.util.MunicipioUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 public class EmitenteService {
 
     private static final int TAMANHO_RAZAO_SOCIAL = 150;
-    private static final Set<String> REGIMES = Set.of("REGULAR", "SIMPLES");
 
     @Autowired
     private EmitenteRepository emitenteRepository;
@@ -41,13 +41,26 @@ public class EmitenteService {
         MunicipioUtil.validarUf(uf);
         String codigoIbge = texto(dados.codigoIbge());
         MunicipioUtil.validarCodigoIbge(codigoIbge, uf);
-        if (dados.crt() == null || dados.crt() < 1 || dados.crt() > 4) {
-            throw new IllegalArgumentException("Informe o CRT, de 1 a 4.");
+        RegimeTributario regime = dados.regimeTributario() != null
+                ? dados.regimeTributario() : RegimeTributario.doCrt(dados.crt()).orElse(null);
+        Integer crt = regime != null ? Integer.valueOf(regime.crt()) : dados.crt();
+        if (crt == null || crt < 1 || crt > 4) {
+            throw new IllegalArgumentException("Informe o regime tributário ou o CRT, de 1 a 4.");
         }
-        if (dados.regimeIbsCbs() == null || !REGIMES.contains(dados.regimeIbsCbs())) {
+        emitenteRepository.salvar(new Emitente(razaoSocial, cnpj, uf, codigoIbge, crt,
+                definirIbsCbs(regime, dados.regimeIbsCbs()), regime));
+    }
+
+    /** So o Simples escolhe. Nos outros regimes, vale a unica opcao que a lei da, sem precisar informar. */
+    private static String definirIbsCbs(RegimeTributario regime, String informado) {
+        List<String> opcoes = regime != null ? regime.regimesIbsCbs() : List.of(RegimeTributario.REGULAR);
+        if (opcoes.size() == 1) {
+            return opcoes.get(0);
+        }
+        if (informado == null || !opcoes.contains(informado)) {
             throw new IllegalArgumentException("Informe o regime de IBS e CBS: REGULAR ou SIMPLES.");
         }
-        emitenteRepository.salvar(new Emitente(razaoSocial, cnpj, uf, codigoIbge, dados.crt(), dados.regimeIbsCbs()));
+        return informado;
     }
 
     private static String texto(String valor) {
