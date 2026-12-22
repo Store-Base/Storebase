@@ -175,13 +175,13 @@ O backend valida a assinatura e a expiração em todas as rotas — não há mai
 - **Rotas públicas:** `POST /funcionarios/autenticar`, o Swagger (`/swagger-ui/**` e `/v3/api-docs/**`) e o preflight `OPTIONS`.
 - **Sem token ou token expirado:** `401` (o frontend encerra a sessão).
 - **Token válido, mas perfil sem acesso:** `403`.
-- **Formato de erro:** `{"message": "texto do erro"}`, com status `400`, `401`, `403`, `404`, `405`, `409`, `500` ou `503`. O detalhe do erro `500` aparece só no console do servidor. Exceção: `GET /produtos/codigo/{codigo}` devolve `404` sem corpo.
+- **Formato de erro:** `{"message": "texto do erro"}`, com status `400`, `401`, `403`, `404`, `405`, `409`, `500` ou `503`. O detalhe do erro `500` aparece só no console do servidor. Exceção: `GET /produtos/codigo/{codigo}` e `GET /produtos/codigo-barras/{codigo}` devolvem `404` sem corpo.
 
 Autorização por perfil (via `@PreAuthorize` em cada controller):
 
 | Recurso | Perfis com acesso |
 |---|---|
-| `GET /produtos`, `/produtos/{id}` e `/produtos/buscar` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
+| `GET /produtos`, `/produtos/{id}`, `/produtos/buscar` e `/produtos/codigo-barras/{codigo}` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
 | demais rotas de `/produtos` e `/estoque` | ADMINISTRADOR, GERENTE_ESTOQUE |
 | `/clientes`, `/orcamentos`, `/vendas` | ADMINISTRADOR, VENDEDOR |
 | `/funcionarios` | ADMINISTRADOR |
@@ -238,11 +238,12 @@ começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta 
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/produtos` | Lista os ativos |
-| GET | `/produtos?page=&size=&search=` | Lista paginada, com busca por nome, código, referência ou categoria |
+| GET | `/produtos?page=&size=&search=` | Lista paginada, com busca por nome, código, referência, categoria ou código de barras |
 | GET | `/produtos/inativos` | Lista os inativos (também aceita `page`, `size` e `search`) |
 | GET | `/produtos/{id}` | Busca por ID, inclusive inativo |
 | GET | `/produtos/buscar?nome=` | Busca por nome |
 | GET | `/produtos/codigo/{codigo}` | Busca por código |
+| GET | `/produtos/codigo-barras/{codigo}` | Busca o produto ativo pelo código de barras |
 | GET | `/produtos/estoque-baixo?limite=` | Produtos abaixo do estoque mínimo de cada um ou, com `limite`, até essa quantidade |
 | POST | `/produtos` | Cadastra novo |
 | PUT | `/produtos/{id}` | Atualiza |
@@ -270,6 +271,11 @@ começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta 
 | DELETE | `/orcamentos/{id}/itens/{produtoId}` | Remove item |
 | POST | `/orcamentos/{id}/converter` | Converte em venda |
 | DELETE | `/orcamentos/{id}` | Remove |
+
+`POST` e `PUT` aceitam `validadeDias` (padrão 7), `desconto`, `formaPagamento` (padrão `PIX`),
+`parcelas` (de 1 a 12; mais de uma só em `CARTAO_CREDITO` e `BOLETO`) e `taxaJuros`. O total é
+calculado pelo servidor. A venda convertida mantém preço, desconto e pagamento do orçamento.
+Orçamento vencido não converte, e orçamento convertido não pode mais ser editado.
 
 ### Estoque — `/estoque`
 | Método | Rota | Descrição |

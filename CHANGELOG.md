@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v1.6] - 2026-12-22
+
+### Adicionado
+- Código de barras único por produto, com a rota `GET /produtos/codigo-barras/{codigo}` e o campo no cadastro do `storebase-web` (`US18`).
+- Validade e desconto no orçamento. Orçamento vencido não vira venda (`US19`).
+- Forma de pagamento, parcelas e juros no orçamento, levados para a venda (`US21`).
+- `storebase-web`: tela de Orçamentos com vencimento, desconto, condição de pagamento e conversão em venda (`US20` e `US21`).
+- `storebase-web`: tela de Vendas com filtro por data, cliente e pagamento, e o detalhe da venda (`US22`).
+- `storebase-web`: carrinho da Nova Venda, com busca por nome, código, referência ou código de barras (`US23`). Cliente, pagamento e finalização ficam para a v1.7.
+
+### Alterado
+- O total do orçamento passa a ser calculado pelo servidor; o `total` enviado é ignorado (`US19`).
+- Orçamentos antigos ganham validade de 7 dias a partir da data de criação. Os que já passaram disso aparecem como vencidos e voltam a converter quando a validade é aumentada (`US19`).
+- Orçamento convertido em venda não pode mais ser editado (`US19`).
+
+### Corrigido
+- A venda convertida usava o preço atual do produto, sem desconto e sem forma de pagamento (`US19` e `US21`).
+- O detalhe da venda mostrava o preço atual do produto em vez do preço vendido (`US22`).
+- Editar um orçamento não gravava o CPF ou CNPJ enviado (`US19`).
+
 ## [v1.5] - 2026-12-22
 
 ### Adicionado
