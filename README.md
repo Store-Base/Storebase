@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.3.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -186,7 +186,8 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 | `/relatorios` | ADMINISTRADOR |
 | `GET /emitente` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
 | `PUT /emitente`, `PUT /tributos/configuracao` e `/tributos/matriz` | ADMINISTRADOR |
-| `GET /tributos/configuracao` e `POST /tributos/simular` | ADMINISTRADOR, VENDEDOR |
+| `GET /tributos/configuracao`, `POST /tributos/simular` e `POST /tributos/codigos` | ADMINISTRADOR, VENDEDOR |
+| `GET /tributos/codigos` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
 | `/dashboard/stats`, `/dashboard/grafico`, `/dashboard/ultimas-vendas`, `/dashboard/tributos` | ADMINISTRADOR |
 | `/dashboard/*-vendedor`, `/dashboard/minhas-vendas` | VENDEDOR |
 | `/dashboard/stats-estoque` | GERENTE_ESTOQUE |
@@ -240,6 +241,11 @@ O campo `cpf` aceita CPF ou CNPJ, inclusive o CNPJ com letras, e é gravado sem 
 Dados fiscais: `indicadorIe` usa os valores do campo indIEDest da NF-e (`1` contribuinte do ICMS, com
 `inscricaoEstadual` obrigatória; `2` isento, sem o número; `9` não contribuinte), e `orgaoPublico` é
 verdadeiro ou falso. Sem nenhum dos três campos no `PUT`, os gravados são mantidos.
+
+Perfil fiscal, todo opcional: `atividade` (`COMERCIO`, `INDUSTRIA`, `SERVICOS`, `PRODUTOR_RURAL`, `CONSUMIDOR`
+ou `OUTRA`), `cnae` com 7 dígitos, `regimeTributario` (os mesmos valores do emitente), `finalidadeCompra`
+(`CONSUMO` ou `REVENDA`) e `inscricaoMunicipal`. São só registro. Na venda, o que muda o CFOP e o CST é o
+`indicadorIe` e, na entrega, o endereço.
 
 A lista paginada devolve `{content, totalElements, totalPages, currentPage, size}`. A página
 começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta é a lista inteira.
@@ -309,8 +315,13 @@ itens, na proporção do valor de cada um. Nos dois casos, passar do limite da c
 
 `POST` segue as regras de pagamento do orçamento: `formaPagamento` obrigatória, `parcelas` até o
 máximo da forma, `taxaJuros` não negativa e `desconto` até o total
-dos itens. O preço é sempre o cadastrado. Com a Reforma ligada, os tributos são gravados junto; `entrega`
-(padrão `false`) usa como destino o município do cliente, em vez do da loja.
+dos itens. O preço é sempre o cadastrado. Com o cálculo ligado, os tributos são gravados junto, e os que
+somam entram em `valorTotal`; `entrega` (padrão `false`) usa como destino o município do cliente, em vez do
+da loja.
+
+Cada item aceita `cfop` e `cst` (opcionais; sem eles, vale o sugerido em `POST /tributos/codigos`), e os que
+não combinam recusam a venda. `impostosSomados` (opcional) é o valor que a tela mostrou: se o do servidor for
+outro, a venda é recusada, para ninguém cobrar um total diferente.
 
 `/vendas/{id}/tributos` traz só os itens que tinham regra vigente. Venda sem nenhum devolve `itens` vazio e
 `totais` nulo.
@@ -338,7 +349,7 @@ crédito, que volta como crédito. `clienteId` só é preciso para gerar crédit
 | PUT | `/orcamentos/{id}` | Atualiza |
 | POST | `/orcamentos/{id}/itens` | Adiciona item |
 | DELETE | `/orcamentos/{id}/itens/{produtoId}` | Remove item |
-| POST | `/orcamentos/{id}/converter?entrega=&credito=` | Converte em venda; `entrega` e `credito` (opcionais) funcionam como `entrega` e `creditoUsado` em `POST /vendas` |
+| POST | `/orcamentos/{id}/converter?entrega=&credito=&impostosSomados=` | Converte em venda; os três (opcionais) funcionam como `entrega`, `creditoUsado` e `impostosSomados` em `POST /vendas` |
 | DELETE | `/orcamentos/{id}` | Remove |
 
 `POST` e `PUT` aceitam `validadeDias` (padrão 7), `desconto`, `formaPagamento` (padrão `PIX`),
@@ -368,7 +379,10 @@ desconto, dividido pela quantidade. A mesma chave de acesso não entra duas veze
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/emitente` | Dados fiscais da loja; `404` enquanto não foram cadastrados |
-| PUT | `/emitente` | Cadastra ou altera `razaoSocial`, `cnpj`, `uf`, `codigoIbge`, `crt` (1 a 4) e `regimeIbsCbs` (`REGULAR` ou `SIMPLES`) |
+| PUT | `/emitente` | Cadastra ou altera `razaoSocial`, `cnpj`, `uf`, `codigoIbge`, `regimeTributario` e `regimeIbsCbs` (`REGULAR` ou `SIMPLES`) |
+
+`regimeTributario` aceita `MEI`, `SIMPLES_NACIONAL`, `SIMPLES_EXCESSO_SUBLIMITE`, `LUCRO_PRESUMIDO`,
+`LUCRO_REAL` e `LUCRO_ARBITRADO`, e define o `crt`. Só os dois do Simples escolhem `regimeIbsCbs`.
 
 ### Matriz tributária — `/tributos/matriz`
 | Método | Rota | Descrição |
@@ -382,18 +396,21 @@ Cada regra vale para um `ncm` e uma `ufDestino`, entre `vigenciaInicio` e `vigen
 `codigoIbgeDestino`, vale só para o município e ganha da regra da UF. Duas regras do mesmo NCM e destino
 não podem ter vigências sobrepostas. `cstIbsCbs` e `cClassTrib` são obrigatórios. O servidor confere só o
 formato: os códigos e as alíquotas são de quem cadastra e devem sair da tabela oficial em vigor.
+Para o ICMS, `percReducaoIcms`, `mvaSt` e `aliqIcmsSt` são percentuais e começam em zero.
 
-### Reforma Tributária na venda — `/tributos`
+### Impostos na venda — `/tributos`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/tributos/configuracao` | Diz se a Reforma está ligada: `reformaAtiva`, que começa em `false` |
-| PUT | `/tributos/configuracao` | Liga ou desliga |
+| GET | `/tributos/configuracao` | `reformaAtiva`, que liga o cálculo de todos os impostos e começa em `false`, e `inicioCobranca`, o dia em que IBS, CBS e IS passam a somar |
+| PUT | `/tributos/configuracao` | Liga ou desliga; sem `inicioCobranca`, mantém a data gravada |
+| GET | `/tributos/codigos` | CFOP e CST que os produtos podem ter, conforme o regime da loja |
+| POST | `/tributos/codigos` | Recebe o mesmo que `/simular` e devolve o CFOP e o CST de cada item, o `erro` dos que não combinam e as opções |
 | POST | `/tributos/simular` | Calcula os tributos de uma venda aberta, sem gravar |
 
 `POST /tributos/simular` recebe `clienteId` (opcional), `entrega`, `desconto` e `itens` com `produtoId`,
-`quantidade`, `precoUnitario` (opcional; sem ele, vale o preço cadastrado) e `descontoUnitario` (opcional,
-já somado em `desconto`). Devolve os códigos e os
-tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, devolve só
+`quantidade`, `precoUnitario` (opcional; sem ele, vale o preço cadastrado), `descontoUnitario` (opcional,
+já somado em `desconto`), `cfop` e `cst` (opcionais). Devolve os códigos e os
+tributos de cada item, com `valorSomado` e `somados`, os totais e a lista `avisos`. Com o cálculo desligado, devolve só
 `reformaAtiva: false`, com as listas vazias.
 
 ### Dashboard — `/dashboard`
@@ -402,7 +419,7 @@ tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, de
 | GET | `/dashboard/stats` | Indicadores gerais (admin) |
 | GET | `/dashboard/grafico` | Vendas dos últimos 7 dias |
 | GET | `/dashboard/ultimas-vendas` | Últimas vendas |
-| GET | `/dashboard/tributos?dataInicio=&dataFim=` | Receita líquida, tributos da Reforma (CBS, IBS e IS) e legados (ICMS e IPI) gravados no período |
+| GET | `/dashboard/tributos?dataInicio=&dataFim=` | Receita líquida, tributos da Reforma (CBS, IBS e IS) e legados (ICMS, ICMS-ST e IPI) gravados no período, e quanto deles somou ao total |
 | GET | `/dashboard/stats-vendedor` | Indicadores do vendedor |
 | GET | `/dashboard/grafico-vendedor` | Vendas do vendedor (7 dias) |
 | GET | `/dashboard/minhas-vendas` | Últimas vendas do vendedor |
@@ -420,49 +437,79 @@ tributos de cada item, os totais e a lista `avisos`. Com a Reforma desligada, de
 
 ---
 
-## Reforma Tributária
+## Impostos na venda
 
-O sistema calcula na Nova Venda os tributos da Reforma: a **CBS** (federal), o **IBS** (parte da UF e parte
-do município) e o **IS**, Imposto Seletivo, só para o produto marcado no cadastro. Ao
-finalizar, eles ficam gravados em cada item, e mudar a matriz depois não altera a venda antiga. Os tributos
-não mudam o total cobrado, e nada disso serve como nota fiscal nem para apuração.
+Com o cálculo ligado, a venda separa os impostos que **somam ao total** dos que **não somam**, e o que soma
+entra no valor cobrado. Ao finalizar, tudo fica gravado em cada item, e mudar a matriz depois não altera a
+venda antiga. O sistema não emite nota fiscal, e nada disso serve para apuração.
+
+| Imposto | Soma ao total? |
+|---|---|
+| IPI | Sim, quando a loja é do regime normal e o CST do IPI na regra é 49, 50 ou 99 |
+| ICMS-ST | Sim, quando o CFOP é de venda com a substituição cobrada pela loja (5401, 5403, 6401 e 6403) |
+| CBS e IBS | Só a partir do início da cobrança, conforme o regime |
+| IS (Imposto Seletivo) | Só a partir do início da cobrança, no produto marcado no cadastro |
+| ICMS da loja | Não: já está dentro do preço |
+| PIS e Cofins | Não: já estão dentro do preço, e o sistema não calcula |
+
+O **início da cobrança** vem como 01/03/2027, a data do acordo homologado no STF em 21/12/2026. A decisão
+ainda vai ao plenário, e por isso a data pode ser mudada em **Configurações**.
+
+### Regime tributário
+
+| Regime | CRT | Código do ICMS | IPI | CBS e IBS depois do início da cobrança |
+|---|---|---|---|---|
+| MEI | 4 | CSOSN | Não soma | Não somam |
+| Simples Nacional | 1 | CSOSN | Não soma | Não somam; somam com a opção pelo regime regular |
+| Simples acima do sublimite | 2 | CST | Não soma | Só o IBS; os dois com a opção pelo regime regular |
+| Lucro Presumido, Real e Arbitrado | 3 | CST | Soma | Somam |
+
+Ao trocar o regime, os códigos da venda passam para o equivalente. No MEI, nenhum imposto soma.
 
 ### Como usar
 
-1. Em **Configurações**, preencha os dados fiscais da loja e marque **Usar a Reforma Tributária na venda**. Desmarcado, a venda não calcula nem grava nenhum tributo.
-2. Em **Produtos**, informe o NCM e, se for o caso, marque a incidência do Imposto Seletivo.
+1. Em **Configurações**, escolha o regime tributário nos dados fiscais da loja e marque **Calcular os impostos na venda**. Desmarcado, a venda não calcula, não soma e não grava nenhum imposto. O CFOP e o CST são conferidos dos dois jeitos.
+2. Em **Produtos**, informe o NCM, o CFOP e o CST e, se for o caso, marque a incidência do Imposto Seletivo.
 3. Em **Matriz tributária**, clique em **Nova regra** e informe:
    - o NCM, a UF de destino e, se a regra for só de um município, o código IBGE dele;
    - o início da vigência. O fim fica em branco até a regra ser encerrada;
    - o CST e o cClassTrib. Os 3 primeiros dígitos do cClassTrib são o CST;
-   - as alíquotas, em percentual. A redução abate a mesma parte da CBS e do IBS.
-4. Na **Nova Venda**, os códigos e os tributos aparecem abaixo do carrinho. Marque **Venda com entrega** quando for o caso, também ao converter um orçamento: o destino não muda depois.
+   - as alíquotas, em percentual. A redução abate a mesma parte da CBS e do IBS;
+   - para a substituição tributária, a MVA e a alíquota do ICMS-ST.
+4. Na **Nova Venda**, o CFOP e o CST de cada item já vêm sugeridos e podem ser trocados, sem mudar o cadastro do produto. Um CST que não combina com o CFOP bloqueia a venda. Marque **Venda com entrega** quando for o caso, também ao converter um orçamento: o destino não muda depois.
 
-Os tributos gravados aparecem no detalhe da venda e no comprovante em PDF. Eles continuam lá mesmo com a
-Reforma desligada depois. No **Dashboard** do administrador, o **Painel fiscal** compara a receita e os
-tributos do período; ele só aparece com a Reforma ligada.
+O orçamento guarda uma estimativa dos impostos, calculada de novo na conversão. Os impostos gravados
+aparecem no detalhe da venda, no comprovante em PDF e, no **Dashboard** do administrador, no **Painel
+fiscal**, que só aparece com o cálculo ligado.
 
-Quando uma alíquota mudar, encerre a regra antiga e cadastre outra, em vez de editar.
+Quando uma alíquota mudar, encerre a regra antiga e cadastre outra, em vez de editar. Isso vale para o IPI
+que deixar de ser cobrado em 2027: o sistema não o encerra sozinho.
 
-**O sistema não traz nenhum código nem alíquota.** Os valores dos testes e dos exemplos são fictícios. Os
-reais saem da legislação e da tabela cClassTrib do Portal da NF-e, e mudam com frequência.
+**O sistema não traz nenhuma alíquota.** Os valores dos testes e dos exemplos são fictícios. Os reais, e os
+códigos da Reforma, saem da legislação e da tabela cClassTrib do Portal da NF-e, e mudam com frequência.
 
 ### Como é calculado
 
-- **Destino:** o município da loja na venda presencial e o do cliente na venda com entrega.
-- **Regra:** a que vale hoje para o NCM e o destino. A do município ganha da regra da UF. Produto sem NCM ou sem regra gera aviso, fica sem tributo e pode ser vendido.
+- **Destino:** o município da loja na venda presencial e o do cliente na venda com entrega. Em outro estado, o CFOP passa de 5 para 6.
+- **Regra:** a que vale hoje para o NCM e o destino. A do município ganha da regra da UF. Produto sem NCM ou sem regra gera aviso, fica sem imposto e pode ser vendido.
 - **Valor do item:** quantidade vezes preço, menos a parte dele no desconto.
 - **IS:** valor do item vezes a alíquota, mais o valor por unidade vezes a quantidade.
-- **CBS e IBS:** valor do item mais o IS, vezes a alíquota já com a redução. São somados por fora do preço.
-- **Painel fiscal:** a receita líquida soma os itens de todas as vendas do período, com o desconto e sem os juros. A parte com tributo gravado aparece embaixo.
-- **ICMS e IPI:** valor do item vezes a alíquota da matriz. São só informativos e não entram no total com tributos.
+- **CBS e IBS:** valor do item mais o IS, vezes a alíquota já com a redução.
+- **ICMS da loja:** valor do item, com a redução da base nos códigos 20, 70, 90 e 900, vezes a alíquota. Fica zero nos códigos sem destaque.
+- **ICMS-ST:** a base do ICMS mais o IPI, aumentada pela MVA, vezes a alíquota da substituição, menos o ICMS da própria venda.
+- **IPI:** valor do item vezes a alíquota.
+- **Total da venda:** itens, menos o desconto, mais os impostos que somam. Os juros do parcelamento incidem sobre esse valor.
+- **Painel fiscal:** a receita líquida soma os itens de todas as vendas do período, com o desconto e sem os juros e os impostos somados. A parte com imposto gravado aparece embaixo.
 
 ### Confirme com o contador
 
+- O regime, o CFOP e o CST de cada produto.
+- As combinações de CFOP e CST. As de venda comum e de mercadoria já substituída seguem a NT 2015.002. As da loja que cobra o ICMS-ST foram deduzidas da descrição dos códigos. As exceções de cada estado não estão no sistema.
+- O que não é calculado: DIFAL, FCP, redução da base da substituição e regras da Zona Franca de Manaus.
 - Os juros do parcelamento não entram na base. O art. 12, § 1º, II, da LC 214/2025 inclui juros no valor da operação.
 - O IS entra na base do IBS e da CBS, pela leitura do art. 12 da mesma lei.
 - O município de destino de cada tipo de venda.
-- Loja que recolhe IBS e CBS dentro do Simples Nacional e venda a órgão público: o sistema avisa, mas usa a regra da matriz sem ajuste.
+- Venda a órgão público: o sistema avisa, mas usa a regra da matriz sem ajuste.
 - Os códigos com redução diferente para IBS e CBS: a matriz guarda uma redução só.
 
 ---

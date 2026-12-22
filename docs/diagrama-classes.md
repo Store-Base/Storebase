@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-Classes do domínio na v2.0, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
+Classes do domínio na v2.3, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
 `Funcionario`, e não `Pedido` e `Usuario`, que são os nomes das tabelas.
 
 ```mermaid
@@ -35,6 +35,11 @@ classDiagram
         Integer indicadorIe
         String inscricaoEstadual
         Boolean orgaoPublico
+        String atividade
+        String cnae
+        String regimeTributario
+        String finalidadeCompra
+        String inscricaoMunicipal
         String observacoes
         boolean ativo
         double saldoCredito
@@ -96,6 +101,7 @@ classDiagram
         String observacoes
         double creditoUsado
         double valorDevolvido
+        double impostosSomados
     }
     class ItemVenda {
         int quantidade
@@ -103,6 +109,9 @@ classDiagram
         double subtotal
         int quantidadeDevolvida
         double valorDevolvido
+        String cfop
+        String cst
+        double impostosSomados
     }
     class Devolucao {
         int id
@@ -141,6 +150,7 @@ classDiagram
         Integer parcelas
         Double taxaJuros
         String status
+        double impostosSomados
     }
     class ItemOrcamento {
         int orcamentoId
@@ -181,6 +191,7 @@ classDiagram
 
     class ConfiguracaoTributaria {
         Boolean reformaAtiva
+        LocalDate inicioCobranca
     }
     class Emitente {
         String razaoSocial
@@ -189,6 +200,29 @@ classDiagram
         String codigoIbge
         Integer crt
         String regimeIbsCbs
+        RegimeTributario regimeTributario
+    }
+    class RegimeTributario {
+        <<enumeration>>
+        MEI
+        SIMPLES_NACIONAL
+        SIMPLES_EXCESSO_SUBLIMITE
+        LUCRO_PRESUMIDO
+        LUCRO_REAL
+        LUCRO_ARBITRADO
+    }
+    class Tributo {
+        <<enumeration>>
+        IPI
+        ICMS_ST
+        CBS
+        IBS
+        IS
+    }
+    class OperacaoFiscal {
+        String cfop
+        String cst
+        Set somam
     }
     class RegraTributaria {
         Long id
@@ -209,6 +243,9 @@ classDiagram
         BigDecimal aliqIcms
         String cstIpi
         BigDecimal aliqIpi
+        BigDecimal percReducaoIcms
+        BigDecimal mvaSt
+        BigDecimal aliqIcmsSt
     }
     class ItemCalculo {
         int quantidade
@@ -228,10 +265,17 @@ classDiagram
         BigDecimal valorIcms
         BigDecimal valorIpi
         BigDecimal totalTributos
+        BigDecimal valorIcmsSt
+        BigDecimal valorSomado
+        Set somados
     }
     class CalculadoraTributariaService {
-        calcular(item, regra) ResultadoImposto
+        calcular(item, regra, operacao) ResultadoImposto
         ratearDesconto(valores, desconto) List
+    }
+    class CodigosFiscaisService {
+        listar() CodigosVenda
+        conferir(entrada) CodigosVenda
     }
     class SimulacaoTributosService {
         simular(entrada) SimulacaoTributos
@@ -243,18 +287,23 @@ classDiagram
         somarPeriodo(dataInicio, dataFim) PainelTributos
     }
     class VendaService {
-        registrarVenda(venda, entrega)
-        registrarVendaDeOrcamento(venda, entrega)
+        registrarVenda(venda, entrega, impostosConferidos)
+        registrarVendaDeOrcamento(venda, entrega, impostosConferidos)
         buscarTributos(id) TributosVenda
     }
 
     VendaService --> TributosVendaService
     TributosVendaService --> SimulacaoTributosService
     SimulacaoTributosService --> CalculadoraTributariaService
+    SimulacaoTributosService --> CodigosFiscaisService
+    CodigosFiscaisService ..> Emitente : regime da loja
+    Emitente --> RegimeTributario
+    OperacaoFiscal --> Tributo : somam
     SimulacaoTributosService ..> ConfiguracaoTributaria
     SimulacaoTributosService ..> Emitente : destino presencial
     SimulacaoTributosService ..> RegraTributaria : regra vigente
     CalculadoraTributariaService ..> ItemCalculo
+    CalculadoraTributariaService ..> OperacaoFiscal
     CalculadoraTributariaService ..> RegraTributaria
     CalculadoraTributariaService ..> ResultadoImposto
 ```
