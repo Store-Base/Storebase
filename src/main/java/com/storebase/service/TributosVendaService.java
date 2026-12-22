@@ -29,7 +29,8 @@ public class TributosVendaService {
                 venda.getCliente() != null ? venda.getCliente().getId() : null, entrega,
                 BigDecimal.valueOf(venda.getDesconto()),
                 venda.getItens().stream().map(item -> new SimulacaoEntrada.Item(item.getProduto().getId(),
-                        item.getQuantidade(), BigDecimal.valueOf(item.getPrecoUnitario()))).toList());
+                        item.getQuantidade(), BigDecimal.valueOf(item.getPrecoUnitario()),
+                        BigDecimal.valueOf(item.getDescontoUnitario()))).toList());
         return simulacaoService.simular(entrada).itens().stream()
                 .filter(item -> item.tributos() != null).toList();
     }

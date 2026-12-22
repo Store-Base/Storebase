@@ -7,6 +7,7 @@ public class ItemOrcamento {
     private int quantidade;
     private double precoUnitario;
     private double subtotal;
+    private double descontoUnitario;
 
     public ItemOrcamento() {}
 
@@ -34,8 +35,13 @@ public class ItemOrcamento {
     public double getPrecoUnitario() { return precoUnitario; }
     public void setPrecoUnitario(double precoUnitario) { this.precoUnitario = precoUnitario; }
 
+    /** Preco vezes quantidade, sem tirar o desconto do item. */
     public double getSubtotal() { return subtotal; }
     public void setSubtotal(double subtotal) { this.subtotal = subtotal; }
+
+    /** Em reais, por unidade. Zero quando o desconto do orcamento e no total. */
+    public double getDescontoUnitario() { return descontoUnitario; }
+    public void setDescontoUnitario(double descontoUnitario) { this.descontoUnitario = descontoUnitario; }
 
     @Override
     public String toString() {

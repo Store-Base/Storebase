@@ -51,11 +51,13 @@ public class OrcamentoRepository {
         p.setCusto(rs.getDouble("custo"));
         p.setCategoria(rs.getString("categoria"));
         p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
-        return new ItemOrcamento(
+        ItemOrcamento item = new ItemOrcamento(
                 rs.getInt("orcamento_id"),
                 p,
                 rs.getInt("quantidade"),
                 rs.getDouble("preco_unitario"));
+        item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
+        return item;
     };
 
     /**
@@ -99,9 +101,9 @@ public class OrcamentoRepository {
 
     /** INSERT simples de item, usado dentro das transacoes de criar/atualizar. */
     public void inserirItem(int orcamentoId, ItemOrcamento item) {
-        String sql = "INSERT INTO item_orcamento (orcamento_id, produto_id, quantidade, preco_unitario) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO item_orcamento (orcamento_id, produto_id, quantidade, preco_unitario, desconto_unitario) VALUES (?, ?, ?, ?, ?)";
         jdbcTemplate.update(sql, orcamentoId, item.getProduto().getId(),
-                item.getQuantidade(), item.getPrecoUnitario());
+                item.getQuantidade(), item.getPrecoUnitario(), item.getDescontoUnitario());
     }
 
     public void removerItens(int orcamentoId) {
@@ -129,7 +131,7 @@ public class OrcamentoRepository {
     }
 
     private List<ItemOrcamento> mapearItens(int orcamentoId) {
-        String sql = "SELECT i.orcamento_id, i.quantidade, i.preco_unitario, " +
+        String sql = "SELECT i.orcamento_id, i.quantidade, i.preco_unitario, i.desconto_unitario, " +
                      "p.id AS p_id, p.nome AS p_nome, p.codigo, p.preco_venda, p.custo, " +
                      "p.categoria, p.quantidade_estoque " +
                      "FROM item_orcamento i JOIN produto p ON i.produto_id = p.id " +
@@ -138,10 +140,10 @@ public class OrcamentoRepository {
     }
 
     public void adicionarItem(int orcamentoId, ItemOrcamento item) {
-        String sql = "INSERT INTO item_orcamento (orcamento_id, produto_id, quantidade, preco_unitario) VALUES (?, ?, ?, ?) " +
-                     "ON CONFLICT (orcamento_id, produto_id) DO UPDATE SET quantidade = EXCLUDED.quantidade, preco_unitario = EXCLUDED.preco_unitario";
+        String sql = "INSERT INTO item_orcamento (orcamento_id, produto_id, quantidade, preco_unitario, desconto_unitario) VALUES (?, ?, ?, ?, ?) " +
+                     "ON CONFLICT (orcamento_id, produto_id) DO UPDATE SET quantidade = EXCLUDED.quantidade, preco_unitario = EXCLUDED.preco_unitario, desconto_unitario = EXCLUDED.desconto_unitario";
         jdbcTemplate.update(sql, orcamentoId, item.getProduto().getId(),
-                item.getQuantidade(), item.getPrecoUnitario());
+                item.getQuantidade(), item.getPrecoUnitario(), item.getDescontoUnitario());
     }
 
     public void removerItem(int orcamentoId, int produtoId) {
@@ -153,7 +155,8 @@ public class OrcamentoRepository {
         jdbcTemplate.update("UPDATE orcamento SET status = ? WHERE id = ?", status, id);
     }
 
-    public void atualizarValorTotal(int orcamentoId, double valorTotal) {
-        jdbcTemplate.update("UPDATE orcamento SET valor_total = ? WHERE id = ?", valorTotal, orcamentoId);
+    public void atualizarTotais(int orcamentoId, double desconto, double valorTotal) {
+        jdbcTemplate.update("UPDATE orcamento SET desconto = ?, valor_total = ? WHERE id = ?",
+                desconto, valorTotal, orcamentoId);
     }
 }

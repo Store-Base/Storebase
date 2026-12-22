@@ -2,6 +2,7 @@ package com.storebase.repository;
 
 import com.storebase.model.Cliente;
 import com.storebase.model.Funcionario;
+import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,8 @@ public class RelatorioRepository {
         v.setFormaPagamento(rs.getString("forma_pagamento"));
         v.setStatus(rs.getString("status"));
         v.setData(rs.getDate("data").toLocalDate());
+        v.setParcelas(rs.getInt("parcelas"));
+        v.setTaxaJuros(rs.getDouble("taxa_juros"));
         int clienteId = rs.getInt("c_id");
         if (!rs.wasNull()) {
             Cliente c = new Cliente();
@@ -64,17 +67,41 @@ public class RelatorioRepository {
         return p;
     };
 
-    /** Sem os itens de cada venda, que o relatorio nao usa. Inclui a venda avulsa, sem cliente. */
+    /** Inclui a venda avulsa, sem cliente. Os itens de todas as vendas vem numa consulta so. */
     public List<Venda> listarVendasPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
-        String sql = "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, " +
+        String sql = "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, " +
                      "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
                      "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
                      "FROM pedido v " +
                      "LEFT JOIN cliente c ON v.cliente_id = c.id " +
                      "JOIN usuario u ON v.usuario_id = u.id " +
                      "WHERE DATE(v.data) BETWEEN ? AND ? " +
-                     "ORDER BY v.data DESC";
-        return jdbcTemplate.query(sql, VENDA_MAPPER, Date.valueOf(dataInicio), Date.valueOf(dataFim));
+                     "ORDER BY v.data DESC, v.id DESC";
+        List<Venda> vendas = jdbcTemplate.query(sql, VENDA_MAPPER, Date.valueOf(dataInicio), Date.valueOf(dataFim));
+        carregarItens(vendas, dataInicio, dataFim);
+        return vendas;
+    }
+
+    private void carregarItens(List<Venda> vendas, LocalDate dataInicio, LocalDate dataFim) {
+        Map<Integer, Venda> porId = new HashMap<>();
+        vendas.forEach(venda -> porId.put(venda.getId(), venda));
+        String sql = "SELECT i.pedido_id, i.quantidade, i.preco_unitario, i.desconto_unitario, " +
+                     "p.id, p.nome, p.codigo, p.categoria " +
+                     "FROM item_pedido i JOIN produto p ON i.produto_id = p.id JOIN pedido v ON i.pedido_id = v.id " +
+                     "WHERE DATE(v.data) BETWEEN ? AND ? ORDER BY i.pedido_id, p.nome";
+        jdbcTemplate.query(sql, (RowCallbackHandler) rs -> {
+            Venda venda = porId.get(rs.getInt("pedido_id"));
+            if (venda == null) return; // gravada entre as duas consultas
+            Produto produto = new Produto();
+            produto.setId(rs.getInt("id"));
+            produto.setNome(rs.getString("nome"));
+            produto.setCodigo(rs.getString("codigo"));
+            produto.setCategoria(rs.getString("categoria"));
+            produto.setPrecoVenda(rs.getDouble("preco_unitario"));
+            ItemVenda item = new ItemVenda(produto, rs.getInt("quantidade"));
+            item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
+            venda.getItens().add(item);
+        }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 
     public List<Produto> listarEstoque() {

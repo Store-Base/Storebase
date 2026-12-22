@@ -1,8 +1,9 @@
 package com.storebase.controller;
 
 import com.storebase.model.Produto;
-import com.storebase.model.Venda;
+import com.storebase.model.RelatorioVendas;
 import com.storebase.service.RelatorioService;
+import com.storebase.service.RelatorioVendasService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -23,25 +24,14 @@ public class RelatorioController {
     @Autowired
     private RelatorioService relatorioService;
 
+    @Autowired
+    private RelatorioVendasService relatorioVendasService;
+
     @GetMapping("/vendas")
-    public Map<String, Object> listarVendasPorPeriodo(
+    public RelatorioVendas gerarRelatorioVendas(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
-        List<Venda> vendas = relatorioService.listarVendasPorPeriodo(dataInicio, dataFim);
-
-        double totalGeral = 0;
-        Map<String, Double> porPagamento = new LinkedHashMap<>();
-        for (Venda v : vendas) {
-            totalGeral += v.getValorTotal();
-            String fp = v.getFormaPagamento() != null ? v.getFormaPagamento() : "OUTROS";
-            porPagamento.merge(fp, v.getValorTotal(), Double::sum);
-        }
-
-        Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("quantidadeTotal", vendas.size());
-        resp.put("totalGeral", totalGeral);
-        resp.put("porPagamento", porPagamento);
-        return resp;
+        return relatorioVendasService.gerar(dataInicio, dataFim);
     }
 
     @GetMapping("/estoque")

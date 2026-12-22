@@ -5,6 +5,7 @@ public class ItemVenda {
     private Produto produto;
     private int quantidade;
     private double subtotal;
+    private double descontoUnitario;
 
     public ItemVenda() {}
 
@@ -24,8 +25,13 @@ public class ItemVenda {
     public int getQuantidade() { return quantidade; }
     public void setQuantidade(int quantidade) { this.quantidade = quantidade; }
 
+    /** Preco vezes quantidade, sem tirar o desconto do item. */
     public double getSubtotal() { return subtotal; }
     public void setSubtotal(double subtotal) { this.subtotal = subtotal; }
+
+    /** Em reais, por unidade. Zero quando o desconto da venda e no total. */
+    public double getDescontoUnitario() { return descontoUnitario; }
+    public void setDescontoUnitario(double descontoUnitario) { this.descontoUnitario = descontoUnitario; }
 
     // Aliases para o frontend
     public String getNomeProduto() { return produto != null ? produto.getNome() : null; }

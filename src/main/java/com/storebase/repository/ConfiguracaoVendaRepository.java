@@ -1,0 +1,25 @@
+package com.storebase.repository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/** A tabela tem no maximo uma linha, com id 1. */
+@Repository
+public class ConfiguracaoVendaRepository {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    /** Sem a linha, ninguem escolheu ainda: vale o desconto no total. */
+    public boolean descontoPorItem() {
+        return jdbcTemplate.queryForList(
+                "SELECT desconto_por_item FROM configuracao_venda WHERE id = 1", Boolean.class)
+                .stream().findFirst().orElse(false);
+    }
+
+    public void salvar(boolean descontoPorItem) {
+        jdbcTemplate.update("INSERT INTO configuracao_venda (id, desconto_por_item) VALUES (1, ?) "
+                + "ON CONFLICT (id) DO UPDATE SET desconto_por_item = EXCLUDED.desconto_por_item", descontoPorItem);
+    }
+}

@@ -82,7 +82,10 @@ public class OrcamentoController {
                 p.setId(((Number) itemJson.get("produtoId")).intValue());
                 int qtd = ((Number) itemJson.get("quantidade")).intValue();
                 double preco = ((Number) itemJson.get("precoUnitario")).doubleValue();
-                itens.add(new ItemOrcamento(0, p, qtd, preco));
+                ItemOrcamento item = new ItemOrcamento(0, p, qtd, preco);
+                Double descontoItem = decimal(itemJson.get("descontoUnitario"));
+                item.setDescontoUnitario(descontoItem != null ? descontoItem : 0);
+                itens.add(item);
             }
             orc.setItens(itens);
         }

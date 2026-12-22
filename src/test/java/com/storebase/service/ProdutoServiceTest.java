@@ -30,6 +30,9 @@ class ProdutoServiceTest {
     @Mock
     private HistoricoPrecoRepository historicoPrecoRepository;
 
+    @Mock
+    private CategoriaService categoriaService;
+
     @InjectMocks
     private ProdutoService produtoService;
 
