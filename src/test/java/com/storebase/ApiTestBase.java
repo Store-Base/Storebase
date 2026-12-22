@@ -5,8 +5,11 @@ import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ConfiguracaoTributariaRepository;
 import com.storebase.repository.ConfiguracaoVendaRepository;
+import com.storebase.repository.CreditoRepository;
 import com.storebase.repository.DashboardRepository;
+import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.EmitenteRepository;
+import com.storebase.repository.EntradaNotaRepository;
 import com.storebase.repository.FormaPagamentoRepository;
 import com.storebase.repository.FuncionarioRepository;
 import com.storebase.repository.HistoricoPrecoRepository;
@@ -59,9 +62,15 @@ public abstract class ApiTestBase {
     @MockBean
     protected ConfiguracaoVendaRepository configuracaoVendaRepository;
     @MockBean
+    protected CreditoRepository creditoRepository;
+    @MockBean
     protected DashboardRepository dashboardRepository;
     @MockBean
+    protected DevolucaoRepository devolucaoRepository;
+    @MockBean
     protected EmitenteRepository emitenteRepository;
+    @MockBean
+    protected EntradaNotaRepository entradaNotaRepository;
     @MockBean
     protected FormaPagamentoRepository formaPagamentoRepository;
     @MockBean
