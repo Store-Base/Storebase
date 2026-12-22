@@ -13,7 +13,7 @@
 
     <groupId>com.storebase</groupId>
     <artifactId>storebase</artifactId>
-    <version>1.2.0</version>
+    <version>1.3.0</version>
     <name>storebase</name>
     <description>Sistema de Gerenciamento de Loja - POO2 UTFPR</description>
 
