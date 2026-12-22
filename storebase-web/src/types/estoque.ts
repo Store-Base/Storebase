@@ -6,6 +6,7 @@ export interface ItemEstoque {
   codigo: string
   categoria: string | null
   quantidade: number
+  estoqueMinimo: number
   status: SituacaoEstoque
 }
 

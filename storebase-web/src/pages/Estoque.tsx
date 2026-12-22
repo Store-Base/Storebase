@@ -1,0 +1,173 @@
+import { Boxes, CirclePlus, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
+import { MovimentoModal, type TipoMovimento } from '../components/estoque/MovimentoModal'
+import {
+  Botao,
+  Campo,
+  Cartao,
+  type Coluna,
+  Paginacao,
+  Selecao,
+  Tabela,
+  Vazio,
+} from '../components/ui'
+import { useConsulta } from '../hooks/useConsulta'
+import { consultarEstoque } from '../services/estoque'
+import type { ItemEstoque } from '../types'
+import { combinaComBusca } from '../utils/busca'
+import { formatarCodigo } from '../utils/formatadores'
+import { paginar } from '../utils/pagina'
+
+export function Estoque() {
+  const [situacao, setSituacao] = useState('')
+  const [busca, setBusca] = useState('')
+  const [paginaPedida, setPaginaPedida] = useState(0)
+  const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; item: ItemEstoque }>()
+  const { dados, carregando, falhou, recarregar } = useConsulta(consultarEstoque)
+
+  const encontrados = (dados?.items ?? []).filter(
+    (item) =>
+      (!situacao || item.status === situacao) &&
+      combinaComBusca(busca, item.produtoId, [item.nomeProduto, item.codigo, item.categoria]),
+  )
+  const { linhas, pagina, totalPaginas } = paginar(encontrados, paginaPedida)
+  const criticos = (dados?.alertas ?? []).filter((item) => item.status === 'CRITICO')
+  const baixos = (dados?.alertas ?? []).filter((item) => item.status === 'BAIXO')
+
+  const colunas: Coluna<ItemEstoque>[] = [
+    {
+      titulo: 'Código',
+      celula: (item) => <span className="tabular-nums">{formatarCodigo(item.produtoId)}</span>,
+    },
+    { titulo: 'Produto', celula: (item) => <span className="font-medium">{item.nomeProduto}</span> },
+    { titulo: 'Referência', celula: (item) => item.codigo },
+    { titulo: 'Categoria', celula: (item) => item.categoria },
+    { titulo: 'Quantidade', numerica: true, celula: (item) => item.quantidade },
+    { titulo: 'Mínimo', numerica: true, celula: (item) => item.estoqueMinimo },
+    { titulo: 'Situação', celula: (item) => <EtiquetaSituacao situacao={item.status} /> },
+    {
+      titulo: 'Ações',
+      celula: (item) => (
+        <div className="flex gap-2">
+          <Botao
+            variante="secundario"
+            aria-label={`Entrada: ${item.nomeProduto}`}
+            onClick={() => setMovimento({ tipo: 'entrada', item })}
+          >
+            <CirclePlus aria-hidden className="size-4" /> Entrada
+          </Botao>
+          <Botao
+            variante="secundario"
+            aria-label={`Ajuste: ${item.nomeProduto}`}
+            onClick={() => setMovimento({ tipo: 'ajuste', item })}
+          >
+            <SlidersHorizontal aria-hidden className="size-4" /> Ajuste
+          </Botao>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Alerta itens={criticos} tom="bg-erro-fundo text-erro-texto" descricao="em estoque crítico" />
+      <Alerta itens={baixos} tom="bg-aviso-fundo text-aviso-texto" descricao="com estoque baixo" />
+
+      <Cartao>
+        <div className="mb-4 flex flex-wrap items-end gap-4">
+          <div className="min-w-60 flex-1">
+            <Campo
+              rotulo="Buscar"
+              type="search"
+              placeholder="Nome, código, referência ou categoria"
+              value={busca}
+              onChange={(evento) => {
+                setBusca(evento.target.value)
+                setPaginaPedida(0)
+              }}
+            />
+          </div>
+          <Selecao
+            rotulo="Situação"
+            textoVazio="Todas"
+            opcoes={[
+              { valor: 'OK', texto: 'OK' },
+              { valor: 'BAIXO', texto: 'Baixo' },
+              { valor: 'CRITICO', texto: 'Crítico' },
+            ]}
+            value={situacao}
+            onChange={(evento) => {
+              setSituacao(evento.target.value)
+              setPaginaPedida(0)
+            }}
+          />
+        </div>
+
+        <Tabela
+          legenda="Posição do estoque"
+          colunas={colunas}
+          linhas={linhas}
+          chave={(item) => item.produtoId}
+          carregando={carregando}
+          vazio={
+            falhou ? (
+              <Vazio
+                titulo="Não foi possível carregar o estoque"
+                acao={
+                  <Botao variante="secundario" onClick={recarregar}>
+                    Tentar novamente
+                  </Botao>
+                }
+              />
+            ) : (
+              <Vazio icone={Boxes} titulo="Nenhum item encontrado" />
+            )
+          }
+        />
+        {encontrados.length > 0 && (
+          <Paginacao
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            totalItens={encontrados.length}
+            aoMudar={setPaginaPedida}
+          />
+        )}
+      </Cartao>
+
+      {movimento && (
+        <MovimentoModal
+          {...movimento}
+          aoFechar={() => setMovimento(undefined)}
+          aoSalvar={() => {
+            setMovimento(undefined)
+            recarregar()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function Alerta({
+  itens,
+  tom,
+  descricao,
+}: {
+  itens: ItemEstoque[]
+  tom: string
+  descricao: string
+}) {
+  if (itens.length === 0) return null
+  return (
+    <div className={`flex gap-3 rounded-lg px-4 py-3 text-sm ${tom}`}>
+      <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+      <p>
+        <strong>
+          {itens.length} {itens.length === 1 ? 'produto' : 'produtos'} {descricao}
+        </strong>
+        <span className="block">{itens.map((item) => item.nomeProduto).join(', ')}</span>
+      </p>
+    </div>
+  )
+}

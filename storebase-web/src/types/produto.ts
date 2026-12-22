@@ -1,3 +1,5 @@
+import type { SituacaoEstoque } from './comum'
+
 export interface Produto {
   id: number
   nome: string
@@ -6,6 +8,9 @@ export interface Produto {
   custo: number
   categoria: string | null
   quantidadeEstoque: number
+  estoqueMinimo: number
+  /** Calculada pelo servidor. */
+  situacaoEstoque: SituacaoEstoque
   /** Percentuais informativos: não entram em cálculo de imposto (D15). */
   icms: number
   ipi: number
@@ -17,7 +22,13 @@ export interface Produto {
   ativo: boolean
 }
 
-export type ProdutoEntrada = Omit<Produto, 'id' | 'ativo'>
+export type ProdutoEntrada = Omit<Produto, 'id' | 'ativo' | 'situacaoEstoque'>
+
+/** Produto dentro do item de venda ou de orçamento: a API só preenche estes campos. */
+export type ProdutoDoItem = Pick<
+  Produto,
+  'id' | 'nome' | 'codigo' | 'precoVenda' | 'custo' | 'quantidadeEstoque'
+>
 
 export interface HistoricoPreco {
   id: number
