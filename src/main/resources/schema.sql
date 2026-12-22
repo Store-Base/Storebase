@@ -264,6 +264,71 @@ SELECT v.codigo, v.nome, v.maximo_parcelas FROM (VALUES
 ) AS v (codigo, nome, maximo_parcelas)
 WHERE NOT EXISTS (SELECT 1 FROM forma_pagamento);
 
+-- M20 feature/credito-cliente (saldo a favor do cliente; o limite é o saldo máximo, e nulo é sem limite)
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS saldo_credito DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (saldo_credito >= 0);
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS limite_credito DECIMAL(12,2) CHECK (limite_credito >= 0);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS credito_usado DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+-- M21 feature/devolucao-venda (a venda guarda o total já devolvido, para os relatórios saírem líquidos)
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS valor_devolvido DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_pedido ADD COLUMN IF NOT EXISTS quantidade_devolvida INT NOT NULL DEFAULT 0;
+ALTER TABLE item_pedido ADD COLUMN IF NOT EXISTS valor_devolvido DECIMAL(12,2) NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS devolucao (
+    id SERIAL PRIMARY KEY,
+    pedido_id INT NOT NULL REFERENCES pedido(id),
+    cliente_id INT REFERENCES cliente(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    valor_dinheiro DECIMAL(12,2) NOT NULL DEFAULT 0,
+    valor_credito DECIMAL(12,2) NOT NULL DEFAULT 0,
+    motivo VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS ix_devolucao_pedido ON devolucao (pedido_id);
+CREATE TABLE IF NOT EXISTS item_devolucao (
+    devolucao_id INT NOT NULL REFERENCES devolucao(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    valor DECIMAL(12,2) NOT NULL,
+    voltou_estoque BOOLEAN NOT NULL,
+    PRIMARY KEY (devolucao_id, produto_id)
+);
+CREATE TABLE IF NOT EXISTS movimento_credito (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    data TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    tipo VARCHAR(20) NOT NULL,
+    valor DECIMAL(12,2) NOT NULL,
+    pedido_id INT REFERENCES pedido(id),
+    devolucao_id INT REFERENCES devolucao(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    observacao VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS ix_movimento_credito_cliente ON movimento_credito (cliente_id);
+
+-- M22 feature/entrada-nota-fornecedor
+CREATE TABLE IF NOT EXISTS entrada_nota (
+    id SERIAL PRIMARY KEY,
+    numero VARCHAR(20) NOT NULL,
+    serie VARCHAR(5),
+    chave_acesso VARCHAR(44) UNIQUE,
+    fornecedor VARCHAR(120) NOT NULL,
+    documento_fornecedor VARCHAR(14),
+    data_emissao DATE,
+    data_entrada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    valor_total DECIMAL(14,2) NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+CREATE TABLE IF NOT EXISTS item_entrada_nota (
+    id SERIAL PRIMARY KEY,
+    entrada_id INT NOT NULL REFERENCES entrada_nota(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    codigo_fornecedor VARCHAR(60),
+    descricao VARCHAR(120),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    valor_total DECIMAL(14,2) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_item_entrada_nota_entrada ON item_entrada_nota (entrada_id);
+
 CREATE TABLE IF NOT EXISTS historico_preco_produto (
     id SERIAL PRIMARY KEY,
     produto_id INT NOT NULL,
