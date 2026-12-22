@@ -1,0 +1,46 @@
+import type { Orcamento, OrcamentoEntrada, RegistroCriado, StatusOrcamento } from '../types'
+import { http } from './http'
+
+export async function listarOrcamentos(status?: StatusOrcamento): Promise<Orcamento[]> {
+  return (await http.get<Orcamento[]>('/orcamentos', { params: { status } })).data
+}
+
+export async function buscarOrcamento(id: number): Promise<Orcamento> {
+  const { data } = await http.get<Omit<Orcamento, 'status'> & { status: string }>(
+    `/orcamentos/${id}`,
+  )
+  // Só a listagem traduz o status; aqui ele vem como está no banco (aberto ou convertido).
+  return { ...data, status: data.status.toLowerCase() === 'aberto' ? 'ABERTO' : 'FECHADO' }
+}
+
+export async function criarOrcamento(orcamento: OrcamentoEntrada): Promise<RegistroCriado> {
+  return (await http.post<RegistroCriado>('/orcamentos', orcamento)).data
+}
+
+export async function atualizarOrcamento(
+  id: number,
+  orcamento: OrcamentoEntrada,
+): Promise<RegistroCriado> {
+  return (await http.put<RegistroCriado>(`/orcamentos/${id}`, orcamento)).data
+}
+
+export async function excluirOrcamento(id: number): Promise<void> {
+  await http.delete(`/orcamentos/${id}`)
+}
+
+export async function adicionarItemOrcamento(
+  id: number,
+  produtoId: number,
+  quantidade: number,
+): Promise<void> {
+  await http.post(`/orcamentos/${id}/itens`, { produto: { id: produtoId }, quantidade })
+}
+
+export async function removerItemOrcamento(id: number, produtoId: number): Promise<void> {
+  await http.delete(`/orcamentos/${id}/itens/${produtoId}`)
+}
+
+/** A venda volta sem os dados do cliente e do vendedor. Para o detalhe, use buscarVenda. */
+export async function converterOrcamento(id: number): Promise<RegistroCriado> {
+  return (await http.post<RegistroCriado>(`/orcamentos/${id}/converter`)).data
+}

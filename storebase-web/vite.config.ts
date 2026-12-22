@@ -7,6 +7,8 @@ export default defineConfig({
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
+    // O botão flutuante cobria o Sair do menu lateral.
+    dockPreferences: { defaultPosition: 'right' },
   },
   plugins: [react(), tailwindcss()],
   server: {

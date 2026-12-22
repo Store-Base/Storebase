@@ -15,8 +15,9 @@ O StoreBase centraliza o controle de uma loja em uma API REST com interface web,
 | Banco de Dados | PostgreSQL |
 | Acesso a Dados | Spring JDBC (sem ORM) |
 | Build | Maven |
-| Frontend | HTML + CSS + JavaScript (vanilla, sem build) |
+| Frontend atual | HTML + CSS + JavaScript (vanilla, sem build) |
 | Bibliotecas (CDN) | Chart.js, Lucide Icons, Toastify |
+| Frontend novo (em construção) | React + TypeScript, Vite e Tailwind CSS |
 
 ---
 
@@ -123,11 +124,25 @@ mvn spring-boot:run
 
 A API ficará disponível em `http://localhost:8080`.
 
-### 4. Abra o frontend
+### 4. Abra o frontend atual
 
 Abra o arquivo `storebase-spring/frontend/index.html` no navegador.
 
 > Dica: para evitar problemas de cache durante o desenvolvimento, use um servidor estático (ex.: a extensão **Live Server** do VS Code) ou recarregue com `Ctrl+Shift+R`.
+
+### 5. Frontend novo (opcional)
+
+O `storebase-web/` vai substituir o frontend atual. Por enquanto tem login, menu por
+perfil e tema claro, escuro ou do sistema; as telas ainda mostram "em construção".
+Precisa do Node.js 22 e do backend rodando.
+
+```bash
+cd storebase-web
+npm ci
+npm run dev
+```
+
+Abra `http://localhost:5173`. Mais detalhes em [`storebase-web/README.md`](storebase-web/README.md).
 
 ---
 

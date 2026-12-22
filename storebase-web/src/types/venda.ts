@@ -1,0 +1,79 @@
+import type { Cliente } from './cliente'
+import type { FormaPagamento } from './comum'
+import type { Funcionario } from './funcionario'
+import type { Produto } from './produto'
+
+export interface ItemVenda {
+  produto: Produto
+  nomeProduto: string | null
+  quantidade: number
+  precoUnitario: number
+  subtotal: number
+}
+
+export interface Venda {
+  id: number
+  /** Nulo na venda avulsa. */
+  cliente: Cliente | null
+  clienteNome: string
+  funcionario: Funcionario
+  funcionarioNome: string | null
+  itens: ItemVenda[]
+  valorTotal: number
+  /** Igual a valorTotal. */
+  total: number
+  desconto: number
+  /** Nula em venda convertida de orçamento. */
+  formaPagamento: FormaPagamento | null
+  status: string
+  /** AAAA-MM-DD. */
+  data: string
+  /** Igual a data: a API não devolve a hora. */
+  dataHora: string
+  parcelas: number
+  taxaJuros: number
+  valorParcela: number
+  observacoes: string | null
+}
+
+export interface FiltroVendas {
+  dataInicio?: string
+  dataFim?: string
+  formaPagamento?: FormaPagamento
+}
+
+export interface ListaVendas {
+  vendas: Venda[]
+  totalVendas: number
+  receitaPeriodo: number
+}
+
+export interface VendaEntrada {
+  /** Sem cliente, a venda é avulsa. */
+  clienteId?: number | null
+  funcionarioId: number
+  formaPagamento: FormaPagamento
+  desconto?: number
+  parcelas?: number
+  taxaJuros?: number
+  observacoes?: string | null
+  /** O preço não vai: o servidor usa o preço cadastrado. */
+  itens: { produtoId: number; quantidade: number }[]
+}
+
+export interface Comprovante {
+  numeroVenda: number
+  data: string
+  nomeCliente: string
+  nomeFuncionario: string
+  itens: ItemVenda[]
+  desconto: number
+  valorTotal: number
+  formaPagamento: FormaPagamento | null
+}
+
+/** Resposta da criação de venda e de orçamento. */
+export interface RegistroCriado {
+  id: number
+  total: number
+}

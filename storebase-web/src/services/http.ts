@@ -1,0 +1,66 @@
+import axios from 'axios'
+import { toast } from 'sonner'
+import type { ErroApi } from '../types'
+import { apagarSessao, lerSessao } from '../utils/sessao'
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** A própria tela mostra o erro: não abre aviso nem encerra a sessão. */
+    erroNaTela?: boolean
+  }
+}
+
+/** Erro de qualquer chamada à API, com a mensagem pronta para mostrar. */
+export class FalhaApi extends Error {
+  /** Zero quando o servidor não respondeu. */
+  readonly status: number
+
+  constructor(mensagem: string, status: number) {
+    super(mensagem)
+    this.name = 'FalhaApi'
+    this.status = status
+  }
+}
+
+let aoExpirarSessao: () => void = () => {}
+
+/** Registra o que fazer quando o servidor recusar o token (401). */
+export function definirAoExpirarSessao(acao: () => void): void {
+  aoExpirarSessao = acao
+}
+
+export const http = axios.create({
+  baseURL: import.meta.env.VITE_API_URL ?? '/api',
+})
+
+http.interceptors.request.use((config) => {
+  const sessao = lerSessao()
+  if (sessao) config.headers.Authorization = `Bearer ${sessao.token}`
+  return config
+})
+
+http.interceptors.response.use(undefined, (erro: unknown) => {
+  if (axios.isCancel(erro) || !axios.isAxiosError<Partial<ErroApi>>(erro)) {
+    return Promise.reject(erro)
+  }
+
+  const status = erro.response?.status ?? 0
+  const mensagem = erro.response
+    ? erro.response.data?.message || 'Erro no servidor. Tente novamente em instantes.'
+    : 'Sem resposta do servidor. Confira a conexão e tente novamente.'
+
+  if (!erro.config?.erroNaTela) {
+    if (status === 401) {
+      // Uma resposta atrasada do token antigo não pode derrubar um login novo.
+      const token = lerSessao()?.token
+      if (!token || erro.config?.headers.Authorization === `Bearer ${token}`) {
+        apagarSessao()
+        aoExpirarSessao()
+      }
+    }
+    // O id evita avisos repetidos quando várias chamadas falham juntas.
+    toast.error(mensagem, { id: mensagem })
+  }
+
+  return Promise.reject(new FalhaApi(mensagem, status))
+})
