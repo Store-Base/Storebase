@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Package,
+  Settings,
   ShoppingCart,
   UserCheck,
   Users,
@@ -20,8 +21,8 @@ export interface Tela {
 }
 
 /**
- * Fonte única das rotas, do menu e dos perfis. Segue o menu do front antigo e a
- * tabela de perfis da API; quem garante o acesso é sempre o servidor.
+ * Fonte única das rotas, do menu e dos perfis. Segue a tabela de perfis
+ * da API; quem garante o acesso é sempre o servidor.
  */
 export const TELAS: Tela[] = [
   {
@@ -76,5 +77,11 @@ export const TELAS: Tela[] = [
     titulo: 'Relatórios',
     perfis: ['ADMINISTRADOR'],
     icone: ChartColumn,
+  },
+  {
+    caminho: '/configuracoes',
+    titulo: 'Configurações',
+    perfis: ['ADMINISTRADOR'],
+    icone: Settings,
   },
 ]

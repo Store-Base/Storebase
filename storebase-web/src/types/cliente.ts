@@ -23,6 +23,11 @@ export interface Cliente extends EnderecoCliente {
   endereco: string | null
   telefone: string | null
   celular: string | null
+  /** Campo indIEDest da NF-e: 1, 2 ou 9. Nulo quando ninguém informou. */
+  indicadorIe: number | null
+  /** Letras e números, sem pontuação. */
+  inscricaoEstadual: string | null
+  orgaoPublico: boolean
   observacoes: string | null
   ativo: boolean
   /** Vem vazio nas listagens. Para as compras, use listarHistoricoCliente. */
@@ -31,5 +36,15 @@ export interface Cliente extends EnderecoCliente {
 
 /** Campo opcional vazio vai como texto vazio: nulo faz o servidor manter o que já estava gravado. */
 export type ClienteEntrada = {
-  [campo in 'nome' | 'cpf' | 'email' | 'telefone' | 'celular' | 'observacoes' | keyof EnderecoCliente]: string
-}
+  [
+    campo in
+      | 'nome'
+      | 'cpf'
+      | 'email'
+      | 'telefone'
+      | 'celular'
+      | 'observacoes'
+      | 'inscricaoEstadual'
+      | keyof EnderecoCliente
+  ]: string
+} & Pick<Cliente, 'indicadorIe' | 'orgaoPublico'>

@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import type { FormaPagamento } from '../types'
-import { aceitaParcelas, calcularPagamento } from '../utils/pagamento'
+import {
+  aceitaParcelas,
+  calcularPagamento,
+  descontoPercentual,
+  type TipoDesconto,
+} from '../utils/pagamento'
 
 interface CondicaoGravada {
   desconto: number
@@ -11,13 +16,16 @@ interface CondicaoGravada {
 
 /** Desconto, forma de pagamento e parcelas da venda ou do orçamento, com as regras do servidor. */
 export function usePagamento(subtotal: number, inicial?: CondicaoGravada) {
+  const [tipoDesconto, setTipoDesconto] = useState<TipoDesconto>('VALOR')
   const [desconto, setDesconto] = useState(inicial?.desconto ? String(inicial.desconto) : '')
   const [forma, setForma] = useState<FormaPagamento>(inicial?.formaPagamento ?? 'PIX')
   const [parcelas, setParcelas] = useState(inicial?.parcelas ?? 1)
   const [taxa, setTaxa] = useState(inicial?.taxaJuros ? String(inicial.taxaJuros) : '')
 
+  const emPercentual = tipoDesconto === 'PERCENTUAL'
   const condicao = {
-    desconto: Number(desconto),
+    // O servidor só conhece o desconto em reais.
+    desconto: emPercentual ? descontoPercentual(subtotal, Number(desconto)) : Number(desconto),
     formaPagamento: forma,
     parcelas,
     taxaJuros: parcelas > 1 ? Number(taxa) : 0,
@@ -28,9 +36,16 @@ export function usePagamento(subtotal: number, inicial?: CondicaoGravada) {
     if (!aceitaParcelas(nova)) setParcelas(1)
   }
 
+  function mudarTipoDesconto(novo: TipoDesconto) {
+    setTipoDesconto(novo)
+    // 10 reais não podem virar 10% sem a pessoa perceber.
+    setDesconto('')
+  }
+
   return {
     /** O que os campos mostram, como a pessoa digitou. */
-    campos: { desconto, forma, parcelas, taxa },
+    campos: { tipoDesconto, desconto, forma, parcelas, taxa },
+    mudarTipoDesconto,
     setDesconto,
     mudarForma,
     setParcelas,
@@ -44,11 +59,13 @@ export function usePagamento(subtotal: number, inicial?: CondicaoGravada) {
     },
     erros: {
       desconto:
-        condicao.desconto < 0
+        Number(desconto) < 0
           ? 'O desconto não pode ser negativo.'
-          : condicao.desconto > subtotal
-            ? 'O desconto não pode ser maior que o subtotal.'
-            : undefined,
+          : emPercentual && Number(desconto) > 100
+            ? 'O desconto não pode passar de 100%.'
+            : condicao.desconto > subtotal
+              ? 'O desconto não pode ser maior que o subtotal.'
+              : undefined,
       taxa: condicao.taxaJuros < 0 ? 'A taxa não pode ser negativa.' : undefined,
     },
   }

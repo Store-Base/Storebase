@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import { Carregando } from '../components/ui'
 import { Clientes } from '../pages/Clientes'
+import { Configuracoes } from '../pages/Configuracoes'
 import { Estoque } from '../pages/Estoque'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
@@ -33,6 +34,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/vendas/nova': NovaVenda,
   '/estoque': Estoque,
   '/relatorios': Relatorios,
+  '/configuracoes': Configuracoes,
 }
 
 export function Rotas() {
