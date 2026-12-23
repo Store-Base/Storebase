@@ -151,6 +151,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Mais vendidos',
   },
   {
+    caminho: '/relatorios/curva-abc',
+    titulo: 'Curva ABC de produtos',
+    perfis: ['ADMINISTRADOR'],
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Curva ABC',
+  },
+  {
     caminho: '/matriz-tributaria',
     titulo: 'Matriz tributária',
     perfis: ['ADMINISTRADOR'],

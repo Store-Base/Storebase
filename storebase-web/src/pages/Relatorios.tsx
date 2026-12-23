@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { RelatorioCurvaAbc } from '../components/relatorios/RelatorioCurvaAbc'
 import {
   RelatorioEstoqueAtual,
   RelatorioMaisVendidos,
@@ -58,6 +59,8 @@ export default function Relatorios() {
         return noPeriodo((valor) => <RelatorioProdutosPeriodo periodo={valor} />)
       case '/relatorios/mais-vendidos':
         return noPeriodo((valor) => <RelatorioMaisVendidos periodo={valor} />)
+      case '/relatorios/curva-abc':
+        return noPeriodo((valor) => <RelatorioCurvaAbc periodo={valor} />)
     }
   }
 

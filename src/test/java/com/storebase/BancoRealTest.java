@@ -237,7 +237,7 @@ class BancoRealTest {
         // Relatorios e dashboards
         for (String rota : List.of("/vendas?" + PERIODO, "/estoque", "/faturamento?ano=" + LocalDate.now().getYear(),
                 "/produtos?" + PERIODO, "/clientes", "/clientes?" + PERIODO, "/produtos-mais-vendidos",
-                "/produtos-mais-vendidos?" + PERIODO)) {
+                "/produtos-mais-vendidos?" + PERIODO, "/curva-abc?" + PERIODO)) {
             ler("/relatorios" + rota);
         }
         for (String rota : List.of("/stats", "/grafico", "/ultimas-vendas", "/tributos?" + PERIODO)) {

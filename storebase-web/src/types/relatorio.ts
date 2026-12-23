@@ -132,3 +132,26 @@ export interface ClienteCompras {
   qtdCompras: number
   totalCompras: number
 }
+
+export type ClasseAbc = 'A' | 'B' | 'C'
+
+export interface CurvaAbc {
+  total: number
+  /** Sempre A, B e C, nessa ordem. */
+  classes: {
+    classe: ClasseAbc
+    quantidadeProdutos: number
+    total: number
+    /** De 0 a 100, como nos produtos. */
+    participacao: number
+  }[]
+  /** Do que mais faturou ao que menos faturou. */
+  produtos: ProdutoCurvaAbc[]
+}
+
+export interface ProdutoCurvaAbc extends ProdutoRelatorio {
+  participacao: number
+  /** Somada à dos produtos que faturaram mais. */
+  acumulado: number
+  classe: ClasseAbc
+}
