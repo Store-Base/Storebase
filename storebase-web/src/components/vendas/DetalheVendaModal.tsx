@@ -13,6 +13,7 @@ import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '.
 import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { CancelarVendaModal } from './CancelarVendaModal'
+import { NfceDaVenda } from './NfceDaVenda'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
@@ -175,6 +176,8 @@ export function DetalheVendaModal({
             </p>
           )}
           <ResumoPagamento {...resumoDaVenda(venda)} />
+          {/* A chave refaz a consulta quando a venda é cancelada, que cancela a nota junto. */}
+          <NfceDaVenda key={String(venda.cancelada)} vendaId={id} cancelada={venda.cancelada} />
           {tributos.totais && (
             <section className="flex flex-col gap-3 border-t border-borda pt-4">
               <h3 className="font-semibold">Tributos gravados na venda</h3>

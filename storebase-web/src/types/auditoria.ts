@@ -10,6 +10,7 @@ export type EntidadeAuditoria =
   | 'CONTA_PAGAR'
   | 'FATURA'
   | 'MODELO_ETIQUETA'
+  | 'CONFIGURACAO_NFCE'
   | 'MATRIZ_TRIBUTARIA'
   | 'FORMA_PAGAMENTO'
   | 'META'
