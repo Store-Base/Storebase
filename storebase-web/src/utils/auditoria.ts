@@ -74,6 +74,7 @@ const NOME_CAMPO: Record<string, string> = {
   limite_desconto: 'Limite de desconto (%)',
   login: 'Login',
   logradouro: 'Logradouro',
+  marca: 'Marca',
   maximo_parcelas: 'Máximo de parcelas',
   mva_st: 'MVA do ICMS-ST',
   ncm: 'NCM',
@@ -85,7 +86,10 @@ const NOME_CAMPO: Record<string, string> = {
   perc_reducao: 'Redução do IBS e da CBS (%)',
   perc_reducao_icms: 'Redução da base do ICMS (%)',
   pis: 'PIS',
+  preco_promocional: 'Preço promocional',
   preco_venda: 'Preço de venda',
+  promocao_fim: 'Fim da promoção',
+  promocao_inicio: 'Início da promoção',
   razao_social: 'Razão social',
   reforma_ativa: 'Reforma Tributária ativa',
   regime_caixa: 'Regime de caixa',
@@ -103,7 +107,14 @@ const NOME_CAMPO: Record<string, string> = {
   vigencia_inicio: 'Início da vigência',
 }
 
-const EM_REAIS = ['custo', 'limite_credito', 'preco_venda', 'salario', 'valor_is_unitario']
+const EM_REAIS = [
+  'custo',
+  'limite_credito',
+  'preco_promocional',
+  'preco_venda',
+  'salario',
+  'valor_is_unitario',
+]
 
 export function nomeCampo(campo: string): string {
   return NOME_CAMPO[campo] ?? campo

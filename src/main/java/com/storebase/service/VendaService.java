@@ -89,7 +89,7 @@ public class VendaService {
             if (!produtoDoBanco.isAtivo()) {
                 throw new IllegalArgumentException("Produto inativo não pode ser vendido: " + produtoDoBanco.getNome());
             }
-            double preco = deOrcamento ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVenda();
+            double preco = deOrcamento ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVigente();
             item.setProduto(produtoDoBanco);
             item.setSubtotal(preco * item.getQuantidade());
             item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));

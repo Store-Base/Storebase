@@ -452,3 +452,11 @@ CREATE TABLE IF NOT EXISTS auditoria (
     alteracoes JSONB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_auditoria_entidade ON auditoria (entidade, registro_id, id);
+
+-- M33 feature/marca-produto
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS marca VARCHAR(100);
+
+-- M34 feature/preco-promocional (os três campos juntos, ou nenhum; o preço de venda não muda)
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS preco_promocional DECIMAL(10,2);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS promocao_inicio DATE;
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS promocao_fim DATE;

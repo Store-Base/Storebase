@@ -175,7 +175,7 @@ public class OrcamentoService {
 
         item.setOrcamentoId(orcamentoId);
         item.setProduto(produto);
-        item.setPrecoUnitario(produto.getPrecoVenda());
+        item.setPrecoUnitario(produto.getPrecoVigente());
         item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
         if (item.getDescontoUnitario() != 0 && !descontoService.buscarConfiguracao().descontoPorItem()) {
             throw new IllegalArgumentException("O desconto da loja é no total da venda, e não por item.");
