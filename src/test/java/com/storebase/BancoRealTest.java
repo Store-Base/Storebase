@@ -408,7 +408,7 @@ class BancoRealTest {
         assertTrue(daEquipe.contains("\"campo\":\"senha\",\"antes\":null,\"depois\":null"));
         assertTrue(daEquipe.contains("\"campo\":\"telas\""));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE alteracoes::text LIKE '%$2%'", Integer.class));
-        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_AVISO", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO",
+        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_AVISO", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO", "FORNECEDOR",
                 "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "META", "PRODUTO"),
                 jdbc.queryForList("SELECT DISTINCT entidade FROM auditoria ORDER BY 1", String.class));
         ler("/auditoria?funcionarioId=" + vera);
@@ -422,8 +422,52 @@ class BancoRealTest {
         criar("/categorias", "{\"nome\":\"Vazia\"}");
         chamar(HttpMethod.DELETE, "/categorias/" + ultimo("categoria"), null, 2);
         chamar(HttpMethod.DELETE, "/funcionarios/" + vera, null, 2);
+
+        conferirCompras();
+
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
+    }
+
+    /** Fornecedores, sugestao pelo estoque baixo, pedido de compra e recebimento pela entrada por nota. */
+    private void conferirCompras() throws Exception {
+        // As entradas antigas, sem fornecedor ligado, geram o cadastro na subida.
+        jdbc.update("UPDATE entrada_nota SET fornecedor_id = NULL");
+        jdbc.update("DELETE FROM fornecedor");
+        subirDeNovo();
+        subirDeNovo();
+        assertEquals(1, contar("fornecedor"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM entrada_nota WHERE fornecedor_id IS NULL", Integer.class));
+
+        int fornecedor = ultimo("fornecedor");
+        alterar("/fornecedores/" + fornecedor,
+                "{\"nome\":\"Fornecedor Teste\",\"documento\":\"11222333000181\",\"email\":\"c@f.com\"}");
+        criar("/fornecedores", "{\"nome\":\"Sem uso\"}");
+        chamar(HttpMethod.DELETE, "/fornecedores/" + ultimo("fornecedor"), null, 2);
+        chamar(HttpMethod.DELETE, "/fornecedores/" + fornecedor, null, 400);
+
+        criar("/produtos", "{\"nome\":\"Em falta\",\"codigo\":\"FALTA-1\",\"precoVenda\":10,\"custo\":4,"
+                + "\"quantidadeEstoque\":1,\"estoqueMinimo\":10}");
+        int produto = ultimo("produto");
+        String corpo = "{\"fornecedorId\":" + fornecedor + ",\"previsao\":\"" + HOJE + "\",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":19,\"custoUnitario\":4.5}]}";
+        criar("/pedidos-compra", corpo);
+        int pedido = ultimo("pedido_compra");
+        String sugestoes = ler("/pedidos-compra/sugestoes");
+        assertEquals(List.of(19), JsonPath.read(sugestoes, "$[?(@.produtoId==" + produto + ")].jaPedido"));
+        assertEquals(List.of(fornecedor), JsonPath.read(sugestoes, "$[?(@.produtoId==" + produto + ")].fornecedorId"));
+        assertEquals(85.5, JsonPath.<Double>read(ler("/pedidos-compra"), "$[0].valorTotal"));
+
+        criar("/entradas", "{\"numero\":\"77\",\"fornecedor\":\"Fornecedor Teste\",\"pedidoCompraId\":" + pedido
+                + ",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":19,\"valorTotal\":85.5}]}");
+        assertEquals("RECEBIDO", JsonPath.read(ler("/pedidos-compra"), "$[0].status"));
+        assertEquals(ultimo("entrada_nota"), JsonPath.<Integer>read(ler("/pedidos-compra"), "$[0].entradaId"));
+        assertEquals(List.of(), JsonPath.read(ler("/pedidos-compra/sugestoes"), "$[?(@.produtoId==" + produto + ")]"));
+        chamar(HttpMethod.POST, "/pedidos-compra/" + pedido + "/cancelar", null, 400);
+        criar("/pedidos-compra", corpo);
+        chamar(HttpMethod.POST, "/pedidos-compra/" + ultimo("pedido_compra") + "/cancelar", null, 2);
+        ler("/auditoria?entidade=FORNECEDOR");
+        conferirMovimentacoes();
     }
 
     /** A promocao vale na venda e no orcamento novo; o orcamento feito antes e o produto fora das datas nao mudam. */

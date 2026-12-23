@@ -40,6 +40,12 @@ public class EntradaNotaService {
     @Autowired
     private LeitorNotaXml leitor;
 
+    @Autowired
+    private FornecedorService fornecedorService;
+
+    @Autowired
+    private PedidoCompraService pedidoCompraService;
+
     public List<EntradaNota> listar() {
         return entradaRepository.listar();
     }
@@ -73,13 +79,20 @@ public class EntradaNotaService {
                             + id + ".");
                 });
         BigDecimal total = Dinheiro.somar(nota.itens(), ItemPedido::valorTotal);
-        int id = entradaRepository.inserir(nota, total, funcionarioId);
+        // O fornecedor do pedido vale para a nota dele; sem pedido, a nota acha ou cria o cadastro.
+        int fornecedorId = nota.pedidoCompraId() == null
+                ? fornecedorService.identificar(nota.fornecedor(), nota.documentoFornecedor())
+                : pedidoCompraService.conferirRecebimento(nota.pedidoCompraId(), nota.documentoFornecedor());
+        int id = entradaRepository.inserir(nota, total, fornecedorId, funcionarioId);
         for (ItemPedido item : nota.itens()) {
             BigDecimal custo = Dinheiro.dividir(item.valorTotal(), item.quantidade());
             int produtoId = item.novoProduto() != null ? cadastrar(item.novoProduto(), custo)
                     : conferirExistente(item.produtoId(), custo, nota.atualizarCusto());
             produtoService.registrarEntrada(produtoId, item.quantidade(), OrigemEstoque.nota(id, custo));
             entradaRepository.inserirItem(id, produtoId, item);
+        }
+        if (nota.pedidoCompraId() != null) {
+            pedidoCompraService.receber(nota.pedidoCompraId(), id);
         }
         return id;
     }
@@ -144,7 +157,7 @@ public class EntradaNotaService {
         }
         return new Pedido(numero.replaceFirst("^0+(?=\\d)", ""), TextoUtil.limitar(nota.serie(), 5),
                 chave.isEmpty() ? null : chave, fornecedor, documento.isEmpty() ? null : documento,
-                nota.dataEmissao(), nota.atualizarCusto(), itens);
+                nota.dataEmissao(), nota.atualizarCusto(), itens, nota.pedidoCompraId());
     }
 
     private String documentoDaLoja() {

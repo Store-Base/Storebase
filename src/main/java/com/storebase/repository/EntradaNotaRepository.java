@@ -32,12 +32,13 @@ public class EntradaNotaRepository {
                 Integer.class, documento, codigoFornecedor).stream().findFirst();
     }
 
-    public int inserir(EntradaNota.Pedido nota, BigDecimal valorTotal, int funcionarioId) {
+    public int inserir(EntradaNota.Pedido nota, BigDecimal valorTotal, int fornecedorId, int funcionarioId) {
         Integer id = jdbcTemplate.queryForObject("INSERT INTO entrada_nota (numero, serie, chave_acesso, fornecedor, "
-                + "documento_fornecedor, data_emissao, valor_total, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+                + "documento_fornecedor, data_emissao, valor_total, fornecedor_id, usuario_id) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 + "RETURNING id", Integer.class, nota.numero(), nota.serie(), nota.chaveAcesso(), nota.fornecedor(),
                 nota.documentoFornecedor(), nota.dataEmissao() == null ? null : Date.valueOf(nota.dataEmissao()),
-                valorTotal, funcionarioId);
+                valorTotal, fornecedorId, funcionarioId);
         return id == null ? 0 : id;
     }
 

@@ -479,3 +479,50 @@ CREATE TABLE IF NOT EXISTS configuracao_aviso (
     ultimo_envio DATE,
     ultimo_erro VARCHAR(255)
 );
+
+-- M37 feature/fornecedores (as entradas antigas geram o cadastro, primeiro pelo documento, depois pelo nome)
+CREATE TABLE IF NOT EXISTS fornecedor (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    documento VARCHAR(14),
+    telefone VARCHAR(20),
+    email VARCHAR(120),
+    contato VARCHAR(80),
+    observacao VARCHAR(500),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_fornecedor_documento ON fornecedor (documento) WHERE documento IS NOT NULL;
+ALTER TABLE entrada_nota ADD COLUMN IF NOT EXISTS fornecedor_id INT REFERENCES fornecedor(id);
+INSERT INTO fornecedor (nome, documento)
+SELECT DISTINCT ON (e.documento_fornecedor) e.fornecedor, e.documento_fornecedor FROM entrada_nota e
+WHERE e.fornecedor_id IS NULL AND e.documento_fornecedor IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM fornecedor f WHERE f.documento = e.documento_fornecedor)
+ORDER BY e.documento_fornecedor, e.id DESC;
+UPDATE entrada_nota e SET fornecedor_id = f.id FROM fornecedor f
+WHERE e.fornecedor_id IS NULL AND f.documento = e.documento_fornecedor;
+INSERT INTO fornecedor (nome)
+SELECT DISTINCT ON (LOWER(e.fornecedor)) e.fornecedor FROM entrada_nota e
+WHERE e.fornecedor_id IS NULL AND NOT EXISTS (SELECT 1 FROM fornecedor f WHERE LOWER(f.nome) = LOWER(e.fornecedor))
+ORDER BY LOWER(e.fornecedor), e.id DESC;
+UPDATE entrada_nota e SET fornecedor_id = (SELECT f.id FROM fornecedor f WHERE LOWER(f.nome) = LOWER(e.fornecedor) ORDER BY f.id LIMIT 1)
+WHERE e.fornecedor_id IS NULL;
+
+-- M38 feature/pedidos-de-compra (o recebimento é uma entrada por nota, que fica ligada ao pedido)
+CREATE TABLE IF NOT EXISTS pedido_compra (
+    id SERIAL PRIMARY KEY,
+    fornecedor_id INT NOT NULL REFERENCES fornecedor(id),
+    data TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    previsao DATE,
+    status VARCHAR(20) NOT NULL DEFAULT 'ABERTO' CHECK (status IN ('ABERTO', 'RECEBIDO', 'CANCELADO')),
+    observacao VARCHAR(500),
+    entrada_id INT REFERENCES entrada_nota(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+CREATE TABLE IF NOT EXISTS item_pedido_compra (
+    id SERIAL PRIMARY KEY,
+    pedido_compra_id INT NOT NULL REFERENCES pedido_compra(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    custo_unitario DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (custo_unitario >= 0)
+);
+CREATE INDEX IF NOT EXISTS ix_item_pedido_compra_pedido ON item_pedido_compra (pedido_compra_id);

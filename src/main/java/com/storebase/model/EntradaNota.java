@@ -14,10 +14,13 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
                        int quantidade, BigDecimal valorTotal) {
     }
 
-    /** @param atualizarCusto troca o custo de cada produto pelo da nota */
+    /**
+     * @param atualizarCusto troca o custo de cada produto pelo da nota
+     * @param pedidoCompraId pedido de compra que esta nota atende, ou nulo
+     */
     public record Pedido(String numero, String serie, String chaveAcesso, String fornecedor,
                          String documentoFornecedor, LocalDate dataEmissao, boolean atualizarCusto,
-                         List<ItemPedido> itens) {
+                         List<ItemPedido> itens, Integer pedidoCompraId) {
     }
 
     /**

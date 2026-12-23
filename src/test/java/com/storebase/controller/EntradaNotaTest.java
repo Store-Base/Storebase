@@ -60,7 +60,7 @@ class EntradaNotaTest extends ApiTestBase {
         when(categoriaRepository.buscarPorNome("Cabos"))
                 .thenReturn(Optional.of(new Categoria(1, "Cabos", null, 0)));
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
-        when(entradaNotaRepository.inserir(any(), any(), anyInt())).thenReturn(3);
+        when(entradaNotaRepository.inserir(any(), any(), anyInt(), anyInt())).thenReturn(3);
     }
 
     private ResultActions ler(String xml) throws Exception {
@@ -134,7 +134,7 @@ class EntradaNotaTest extends ApiTestBase {
                 + "\"quantidadeEstoque\":999},\"quantidade\":2,\"valorTotal\":30}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(3));
 
-        verify(entradaNotaRepository).inserir(any(), eq(dec("555.0")), eq(1));
+        verify(entradaNotaRepository).inserir(any(), eq(dec("555.0")), anyInt(), eq(1));
         verify(produtoRepository).movimentarEstoque(eq(1), eq(10), any());
         verify(produtoRepository).atualizarCusto(1, dec("52.5"));
         verify(historicoPrecoRepository).registrar(1, dec("100"), dec("100"), dec("45"), dec("52.5"));
@@ -157,6 +157,6 @@ class EntradaNotaTest extends ApiTestBase {
         when(entradaNotaRepository.buscarDuplicada(null, null, "1234", null)).thenReturn(Optional.of(9));
         registrar("", item).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("já entrou")));
-        verify(entradaNotaRepository, never()).inserir(any(), any(), anyInt());
+        verify(entradaNotaRepository, never()).inserir(any(), any(), anyInt(), anyInt());
     }
 }
