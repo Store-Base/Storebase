@@ -13,6 +13,7 @@ import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, Campo, Modal } from '../ui'
 import { CamposPagamento } from '../vendas/CamposPagamento'
+import { DetalheImpostos } from '../vendas/DetalheImpostos'
 import { ItensCarrinho } from '../vendas/ItensCarrinho'
 import { ResumoPagamento } from '../vendas/ResumoPagamento'
 
@@ -57,7 +58,7 @@ export function FormularioOrcamento({
     descontoUnitario: regras.descontoPorItem ? descontoUnitario(item) : 0,
   }))
   const desconto = useDesconto(itens, subtotal, regras, orcamento?.desconto)
-  const { impostos } = useImpostosVenda(
+  const { simulacao, impostos, calculando, falhou, recalcular } = useImpostosVenda(
     itens.length > 0 && !desconto.erro
       ? {
           clienteId: cliente?.id ?? null,
@@ -162,6 +163,22 @@ export function FormularioOrcamento({
           </p>
         )}
         <ItensCarrinho itens={itens} regras={regras} aoMudar={mudarItem} aoRemover={remover} />
+        {falhou && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-aviso-fundo px-4 py-3 text-sm text-aviso-texto">
+            <p role="alert">
+              Os impostos não foram calculados, e o total abaixo está sem eles.
+            </p>
+            <Botao variante="secundario" onClick={recalcular}>
+              Tentar novamente
+            </Botao>
+          </div>
+        )}
+        {simulacao?.reformaAtiva && (
+          <section aria-label="Impostos do orçamento" className="flex flex-col gap-4">
+            <h3 className="font-semibold">Impostos do orçamento</h3>
+            <DetalheImpostos simulacao={simulacao} calculando={calculando} />
+          </section>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo
