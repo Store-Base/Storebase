@@ -78,6 +78,27 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Etiquetas',
   },
   {
+    caminho: '/kits',
+    titulo: 'Kits e combos',
+    codigo: 'KITS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Kits',
+  },
+  {
+    caminho: '/importar-produtos',
+    titulo: 'Importar produtos',
+    codigo: 'IMPORTACAO_PRODUTOS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Importar',
+  },
+  {
+    caminho: '/reajuste-precos',
+    titulo: 'Reajuste de preços',
+    codigo: 'REAJUSTE_PRECOS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Reajuste',
+  },
+  {
     caminho: '/clientes',
     titulo: 'Clientes',
     codigo: 'CLIENTES',
@@ -162,6 +183,12 @@ export const TELAS: Tela[] = [
     codigo: 'ENTRADAS',
     grupo: ESTOQUE,
     nomeNoGrupo: 'Entrada',
+  },
+  {
+    caminho: '/inventario',
+    titulo: 'Inventário',
+    codigo: 'INVENTARIO',
+    grupo: ESTOQUE,
   },
   {
     caminho: '/pedidos-compra',

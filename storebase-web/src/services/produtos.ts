@@ -69,3 +69,20 @@ export async function reativarProduto(id: number): Promise<void> {
 export async function registrarEntradaProduto(id: number, quantidade: number): Promise<void> {
   await http.patch(`/produtos/${id}/estoque`, { quantidade })
 }
+
+/** Vazia quando o produto ainda não tem variações. */
+export async function listarVariacoes(id: number): Promise<Produto[]> {
+  return (await http.get<Produto[]>(`/produtos/${id}/variacoes`)).data
+}
+
+export interface Grade {
+  tamanhos: string[]
+  cores: string[]
+  /** Na primeira vez, a combinação que o produto já cadastrado passa a ser. */
+  atualTamanho: string | null
+  atualCor: string | null
+}
+
+export async function gerarVariacoes(id: number, grade: Grade): Promise<number> {
+  return (await http.post<{ criadas: number }>(`/produtos/${id}/variacoes`, grade)).data.criadas
+}

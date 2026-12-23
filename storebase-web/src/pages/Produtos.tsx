@@ -1,4 +1,4 @@
-import { History, Package, Pencil, Plus, Power, RotateCcw, Tag } from 'lucide-react'
+import { History, Package, Pencil, Plus, Power, RotateCcw, Shapes, Tag } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -6,6 +6,7 @@ import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
 import { FormularioProduto } from '../components/produtos/FormularioProduto'
 import { HistoricoPrecoModal } from '../components/produtos/HistoricoPrecoModal'
 import { PrecoDoProduto } from '../components/produtos/PrecoDoProduto'
+import { VariacoesModal } from '../components/produtos/VariacoesModal'
 import {
   Botao,
   BotaoIcone,
@@ -35,6 +36,7 @@ export function Produtos() {
   /** Produto em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Produto | 'novo'>()
   const [historico, setHistorico] = useState<Produto>()
+  const [variacoes, setVariacoes] = useState<Produto>()
   const [aConfirmar, setAConfirmar] = useState<Produto>()
   const [ocupado, setOcupado] = useState(false)
   const { pode } = useAcesso()
@@ -76,6 +78,7 @@ export function Produtos() {
       celula: (produto) => (
         <>
           <span className="font-medium">{produto.nome}</span>
+          {produto.kit && <span className="block text-xs text-texto-suave">Kit</span>}
           {produto.marca && (
             <span className="block text-xs text-texto-suave">{produto.marca}</span>
           )}
@@ -107,6 +110,14 @@ export function Produtos() {
               dica="Editar"
               alvo={produto.nome}
               onClick={() => editar(produto.id)}
+            />
+          )}
+          {produto.ativo && !produto.kit && (
+            <BotaoIcone
+              icone={Shapes}
+              dica="Variações"
+              alvo={produto.nome}
+              onClick={() => setVariacoes(produto)}
             />
           )}
           {produto.ativo && pode('/etiquetas') && (
@@ -195,6 +206,13 @@ export function Produtos() {
       )}
       {historico && (
         <HistoricoPrecoModal produto={historico} aoFechar={() => setHistorico(undefined)} />
+      )}
+      {variacoes && (
+        <VariacoesModal
+          produto={variacoes}
+          aoFechar={() => setVariacoes(undefined)}
+          aoMudar={recarregar}
+        />
       )}
       <Confirmacao
         aberto={aConfirmar !== undefined}

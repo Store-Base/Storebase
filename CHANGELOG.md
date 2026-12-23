@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.1] - 2026-12-23
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M46 a M48). Rode `npm ci` no
+`storebase-web`, que ganhou uma biblioteca.
+
+### Adicionado
+- Importação de produtos por planilha (.xlsx ou .csv), com planilha modelo e prévia antes de gravar. Pode atualizar os já cadastrados pela referência, sem mexer no estoque.
+- Reajuste de preços em massa, de venda ou de custo, por categoria, marca, fornecedor ou modelo, em percentual ou valor, com arredondamento e prévia.
+- Inventário por loja: contagem com leitor de código de barras e ajuste das diferenças. O que não foi contado não muda.
+- Variações de tamanho e cor, cada uma com estoque, referência e preço próprios.
+- Kits e combos com preço próprio. A venda baixa o estoque de cada item, e o cancelamento e a devolução voltam o que saiu.
+- Telas novas Kits, Importar produtos, Reajuste de preços e Inventário, no acesso por funcionário. Reajuste começa só com o administrador.
+
 ## [v3.0] - 2026-12-23
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M43 a M45). Os dados atuais viram a
