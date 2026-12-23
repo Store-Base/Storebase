@@ -6,8 +6,11 @@ import { CLASSE_CONTROLE } from '../ui/controle'
 export function TrocaDeLocal() {
   const { empresas, lojas, empresaId, lojaId, trocar } = useLocal()
 
+  if (empresas.length < 2 && lojas.length < 2) return null
+
   return (
-    <>
+    // Em tela estreita desce para uma linha própria, senão o título da tela some.
+    <div className="flex min-w-0 gap-3 max-sm:order-last max-sm:w-full">
       {empresas.length > 1 && (
         <Escolha
           rotulo="Empresa"
@@ -26,7 +29,7 @@ export function TrocaDeLocal() {
           aoMudar={(id) => trocar(empresaId, id)}
         />
       )}
-    </>
+    </div>
   )
 }
 
@@ -44,11 +47,11 @@ function Escolha({
   aoMudar: (id: number) => void
 }) {
   return (
-    <label className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2 max-sm:flex-1" title={rotulo}>
       <Icone aria-hidden className="size-4 shrink-0 text-texto-suave max-sm:hidden" />
-      <span className="sr-only">{rotulo}</span>
       <select
-        className={`${CLASSE_CONTROLE} max-w-44 truncate max-sm:max-w-28`}
+        aria-label={rotulo}
+        className={`${CLASSE_CONTROLE} truncate sm:max-w-44`}
         value={valor}
         onChange={(evento) => aoMudar(Number(evento.target.value))}
       >
@@ -58,6 +61,6 @@ function Escolha({
           </option>
         ))}
       </select>
-    </label>
+    </div>
   )
 }

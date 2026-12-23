@@ -19,7 +19,7 @@ export function Cabecalho({
   refBotaoMenu,
 }: CabecalhoProps) {
   return (
-    <header className="print:hidden sticky top-0 z-10 flex h-15 items-center gap-3 border-b border-borda bg-superficie px-4 lg:px-6">
+    <header className="print:hidden sticky top-0 z-10 flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 py-2 border-b border-borda bg-superficie px-4 lg:px-6">
       <button
         ref={refBotaoMenu}
         type="button"
