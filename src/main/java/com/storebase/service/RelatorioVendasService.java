@@ -59,6 +59,7 @@ public class RelatorioVendasService {
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::desconto).sum()),
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::impostos).sum()),
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::juros).sum()),
+                Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::diferenca).sum()),
                 Dinheiro.arredondar(linhas.stream().mapToDouble(Linha::devolvido).sum()),
                 vendas.isEmpty() ? 0 : Dinheiro.arredondar(total / vendas.size()),
                 linhas.stream().mapToInt(Linha::quantidadeItens).sum(),
@@ -68,14 +69,17 @@ public class RelatorioVendasService {
 
     private static Linha montarLinha(Venda venda) {
         double subtotal = Dinheiro.arredondar(venda.getItens().stream().mapToDouble(ItemVenda::getSubtotal).sum());
+        double alemDosItens = Dinheiro.arredondar(venda.getValorTotal()
+                - (subtotal - venda.getDesconto() + venda.getImpostosSomados()));
+        // Sem parcelas e taxa nao houve juros: a sobra ou a falta e erro no total gravado.
+        double juros = venda.getParcelas() > 1 && venda.getTaxaJuros() > 0 ? Math.max(alemDosItens, 0) : 0;
         Cliente cliente = venda.getCliente();
         return new Linha(venda.getId(), venda.getData(),
                 cliente == null ? null : cliente.getNome(), cliente == null ? null : cliente.getCpf(),
                 venda.getFuncionarioNome(), venda.getFormaPagamento(), venda.getParcelas(),
                 venda.getItens().stream().mapToInt(RelatorioVendasService::quantidadeLiquida).sum(),
                 subtotal, venda.getDesconto(), venda.getImpostosSomados(),
-                Dinheiro.arredondar(venda.getValorTotal()
-                        - (subtotal - venda.getDesconto() + venda.getImpostosSomados())),
+                juros, Dinheiro.arredondar(alemDosItens - juros),
                 venda.getValorLiquido(), venda.getCreditoUsado(), venda.getValorDevolvido(),
                 venda.getItens().stream().map(RelatorioVendasService::montarItem).toList());
     }

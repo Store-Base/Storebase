@@ -58,13 +58,19 @@ class RelatorioVendasTest extends ApiTestBase {
         return item;
     }
 
+    private static Venda parcelada(Venda venda, int parcelas, double taxaJuros) {
+        venda.setParcelas(parcelas);
+        venda.setTaxaJuros(taxaJuros);
+        return venda;
+    }
+
     @Test
     void somaEDivideAsVendasDoPeriodo() throws Exception {
         when(relatorioRepository.listarVendasPorPeriodo(any(), any())).thenReturn(List.of(
                 // R$ 50 no total: 5 no mouse, 45 no monitor
                 venda(3, 20, 7, "PIX", 50, 950, new ItemVenda(MOUSE, 1), new ItemVenda(MONITOR, 1)),
                 // R$ 10 em cada mouse e R$ 18 de juros
-                venda(2, 20, null, "BOLETO", 20, 198, comDesconto(MOUSE, 2, 10)),
+                parcelada(venda(2, 20, null, "BOLETO", 20, 198, comDesconto(MOUSE, 2, 10)), 2, 5),
                 venda(1, 2, 7, null, 0, 100, new ItemVenda(MOUSE, 1))));
 
         mvc.perform(get("/relatorios/vendas?dataInicio=2026-12-01&dataFim=2026-12-31")
@@ -75,6 +81,7 @@ class RelatorioVendasTest extends ApiTestBase {
                 .andExpect(jsonPath("$.subtotal").value(1300.0))
                 .andExpect(jsonPath("$.desconto").value(70.0))
                 .andExpect(jsonPath("$.juros").value(18.0))
+                .andExpect(jsonPath("$.diferenca").value(0.0))
                 .andExpect(jsonPath("$.ticketMedio").value(416.0))
                 .andExpect(jsonPath("$.itensVendidos").value(5))
                 .andExpect(jsonPath("$.clientesAtendidos").value(1))
@@ -94,6 +101,33 @@ class RelatorioVendasTest extends ApiTestBase {
                 .andExpect(jsonPath("$.vendas[1].cliente").isEmpty())
                 .andExpect(jsonPath("$.vendas[1].juros").value(18.0))
                 .andExpect(jsonPath("$.vendas[1].itens[0].total").value(180.0));
+    }
+
+    /** Vendas gravadas por versoes antigas podem ter um total que nao bate com os itens. */
+    @Test
+    void totalQueNaoBateComOsItensNaoViraJuros() throws Exception {
+        when(relatorioRepository.listarVendasPorPeriodo(any(), any())).thenReturn(List.of(
+                // o desconto foi gravado, mas nao saiu do total
+                venda(4, 20, 7, "PIX", 30, 100, new ItemVenda(MOUSE, 1)),
+                parcelada(venda(3, 20, 7, "BOLETO", 0, 110, new ItemVenda(MOUSE, 1)), 2, 5),
+                // parcelada, com o total abaixo dos itens
+                parcelada(venda(2, 20, 7, "BOLETO", 0, 90, new ItemVenda(MOUSE, 1)), 2, 5),
+                venda(1, 2, 7, null, 0, 700, new ItemVenda(MONITOR, 1))));
+
+        mvc.perform(get("/relatorios/vendas?dataInicio=2026-12-01&dataFim=2026-12-31")
+                        .header(AUTHORIZATION, token("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalGeral").value(1000.0))
+                .andExpect(jsonPath("$.juros").value(10.0))
+                .andExpect(jsonPath("$.diferenca").value(-180.0))
+                .andExpect(jsonPath("$.vendas[0].juros").value(0.0))
+                .andExpect(jsonPath("$.vendas[0].diferenca").value(30.0))
+                .andExpect(jsonPath("$.vendas[1].juros").value(10.0))
+                .andExpect(jsonPath("$.vendas[1].diferenca").value(0.0))
+                .andExpect(jsonPath("$.vendas[2].juros").value(0.0))
+                .andExpect(jsonPath("$.vendas[2].diferenca").value(-10.0))
+                .andExpect(jsonPath("$.vendas[3].juros").value(0.0))
+                .andExpect(jsonPath("$.vendas[3].diferenca").value(-200.0));
     }
 
     @Test

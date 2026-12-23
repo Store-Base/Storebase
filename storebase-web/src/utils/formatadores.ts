@@ -13,6 +13,11 @@ export function formatarMoeda(valor: number): string {
   return MOEDA.format(valor)
 }
 
+/** Com o sinal antes do valor, como as outras linhas do resumo da venda. */
+export function formatarDiferenca(valor: number): string {
+  return `${valor < 0 ? '-' : '+'} ${formatarMoeda(Math.abs(valor))}`
+}
+
 /** Data e hora ISO sem fuso, como a API devolve. */
 export function formatarDataHora(iso: string): string {
   return DATA_HORA.format(new Date(iso))

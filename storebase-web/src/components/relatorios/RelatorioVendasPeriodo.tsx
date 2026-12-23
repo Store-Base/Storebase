@@ -16,6 +16,7 @@ import { formatarDocumento } from '../../utils/documento'
 import {
   formatarCodigo,
   formatarData,
+  formatarDiferenca,
   formatarMoeda,
   formatarParticipacao,
   textoPeriodo,
@@ -57,6 +58,7 @@ export function RelatorioVendasPeriodo({ periodo }: { periodo: Periodo }) {
 
 function indicadoresDe(dados: RelatorioVendas) {
   const [melhorCliente] = dados.clientes
+  const comDiferenca = dados.vendas.filter(({ diferenca }) => diferenca !== 0).length
   return [
     {
       nome: 'Faturamento',
@@ -75,6 +77,15 @@ function indicadoresDe(dados: RelatorioVendas) {
       detalhe: `${formatarParticipacao(dados.desconto, dados.subtotal)} do valor dos itens`,
     },
     { nome: 'Juros recebidos', valor: formatarMoeda(dados.juros), detalhe: 'nas vendas parceladas' },
+    ...(comDiferenca > 0
+      ? [
+          {
+            nome: 'Diferença nos totais',
+            valor: formatarDiferenca(dados.diferenca),
+            detalhe: `${comDiferenca} ${comDiferenca === 1 ? 'venda não bate' : 'vendas não batem'} com os itens`,
+          },
+        ]
+      : []),
     ...(dados.impostos > 0
       ? [
           {
@@ -167,9 +178,14 @@ function Conteudo({ dados, periodo }: { dados: RelatorioVendas; periodo: Periodo
     {
       titulo: 'Total',
       numerica: true,
-      celula: ({ total, devolvido }) => (
+      celula: ({ total, devolvido, diferenca }) => (
         <>
           {formatarMoeda(total)}
+          {diferenca !== 0 && (
+            <span className="block text-xs text-texto-suave">
+              diferença {formatarDiferenca(diferenca)}
+            </span>
+          )}
           {devolvido > 0 && (
             <span className="block text-xs text-texto-suave">
               devolvido {formatarMoeda(devolvido)}
@@ -290,8 +306,11 @@ function montarPdf(
   const comAcrescimos = dados.juros > 0 || dados.impostos > 0
   const acrescimos = ({ juros, impostos }: { juros: number; impostos: number }) =>
     formatarMoeda(Math.round((juros + impostos) * 100) / 100)
-  const totalComDevolvido = (valor: number, devolvido: number) =>
-    formatarMoeda(valor) + (devolvido > 0 ? `\n(devolvido ${formatarMoeda(devolvido)})` : '')
+  const comDiferenca = dados.vendas.some(({ diferenca }) => diferenca !== 0)
+  const totalComNotas = (valor: number, devolvido: number, diferenca: number) =>
+    formatarMoeda(valor) +
+    (diferenca !== 0 ? `\n(diferença\n${formatarDiferenca(diferenca)})` : '') +
+    (devolvido > 0 ? `\n(devolvido ${formatarMoeda(devolvido)})` : '')
   const total = formatarMoeda(dados.totalGeral)
   const secaoGrupo = (titulo: string, coluna: string, grupos: GrupoVendas[]) => ({
     titulo,
@@ -379,7 +398,7 @@ function montarPdf(
           String(venda.quantidadeItens),
           formatarMoeda(venda.desconto),
           ...(comAcrescimos ? [acrescimos(venda)] : []),
-          totalComDevolvido(venda.total, venda.devolvido),
+          totalComNotas(venda.total, venda.devolvido, venda.diferenca),
         ]),
         detalhes: comItens
           ? dados.vendas.map(({ id, itens }) =>
@@ -409,12 +428,15 @@ function montarPdf(
           String(dados.itensVendidos),
           formatarMoeda(dados.desconto),
           ...(comAcrescimos ? [acrescimos(dados)] : []),
-          totalComDevolvido(dados.totalGeral, dados.devolvido),
+          totalComNotas(dados.totalGeral, dados.devolvido, dados.diferenca),
         ],
       },
     ],
     observacao:
       (comAcrescimos ? 'Os acréscimos são os juros e os impostos somados à venda. ' : '') +
+      (comDiferenca
+        ? 'A diferença aparece quando o total gravado na venda não bate com a soma dos itens. '
+        : '') +
       'O total por produto considera o desconto e não considera os acréscimos. ' +
       'A venda avulsa não entra na lista de clientes. ' +
       'A devolução é descontada na data da venda, e não na data em que foi feita.',

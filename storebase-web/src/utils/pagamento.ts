@@ -1,5 +1,5 @@
 import type { Venda } from '../types'
-import { formatarMoeda } from './formatadores'
+import { formatarDiferenca, formatarMoeda } from './formatadores'
 
 /** As formas que já vêm no sistema, para mostrar o nome antes de o cadastro carregar. */
 const NOMES_PADRAO: Record<string, string> = {
@@ -87,7 +87,10 @@ export function valorAPagar(subtotal: number, desconto: number, impostos: number
   return (centavos(subtotal) - centavos(desconto) + centavos(impostos)) / 100
 }
 
-/** Valores de uma venda gravada. O total gravado manda: os juros são o que ele tem além dos itens. */
+/**
+ * Valores de uma venda gravada. O total gravado manda: na parcelada com taxa, os juros são o que ele tem
+ * além dos itens. O resto é diferença, que vem de vendas gravadas por versões antigas do sistema.
+ */
 export function resumoDaVenda({
   itens,
   desconto,
@@ -101,13 +104,15 @@ export function resumoDaVenda({
 }: Venda) {
   const subtotal = somarItens(itens)
   const porItem = itens.some((item) => item.descontoUnitario > 0)
-  const juros = (centavos(total) - centavos(valorAPagar(subtotal, desconto, impostos))) / 100
+  const alemDosItens = centavos(total) - centavos(valorAPagar(subtotal, desconto, impostos))
+  const juros = parcelas > 1 && taxaJuros > 0 ? Math.max(alemDosItens, 0) : 0
   return {
     subtotal,
     desconto,
     porItem,
     impostos,
-    juros,
+    juros: juros / 100,
+    diferenca: (alemDosItens - juros) / 100,
     total,
     parcelas,
     valorParcela,
@@ -124,6 +129,7 @@ export function linhasDoPagamento({
   porItem,
   impostos,
   juros,
+  diferenca = 0,
   taxaJuros,
 }: {
   subtotal: number
@@ -133,6 +139,8 @@ export function linhasDoPagamento({
   /** Só os que somam ao total. */
   impostos: number
   juros: number
+  /** Só existe em venda gravada. */
+  diferenca?: number
   taxaJuros: number
 }): { nome: string; valor: string }[] {
   return [
@@ -155,6 +163,9 @@ export function linhasDoPagamento({
             valor: `+ ${formatarMoeda(juros)}`,
           },
         ]
+      : []),
+    ...(diferenca !== 0
+      ? [{ nome: 'Diferença no total gravado', valor: formatarDiferenca(diferenca) }]
       : []),
   ]
 }

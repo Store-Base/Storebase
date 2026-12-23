@@ -14,7 +14,10 @@ export interface RelatorioVendas {
   desconto: number
   /** Tributos somados ao total, por fora do preço. */
   impostos: number
+  /** Só das vendas parceladas com taxa. */
   juros: number
+  /** O que o total gravado tem a mais ou a menos que a conta das vendas, com sinal. */
+  diferenca: number
   /** Devoluções das vendas do período. O totalGeral já está sem elas. */
   devolvido: number
   ticketMedio: number
@@ -75,6 +78,7 @@ export interface VendaRelatorio {
   /** Tributos somados ao total, por fora do preço. */
   impostos: number
   juros: number
+  diferenca: number
   /** Já sem o devolvido, como a quantidade de itens. */
   total: number
   creditoUsado: number
