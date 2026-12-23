@@ -28,7 +28,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                         + "WHERE u.id = usuario_id), 'loja')"),
         LOJA("emitente", "id::text", "razao_social"),
         CONFIGURACAO_VENDA("configuracao_venda", "id::text", "'Venda e caixa'"),
-        CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'");
+        CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'"),
+        CONFIGURACAO_AVISO("configuracao_aviso", "id::text", "'Aviso de estoque'");
 
         private final String tabela;
         private final String chave;
@@ -50,7 +51,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
 
         /** Tabelas de uma linha so: a primeira gravacao e uma escolha, e nao um cadastro. */
         public boolean ehConfiguracao() {
-            return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA;
+            return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
+                    || this == CONFIGURACAO_AVISO;
         }
     }
 

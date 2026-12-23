@@ -469,3 +469,13 @@ CREATE TABLE IF NOT EXISTS meta_venda (
     valor DECIMAL(12,2) NOT NULL CHECK (valor > 0)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_meta_venda ON meta_venda (mes, COALESCE(usuario_id, 0));
+
+-- M36 feature/aviso-estoque (uma linha só, id 1; a senha do e-mail fica fora do banco, em variável de ambiente)
+CREATE TABLE IF NOT EXISTS configuracao_aviso (
+    id INT PRIMARY KEY CHECK (id = 1),
+    aviso_ligado BOOLEAN NOT NULL DEFAULT FALSE,
+    destinatarios VARCHAR(500),
+    hora INT NOT NULL DEFAULT 8 CHECK (hora BETWEEN 0 AND 23),
+    ultimo_envio DATE,
+    ultimo_erro VARCHAR(255)
+);

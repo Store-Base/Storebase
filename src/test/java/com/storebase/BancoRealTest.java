@@ -2,6 +2,7 @@ package com.storebase;
 
 import com.jayway.jsonpath.JsonPath;
 import com.storebase.config.PreparacaoInicial;
+import com.storebase.repository.AvisoEstoqueRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -33,6 +34,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -65,6 +67,8 @@ class BancoRealTest {
     private JdbcTemplate jdbc;
     @Autowired
     private DataSource dataSource;
+    @Autowired
+    private AvisoEstoqueRepository avisoEstoqueRepository;
     @Autowired
     private PreparacaoInicial preparacao;
 
@@ -157,6 +161,15 @@ class BancoRealTest {
         ler("/tributos/matriz/vigente?ncm=84713012&uf=PR");
         alterar("/tributos/matriz/" + ultimo("matriz_tributaria"), regra);
         ler("/configuracoes/venda");
+        assertEquals(8, JsonPath.<Integer>read(ler("/configuracoes/aviso-estoque"), "$.aviso.hora")); // ninguem configurou
+        alterar("/configuracoes/aviso-estoque", "{\"ligado\":true,\"destinatarios\":\"a@loja.com; b@loja.com\",\"hora\":9}");
+        assertEquals("a@loja.com, b@loja.com",
+                JsonPath.read(ler("/configuracoes/aviso-estoque"), "$.aviso.destinatarios"));
+        chamar(HttpMethod.POST, "/configuracoes/aviso-estoque/testar", null, 400); // sem servidor de e-mail
+        avisoEstoqueRepository.registrarErro("sem internet");
+        avisoEstoqueRepository.registrarEnvio(LocalDate.now());
+        assertEquals(LocalDate.now(), avisoEstoqueRepository.buscar().orElseThrow().ultimoEnvio());
+        assertNull(avisoEstoqueRepository.buscar().orElseThrow().ultimoErro());
         criar("/formas-pagamento", "{\"nome\":\"Vale\",\"maximoParcelas\":2}");
         alterar("/formas-pagamento/VALE", "{\"nome\":\"Vale loja\",\"maximoParcelas\":3,\"ativo\":true}");
         ler("/formas-pagamento");
@@ -390,7 +403,7 @@ class BancoRealTest {
         assertTrue(daEquipe.contains("\"campo\":\"senha\",\"antes\":null,\"depois\":null"));
         assertTrue(daEquipe.contains("\"campo\":\"telas\""));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE alteracoes::text LIKE '%$2%'", Integer.class));
-        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO",
+        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_AVISO", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO",
                 "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "META", "PRODUTO"),
                 jdbc.queryForList("SELECT DISTINCT entidade FROM auditoria ORDER BY 1", String.class));
         ler("/auditoria?funcionarioId=" + vera);

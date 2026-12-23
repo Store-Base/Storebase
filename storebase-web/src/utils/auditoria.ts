@@ -14,6 +14,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   LOJA: 'Dados da loja',
   CONFIGURACAO_VENDA: 'Configuração de venda e caixa',
   CONFIGURACAO_TRIBUTARIA: 'Configuração de impostos',
+  CONFIGURACAO_AVISO: 'Aviso de estoque por e-mail',
 }
 
 export const NOME_ACAO: Record<AcaoAuditoria, string> = {
@@ -35,6 +36,7 @@ const NOME_CAMPO: Record<string, string> = {
   aliq_is: 'Alíquota do IS',
   atividade: 'Atividade',
   ativo: 'Ativo',
+  aviso_ligado: 'Aviso ligado',
   bairro: 'Bairro',
   c_class_trib: 'cClassTrib',
   cargo: 'Cargo',
@@ -60,10 +62,12 @@ const NOME_CAMPO: Record<string, string> = {
   cst_ipi: 'CST do IPI',
   custo: 'Custo',
   desconto_por_item: 'Desconto por item',
+  destinatarios: 'E-mail de quem recebe',
   email: 'E-mail',
   endereco: 'Endereço',
   estoque_minimo: 'Estoque mínimo',
   finalidade_compra: 'Finalidade da compra',
+  hora: 'Hora do envio',
   icms: 'ICMS',
   incide_imposto_seletivo: 'Incide Imposto Seletivo',
   indicador_ie: 'Indicador da inscrição estadual',

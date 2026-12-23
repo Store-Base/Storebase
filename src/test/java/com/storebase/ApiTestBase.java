@@ -3,6 +3,7 @@ package com.storebase;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
 import com.storebase.repository.AuditoriaRepository;
+import com.storebase.repository.AvisoEstoqueRepository;
 import com.storebase.repository.CaixaRepository;
 import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ClienteRepository;
@@ -61,6 +62,8 @@ public abstract class ApiTestBase {
 
     @MockitoBean
     protected AuditoriaRepository auditoriaRepository;
+    @MockitoBean
+    protected AvisoEstoqueRepository avisoEstoqueRepository;
     @MockitoBean
     protected CaixaRepository caixaRepository;
     @MockitoBean
