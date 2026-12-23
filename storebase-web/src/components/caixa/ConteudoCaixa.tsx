@@ -14,7 +14,7 @@ export function ConteudoCaixa({ caixa }: { caixa: Caixa }) {
             {linhasDaGaveta(caixa).map(({ nome, valor }) => (
               <div key={nome} className="flex justify-between gap-4 py-1">
                 <dt className="text-texto-suave">{nome}</dt>
-                <dd>{formatarMoeda(valor)}</dd>
+                <dd className="whitespace-nowrap">{formatarMoeda(valor)}</dd>
               </div>
             ))}
             <div className="mt-1 flex justify-between gap-4 border-t border-borda pt-2 font-bold">
