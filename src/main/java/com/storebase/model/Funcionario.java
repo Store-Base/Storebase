@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class Funcionario {
@@ -13,6 +14,11 @@ public class Funcionario {
     private String senha;
     private double salario;
     private boolean ativo = true;
+    // Os dois sao controlados pelo servidor: nao entram nem saem pela API.
+    @JsonIgnore
+    private boolean trocarSenha;
+    @JsonIgnore
+    private int versaoSessao;
 
     public boolean isAtivo() {
         return ativo;
@@ -48,4 +54,12 @@ public class Funcionario {
 
     public double getSalario() { return salario; }
     public void setSalario(double salario) { this.salario = salario; }
+
+    /** Senha de demonstracao, publica: so entra no sistema depois de troca-la. */
+    public boolean isTrocarSenha() { return trocarSenha; }
+    public void setTrocarSenha(boolean trocarSenha) { this.trocarSenha = trocarSenha; }
+
+    /** Muda junto com a senha ou o cargo e derruba os tokens emitidos antes. */
+    public int getVersaoSessao() { return versaoSessao; }
+    public void setVersaoSessao(int versaoSessao) { this.versaoSessao = versaoSessao; }
 }

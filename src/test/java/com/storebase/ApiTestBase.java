@@ -1,11 +1,13 @@
 package com.storebase;
 
 import com.storebase.model.FormaPagamento;
+import com.storebase.model.Funcionario;
 import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ConfiguracaoTributariaRepository;
 import com.storebase.repository.ConfiguracaoVendaRepository;
 import com.storebase.repository.CreditoRepository;
+import com.storebase.repository.DadosExemploRepository;
 import com.storebase.repository.DashboardRepository;
 import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.EmitenteRepository;
@@ -22,9 +24,9 @@ import com.storebase.repository.VendaRepository;
 import com.storebase.security.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -39,8 +41,8 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(properties = {
         "jwt.secret=" + ApiTestBase.SEGREDO,
         "spring.autoconfigure.exclude="
-                + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
-                + "org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration"
+                + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+                + "org.springframework.boot.jdbc.autoconfigure.DataSourceInitializationAutoConfiguration"
 })
 @AutoConfigureMockMvc
 public abstract class ApiTestBase {
@@ -53,41 +55,43 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
-    @MockBean
+    @MockitoBean
     protected CategoriaRepository categoriaRepository;
-    @MockBean
+    @MockitoBean
     protected ClienteRepository clienteRepository;
-    @MockBean
+    @MockitoBean
     protected ConfiguracaoTributariaRepository configuracaoTributariaRepository;
-    @MockBean
+    @MockitoBean
     protected ConfiguracaoVendaRepository configuracaoVendaRepository;
-    @MockBean
+    @MockitoBean
     protected CreditoRepository creditoRepository;
-    @MockBean
+    @MockitoBean
+    protected DadosExemploRepository dadosExemploRepository;
+    @MockitoBean
     protected DashboardRepository dashboardRepository;
-    @MockBean
+    @MockitoBean
     protected DevolucaoRepository devolucaoRepository;
-    @MockBean
+    @MockitoBean
     protected EmitenteRepository emitenteRepository;
-    @MockBean
+    @MockitoBean
     protected EntradaNotaRepository entradaNotaRepository;
-    @MockBean
+    @MockitoBean
     protected FormaPagamentoRepository formaPagamentoRepository;
-    @MockBean
+    @MockitoBean
     protected FuncionarioRepository funcionarioRepository;
-    @MockBean
+    @MockitoBean
     protected HistoricoPrecoRepository historicoPrecoRepository;
-    @MockBean
+    @MockitoBean
     protected MatrizTributariaRepository matrizTributariaRepository;
-    @MockBean
+    @MockitoBean
     protected OrcamentoRepository orcamentoRepository;
-    @MockBean
+    @MockitoBean
     protected ProdutoRepository produtoRepository;
-    @MockBean
+    @MockitoBean
     protected RelatorioRepository relatorioRepository;
-    @MockBean
+    @MockitoBean
     protected TributoVendaRepository tributoVendaRepository;
-    @MockBean
+    @MockitoBean
     protected VendaRepository vendaRepository;
 
     /** As mesmas formas que o schema.sql cadastra. */
@@ -104,8 +108,21 @@ public abstract class ApiTestBase {
                 when(formaPagamentoRepository.buscar(forma.codigo())).thenReturn(Optional.of(forma)));
     }
 
-    /** Valor do header Authorization para um funcionario com o cargo informado. */
+    /** Valor do header Authorization para um funcionario ativo, de id 1, com o cargo informado. */
     protected String token(String cargo) {
-        return "Bearer " + jwtUtil.gerarToken(1, "teste", cargo);
+        Funcionario funcionario = funcionario(cargo);
+        when(funcionarioRepository.buscarPorId(1)).thenReturn(Optional.of(funcionario));
+        return token(funcionario);
+    }
+
+    /** So o token: o teste decide o que o cadastro responde. */
+    protected String token(Funcionario funcionario) {
+        return "Bearer " + jwtUtil.gerarToken(funcionario);
+    }
+
+    protected static Funcionario funcionario(String cargo) {
+        Funcionario funcionario = new Funcionario("Teste", cargo, "teste", "$2a$10$hash");
+        funcionario.setId(1);
+        return funcionario;
     }
 }

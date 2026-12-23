@@ -92,11 +92,11 @@ public class OrcamentoRepository {
     }
 
     public void atualizarOrcamento(Orcamento orc) {
-        String sql = "UPDATE orcamento SET valor_total=?, cliente_id=?, usuario_id=?, nome_comprador=?, cpf_cnpj=?, validade_dias=?, desconto=?, forma_pagamento=?, parcelas=?, taxa_juros=?, impostos_somados=? WHERE id=?";
+        String sql = "UPDATE orcamento SET valor_total=?, cliente_id=?, nome_comprador=?, cpf_cnpj=?, validade_dias=?, desconto=?, forma_pagamento=?, parcelas=?, taxa_juros=?, impostos_somados=? WHERE id=?";
         Object clienteId = orc.getClienteId() > 0
                 ? orc.getClienteId()
                 : new SqlParameterValue(Types.INTEGER, null);
-        jdbcTemplate.update(sql, orc.getValorTotal(), clienteId, orc.getUsuarioId(),
+        jdbcTemplate.update(sql, orc.getValorTotal(), clienteId,
                 orc.getNomeComprador(), orc.getCpfCnpj(), orc.getValidadeDias(), orc.getDesconto(),
                 orc.getFormaPagamento(), orc.getParcelas(), orc.getTaxaJuros(), orc.getImpostosSomados(), orc.getId());
     }

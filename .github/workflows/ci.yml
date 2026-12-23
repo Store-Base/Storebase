@@ -7,6 +7,23 @@ on:
 jobs:
   testar:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: somente-no-ci
+          POSTGRES_DB: storebase_teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # Sem estas variáveis o BancoRealTest não roda.
+    env:
+      TESTE_DB_URL: jdbc:postgresql://localhost:5432/storebase_teste
+      TESTE_DB_USER: postgres
+      TESTE_DB_PASSWORD: somente-no-ci
     steps:
       - uses: actions/checkout@v7
 

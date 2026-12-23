@@ -68,7 +68,6 @@ export interface ListaVendas {
 export interface VendaEntrada {
   /** Sem cliente, a venda é avulsa. */
   clienteId?: number | null
-  funcionarioId: number
   formaPagamento: string
   /** Total, em reais. Com o desconto por item, é a soma dos itens. */
   desconto?: number

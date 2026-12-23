@@ -30,4 +30,11 @@ export interface Sessao {
   nome: string
   cargo: Cargo
   token: string
+  /** Senha de demonstração, conhecida por todos: o servidor só aceita a troca dela. */
+  trocarSenha: boolean
+}
+
+export interface TrocaSenha {
+  senhaAtual: string
+  novaSenha: string
 }

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { useAuth } from '../../hooks/useAuth'
 import { type ItemCarrinho, passaDoEstoque, useCarrinho } from '../../hooks/useCarrinho'
 import { useDesconto } from '../../hooks/useDesconto'
 import { useImpostosVenda } from '../../hooks/useImpostosVenda'
@@ -25,7 +24,6 @@ export function FormularioVenda({
   regras: RegrasVenda
   aoRegistrar: (id: number) => void
 }) {
-  const { sessao } = useAuth()
   const { itens, subtotal, adicionar, mudarItem, remover } = useCarrinho()
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
   const [entrega, setEntrega] = useState(false)
@@ -73,12 +71,10 @@ export function FormularioVenda({
   }
 
   async function finalizar() {
-    if (!sessao) return
     setSalvando(true)
     try {
       const venda = await registrarVenda({
         clienteId: cliente?.id ?? null,
-        funcionarioId: sessao.id,
         ...pagamento.condicao,
         creditoUsado: pagamento.creditoUsado,
         impostosSomados: tributos.impostos,

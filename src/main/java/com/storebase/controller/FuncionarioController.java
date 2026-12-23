@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -61,15 +62,26 @@ public class FuncionarioController {
         String senha = credenciais.get("senha");
         Funcionario funcionario = funcionarioService.autenticar(login, senha);
 
-        String token = jwtUtil.gerarToken(
-                funcionario.getId(), funcionario.getLogin(), funcionario.getCargo());
+        return ResponseEntity.ok(sessao(funcionario));
+    }
 
-        Map<String, Object> resposta = new LinkedHashMap<>();
-        resposta.put("id",    funcionario.getId());
-        resposta.put("nome",  funcionario.getNome());
-        resposta.put("cargo", funcionario.getCargo());
-        resposta.put("token", token);
+    /** Cada um troca a propria senha. O token antigo deixa de valer, e a resposta traz o novo. */
+    @PutMapping("/minha-senha")
+    @PreAuthorize("isAuthenticated()")
+    public Map<String, Object> trocarSenha(@RequestBody TrocaSenha troca, Authentication usuario) {
+        return sessao(funcionarioService.trocarSenha(
+                Integer.parseInt(usuario.getName()), troca.senhaAtual(), troca.novaSenha()));
+    }
 
-        return ResponseEntity.ok(resposta);
+    public record TrocaSenha(String senhaAtual, String novaSenha) {}
+
+    private Map<String, Object> sessao(Funcionario funcionario) {
+        Map<String, Object> sessao = new LinkedHashMap<>();
+        sessao.put("id",    funcionario.getId());
+        sessao.put("nome",  funcionario.getNome());
+        sessao.put("cargo", funcionario.getCargo());
+        sessao.put("token", jwtUtil.gerarToken(funcionario));
+        sessao.put("trocarSenha", funcionario.isTrocarSenha());
+        return sessao;
     }
 }

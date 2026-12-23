@@ -27,6 +27,8 @@ public class FuncionarioRepository {
         f.setSenha(rs.getString("senha"));
         f.setSalario(rs.getDouble("salario"));
         f.setAtivo(rs.getBoolean("ativo")); // Lendo o dado do banco e setando no objeto
+        f.setTrocarSenha(rs.getBoolean("trocar_senha"));
+        f.setVersaoSessao(rs.getInt("versao_sessao"));
         return f;
     };
 
@@ -47,10 +49,12 @@ public class FuncionarioRepository {
 
     public void atualizar(Funcionario funcionario) {
         // SQL ajustado para incluir o 'ativo'
-        String sql = "UPDATE usuario SET nome=?, cargo=?, login=?, senha=?, salario=?, ativo=? WHERE id=?";
+        String sql = "UPDATE usuario SET nome=?, cargo=?, login=?, senha=?, salario=?, ativo=?, "
+                + "trocar_senha=?, versao_sessao=? WHERE id=?";
         jdbcTemplate.update(sql,
                 funcionario.getNome(), funcionario.getCargo(), funcionario.getLogin(),
                 funcionario.getSenha(), funcionario.getSalario(), funcionario.isAtivo(),
+                funcionario.isTrocarSenha(), funcionario.getVersaoSessao(),
                 funcionario.getId());
     }
 
@@ -74,5 +78,15 @@ public class FuncionarioRepository {
         // Importante garantir que um funcionário inativo não consiga fazer login
         String sql = "SELECT * FROM usuario WHERE login=? AND ativo = true";
         return jdbcTemplate.query(sql, MAPPER, login).stream().findFirst();
+    }
+
+    public boolean existeAdministrador() {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM usuario WHERE cargo = 'ADMINISTRADOR' AND ativo = true)", Boolean.class));
+    }
+
+    /** Senhas gravadas antes da v1.2, ainda sem hash. Inclui os inativos. */
+    public List<Funcionario> listarComSenhaEmTextoPuro() {
+        return jdbcTemplate.query("SELECT * FROM usuario WHERE senha NOT LIKE '$2%'", MAPPER);
     }
 }

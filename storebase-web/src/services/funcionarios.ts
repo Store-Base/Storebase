@@ -1,4 +1,4 @@
-import type { Credenciais, Funcionario, FuncionarioEntrada, Sessao } from '../types'
+import type { Credenciais, Funcionario, FuncionarioEntrada, Sessao, TrocaSenha } from '../types'
 import { http } from './http'
 
 export async function autenticar(credenciais: Credenciais): Promise<Sessao> {
@@ -6,6 +6,11 @@ export async function autenticar(credenciais: Credenciais): Promise<Sessao> {
     erroNaTela: true,
   })
   return data
+}
+
+/** O token antigo deixa de valer: guarde a sessão que volta. */
+export async function trocarMinhaSenha(troca: TrocaSenha): Promise<Sessao> {
+  return (await http.put<Sessao>('/funcionarios/minha-senha', troca)).data
 }
 
 export async function listarFuncionarios(): Promise<Funcionario[]> {

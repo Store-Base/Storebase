@@ -4,6 +4,7 @@ import { atualizarFuncionario, cadastrarFuncionario } from '../../services/funci
 import type { Cargo, Funcionario } from '../../types'
 import { NOME_CARGO } from '../../utils/cargo'
 import { formatarCodigo } from '../../utils/formatadores'
+import { DICA_SENHA, erroDaSenhaNova } from '../../utils/senha'
 import { Botao, Campo, Modal, Selecao } from '../ui'
 
 interface FormularioFuncionarioProps {
@@ -35,7 +36,7 @@ export function FormularioFuncionario({
     cargo: cargo ? undefined : 'Escolha o cargo.',
     salario: Number(salario) >= 0 ? undefined : 'O salário não pode ser negativo.',
     login: login.trim() ? undefined : 'Informe o login.',
-    senha: funcionario || senha.trim() ? undefined : 'Informe a senha.',
+    senha: funcionario && !senha.trim() ? undefined : erroDaSenhaNova(senha),
   }
   const erro = (campo: keyof typeof erros) => (tentou ? erros[campo] : undefined)
 
@@ -127,7 +128,11 @@ export function FormularioFuncionario({
           value={senha}
           onChange={(evento) => setSenha(evento.target.value)}
           erro={erro('senha')}
-          dica={funcionario ? 'Deixe em branco para manter a senha atual.' : undefined}
+          dica={
+            funcionario
+              ? 'Deixe em branco para manter a atual. Mudar a senha ou o cargo encerra a sessão da pessoa.'
+              : DICA_SENHA
+          }
         />
       </form>
     </Modal>
