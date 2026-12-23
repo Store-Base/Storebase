@@ -11,6 +11,7 @@ import com.storebase.model.SimulacaoTributos;
 import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
 import com.storebase.repository.DevolucaoRepository;
+import com.storebase.repository.NfceRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.VendaRepository;
 import com.storebase.util.CondicaoPagamento;
@@ -48,6 +49,9 @@ public class VendaService {
 
     @Autowired
     private CaixaService caixaService;
+
+    @Autowired
+    private NfceRepository nfceRepository;
 
     @Autowired
     private ContaReceberService contaReceberService;
@@ -212,6 +216,8 @@ public class VendaService {
         BigDecimal aDevolver = contas.isEmpty() ? venda.getValorTotal().subtract(venda.getCreditoUsado())
                 : contaReceberService.cancelarDaVenda(contas);
         caixaService.registrarEstorno(venda, forma, aDevolver, null, funcionarioId, texto);
+        // A NFC-e simulada acompanha a venda.
+        nfceRepository.cancelarDaVenda(id);
         return buscarPorId(id);
     }
 

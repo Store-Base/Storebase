@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -426,6 +427,7 @@ class BancoRealTest {
         conferirCompras();
         conferirFinanceiro();
         conferirEtiquetas();
+        conferirNfce();
 
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
@@ -572,6 +574,37 @@ class BancoRealTest {
         ler("/auditoria?entidade=MODELO_ETIQUETA");
         subirDeNovo();
         assertEquals(2, contar("modelo_etiqueta"));
+    }
+
+    /** NFC-e simulada: desligada por padrao, emitida uma vez por venda e cancelada junto com ela. */
+    private void conferirNfce() throws Exception {
+        criar("/produtos", produto("NFC-1", 50, "7891000100301"));
+        int produto = ultimo("produto");
+        String itens = "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":2}]}";
+        int venda = JsonPath.read(criar("/vendas", itens), "$.id");
+        String rota = "/vendas/" + venda + "/nfce";
+        chamar(HttpMethod.POST, rota, null, 400);
+        chamar(HttpMethod.GET, rota, null, 204);
+
+        String configuracao = ler("/nfce/configuracao").replace("\"ativa\":false", "\"ativa\":true");
+        alterar("/nfce/configuracao", configuracao);
+        chamar(HttpMethod.PUT, "/nfce/configuracao", configuracao.replace("\"00000000\"", "\"123\""), 400);
+        String nota = criar(rota, null);
+        assertEquals(1, JsonPath.<Integer>read(nota, "$.numero"));
+        assertEquals(44, JsonPath.<String>read(nota, "$.chave").length());
+        assertEquals(valor("SELECT valor_total FROM pedido WHERE id = " + venda),
+                JsonPath.<Number>read(nota, "$.cupom.valorTotal").doubleValue(), 0.001);
+        chamar(HttpMethod.POST, rota, null, 400); // ja tem
+        assertTrue(ler(rota + "/xml").contains("<cStat>100</cStat>"));
+        chamar(HttpMethod.PUT, "/nfce/configuracao", ler("/nfce/configuracao")
+                .replace("\"proximoNumero\":2", "\"proximoNumero\":1"), 400); // o 1 ja foi usado
+
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar", "{\"motivo\":\"erro\"}", 200);
+        assertNotNull(JsonPath.read(ler(rota), "$.canceladaEm"));
+        ler("/auditoria?entidade=CONFIGURACAO_NFCE");
+        subirDeNovo();
+        assertEquals(1, contar("configuracao_nfce"));
+        assertEquals(2, valor("SELECT proximo_numero FROM configuracao_nfce"), 0);
     }
 
     private double valor(String consulta) {

@@ -616,3 +616,34 @@ INSERT INTO modelo_etiqueta (nome, folha, largura, altura, colunas, linhas, marg
 SELECT * FROM (VALUES ('Folha A4, 3 colunas', 'A4', 63.5, 33.9, 3, 8, 13.0, 7.0, 2.5),
                       ('Impressora de rolo, 50 x 30 mm', 'ROLO', 50.0, 30.0, 1, 1, 0.0, 0.0, 0.0)) AS padrao
 WHERE NOT EXISTS (SELECT 1 FROM modelo_etiqueta);
+
+-- M42 feature/nfce-simulada: NFC-e de homologacao, assinada e validada, sem envio a SEFAZ e sem valor fiscal.
+CREATE TABLE IF NOT EXISTS configuracao_nfce (
+    id INT PRIMARY KEY CHECK (id = 1),
+    ativa BOOLEAN NOT NULL DEFAULT FALSE,
+    serie INT NOT NULL DEFAULT 1,
+    proximo_numero INT NOT NULL DEFAULT 1,
+    inscricao_estadual VARCHAR(14) NOT NULL,
+    logradouro VARCHAR(60) NOT NULL,
+    numero VARCHAR(60) NOT NULL,
+    bairro VARCHAR(60) NOT NULL,
+    municipio VARCHAR(60) NOT NULL,
+    cep VARCHAR(8) NOT NULL
+);
+INSERT INTO configuracao_nfce (id, inscricao_estadual, logradouro, numero, bairro, municipio, cep)
+SELECT 1, '111111111111', 'Rua Ficticia', '100', 'Centro', 'Sao Paulo', '00000000'
+WHERE NOT EXISTS (SELECT 1 FROM configuracao_nfce);
+CREATE TABLE IF NOT EXISTS nfce (
+    id SERIAL PRIMARY KEY,
+    venda_id INT NOT NULL UNIQUE REFERENCES pedido(id),
+    serie INT NOT NULL,
+    numero INT NOT NULL,
+    chave CHAR(44) NOT NULL UNIQUE,
+    protocolo VARCHAR(17) NOT NULL,
+    xml TEXT NOT NULL,
+    avisos TEXT,
+    emitida_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    funcionario_id INT NOT NULL REFERENCES usuario(id),
+    cancelada_em TIMESTAMP,
+    UNIQUE (serie, numero)
+);

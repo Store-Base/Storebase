@@ -25,6 +25,7 @@ import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.MatrizTributariaRepository;
 import com.storebase.repository.MetaRepository;
 import com.storebase.repository.ModeloEtiquetaRepository;
+import com.storebase.repository.NfceRepository;
 import com.storebase.repository.MovimentacaoEstoqueRepository;
 import com.storebase.repository.OrcamentoRepository;
 import com.storebase.repository.PedidoCompraRepository;
@@ -116,6 +117,8 @@ public abstract class ApiTestBase {
     protected OrcamentoRepository orcamentoRepository;
     @MockitoBean
     protected ModeloEtiquetaRepository modeloEtiquetaRepository;
+    @MockitoBean
+    protected NfceRepository nfceRepository;
     @MockitoBean
     protected PedidoCompraRepository pedidoCompraRepository;
     @MockitoBean
