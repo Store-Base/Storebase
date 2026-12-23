@@ -538,14 +538,6 @@ códigos da Reforma, saem da legislação e da tabela cClassTrib do Portal da NF
 
 ---
 
-## Integrantes
-
-- Leonardo Marino Scarparo Silva
-- Vinicius Luiz Andretta Ferracini
-- Arthur Henrique de Melo Almeida
-
----
-
 ## Testes
 
 ```bash
@@ -554,3 +546,11 @@ mvn test
 
 O `BancoRealTest` confere o SQL num PostgreSQL de verdade e só roda com `TESTE_DB_URL`, `TESTE_DB_USER` e
 `TESTE_DB_PASSWORD` definidas. Ele cria um schema próprio e o apaga no fim. No GitHub, roda em todo pull request.
+
+---
+
+## Integrantes
+
+- Leonardo Marino Scarparo Silva
+- Vinicius Luiz Andretta Ferracini
+- Arthur Henrique de Melo Almeida
