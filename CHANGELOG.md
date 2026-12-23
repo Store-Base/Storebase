@@ -2,6 +2,15 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.4] - 2026-12-23
+
+### Alterado
+- `storebase-web`: no menu, Relatórios abre Vendas, Faturamento, Clientes, Estoque, Produtos e Mais vendidos, no lugar das abas. Cada relatório tem o seu endereço, e o período continua ao trocar de um para outro.
+
+### Corrigido
+- "Juros recebidos" podia sair negativo: toda venda com o total diferente da soma dos itens entrava na conta como juros. Agora só conta a venda parcelada com taxa.
+- O que sobra ou falta nessas vendas aparece à parte, como diferença, no relatório de vendas, no PDF, no detalhe da venda e no comprovante. Nenhuma venda gravada muda.
+
 ## [v2.3] - 2026-12-22
 
 ### Adicionado
