@@ -34,6 +34,7 @@ export function Metas() {
           type="month"
           // Sem o seletor de mês, como no Firefox, a pessoa digita.
           placeholder="AAAA-MM"
+          className="max-w-xs"
           value={mes}
           erro={valido ? undefined : 'Informe o mês, como 2026-12.'}
           onChange={(evento) => setMes(evento.target.value)}
