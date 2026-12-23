@@ -1,7 +1,9 @@
 package com.storebase.controller;
 
+import com.storebase.model.CurvaAbc;
 import com.storebase.model.Produto;
 import com.storebase.model.RelatorioVendas;
+import com.storebase.service.CurvaAbcService;
 import com.storebase.service.RelatorioService;
 import com.storebase.service.RelatorioVendasService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,11 +29,21 @@ public class RelatorioController {
     @Autowired
     private RelatorioVendasService relatorioVendasService;
 
+    @Autowired
+    private CurvaAbcService curvaAbcService;
+
     @GetMapping("/vendas")
     public RelatorioVendas gerarRelatorioVendas(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
         return relatorioVendasService.gerar(dataInicio, dataFim);
+    }
+
+    @GetMapping("/curva-abc")
+    public CurvaAbc gerarCurvaAbc(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return curvaAbcService.gerar(dataInicio, dataFim);
     }
 
     @GetMapping("/estoque")

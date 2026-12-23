@@ -38,7 +38,7 @@ class RelatorioPeriodoTest extends ApiTestBase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"clientes", "produtos-mais-vendidos", "vendas", "produtos"})
+    @ValueSource(strings = {"clientes", "produtos-mais-vendidos", "vendas", "produtos", "curva-abc"})
     void recusaPeriodoInvertido(String relatorio) throws Exception {
         mvc.perform(get("/relatorios/" + relatorio + "?dataInicio=2026-12-02&dataFim=2026-12-01")
                         .header(AUTHORIZATION, token("ADMINISTRADOR")))

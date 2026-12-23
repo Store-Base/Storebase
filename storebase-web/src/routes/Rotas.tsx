@@ -47,6 +47,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/relatorios/estoque': Relatorios,
   '/relatorios/produtos': Relatorios,
   '/relatorios/mais-vendidos': Relatorios,
+  '/relatorios/curva-abc': Relatorios,
   '/matriz-tributaria': MatrizTributaria,
   '/configuracoes': Configuracoes,
 }

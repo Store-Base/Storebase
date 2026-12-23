@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useAtalho } from '../../hooks/useAtalho'
 import { type ItemCarrinho, passaDoEstoque, useCarrinho } from '../../hooks/useCarrinho'
 import { useDesconto } from '../../hooks/useDesconto'
 import { useImpostosVenda } from '../../hooks/useImpostosVenda'
@@ -31,6 +32,8 @@ export function FormularioVenda({
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  /** F2 com os impostos ainda em cálculo: a confirmação abre quando terminar. */
+  const [esperando, setEsperando] = useState(false)
 
   const descontoDoItem = (item: ItemCarrinho) =>
     regras.descontoPorItem ? descontoUnitario(item) : 0
@@ -62,13 +65,32 @@ export function FormularioVenda({
   const { total, parcelas, formaPagamento } = pagamento.resumo
   const codigosErrados = tributos.codigos?.itens.some(({ erro }) => erro) ?? false
 
+  const podeFinalizar =
+    itens.length > 0 &&
+    !semEstoque &&
+    !codigosErrados &&
+    !tributos.falhou &&
+    !Object.values(pagamento.erros).some(Boolean)
+
+  if (esperando && !tributos.calculando) {
+    setEsperando(false)
+    if (podeFinalizar) setConfirmando(true)
+  }
+
   function conferir() {
     setTentou(true)
-    if (itens.length === 0) return
-    if (semEstoque || codigosErrados || tributos.calculando || tributos.falhou) return
-    if (Object.values(pagamento.erros).some(Boolean)) return
-    setConfirmando(true)
+    if (tributos.calculando) setEsperando(true)
+    else if (podeFinalizar) setConfirmando(true)
   }
+
+  // O Enter não confirma, porque o leitor de código de barras manda um Enter depois de cada código.
+  useAtalho('F2', () => {
+    if (confirmando) {
+      if (!salvando && !tributos.calculando) void finalizar()
+    } else if (!document.querySelector('dialog[open]')) {
+      conferir()
+    }
+  })
 
   async function finalizar() {
     setSalvando(true)
@@ -177,7 +199,7 @@ export function FormularioVenda({
             </p>
           )}
           <Botao carregando={tributos.calculando} onClick={conferir}>
-            Finalizar venda
+            Finalizar venda (F2)
           </Botao>
         </div>
       </Cartao>
@@ -186,8 +208,9 @@ export function FormularioVenda({
         aberto={confirmando}
         titulo="Finalizar venda"
         mensagem={`${cliente ? cliente.nome : 'Venda avulsa'}, ${formatarMoeda(total)} em ${textoPagamento({ formaPagamento, parcelas, creditoUsado: pagamento.creditoUsado }, (codigo) => nomeFormaPagamento(codigo, regras.formas))}. O estoque será baixado.`}
-        textoConfirmar="Confirmar venda"
-        carregando={salvando}
+        textoConfirmar="Confirmar venda (F2)"
+        // O carrinho ainda muda com um produto lido logo antes do F2.
+        carregando={salvando || tributos.calculando}
         aoConfirmar={() => void finalizar()}
         aoCancelar={() => setConfirmando(false)}
       />

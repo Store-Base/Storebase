@@ -1,5 +1,6 @@
 import type {
   ClienteCompras,
+  CurvaAbc,
   FaturamentoMes,
   Periodo,
   ProdutoMaisVendido,
@@ -27,6 +28,10 @@ export async function relatorioProdutos(periodo: Periodo): Promise<ProdutoVendid
 
 export async function relatorioClientes(periodo: Periodo): Promise<ClienteCompras[]> {
   return (await http.get<ClienteCompras[]>('/relatorios/clientes', { params: periodo })).data
+}
+
+export async function relatorioCurvaAbc(periodo: Periodo): Promise<CurvaAbc> {
+  return (await http.get<CurvaAbc>('/relatorios/curva-abc', { params: periodo })).data
 }
 
 export async function relatorioMaisVendidos(periodo: Periodo): Promise<ProdutoMaisVendido[]> {

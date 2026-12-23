@@ -67,6 +67,11 @@ public class RelatorioVendasService {
                 agruparProdutos(vendas), linhas);
     }
 
+    /** Produtos vendidos no periodo, com os mesmos valores do relatorio de vendas. */
+    public List<ProdutoTotal> listarProdutos(LocalDate dataInicio, LocalDate dataFim) {
+        return agruparProdutos(relatorioService.listarVendasPorPeriodo(dataInicio, dataFim));
+    }
+
     private static Linha montarLinha(Venda venda) {
         double subtotal = Dinheiro.arredondar(venda.getItens().stream().mapToDouble(ItemVenda::getSubtotal).sum());
         double alemDosItens = Dinheiro.arredondar(venda.getValorTotal()
