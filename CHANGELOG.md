@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.0] - 2026-12-23
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M43 a M45). Os dados atuais viram a
+Empresa 1, na Loja principal.
+
+### Adicionado
+- Várias empresas no mesmo sistema, cada uma com os próprios produtos, clientes, estoque, vendas, financeiro e configurações. Em Funcionários se marca em quais cada pessoa entra.
+- Várias lojas por empresa, com estoque e caixa separados. Venda, entrada, ajuste, devolução e estoque crítico valem para a loja escolhida no alto da tela. Cancelar a venda devolve a mercadoria à loja que vendeu.
+- Transferência de estoque entre lojas, com histórico. O kardex e o detalhe da venda mostram a loja.
+- Telas novas Empresas, Lojas e Transferência, no acesso por funcionário.
+
+### Alterado
+- O aviso de estoque por e-mail é de cada empresa e separa os produtos por loja.
+- O caixa aberto passou a ser um por loja.
+
 ## [v2.9] - 2026-12-23
 
 ### Adicionado
