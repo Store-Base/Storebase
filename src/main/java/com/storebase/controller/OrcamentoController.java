@@ -4,6 +4,7 @@ import com.storebase.model.ItemOrcamento;
 import com.storebase.model.Orcamento;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
+import com.storebase.security.Acesso;
 import com.storebase.service.OrcamentoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/orcamentos")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+@PreAuthorize(Acesso.ORCAMENTOS)
 public class OrcamentoController {
 
     @Autowired
@@ -128,6 +129,7 @@ public class OrcamentoController {
     }
 
     @PostMapping("/{id}/converter")
+    @PreAuthorize(Acesso.CONVERTER_ORCAMENTO)
     public ResponseEntity<Venda> converter(@PathVariable int id,
                                            @RequestParam(defaultValue = "false") boolean entrega,
                                            @RequestParam(defaultValue = "0") double credito,

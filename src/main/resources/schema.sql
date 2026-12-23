@@ -408,3 +408,34 @@ ORDER BY p.id;
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_em TIMESTAMP;
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_por INT REFERENCES usuario(id);
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS motivo_cancelamento VARCHAR(255);
+
+-- M30 feature/caixa (só um caixa aberto por vez; em caixa_movimento, valor positivo entra e negativo sai)
+ALTER TABLE configuracao_venda ADD COLUMN IF NOT EXISTS regime_caixa BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS caixa (
+    id SERIAL PRIMARY KEY,
+    aberto_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    aberto_por INT NOT NULL REFERENCES usuario(id),
+    valor_abertura DECIMAL(10,2) NOT NULL CHECK (valor_abertura >= 0),
+    fechado_em TIMESTAMP,
+    fechado_por INT REFERENCES usuario(id),
+    valor_esperado DECIMAL(12,2),
+    valor_contado DECIMAL(10,2),
+    observacao VARCHAR(255)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_caixa_aberto ON caixa ((TRUE)) WHERE fechado_em IS NULL;
+CREATE TABLE IF NOT EXISTS caixa_movimento (
+    id BIGSERIAL PRIMARY KEY,
+    caixa_id INT NOT NULL REFERENCES caixa(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    tipo VARCHAR(20) NOT NULL,
+    forma_pagamento VARCHAR(50) NOT NULL,
+    valor DECIMAL(10,2) NOT NULL,
+    pedido_id INT REFERENCES pedido(id),
+    devolucao_id INT REFERENCES devolucao(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    motivo VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS ix_caixa_movimento_caixa ON caixa_movimento (caixa_id, id);
+
+-- M31 feature/acesso-por-funcionario (nomes das telas separados por vírgula; nulo, as sugeridas do cargo; vazio, nenhuma)
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS telas VARCHAR(1000);

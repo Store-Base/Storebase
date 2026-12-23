@@ -38,9 +38,12 @@ public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente,
                                  int quantidadeDevolvida, double valorPago, double valorDevolvido) {
     }
 
-    /** @param clienteId so faz falta na venda avulsa, para o credito ter dono */
+    /**
+     * @param clienteId      so faz falta na venda avulsa, para o credito ter dono
+     * @param formaDevolucao como o dinheiro voltou, para o caixa; nula, a mesma forma da venda
+     */
     public record Pedido(int vendaId, Integer clienteId, boolean gerarCredito, String motivo,
-                         List<ItemPedido> itens) {
+                         String formaDevolucao, List<ItemPedido> itens) {
     }
 
     /** @param voltaEstoque falso quando o produto voltou com defeito e nao pode ser vendido */

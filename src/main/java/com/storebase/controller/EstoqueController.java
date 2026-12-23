@@ -2,6 +2,7 @@ package com.storebase.controller;
 
 import com.storebase.model.Produto;
 import com.storebase.model.SituacaoEstoque;
+import com.storebase.security.Acesso;
 import com.storebase.service.ProdutoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,7 +12,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/estoque")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','GERENTE_ESTOQUE')")
+@PreAuthorize(Acesso.ESTOQUE)
 public class EstoqueController {
 
     @Autowired

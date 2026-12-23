@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.ConfiguracaoVenda;
+import com.storebase.security.Acesso;
 import com.storebase.service.DescontoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -15,13 +16,13 @@ public class ConfiguracaoVendaController {
     private DescontoService descontoService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+    @PreAuthorize(Acesso.TODOS)
     public ConfiguracaoVenda buscar() {
         return descontoService.buscarConfiguracao();
     }
 
     @PutMapping
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PreAuthorize(Acesso.CONFIGURACOES)
     public ResponseEntity<Void> salvar(@RequestBody ConfiguracaoVenda configuracao) {
         descontoService.salvarConfiguracao(configuracao);
         return ResponseEntity.noContent().build();

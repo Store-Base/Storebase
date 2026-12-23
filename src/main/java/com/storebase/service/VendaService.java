@@ -44,6 +44,9 @@ public class VendaService {
     @Autowired
     private DevolucaoRepository devolucaoRepository;
 
+    @Autowired
+    private CaixaService caixaService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -136,6 +139,7 @@ public class VendaService {
             }
         }
         tributosService.gravar(vendaId, tributos);
+        caixaService.registrarVenda(venda);
     }
 
     /** O credito abate antes dos juros, que so correm sobre o que falta pagar. */
@@ -165,9 +169,11 @@ public class VendaService {
     /**
      * Desfaz a venda inteira: os itens voltam ao estoque e o credito usado volta ao cliente. A venda continua
      * gravada, com quem cancelou e por que.
+     *
+     * @param forma como o dinheiro voltou, para o caixa; nula, vale a forma da venda
      */
     @Transactional
-    public Venda cancelar(int id, String motivo, int funcionarioId) {
+    public Venda cancelar(int id, String motivo, String forma, int funcionarioId) {
         String texto = TextoUtil.limitar(motivo, 255);
         if (texto == null) {
             throw new IllegalArgumentException("Informe o motivo do cancelamento.");
@@ -190,6 +196,8 @@ public class VendaService {
         if (venda.getCreditoUsado() > 0) {
             creditoService.estornar(venda.getCliente().getId(), venda.getCreditoUsado(), id, funcionarioId);
         }
+        caixaService.registrarEstorno(venda, forma, venda.getValorTotal() - venda.getCreditoUsado(), null,
+                funcionarioId, texto);
         return buscarPorId(id);
     }
 

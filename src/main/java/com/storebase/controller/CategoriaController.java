@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.Categoria;
+import com.storebase.security.Acesso;
 import com.storebase.service.CategoriaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -11,15 +12,14 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/categorias")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','GERENTE_ESTOQUE')")
+@PreAuthorize(Acesso.CATEGORIAS)
 public class CategoriaController {
 
     @Autowired
     private CategoriaService categoriaService;
 
-    /** O vendedor tambem le: a tela de venda usa o limite de desconto. */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR','GERENTE_ESTOQUE')")
+    @PreAuthorize(Acesso.LER_CATEGORIAS)
     public List<Categoria> listar() {
         return categoriaService.listar();
     }

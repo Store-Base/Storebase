@@ -7,6 +7,7 @@ import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
 import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
+import com.storebase.security.Acesso;
 import com.storebase.service.VendaService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,13 +23,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/vendas")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+@PreAuthorize(Acesso.VENDAS)
 public class VendaController {
 
     @Autowired
     private VendaService vendaService;
 
     @GetMapping
+    @PreAuthorize(Acesso.LISTAR_VENDAS)
     public Map<String, Object> listarTodas(
             @RequestParam(required = false) String dataInicio,
             @RequestParam(required = false) String dataFim,
@@ -57,6 +59,7 @@ public class VendaController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize(Acesso.LER_VENDA)
     public ResponseEntity<Venda> buscarPorId(@PathVariable int id) {
         return ResponseEntity.ok(vendaService.buscarPorId(id));
     }
@@ -64,6 +67,7 @@ public class VendaController {
     @Operation(summary = "Tributos gravados no momento da venda",
             description = "Traz so os itens que tinham regra vigente. Sem nenhum, itens vem vazio e totais, nulo.")
     @GetMapping("/{id}/tributos")
+    @PreAuthorize(Acesso.LER_VENDA)
     public TributosVenda buscarTributos(@PathVariable int id) {
         return vendaService.buscarTributos(id);
     }
@@ -129,17 +133,20 @@ public class VendaController {
         return ResponseEntity.status(201).body(resp);
     }
 
-    public record Cancelamento(String motivo) {
+    /** @param formaDevolucao como o dinheiro voltou ao cliente; nula, a mesma forma da venda */
+    public record Cancelamento(String motivo, String formaDevolucao) {
     }
 
     @Operation(summary = "Cancela a venda, devolve os itens ao estoque e o credito usado ao cliente")
     @PostMapping("/{id}/cancelar")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PreAuthorize(Acesso.ADMINISTRADOR)
     public Venda cancelar(@PathVariable int id, @RequestBody Cancelamento cancelamento, Authentication usuario) {
-        return vendaService.cancelar(id, cancelamento.motivo(), Integer.parseInt(usuario.getName()));
+        return vendaService.cancelar(id, cancelamento.motivo(), cancelamento.formaDevolucao(),
+                Integer.parseInt(usuario.getName()));
     }
 
     @GetMapping("/{id}/comprovante")
+    @PreAuthorize(Acesso.LER_VENDA)
     public ResponseEntity<Comprovante> gerarComprovante(@PathVariable int id) {
         return ResponseEntity.ok(vendaService.gerarComprovante(id));
     }

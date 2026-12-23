@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.Devolucao;
+import com.storebase.security.Acesso;
 import com.storebase.service.DevolucaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/devolucoes")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+@PreAuthorize(Acesso.DEVOLUCOES)
 public class DevolucaoController {
 
     @Autowired

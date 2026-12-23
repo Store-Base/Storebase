@@ -3,6 +3,7 @@ package com.storebase.controller;
 import com.storebase.model.CurvaAbc;
 import com.storebase.model.Produto;
 import com.storebase.model.RelatorioVendas;
+import com.storebase.security.Acesso;
 import com.storebase.service.CurvaAbcService;
 import com.storebase.service.RelatorioService;
 import com.storebase.service.RelatorioVendasService;
@@ -20,7 +21,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/relatorios")
-@PreAuthorize("hasRole('ADMINISTRADOR')")
+@PreAuthorize(Acesso.ADMINISTRADOR) // rota nova sem regra propria fica fechada
 public class RelatorioController {
 
     @Autowired
@@ -33,6 +34,7 @@ public class RelatorioController {
     private CurvaAbcService curvaAbcService;
 
     @GetMapping("/vendas")
+    @PreAuthorize(Acesso.RELATORIO_VENDAS)
     public RelatorioVendas gerarRelatorioVendas(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
@@ -40,6 +42,7 @@ public class RelatorioController {
     }
 
     @GetMapping("/curva-abc")
+    @PreAuthorize(Acesso.RELATORIO_CURVA_ABC)
     public CurvaAbc gerarCurvaAbc(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
@@ -47,6 +50,7 @@ public class RelatorioController {
     }
 
     @GetMapping("/estoque")
+    @PreAuthorize(Acesso.RELATORIO_ESTOQUE)
     public List<Map<String, Object>> listarEstoque() {
         List<Produto> produtos = relatorioService.listarEstoque();
         List<Map<String, Object>> result = new ArrayList<>();
@@ -62,12 +66,14 @@ public class RelatorioController {
     }
 
     @GetMapping("/faturamento")
+    @PreAuthorize(Acesso.RELATORIO_FATURAMENTO)
     public List<Map<String, Object>> calcularFaturamentoPorAno(
             @RequestParam int ano) {
         return relatorioService.listarFaturamentoPorAno(ano);
     }
 
     @GetMapping("/produtos")
+    @PreAuthorize(Acesso.RELATORIO_PRODUTOS)
     public List<Map<String, Object>> listarProdutosPorPeriodo(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
@@ -75,6 +81,7 @@ public class RelatorioController {
     }
 
     @GetMapping("/clientes")
+    @PreAuthorize(Acesso.RELATORIO_CLIENTES)
     public List<Map<String, Object>> listarClientesComHistorico(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
@@ -82,6 +89,7 @@ public class RelatorioController {
     }
 
     @GetMapping("/produtos-mais-vendidos")
+    @PreAuthorize(Acesso.RELATORIO_MAIS_VENDIDOS)
     public List<Map<String, Object>> listarMaisVendidos(
             @RequestParam(defaultValue = "10") int limite,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,

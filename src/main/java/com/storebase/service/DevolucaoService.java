@@ -41,6 +41,9 @@ public class DevolucaoService {
     private CreditoService creditoService;
 
     @Autowired
+    private CaixaService caixaService;
+
+    @Autowired
     private RateioVendaService rateioService;
 
     public List<Devolucao> listar() {
@@ -114,6 +117,7 @@ public class DevolucaoService {
             boolean escolhido = pedido.gerarCredito() && maximoEmDinheiro > 0;
             creditoService.devolver(clienteId, credito, escolhido, pedido.vendaId(), id, funcionarioId);
         }
+        caixaService.registrarEstorno(disponivel.venda(), pedido.formaDevolucao(), dinheiro, id, funcionarioId, motivo);
         return buscarPorId(id);
     }
 

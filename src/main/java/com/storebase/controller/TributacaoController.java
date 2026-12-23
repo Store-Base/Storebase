@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.RegraTributaria;
+import com.storebase.security.Acesso;
 import com.storebase.service.MatrizTributariaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -14,7 +15,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/tributos/matriz")
-@PreAuthorize("hasRole('ADMINISTRADOR')")
+@PreAuthorize(Acesso.MATRIZ_TRIBUTARIA)
 public class TributacaoController {
 
     @Autowired

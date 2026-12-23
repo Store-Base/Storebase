@@ -275,6 +275,41 @@ class BancoRealTest {
         chamar(HttpMethod.POST, "/vendas/" + cancelada + "/cancelar", corpo, 400);
         chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar", corpo, 400); // ja tem devolucao
 
+        // Caixa: 100 de abertura, venda de 240 em dinheiro, cancelamento dela em PIX, reforco e retirada
+        chamar(HttpMethod.POST, "/caixa/abrir", "{\"valor\":100}", 400); // regime desligado
+        alterar("/configuracoes/venda", "{\"regimeCaixa\":true}");
+        assertEquals("{\"caixa\":null}", ler("/caixa"));
+        criar("/caixa/abrir", "{\"valor\":100}");
+        chamar(HttpMethod.POST, "/caixa/abrir", "{\"valor\":0}", 400); // so um aberto
+        chamar(HttpMethod.PUT, "/configuracoes/venda", "{\"regimeCaixa\":false}", 400); // com caixa aberto
+        String emDinheiro = "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"DINHEIRO\",\"creditoUsado\":5," + itens + "}";
+        int doCaixa = JsonPath.read(criar("/vendas", emDinheiro), "$.id");
+        double pago = jdbc.queryForObject("SELECT valor_total - credito_usado FROM pedido WHERE id = ?", Double.class, doCaixa);
+        assertEquals(100 + pago, JsonPath.<Double>read(ler("/caixa"), "$.caixa.valorEsperado"), 0.001);
+        chamar(HttpMethod.POST, "/vendas/" + doCaixa + "/cancelar", "{\"motivo\":\"erro\",\"formaDevolucao\":\"PIX\"}", 200);
+        int devolvida = JsonPath.read(criar("/vendas", emDinheiro), "$.id");
+        criar("/devolucoes", "{\"vendaId\":" + devolvida + ",\"gerarCredito\":false,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"voltaEstoque\":true}]}");
+        double devolvido = jdbc.queryForObject("SELECT valor_dinheiro FROM devolucao WHERE pedido_id = ?", Double.class, devolvida);
+        chamar(HttpMethod.POST, "/caixa/movimentos", "{\"tipo\":\"REFORCO\",\"valor\":50,\"motivo\":\"troco\"}", 200);
+        chamar(HttpMethod.POST, "/caixa/movimentos", "{\"tipo\":\"RETIRADA\",\"valor\":99999,\"motivo\":\"banco\"}", 400);
+        chamar(HttpMethod.POST, "/caixa/movimentos", "{\"tipo\":\"RETIRADA\",\"valor\":30,\"motivo\":\"banco\"}", 200);
+        double esperado = 100 + 2 * pago - devolvido + 50 - 30;
+        String fechado = chamar(HttpMethod.POST, "/caixa/fechar", "{\"valorContado\":" + (esperado - 2) + "}", 200);
+        assertEquals(esperado, JsonPath.<Double>read(fechado, "$.valorEsperado"), 0.001);
+        assertEquals(-2, JsonPath.<Double>read(fechado, "$.diferenca"), 0.001);
+        assertEquals(List.of("VENDA", "CANCELAMENTO", "VENDA", "DEVOLUCAO", "REFORCO", "RETIRADA"),
+                JsonPath.read(fechado, "$.movimentos[*].tipo"));
+        assertEquals("{\"caixa\":null}", ler("/caixa"));
+        criar("/vendas", emDinheiro); // sem caixa aberto a venda segue
+        assertEquals(6, contar("caixa_movimento"));
+        ler("/caixa/" + ultimo("caixa"));
+        String relatorioCaixa = ler("/relatorios/caixa?" + PERIODO);
+        assertEquals(List.of("DINHEIRO", "PIX"), JsonPath.read(relatorioCaixa, "$.totais.formas[*].forma"));
+        assertEquals(2 * pago, JsonPath.<Double>read(relatorioCaixa, "$.totais.vendasDinheiro"), 0.001);
+        assertEquals(devolvido, JsonPath.<Double>read(relatorioCaixa, "$.totais.devolucoes"), 0.001);
+        conferirMovimentacoes();
+
         // Relatorios e dashboards
         for (String rota : List.of("/vendas?" + PERIODO, "/estoque", "/faturamento?ano=" + LocalDate.now().getYear(),
                 "/produtos?" + PERIODO, "/clientes", "/clientes?" + PERIODO, "/produtos-mais-vendidos",
@@ -290,6 +325,20 @@ class BancoRealTest {
         for (String rota : List.of("/stats-vendedor", "/grafico-vendedor", "/minhas-vendas")) {
             ler("/dashboard" + rota);
         }
+        // Telas por funcionario: a vendedora perde as vendas e ganha o estoque
+        ler("/vendas");
+        chamar(HttpMethod.GET, "/estoque", null, 403);
+        String antiga = token;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        alterar("/funcionarios/" + vera, "{\"nome\":\"Vera L\",\"cargo\":\"VENDEDOR\",\"login\":\"vera\",\"ativo\":true,"
+                + "\"telas\":[\"ESTOQUE\"]}");
+        token = antiga;
+        chamar(HttpMethod.GET, "/estoque", null, 401); // entra de novo para o menu mudar
+        String sessao = entrar("vera", "senha-da-vera");
+        assertEquals(List.of("ESTOQUE"), JsonPath.read(sessao, "$.telas"));
+        token = JsonPath.read(sessao, "$.token");
+        ler("/estoque");
+        chamar(HttpMethod.GET, "/vendas", null, 403);
         jdbc.update("UPDATE usuario SET cargo = 'GERENTE_ESTOQUE' WHERE id = ?", vera);
         ler("/dashboard/stats-estoque");
 

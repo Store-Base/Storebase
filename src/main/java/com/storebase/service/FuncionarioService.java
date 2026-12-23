@@ -61,8 +61,13 @@ public class FuncionarioService {
             funcionario.setSenha(existente.getSenha()); // já é hash, copia sem reprocessar
         }
         boolean trocouCargo = !Objects.equals(funcionario.getCargo(), existente.getCargo());
+        // Sem as telas no pedido, ficam as que a pessoa tinha. Com o cargo novo, valem as sugeridas dele.
+        if (funcionario.semTelasInformadas() && !trocouCargo) {
+            funcionario.setTelas(existente.getTelas());
+        }
+        boolean trocouTelas = !funcionario.getTelas().equals(existente.getTelas());
         funcionario.setTrocarSenha(existente.isTrocarSenha() && !trocouSenha);
-        funcionario.setVersaoSessao(existente.getVersaoSessao() + (trocouSenha || trocouCargo ? 1 : 0));
+        funcionario.setVersaoSessao(existente.getVersaoSessao() + (trocouSenha || trocouCargo || trocouTelas ? 1 : 0));
         funcionarioRepository.atualizar(funcionario);
     }
 

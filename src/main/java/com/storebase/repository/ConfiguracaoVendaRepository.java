@@ -18,8 +18,15 @@ public class ConfiguracaoVendaRepository {
                 .stream().findFirst().orElse(false);
     }
 
-    public void salvar(boolean descontoPorItem) {
-        jdbcTemplate.update("INSERT INTO configuracao_venda (id, desconto_por_item) VALUES (1, ?) "
-                + "ON CONFLICT (id) DO UPDATE SET desconto_por_item = EXCLUDED.desconto_por_item", descontoPorItem);
+    /** Desligado ate alguem ligar em Configuracoes. */
+    public boolean regimeCaixa() {
+        return jdbcTemplate.queryForList("SELECT regime_caixa FROM configuracao_venda WHERE id = 1", Boolean.class)
+                .stream().findFirst().orElse(false);
+    }
+
+    public void salvar(boolean descontoPorItem, boolean regimeCaixa) {
+        jdbcTemplate.update("INSERT INTO configuracao_venda (id, desconto_por_item, regime_caixa) VALUES (1, ?, ?) "
+                + "ON CONFLICT (id) DO UPDATE SET desconto_por_item = EXCLUDED.desconto_por_item, "
+                + "regime_caixa = EXCLUDED.regime_caixa", descontoPorItem, regimeCaixa);
     }
 }

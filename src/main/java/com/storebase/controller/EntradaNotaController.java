@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.EntradaNota;
+import com.storebase.security.Acesso;
 import com.storebase.service.EntradaNotaService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/entradas")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','GERENTE_ESTOQUE')")
+@PreAuthorize(Acesso.ENTRADAS)
 public class EntradaNotaController {
 
     private static final int TAMANHO_MAXIMO = 5 * 1024 * 1024;

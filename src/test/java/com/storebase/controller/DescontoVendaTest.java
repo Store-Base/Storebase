@@ -22,6 +22,7 @@ import java.util.Optional;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -162,10 +163,10 @@ class DescontoVendaTest extends ApiTestBase {
         String corpo = "{\"descontoPorItem\":true}";
         mvc.perform(put("/configuracoes/venda").header(AUTHORIZATION, token("VENDEDOR"))
                 .contentType(MediaType.APPLICATION_JSON).content(corpo)).andExpect(status().isForbidden());
-        verify(configuracaoVendaRepository, never()).salvar(eq(true));
+        verify(configuracaoVendaRepository, never()).salvar(eq(true), anyBoolean());
         mvc.perform(put("/configuracoes/venda").header(AUTHORIZATION, token("ADMINISTRADOR"))
                 .contentType(MediaType.APPLICATION_JSON).content(corpo)).andExpect(status().isNoContent());
-        verify(configuracaoVendaRepository).salvar(true);
+        verify(configuracaoVendaRepository).salvar(true, false);
         mvc.perform(get("/configuracoes/venda").header(AUTHORIZATION, token("VENDEDOR")))
                 .andExpect(jsonPath("$.descontoPorItem").value(false));
         verify(vendaRepository, never()).inserirPedido(any());

@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import com.storebase.model.ConfiguracaoVenda;
+import com.storebase.repository.CaixaRepository;
 import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ConfiguracaoVendaRepository;
 import com.storebase.util.CondicaoPagamento;
@@ -27,20 +28,29 @@ public class DescontoService {
     @Autowired
     private CategoriaRepository categoriaRepository;
 
+    @Autowired
+    private CaixaRepository caixaRepository;
+
     /** @param descontoUnitario em reais, por unidade */
     public record Item(String produto, String categoria, int quantidade, double precoUnitario,
                        double descontoUnitario) {
     }
 
     public ConfiguracaoVenda buscarConfiguracao() {
-        return new ConfiguracaoVenda(configuracaoRepository.descontoPorItem());
+        return new ConfiguracaoVenda(configuracaoRepository.descontoPorItem(), configuracaoRepository.regimeCaixa());
     }
 
     public void salvarConfiguracao(ConfiguracaoVenda configuracao) {
-        if (configuracao.descontoPorItem() == null) {
+        if (configuracao.descontoPorItem() == null && configuracao.regimeCaixa() == null) {
             throw new IllegalArgumentException("Informe se o desconto é por item ou no total.");
         }
-        configuracaoRepository.salvar(configuracao.descontoPorItem());
+        ConfiguracaoVenda atual = buscarConfiguracao();
+        if (Boolean.FALSE.equals(configuracao.regimeCaixa()) && caixaRepository.buscarAberto().isPresent()) {
+            throw new IllegalArgumentException("Feche o caixa aberto antes de desligar o regime de caixa.");
+        }
+        configuracaoRepository.salvar(
+                configuracao.descontoPorItem() == null ? atual.descontoPorItem() : configuracao.descontoPorItem(),
+                configuracao.regimeCaixa() == null ? atual.regimeCaixa() : configuracao.regimeCaixa());
     }
 
     /**

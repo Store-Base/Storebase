@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.Funcionario;
+import com.storebase.security.Acesso;
 import com.storebase.security.JwtUtil;
 import com.storebase.service.FuncionarioService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -16,7 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/funcionarios")
-@PreAuthorize("hasRole('ADMINISTRADOR')")
+@PreAuthorize(Acesso.ADMINISTRADOR)
 public class FuncionarioController {
 
     @Autowired
@@ -80,6 +81,7 @@ public class FuncionarioController {
         sessao.put("id",    funcionario.getId());
         sessao.put("nome",  funcionario.getNome());
         sessao.put("cargo", funcionario.getCargo());
+        sessao.put("telas", funcionario.getTelas());
         sessao.put("token", jwtUtil.gerarToken(funcionario));
         sessao.put("trocarSenha", funcionario.isTrocarSenha());
         return sessao;

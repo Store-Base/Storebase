@@ -2,6 +2,7 @@ package com.storebase;
 
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
+import com.storebase.repository.CaixaRepository;
 import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ConfiguracaoTributariaRepository;
@@ -56,6 +57,8 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @MockitoBean
+    protected CaixaRepository caixaRepository;
     @MockitoBean
     protected CategoriaRepository categoriaRepository;
     @MockitoBean
