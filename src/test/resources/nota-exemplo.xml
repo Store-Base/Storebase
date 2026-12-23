@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nota fictícia, só para testar a importação. Não tem valor fiscal nem assinatura. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe Id="NFe35261211222333000181550010000050101123456780" versao="4.00">
+    <ide><cUF>35</cUF><cNF>12345678</cNF><natOp>Venda de mercadoria</natOp><mod>55</mod><serie>1</serie><nNF>5010</nNF><dhEmi>2026-12-21T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
+    <emit><CNPJ>11222333000181</CNPJ><xNome>Distribuidora Exemplo Ltda</xNome></emit>
+    
+    <det nItem="1">
+      <prod><cProd>F1</cProd><cEAN>7891000000014</cEAN><xProd>Teclado mecânico compacto 60%</xProd><NCM>84716052</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>8.0000</qCom><vUnCom>150.0000000000</vUnCom><vProd>1200.00</vProd><cEANTrib>7891000000014</cEANTrib><uTrib>UN</uTrib><qTrib>8.0000</qTrib><vUnTrib>150.0000000000</vUnTrib><indTot>1</indTot></prod>
+      <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS><IPI><cEnq>999</cEnq><IPITrib><CST>50</CST><vBC>1200.00</vBC><pIPI>5.00</pIPI><vIPI>60.00</vIPI></IPITrib></IPI></imposto>
+    </det>
+    <det nItem="2">
+      <prod><cProd>MSP-90</cProd><cEAN>7891000000021</cEAN><xProd>Mousepad grande 90x40 cm</xProd><NCM>40169990</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>20.0000</qCom><vUnCom>25.0000000000</vUnCom><vProd>500.00</vProd><cEANTrib>7891000000021</cEANTrib><uTrib>UN</uTrib><qTrib>20.0000</qTrib><vUnTrib>25.0000000000</vUnTrib><indTot>1</indTot></prod>
+      <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+    </det>
+    <det nItem="3">
+      <prod><cProd>CB-FIBRA</cProd><cEAN>SEM GTIN</cEAN><xProd>Cabo de fibra óptica</xProd><NCM>85447010</NCM><CFOP>5102</CFOP><uCom>M</uCom><qCom>12.5000</qCom><vUnCom>6.0000000000</vUnCom><vProd>75.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>M</uTrib><qTrib>12.5000</qTrib><vUnTrib>6.0000000000</vUnTrib><indTot>1</indTot></prod>
+      <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+    </det>
+    <total><ICMSTot><vProd>1775.00</vProd><vIPI>60.00</vIPI><vNF>1835.00</vNF></ICMSTot></total>
+  </infNFe>
+</NFe>
+</nfeProc>

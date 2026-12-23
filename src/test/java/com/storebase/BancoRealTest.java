@@ -1,0 +1,333 @@
+package com.storebase;
+
+import com.jayway.jsonpath.JsonPath;
+import com.storebase.config.PreparacaoInicial;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.DatabasePopulatorUtils;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+
+/**
+ * T31: roda o schema.sql e o SQL dos repositorios num PostgreSQL de verdade, pela API.
+ * Os outros testes simulam o banco e nao veem um erro de SQL. So roda com TESTE_DB_URL,
+ * TESTE_DB_USER e TESTE_DB_PASSWORD. Cria um schema proprio e o apaga no fim, sem tocar no resto do banco.
+ */
+@SpringBootTest(properties = {
+        "jwt.secret=" + ApiTestBase.SEGREDO,
+        "storebase.admin.login=dono",
+        "storebase.admin.senha=" + BancoRealTest.SENHA,
+        "storebase.dados-exemplo=true"
+})
+@AutoConfigureMockMvc
+@EnabledIfEnvironmentVariable(named = "TESTE_DB_URL", matches = ".+")
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class BancoRealTest {
+
+    static final String SENHA = "senha-do-teste";
+    private static final String SCHEMA = "teste_" + UUID.randomUUID().toString().replace("-", "");
+    private static final String HOJE = LocalDate.now().toString();
+    private static final String PERIODO = "dataInicio=" + LocalDate.now().minusDays(1)
+            + "&dataFim=" + LocalDate.now().plusDays(1);
+
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private DataSource dataSource;
+    @Autowired
+    private PreparacaoInicial preparacao;
+
+    private String token;
+
+    @DynamicPropertySource
+    static void banco(DynamicPropertyRegistry propriedades) throws SQLException {
+        executar("CREATE SCHEMA " + SCHEMA);
+        String url = System.getenv("TESTE_DB_URL");
+        propriedades.add("spring.datasource.url",
+                () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
+        propriedades.add("spring.datasource.username", () -> System.getenv("TESTE_DB_USER"));
+        propriedades.add("spring.datasource.password", () -> System.getenv("TESTE_DB_PASSWORD"));
+    }
+
+    @AfterAll
+    static void apagarSchema() throws SQLException {
+        executar("DROP SCHEMA " + SCHEMA + " CASCADE");
+    }
+
+    private static void executar(String sql) throws SQLException {
+        try (Connection conexao = DriverManager.getConnection(System.getenv("TESTE_DB_URL"),
+                System.getenv("TESTE_DB_USER"), System.getenv("TESTE_DB_PASSWORD"));
+             var comando = conexao.createStatement()) {
+            comando.execute(sql);
+        }
+    }
+
+    @Test
+    @Order(1)
+    void bancoNovoSoTemOAdministradorDasVariaveis() throws Exception {
+        assertEquals(List.of("dono"), jdbc.queryForList("SELECT login FROM usuario", String.class));
+        assertEquals(10, contar("produto"));
+        assertEquals(8, contar("cliente"));
+
+        // Subir de novo nao repete nada nem troca a senha.
+        subirDeNovo();
+        assertEquals(1, contar("usuario"));
+        assertEquals(10, contar("produto"));
+        assertEquals(8, contar("cliente"));
+        entrar("dono", SENHA);
+    }
+
+    @Test
+    @Order(2)
+    void bancoAntigoPedeATrocaDasSenhasPublicas() throws Exception {
+        // O hash de demonstracao da v2.4, e uma senha em texto puro de antes da v1.2.
+        jdbc.update("INSERT INTO usuario (nome, cargo, login, senha) VALUES "
+                + "('Demo', 'VENDEDOR', 'demo', '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe'),"
+                + "('Antigo', 'VENDEDOR', 'antigo', 'texto-puro')");
+        subirDeNovo();
+
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE trocar_senha", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE senha NOT LIKE '$2%'", Integer.class));
+        String antigo = entrar("antigo", "texto-puro");
+        assertTrue(JsonPath.<Boolean>read(antigo, "$.trocarSenha"));
+
+        token = JsonPath.read(antigo, "$.token");
+        chamar(HttpMethod.GET, "/produtos", null, 403);
+        token = JsonPath.read(chamar(HttpMethod.PUT, "/funcionarios/minha-senha",
+                "{\"senhaAtual\":\"texto-puro\",\"novaSenha\":\"senha-nova\"}", 200), "$.token");
+        chamar(HttpMethod.GET, "/produtos", null, 200);
+        subirDeNovo();
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE trocar_senha", Integer.class));
+    }
+
+    @Test
+    @Order(3)
+    void todasAsRotasFuncionamNoBanco() throws Exception {
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        // Funcionarios
+        criar("/funcionarios", "{\"nome\":\"Vera\",\"cargo\":\"VENDEDOR\",\"login\":\"vera\",\"senha\":\"senha-da-vera\"}");
+        int vera = JsonPath.<List<Integer>>read(ler("/funcionarios"), "$[?(@.login=='vera')].id").get(0);
+        alterar("/funcionarios/" + vera, "{\"nome\":\"Vera L\",\"cargo\":\"VENDEDOR\",\"login\":\"vera\",\"salario\":10,\"ativo\":true}");
+        ler("/funcionarios/" + vera);
+
+        // Loja e configuracoes
+        alterar("/emitente", "{\"razaoSocial\":\"Loja\",\"cnpj\":\"11222333000181\",\"uf\":\"PR\",\"codigoIbge\":\"4106407\","
+                + "\"regimeTributario\":\"LUCRO_PRESUMIDO\",\"regimeIbsCbs\":\"REGULAR\"}");
+        ler("/emitente");
+        alterar("/tributos/configuracao", "{\"reformaAtiva\":true,\"inicioCobranca\":\"" + HOJE + "\"}");
+        ler("/tributos/configuracao");
+        String regra = "{\"ncm\":\"84713012\",\"ufDestino\":\"PR\",\"vigenciaInicio\":\"" + HOJE + "\",\"cstIbsCbs\":\"000\","
+                + "\"cClassTrib\":\"000001\",\"aliqCbs\":1,\"aliqIbsUf\":1,\"aliqIbsMun\":0,\"cstIcms\":\"00\",\"aliqIcms\":18}";
+        criar("/tributos/matriz", regra);
+        ler("/tributos/matriz");
+        ler("/tributos/matriz?ncm=84713012&uf=PR");
+        ler("/tributos/matriz/vigente?ncm=84713012&uf=PR");
+        alterar("/tributos/matriz/" + ultimo("matriz_tributaria"), regra);
+        ler("/configuracoes/venda");
+        criar("/formas-pagamento", "{\"nome\":\"Vale\",\"maximoParcelas\":2}");
+        alterar("/formas-pagamento/VALE", "{\"nome\":\"Vale loja\",\"maximoParcelas\":3,\"ativo\":true}");
+        ler("/formas-pagamento");
+
+        // Categorias, produtos e estoque
+        criar("/categorias", "{\"nome\":\"Teste\",\"limiteDesconto\":50}");
+        alterar("/categorias/" + ultimo("categoria"), "{\"nome\":\"Testes\",\"limiteDesconto\":60}");
+        ler("/categorias");
+        criar("/produtos", produto("T-1", 100, "7891000100103"));
+        int produto = ultimo("produto");
+        alterar("/produtos/" + produto, produto("T-1", 120, "7891000100103"));
+        for (String rota : List.of("", "?page=0&search=tes", "/inativos", "/inativos?page=0&search=x", "/" + produto,
+                "/buscar?nome=tes", "/codigo/T-1", "/codigo-barras/7891000100103", "/estoque-baixo",
+                "/estoque-baixo?limite=5", "/" + produto + "/historico-preco")) {
+            ler("/produtos" + rota);
+        }
+        chamar(HttpMethod.PATCH, "/produtos/" + produto + "/estoque", "{\"quantidade\":2}", 2);
+        chamar(HttpMethod.POST, "/estoque/entrada", "{\"produtoId\":" + produto + ",\"quantidade\":3}", 2);
+        chamar(HttpMethod.POST, "/estoque/ajuste", "{\"produtoId\":" + produto + ",\"quantidade\":50}", 2);
+        ler("/estoque");
+        chamar(HttpMethod.DELETE, "/produtos/" + produto, null, 2);
+        chamar(HttpMethod.PATCH, "/produtos/" + produto + "/reativar", null, 2);
+
+        // Clientes e credito
+        criar("/clientes", "{\"nome\":\"Cliente Teste\",\"cpf\":\"52998224725\",\"email\":\"c@teste.com\"}");
+        int cliente = ultimo("cliente");
+        alterar("/clientes/" + cliente, "{\"nome\":\"Cliente Teste 2\",\"cpf\":\"52998224725\",\"email\":\"c@teste.com\"}");
+        for (String rota : List.of("", "?page=0&search=teste", "/" + cliente, "/buscar?nome=teste", "/cpf/52998224725")) {
+            ler("/clientes" + rota);
+        }
+        alterar("/clientes/" + cliente + "/credito/limite", "{\"limite\":500}");
+        chamar(HttpMethod.POST, "/clientes/" + cliente + "/credito", "{\"valor\":30,\"observacao\":\"brinde\"}", 2);
+
+        // Venda, com tributos, credito e desconto
+        String itens = "\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":2}]";
+        chamar(HttpMethod.POST, "/tributos/codigos", "{\"clienteId\":" + cliente + ",\"entrega\":false," + itens + "}", 200);
+        chamar(HttpMethod.POST, "/tributos/simular", "{\"clienteId\":" + cliente + ",\"entrega\":false," + itens + "}", 200);
+        int venda = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"PIX\",\"desconto\":10,"
+                + "\"creditoUsado\":20," + itens + "}"), "$.id");
+        criar("/vendas", "{\"formaPagamento\":\"CARTAO_CREDITO\",\"parcelas\":3,\"taxaJuros\":2," + itens + "}");
+        assertEquals(46, jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id = ?", Integer.class, produto));
+        assertEquals(2, contar("pedido"));
+        assertTrue(contar("item_pedido_imposto") > 0);
+        for (String rota : List.of("", "?" + PERIODO + "&formaPagamento=PIX", "/" + venda, "/" + venda + "/tributos",
+                "/cliente/" + cliente, "/" + venda + "/comprovante")) {
+            ler("/vendas" + rota);
+        }
+
+        // Orcamento, editado e convertido
+        int orcamento = JsonPath.read(criar("/orcamentos", orcamento(cliente, produto, 1)), "$.id");
+        alterar("/orcamentos/" + orcamento, orcamento(cliente, produto, 2));
+        ler("/orcamentos");
+        ler("/orcamentos/" + orcamento);
+        criar("/orcamentos/" + orcamento + "/converter", null);
+        int descartado = JsonPath.read(criar("/orcamentos", orcamento(cliente, produto, 1)), "$.id");
+        chamar(HttpMethod.POST, "/orcamentos/" + descartado + "/itens",
+                "{\"produto\":{\"id\":1},\"quantidade\":1,\"precoUnitario\":5}", 2);
+        chamar(HttpMethod.DELETE, "/orcamentos/" + descartado + "/itens/1", null, 2);
+        chamar(HttpMethod.DELETE, "/orcamentos/" + descartado, null, 2);
+
+        // Devolucao, em credito e em dinheiro
+        ler("/devolucoes/venda/" + venda);
+        for (boolean credito : new boolean[]{true, false}) {
+            criar("/devolucoes", "{\"vendaId\":" + venda + ",\"gerarCredito\":" + credito + ",\"motivo\":\"teste\","
+                    + "\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":1,\"voltaEstoque\":true}]}");
+        }
+        ler("/devolucoes");
+        ler("/devolucoes/" + ultimo("devolucao"));
+        ler("/clientes/" + cliente + "/credito");
+        ler("/clientes/" + cliente + "/historico");
+
+        // Entrada por nota, com um produto da loja e um novo
+        criar("/entradas", "{\"numero\":\"10\",\"serie\":\"1\",\"fornecedor\":\"Fornecedor\",\"documentoFornecedor\":\"11222333000181\","
+                + "\"dataEmissao\":\"" + HOJE + "\",\"atualizarCusto\":true,\"itens\":["
+                + "{\"produtoId\":" + produto + ",\"codigoFornecedor\":\"F1\",\"descricao\":\"Item\",\"quantidade\":2,\"valorTotal\":100},"
+                + "{\"novoProduto\":" + produto("T-2", 50, "") + ",\"codigoFornecedor\":\"F2\",\"descricao\":\"Novo\","
+                + "\"quantidade\":1,\"valorTotal\":20}]}");
+        ler("/entradas");
+        String nota = ler("/entradas/xml", new ClassPathResource("nota-exemplo.xml").getContentAsByteArray());
+        assertEquals(produto, JsonPath.<Integer>read(nota, "$.itens[0].produto.id")); // reconhecido pela entrada acima
+
+        // Relatorios e dashboards
+        for (String rota : List.of("/vendas?" + PERIODO, "/estoque", "/faturamento?ano=" + LocalDate.now().getYear(),
+                "/produtos?" + PERIODO, "/clientes", "/clientes?" + PERIODO, "/produtos-mais-vendidos",
+                "/produtos-mais-vendidos?" + PERIODO)) {
+            ler("/relatorios" + rota);
+        }
+        for (String rota : List.of("/stats", "/grafico", "/ultimas-vendas", "/tributos?" + PERIODO)) {
+            ler("/dashboard" + rota);
+        }
+        alterar("/configuracoes/venda", "{\"descontoPorItem\":true}");
+
+        token = JsonPath.read(entrar("vera", "senha-da-vera"), "$.token");
+        for (String rota : List.of("/stats-vendedor", "/grafico-vendedor", "/minhas-vendas")) {
+            ler("/dashboard" + rota);
+        }
+        jdbc.update("UPDATE usuario SET cargo = 'GERENTE_ESTOQUE' WHERE id = ?", vera);
+        ler("/dashboard/stats-estoque");
+
+        // Exclusoes
+        String daVera = token;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        chamar(HttpMethod.DELETE, "/clientes/" + cliente, null, 2);
+        criar("/categorias", "{\"nome\":\"Vazia\"}");
+        chamar(HttpMethod.DELETE, "/categorias/" + ultimo("categoria"), null, 2);
+        chamar(HttpMethod.DELETE, "/funcionarios/" + vera, null, 2);
+        token = daVera;
+        chamar(HttpMethod.GET, "/produtos", null, 401);
+    }
+
+    private static String produto(String codigo, int preco, String codigoBarras) {
+        return "{\"nome\":\"Teste " + codigo + "\",\"codigo\":\"" + codigo + "\",\"precoVenda\":" + preco + ",\"custo\":40,"
+                + "\"categoria\":\"Testes\",\"quantidadeEstoque\":10,\"estoqueMinimo\":2,\"codigoBarras\":\"" + codigoBarras + "\","
+                + "\"ncm\":\"84713012\"}";
+    }
+
+    private static String orcamento(int cliente, int produto, int quantidade) {
+        return "{\"clienteId\":" + cliente + ",\"clienteNome\":\"Cliente Teste\",\"validadeDias\":5,\"formaPagamento\":\"PIX\","
+                + "\"parcelas\":1,\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":" + quantidade
+                + ",\"precoUnitario\":90}]}";
+    }
+
+    /** O mesmo que reiniciar o servidor: schema.sql e preparacao inicial outra vez. */
+    private void subirDeNovo() {
+        var script = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
+        script.setSqlScriptEncoding("UTF-8");
+        DatabasePopulatorUtils.execute(script, dataSource);
+        preparacao.run(null);
+    }
+
+    private int contar(String tabela) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM " + tabela, Integer.class);
+    }
+
+    private int ultimo(String tabela) {
+        return jdbc.queryForObject("SELECT MAX(id) FROM " + tabela, Integer.class);
+    }
+
+    private String entrar(String login, String senha) throws Exception {
+        token = null;
+        return chamar(HttpMethod.POST, "/funcionarios/autenticar",
+                "{\"login\":\"" + login + "\",\"senha\":\"" + senha + "\"}", 200);
+    }
+
+    private String ler(String rota) throws Exception {
+        return chamar(HttpMethod.GET, rota, null, 200);
+    }
+
+    private String ler(String rota, byte[] corpo) throws Exception {
+        var resposta = mvc.perform(request(HttpMethod.POST, rota).header(AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_XML).content(corpo)).andReturn().getResponse();
+        assertEquals(200, resposta.getStatus(), () -> rota + " " + texto(resposta));
+        return texto(resposta);
+    }
+
+    private String criar(String rota, String corpo) throws Exception {
+        return chamar(HttpMethod.POST, rota, corpo, 201);
+    }
+
+    private void alterar(String rota, String corpo) throws Exception {
+        chamar(HttpMethod.PUT, rota, corpo, 2);
+    }
+
+    /** @param esperado o status exato, ou so 2 para qualquer 2xx */
+    private String chamar(HttpMethod metodo, String rota, String corpo, int esperado) throws Exception {
+        var chamada = request(metodo, rota);
+        if (token != null) chamada.header(AUTHORIZATION, "Bearer " + token);
+        if (corpo != null) chamada.contentType(MediaType.APPLICATION_JSON).content(corpo);
+        var resposta = mvc.perform(chamada).andReturn().getResponse();
+        int status = esperado == 2 ? resposta.getStatus() / 100 : resposta.getStatus();
+        assertEquals(esperado, status, () -> metodo + " " + rota + " devolveu " + resposta.getStatus() + ": " + texto(resposta));
+        return texto(resposta);
+    }
+
+    private static String texto(org.springframework.mock.web.MockHttpServletResponse resposta) {
+        return new String(resposta.getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+}
