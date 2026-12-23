@@ -1,12 +1,13 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
  * Preco que vale no lugar do de venda entre duas datas, com as duas incluidas.
  * No PUT do produto, os tres campos nulos tiram a promocao.
  */
-public record Promocao(Double preco, LocalDate inicio, LocalDate fim) {
+public record Promocao(BigDecimal preco, LocalDate inicio, LocalDate fim) {
 
     public boolean vazia() {
         return preco == null && inicio == null && fim == null;

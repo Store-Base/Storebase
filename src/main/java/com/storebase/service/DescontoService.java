@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 
@@ -37,8 +36,8 @@ public class DescontoService {
     private CaixaRepository caixaRepository;
 
     /** @param descontoUnitario em reais, por unidade */
-    public record Item(String produto, String categoria, int quantidade, double precoUnitario,
-                       double descontoUnitario) {
+    public record Item(String produto, String categoria, int quantidade, BigDecimal precoUnitario,
+                       BigDecimal descontoUnitario) {
     }
 
     public ConfiguracaoVenda buscarConfiguracao() {
@@ -66,34 +65,34 @@ public class DescontoService {
      *
      * @param informado desconto total enviado; com o desconto por item, pode vir zerado ou com a soma dos itens
      */
-    public double conferir(double informado, List<Item> itens) {
-        double nosItens = somar(itens);
+    public BigDecimal conferir(BigDecimal informado, List<Item> itens) {
+        BigDecimal nosItens = somar(itens);
         if (!configuracaoRepository.descontoPorItem()) {
-            if (nosItens > 0) {
+            if (nosItens.signum() > 0) {
                 throw new IllegalArgumentException("O desconto da loja é no total da venda, e não por item.");
             }
             conferirLimites(informado, itens);
             return informado;
         }
-        if (informado != 0 && informado != nosItens) {
+        if (informado.signum() != 0 && informado.compareTo(nosItens) != 0) {
             throw new IllegalArgumentException("O desconto da loja é por item, e não no total da venda.");
         }
-        conferirLimites(0, itens);
+        conferirLimites(Dinheiro.ZERO, itens);
         return nosItens;
     }
 
     /** @param noTotal parte do desconto que nao esta em nenhum item */
-    public void conferirLimites(double noTotal, List<Item> itens) {
-        double somaItens = Dinheiro.arredondar(itens.stream()
-                .mapToDouble(item -> item.precoUnitario() * item.quantidade()).sum());
+    public void conferirLimites(BigDecimal noTotal, List<Item> itens) {
+        BigDecimal somaItens = Dinheiro.somar(itens,
+                item -> Dinheiro.vezes(item.precoUnitario(), item.quantidade()));
         CondicaoPagamento.validarDesconto(noTotal, somaItens);
         for (Item item : itens) {
-            if (item.descontoUnitario() < 0 || item.descontoUnitario() > item.precoUnitario()) {
+            if (item.descontoUnitario().signum() < 0 || item.descontoUnitario().compareTo(item.precoUnitario()) > 0) {
                 throw new IllegalArgumentException("O desconto de " + item.produto()
                         + " deve ficar entre zero e o preço do produto.");
             }
         }
-        if (noTotal == 0 && somar(itens) == 0) {
+        if (noTotal.signum() == 0 && somar(itens).signum() == 0) {
             return;
         }
 
@@ -101,14 +100,14 @@ public class DescontoService {
         for (Item item : itens) {
             BigDecimal limite = item.categoria() == null ? null : limites.get(item.categoria());
             if (limite == null) continue;
-            double maximoUnitario = percentual(item.precoUnitario(), limite);
-            if (item.descontoUnitario() > maximoUnitario) {
+            BigDecimal maximoUnitario = percentual(item.precoUnitario(), limite);
+            if (item.descontoUnitario().compareTo(maximoUnitario) > 0) {
                 throw new IllegalArgumentException("O desconto de " + item.produto() + " passa do limite da categoria "
                         + item.categoria() + ", que é de " + texto(limite) + "%. O máximo é "
                         + Dinheiro.formatar(maximoUnitario) + " por unidade.");
             }
-            double maximoNoTotal = percentual(somaItens, limite);
-            if (noTotal > maximoNoTotal) {
+            BigDecimal maximoNoTotal = percentual(somaItens, limite);
+            if (noTotal.compareTo(maximoNoTotal) > 0) {
                 throw new IllegalArgumentException("O desconto passa do limite da categoria " + item.categoria()
                         + ", que é de " + texto(limite) + "% e vale para " + item.produto()
                         + ". O máximo no total é " + Dinheiro.formatar(maximoNoTotal) + ".");
@@ -116,14 +115,12 @@ public class DescontoService {
         }
     }
 
-    public static double somar(List<Item> itens) {
-        return Dinheiro.arredondar(itens.stream()
-                .mapToDouble(item -> item.descontoUnitario() * item.quantidade()).sum());
+    public static BigDecimal somar(List<Item> itens) {
+        return Dinheiro.somar(itens, item -> Dinheiro.vezes(item.descontoUnitario(), item.quantidade()));
     }
 
-    private static double percentual(double valor, BigDecimal limite) {
-        return BigDecimal.valueOf(valor).multiply(limite).movePointLeft(2)
-                .setScale(2, RoundingMode.HALF_UP).doubleValue();
+    private static BigDecimal percentual(BigDecimal valor, BigDecimal limite) {
+        return Dinheiro.arredondar(valor.multiply(limite).movePointLeft(2));
     }
 
     private static String texto(BigDecimal limite) {

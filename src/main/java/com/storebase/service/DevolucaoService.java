@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.util.function.Function;
 import com.storebase.model.Devolucao;
 import com.storebase.model.Devolucao.Disponivel;
 import com.storebase.model.Devolucao.ItemDisponivel;
@@ -63,11 +64,11 @@ public class DevolucaoService {
             ItemVenda item = venda.getItens().get(i);
             itens.add(new ItemDisponivel(item.getProduto().getId(), item.getProduto().getNome(),
                     item.getProduto().getCodigo(), item.getQuantidade(), item.getQuantidadeDevolvida(),
-                    pagos.get(i).doubleValue(), item.getValorDevolvido()));
+                    pagos.get(i), item.getValorDevolvido()));
         }
-        double pagoEmDinheiro = venda.getValorTotal() - venda.getCreditoUsado();
+        BigDecimal pagoEmDinheiro = venda.getValorTotal().subtract(venda.getCreditoUsado());
         return new Disponivel(venda,
-                Dinheiro.arredondar(pagoEmDinheiro - devolucaoRepository.somarDinheiro(vendaId)), itens);
+                Dinheiro.arredondar(pagoEmDinheiro.subtract(Dinheiro.aceitar(devolucaoRepository.somarDinheiro(vendaId)))), itens);
     }
 
     @Transactional
@@ -82,7 +83,7 @@ public class DevolucaoService {
             throw new IllegalArgumentException("Esta venda foi cancelada e não aceita devolução.");
         }
 
-        List<Double> valores = new ArrayList<>();
+        List<BigDecimal> valores = new ArrayList<>();
         Set<Integer> repetidos = new HashSet<>();
         for (ItemPedido item : pedido.itens()) {
             if (!repetidos.add(item.produtoId())) {
@@ -90,16 +91,16 @@ public class DevolucaoService {
             }
             valores.add(calcularValor(item, disponivel.itens()));
         }
-        double total = Dinheiro.arredondar(valores.stream().mapToDouble(Double::doubleValue).sum());
+        BigDecimal total = Dinheiro.somar(valores, Function.identity());
 
         // O que foi pago com credito volta como credito, para ele nao virar dinheiro.
-        double maximoEmDinheiro = Math.min(total, disponivel.dinheiroDisponivel());
-        double dinheiro = pedido.gerarCredito() ? 0 : maximoEmDinheiro;
-        double credito = Dinheiro.arredondar(total - dinheiro);
+        BigDecimal maximoEmDinheiro = total.min(disponivel.dinheiroDisponivel());
+        BigDecimal dinheiro = pedido.gerarCredito() ? Dinheiro.ZERO : maximoEmDinheiro;
+        BigDecimal credito = Dinheiro.arredondar(total.subtract(dinheiro));
 
         Integer clienteId = disponivel.venda().getCliente() != null
                 ? Integer.valueOf(disponivel.venda().getCliente().getId()) : pedido.clienteId();
-        if (credito > 0 && clienteId == null) {
+        if (credito.signum() > 0 && clienteId == null) {
             throw new IllegalArgumentException("A venda não tem cliente. Escolha quem vai receber o crédito.");
         }
 
@@ -112,9 +113,9 @@ public class DevolucaoService {
                         OrigemEstoque.devolucao(pedido.vendaId(), id, motivo));
             }
         }
-        if (credito > 0) {
+        if (credito.signum() > 0) {
             // Sem escolha do usuario, o credito so volta para onde estava: o limite nao impede.
-            boolean escolhido = pedido.gerarCredito() && maximoEmDinheiro > 0;
+            boolean escolhido = pedido.gerarCredito() && maximoEmDinheiro.signum() > 0;
             creditoService.devolver(clienteId, credito, escolhido, pedido.vendaId(), id, funcionarioId);
         }
         caixaService.registrarEstorno(disponivel.venda(), pedido.formaDevolucao(), dinheiro, id, funcionarioId, motivo);
@@ -122,7 +123,7 @@ public class DevolucaoService {
     }
 
     /** Parte do acumulado: devolver um por um soma o mesmo que devolver tudo de uma vez. */
-    private static double calcularValor(ItemPedido pedido, List<ItemDisponivel> itens) {
+    private static BigDecimal calcularValor(ItemPedido pedido, List<ItemDisponivel> itens) {
         ItemDisponivel item = itens.stream().filter(outro -> outro.produtoId() == pedido.produtoId()).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Este produto não faz parte da venda."));
         int restante = item.quantidade() - item.quantidadeDevolvida();
@@ -133,6 +134,6 @@ public class DevolucaoService {
         BigDecimal ate = RateioVendaService.parte(item.valorPago(),
                 BigDecimal.valueOf(item.quantidadeDevolvida() + pedido.quantidade()),
                 BigDecimal.valueOf(item.quantidade()));
-        return Dinheiro.arredondar(ate.doubleValue() - item.valorDevolvido());
+        return Dinheiro.arredondar(ate.subtract(item.valorDevolvido()));
     }
 }

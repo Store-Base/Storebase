@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import static com.storebase.Valores.dec;
 import com.storebase.model.Produto;
 import com.storebase.model.Promocao;
 import com.storebase.repository.HistoricoPrecoRepository;
@@ -44,7 +45,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComPrecoVendaZeroLancaExcecao() {
-        Produto produto = new Produto("Mouse", "MS-001", 0, 10, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("0"), dec("10"), "Periféricos", 5);
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
         verify(produtoRepository, never()).salvar(any());
@@ -52,7 +53,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComCodigoVazioLancaExcecao() {
-        Produto produto = new Produto("Mouse", "", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "", dec("89.90"), dec("55"), "Periféricos", 5);
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
         verify(produtoRepository, never()).salvar(any());
@@ -60,7 +61,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComCodigoRepetidoLancaExcecao() {
-        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.of(new Produto()));
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
@@ -69,7 +70,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarValidoChamaSalvarDoRepositorio() {
-        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.empty());
 
         produtoService.cadastrar(produto);
@@ -79,7 +80,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarSemEstoqueMinimoUsaOPadrao() {
-        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
 
         produtoService.cadastrar(produto);
 
@@ -88,7 +89,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComEstoqueMinimoNegativoLancaExcecao() {
-        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         produto.setEstoqueMinimo(-1);
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
@@ -100,14 +101,14 @@ class ProdutoServiceTest {
         when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.of(gravado(false)));
 
         var erro = assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(
-                new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5)));
+                new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5)));
         assertTrue(erro.getMessage().contains("Reative"));
     }
 
     @Test
     void atualizarMantemOMinimoNaoInformadoEASituacaoDoCadastro() {
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado(false)));
-        Produto edicao = new Produto("Mouse novo", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto edicao = new Produto("Mouse novo", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         edicao.setId(1);
 
         produtoService.atualizar(edicao);
@@ -143,7 +144,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComCodigoDeBarrasRepetidoLancaExcecao() {
-        Produto produto = new Produto("Teclado", "TC-001", 249.90, 180, "Periféricos", 5);
+        Produto produto = new Produto("Teclado", "TC-001", dec("249.90"), dec("180"), "Periféricos", 5);
         produto.setCodigoBarras(" 7891234567895 ");
         when(produtoRepository.buscarPorCodigoBarras("7891234567895")).thenReturn(Optional.of(gravado(true)));
 
@@ -154,7 +155,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComCodigoDeBarrasVazioGravaNulo() {
-        Produto produto = new Produto("Teclado", "TC-001", 249.90, 180, "Periféricos", 5);
+        Produto produto = new Produto("Teclado", "TC-001", dec("249.90"), dec("180"), "Periféricos", 5);
         produto.setCodigoBarras("  ");
 
         produtoService.cadastrar(produto);
@@ -185,7 +186,7 @@ class ProdutoServiceTest {
     /** CT50. */
     @Test
     void ncmFicaSoComOs8DigitosEOutroTamanhoERecusado() {
-        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         produto.setNcm("1234.56.78");
         produto.setCest("12.345.67");
         produtoService.cadastrar(produto);
@@ -201,7 +202,7 @@ class ProdutoServiceTest {
 
     @Test
     void dadosFiscaisNaoInformadosUsamOPadraoNoCadastroESaoMantidosNaEdicao() {
-        Produto novo = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto novo = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         produtoService.cadastrar(novo);
         assertNull(novo.getNcm());
         assertEquals(0, novo.getOrigem());
@@ -241,7 +242,7 @@ class ProdutoServiceTest {
 
     @Test
     void origemEUnidadeForaDoPadraoSaoRecusadas() {
-        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         produto.setOrigem(9);
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
         produto.setOrigem(8);
@@ -250,7 +251,7 @@ class ProdutoServiceTest {
     }
 
     private static Produto gravado(boolean ativo) {
-        Produto produto = new Produto("Mouse", "MS-001", 89.90, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
         produto.setId(1);
         produto.setEstoqueMinimo(50);
         produto.setAtivo(ativo);
@@ -259,12 +260,12 @@ class ProdutoServiceTest {
 
     @Test
     void edicaoSomaSoADiferencaDaQuantidade() {
-        Produto gravado = new Produto("Mouse", "MS-001", 100, 55, null, 8); // vendeu 2 com a tela aberta
+        Produto gravado = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 8); // vendeu 2 com a tela aberta
         gravado.setId(1);
         gravado.setEstoqueMinimo(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado));
         when(produtoRepository.movimentarEstoque(eq(1), eq(5), any())).thenReturn(1);
-        Produto edicao = new Produto("Mouse", "MS-001", 100, 55, null, 15);
+        Produto edicao = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 15);
         edicao.setId(1);
         edicao.setQuantidadeAnterior(10);
 
@@ -279,21 +280,21 @@ class ProdutoServiceTest {
     @Test
     void promocaoValeDoInicioAoFimEOPrecoVolta() {
         LocalDate hoje = LocalDate.now();
-        assertEquals(70, comPromocao(70.0, hoje, hoje).getPrecoVigente());
-        assertEquals(70, comPromocao(70.0, hoje.minusDays(3), hoje).getPrecoVigente());
-        assertEquals(89.90, comPromocao(70.0, hoje.plusDays(1), hoje.plusDays(2)).getPrecoVigente());
-        assertEquals(89.90, comPromocao(70.0, hoje.minusDays(2), hoje.minusDays(1)).getPrecoVigente());
-        assertEquals(89.90, gravado(true).getPrecoVigente());
+        assertEquals(dec("70"), comPromocao(70.0, hoje, hoje).getPrecoVigente());
+        assertEquals(dec("70"), comPromocao(70.0, hoje.minusDays(3), hoje).getPrecoVigente());
+        assertEquals(dec("89.90"), comPromocao(70.0, hoje.plusDays(1), hoje.plusDays(2)).getPrecoVigente());
+        assertEquals(dec("89.90"), comPromocao(70.0, hoje.minusDays(2), hoje.minusDays(1)).getPrecoVigente());
+        assertEquals(dec("89.90"), gravado(true).getPrecoVigente());
     }
 
     @Test
     void promocaoInvalidaERecusada() {
         LocalDate hoje = LocalDate.now();
-        assertRecusada("menor que o de venda", new Promocao(89.90, hoje, hoje));
-        assertRecusada("maior que zero", new Promocao(0.0, hoje, hoje));
-        assertRecusada("antes do início", new Promocao(70.0, hoje.plusDays(2), hoje.plusDays(1)));
-        assertRecusada("já passou", new Promocao(70.0, hoje.minusDays(2), hoje.minusDays(1)));
-        assertRecusada("Informe o preço", new Promocao(70.0, hoje, null));
+        assertRecusada("menor que o de venda", new Promocao(dec("89.90"), hoje, hoje));
+        assertRecusada("maior que zero", new Promocao(dec("0.0"), hoje, hoje));
+        assertRecusada("antes do início", new Promocao(dec("70.0"), hoje.plusDays(2), hoje.plusDays(1)));
+        assertRecusada("já passou", new Promocao(dec("70.0"), hoje.minusDays(2), hoje.minusDays(1)));
+        assertRecusada("Informe o preço", new Promocao(dec("70.0"), hoje, null));
     }
 
     @Test
@@ -321,7 +322,7 @@ class ProdutoServiceTest {
         when(produtoRepository.buscarPorId(1))
                 .thenReturn(Optional.of(comPromocao(70.0, hoje.minusDays(9), hoje.minusDays(1))));
         Produto edicao = comPromocao(70.0, hoje.minusDays(9), hoje.minusDays(1));
-        edicao.setPrecoVenda(60);
+        edicao.setPrecoVenda(dec("60"));
 
         produtoService.atualizar(edicao);
 
@@ -337,7 +338,7 @@ class ProdutoServiceTest {
 
     private static Produto comPromocao(Double preco, LocalDate inicio, LocalDate fim) {
         Produto produto = gravado(true);
-        produto.setPromocao(new Promocao(preco, inicio, fim));
+        produto.setPromocao(new Promocao(dec(preco), inicio, fim));
         return produto;
     }
 }

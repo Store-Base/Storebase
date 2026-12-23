@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Cliente;
 import com.storebase.model.Emitente;
@@ -102,11 +103,11 @@ class TributosVendaTest extends ApiTestBase {
         orcamento.setId(3);
         orcamento.setData(LocalDate.now().toString());
         orcamento.setValidadeDias(7);
-        orcamento.setDesconto(0.0);
+        orcamento.setDesconto(dec("0.0"));
         orcamento.setFormaPagamento("PIX");
         orcamento.setParcelas(1);
-        orcamento.setTaxaJuros(0.0);
-        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(3, produto, 1, 200))));
+        orcamento.setTaxaJuros(dec("0.0"));
+        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(3, produto, 1, dec("200")))));
         when(orcamentoRepository.buscarPorId(3)).thenReturn(Optional.of(orcamento));
 
         mvc.perform(post("/orcamentos/3/converter?entrega=true").header(AUTHORIZATION, token("VENDEDOR")))
@@ -175,7 +176,7 @@ class TributosVendaTest extends ApiTestBase {
     }
 
     private void produto(int id, double preco, String ncm) {
-        Produto produto = new Produto("Produto " + id, "REF-" + id, preco, 1, "Teste", 10);
+        Produto produto = new Produto("Produto " + id, "REF-" + id, dec(preco), dec("1"), "Teste", 10);
         produto.setId(id);
         produto.setNcm(ncm);
         when(produtoRepository.buscarPorId(id)).thenReturn(Optional.of(produto));

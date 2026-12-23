@@ -110,8 +110,8 @@ public class SimulacaoTributosService {
         // O que ja saiu de cada item nao entra na divisao: so se divide o desconto dado no total.
         BigDecimal noTotal = entrada.desconto() == null
                 ? BigDecimal.ZERO : dinheiro(entrada.desconto()).subtract(nosItens);
-        CondicaoPagamento.validarDesconto(noTotal.doubleValue(),
-                valores.stream().reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue());
+        CondicaoPagamento.validarDesconto(noTotal,
+                valores.stream().reduce(BigDecimal.ZERO, BigDecimal::add));
         List<BigDecimal> liquidos = calculadora.ratearDesconto(valores, noTotal);
 
         List<String> avisos = new ArrayList<>();
@@ -172,7 +172,7 @@ public class SimulacaoTributosService {
 
     private static BigDecimal preco(SimulacaoEntrada.Item item, Produto produto) {
         BigDecimal preco = item.precoUnitario() == null
-                ? BigDecimal.valueOf(produto.getPrecoVigente()) : item.precoUnitario();
+                ? produto.getPrecoVigente() : item.precoUnitario();
         if (preco.signum() < 0) {
             throw new IllegalArgumentException("O preço não pode ser negativo no produto: " + produto.getNome());
         }

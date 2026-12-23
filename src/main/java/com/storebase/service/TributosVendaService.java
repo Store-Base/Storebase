@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Dinheiro;
 import com.storebase.model.CodigosVenda;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Orcamento;
@@ -51,29 +52,29 @@ public class TributosVendaService {
         for (int i = 0; i < tributos.size(); i++) {
             ResultadoImposto resultado = tributos.get(i).tributos();
             venda.getItens().get(i).setImpostosSomados(
-                    resultado == null ? 0 : resultado.valorSomado().doubleValue());
+                    resultado == null ? Dinheiro.ZERO : resultado.valorSomado());
         }
         return tributos.stream().filter(item -> item.tributos() != null).toList();
     }
 
     /** O que os impostos devem somar a venda convertida deste orcamento, retirada na loja. */
-    public double estimar(Orcamento orcamento) {
+    public BigDecimal estimar(Orcamento orcamento) {
         SimulacaoTributos simulacao = simulacaoService.simular(new SimulacaoEntrada(
                 orcamento.getClienteId() > 0 ? orcamento.getClienteId() : null, false,
-                BigDecimal.valueOf(orcamento.getDesconto()),
+                orcamento.getDesconto(),
                 orcamento.getItens().stream().map(item -> new SimulacaoEntrada.Item(item.getProduto().getId(),
-                        item.getQuantidade(), BigDecimal.valueOf(item.getPrecoUnitario()),
-                        BigDecimal.valueOf(item.getDescontoUnitario()), null, null)).toList()));
-        return simulacao.totais() == null ? 0 : simulacao.totais().totalSomado().doubleValue();
+                        item.getQuantidade(), item.getPrecoUnitario(),
+                        item.getDescontoUnitario(), null, null)).toList()));
+        return simulacao.totais() == null ? Dinheiro.ZERO : simulacao.totais().totalSomado();
     }
 
     private static SimulacaoEntrada montarEntrada(Venda venda, boolean entrega) {
         return new SimulacaoEntrada(
                 venda.getCliente() != null ? venda.getCliente().getId() : null, entrega,
-                BigDecimal.valueOf(venda.getDesconto()),
+                venda.getDesconto(),
                 venda.getItens().stream().map(item -> new SimulacaoEntrada.Item(item.getProduto().getId(),
-                        item.getQuantidade(), BigDecimal.valueOf(item.getPrecoUnitario()),
-                        BigDecimal.valueOf(item.getDescontoUnitario()), item.getCfop(), item.getCst())).toList());
+                        item.getQuantidade(), item.getPrecoUnitario(),
+                        item.getDescontoUnitario(), item.getCfop(), item.getCst())).toList());
     }
 
     public void gravar(int vendaId, List<SimulacaoTributos.Item> itens) {

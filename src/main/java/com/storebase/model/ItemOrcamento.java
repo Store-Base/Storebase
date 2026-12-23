@@ -1,17 +1,20 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
+
 public class ItemOrcamento {
 
     private int orcamentoId;
     private Produto produto;
     private int quantidade;
-    private double precoUnitario;
-    private double subtotal;
-    private double descontoUnitario;
+    private BigDecimal precoUnitario = Dinheiro.ZERO;
+    private BigDecimal subtotal = Dinheiro.ZERO;
+    private BigDecimal descontoUnitario = Dinheiro.ZERO;
 
     public ItemOrcamento() {}
 
-    public ItemOrcamento(int orcamentoId, Produto produto, int quantidade, double precoUnitario) {
+    public ItemOrcamento(int orcamentoId, Produto produto, int quantidade, BigDecimal precoUnitario) {
         this.orcamentoId = orcamentoId;
         this.produto = produto;
         this.quantidade = quantidade;
@@ -20,7 +23,7 @@ public class ItemOrcamento {
     }
 
     public void calcularSubtotal() {
-        this.subtotal = this.quantidade * this.precoUnitario;
+        this.subtotal = Dinheiro.vezes(this.precoUnitario, this.quantidade);
     }
 
     public int getOrcamentoId() { return orcamentoId; }
@@ -32,16 +35,16 @@ public class ItemOrcamento {
     public int getQuantidade() { return quantidade; }
     public void setQuantidade(int quantidade) { this.quantidade = quantidade; }
 
-    public double getPrecoUnitario() { return precoUnitario; }
-    public void setPrecoUnitario(double precoUnitario) { this.precoUnitario = precoUnitario; }
+    public BigDecimal getPrecoUnitario() { return precoUnitario; }
+    public void setPrecoUnitario(BigDecimal precoUnitario) { this.precoUnitario = Dinheiro.aceitar(precoUnitario); }
 
     /** Preco vezes quantidade, sem tirar o desconto do item. */
-    public double getSubtotal() { return subtotal; }
-    public void setSubtotal(double subtotal) { this.subtotal = subtotal; }
+    public BigDecimal getSubtotal() { return subtotal; }
+    public void setSubtotal(BigDecimal subtotal) { this.subtotal = Dinheiro.aceitar(subtotal); }
 
     /** Em reais, por unidade. Zero quando o desconto do orcamento e no total. */
-    public double getDescontoUnitario() { return descontoUnitario; }
-    public void setDescontoUnitario(double descontoUnitario) { this.descontoUnitario = descontoUnitario; }
+    public BigDecimal getDescontoUnitario() { return descontoUnitario; }
+    public void setDescontoUnitario(BigDecimal descontoUnitario) { this.descontoUnitario = Dinheiro.aceitar(descontoUnitario); }
 
     @Override
     public String toString() {

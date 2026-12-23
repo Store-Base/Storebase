@@ -1,5 +1,7 @@
 package com.storebase.controller;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.ItemOrcamento;
 import com.storebase.model.Orcamento;
 import com.storebase.model.Produto;
@@ -70,10 +72,10 @@ public class OrcamentoController {
         orc.setNomeComprador(body.get("clienteNome") != null ? (String) body.get("clienteNome") : "Sem nome");
         orc.setCpfCnpj((String) body.get("cpfCnpj"));
         orc.setValidadeDias(inteiro(body.get("validadeDias")));
-        orc.setDesconto(decimal(body.get("desconto")));
+        orc.setDesconto(Dinheiro.ler(body.get("desconto")));
         orc.setFormaPagamento((String) body.get("formaPagamento"));
         orc.setParcelas(inteiro(body.get("parcelas")));
-        orc.setTaxaJuros(decimal(body.get("taxaJuros")));
+        orc.setTaxaJuros(Dinheiro.ler(body.get("taxaJuros")));
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> itensJson = (List<Map<String, Object>>) body.get("itens");
@@ -83,10 +85,12 @@ public class OrcamentoController {
                 Produto p = new Produto();
                 p.setId(((Number) itemJson.get("produtoId")).intValue());
                 int qtd = ((Number) itemJson.get("quantidade")).intValue();
-                double preco = ((Number) itemJson.get("precoUnitario")).doubleValue();
+                BigDecimal preco = Dinheiro.ler(itemJson.get("precoUnitario"));
+                if (preco == null) {
+                    throw new IllegalArgumentException("Informe o preço de cada item.");
+                }
                 ItemOrcamento item = new ItemOrcamento(0, p, qtd, preco);
-                Double descontoItem = decimal(itemJson.get("descontoUnitario"));
-                item.setDescontoUnitario(descontoItem != null ? descontoItem : 0);
+                item.setDescontoUnitario(Dinheiro.ler(itemJson.get("descontoUnitario")));
                 itens.add(item);
             }
             orc.setItens(itens);
@@ -104,10 +108,6 @@ public class OrcamentoController {
 
     private static Integer inteiro(Object valor) {
         return valor != null ? ((Number) valor).intValue() : null;
-    }
-
-    private static Double decimal(Object valor) {
-        return valor != null ? ((Number) valor).doubleValue() : null;
     }
 
     @DeleteMapping("/{id}")
@@ -132,8 +132,8 @@ public class OrcamentoController {
     @PreAuthorize(Acesso.CONVERTER_ORCAMENTO)
     public ResponseEntity<Venda> converter(@PathVariable int id,
                                            @RequestParam(defaultValue = "false") boolean entrega,
-                                           @RequestParam(defaultValue = "0") double credito,
-                                           @RequestParam(required = false) Double impostosSomados) {
+                                           @RequestParam(defaultValue = "0") BigDecimal credito,
+                                           @RequestParam(required = false) BigDecimal impostosSomados) {
         Venda venda = orcamentoService.converterEmVenda(id, entrega, credito, impostosSomados);
         return ResponseEntity.status(201).body(venda);
     }

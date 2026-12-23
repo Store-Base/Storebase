@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Cliente;
 import com.storebase.model.MovimentoCredito.Tipo;
@@ -37,16 +38,16 @@ class CreditoVendaTest extends ApiTestBase {
     void clienteComCredito() {
         Cliente cliente = new Cliente("Ana", "1", "a@a.com", "");
         cliente.setId(7);
-        cliente.setSaldoCredito(80);
-        cliente.setLimiteCredito(100.0);
+        cliente.setSaldoCredito(dec("80"));
+        cliente.setLimiteCredito(dec("100.0"));
         when(clienteRepository.buscarPorId(7)).thenReturn(Optional.of(cliente));
-        Produto produto = new Produto("Mouse", "MS-001", 100, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), "Periféricos", 5);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         when(vendaRepository.inserirPedido(any())).thenReturn(30);
-        when(creditoRepository.baixar(anyInt(), anyDouble())).thenReturn(1);
-        when(creditoRepository.somar(anyInt(), anyDouble(), anyBoolean())).thenReturn(1);
+        when(creditoRepository.baixar(anyInt(), any())).thenReturn(1);
+        when(creditoRepository.somar(anyInt(), any(), anyBoolean())).thenReturn(1);
     }
 
     /** Dois mouses, R$ 200. */
@@ -66,8 +67,8 @@ class CreditoVendaTest extends ApiTestBase {
         // 200 - 80 = 120, mais 2% por parcela em 5 vezes: 12 de juros
         vender("\"clienteId\":7,\"creditoUsado\":80,\"formaPagamento\":\"BOLETO\",\"parcelas\":5,\"taxaJuros\":2,")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value(212.0));
-        verify(creditoRepository).baixar(7, 80);
-        verify(creditoRepository).registrar(7, Tipo.VENDA, -80, 30, null, 1, null);
+        verify(creditoRepository).baixar(7, dec("80"));
+        verify(creditoRepository).registrar(7, Tipo.VENDA, dec("-80"), 30, null, 1, null);
     }
 
     @Test
@@ -76,7 +77,7 @@ class CreditoVendaTest extends ApiTestBase {
         ArgumentCaptor<Venda> venda = ArgumentCaptor.forClass(Venda.class);
         verify(vendaRepository).inserirPedido(venda.capture());
         assertEquals("CREDITO_DO_CLIENTE", venda.getValue().getFormaPagamento());
-        assertEquals(200, venda.getValue().getValorTotal());
+        assertEquals(dec("200"), venda.getValue().getValorTotal());
     }
 
     @Test
@@ -89,7 +90,7 @@ class CreditoVendaTest extends ApiTestBase {
                 .andExpect(status().isBadRequest());
         verify(vendaRepository, never()).inserirPedido(any());
 
-        when(creditoRepository.baixar(7, 90)).thenReturn(0);
+        when(creditoRepository.baixar(7, dec("90"))).thenReturn(0);
         vender("\"clienteId\":7,\"creditoUsado\":90,\"formaPagamento\":\"PIX\",").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("R$ 80,00")));
     }
@@ -105,19 +106,19 @@ class CreditoVendaTest extends ApiTestBase {
                 .andExpect(jsonPath("$.limite").value(100.0));
 
         lancar("ADMINISTRADOR", "{\"valor\":10,\"observacao\":\" Fidelidade \"}").andExpect(status().isOk());
-        verify(creditoRepository).somar(7, 10, true);
-        verify(creditoRepository).registrar(7, Tipo.MANUAL, 10, null, null, 1, "Fidelidade");
+        verify(creditoRepository).somar(7, dec("10"), true);
+        verify(creditoRepository).registrar(7, Tipo.MANUAL, dec("10"), null, null, 1, "Fidelidade");
         lancar("ADMINISTRADOR", "{\"valor\":-5}").andExpect(status().isOk());
-        verify(creditoRepository).baixar(7, 5);
+        verify(creditoRepository).baixar(7, dec("5"));
     }
 
     @Test
     void recusaCreditoAcimaDoLimite() throws Exception {
-        when(creditoRepository.somar(7, 30, true)).thenReturn(0);
+        when(creditoRepository.somar(7, dec("30"), true)).thenReturn(0);
         lancar("ADMINISTRADOR", "{\"valor\":30}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("R$ 100,00")));
         lancar("ADMINISTRADOR", "{\"valor\":0}").andExpect(status().isBadRequest());
-        verify(creditoRepository, never()).registrar(anyInt(), any(), anyDouble(), any(), any(), anyInt(), any());
+        verify(creditoRepository, never()).registrar(anyInt(), any(), any(), any(), any(), anyInt(), any());
     }
 
     @Test

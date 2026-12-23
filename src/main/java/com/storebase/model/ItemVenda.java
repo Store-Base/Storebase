@@ -1,27 +1,30 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
+
 public class ItemVenda {
 
     private Produto produto;
     private int quantidade;
-    private double subtotal;
-    private double descontoUnitario;
+    private BigDecimal subtotal = Dinheiro.ZERO;
+    private BigDecimal descontoUnitario = Dinheiro.ZERO;
     private int quantidadeDevolvida;
-    private double valorDevolvido;
+    private BigDecimal valorDevolvido = Dinheiro.ZERO;
     private String cfop;
     private String cst;
-    private double impostosSomados;
+    private BigDecimal impostosSomados = Dinheiro.ZERO;
 
     public ItemVenda() {}
 
     public ItemVenda(Produto produto, int quantidade) {
         this.produto = produto;
         this.quantidade = quantidade;
-        this.subtotal = produto.getPrecoVenda() * quantidade;
+        this.subtotal = Dinheiro.vezes(produto.getPrecoVenda(), quantidade);
     }
 
     public void calcularSubtotal() {
-        this.subtotal = produto.getPrecoVenda() * quantidade;
+        this.subtotal = Dinheiro.vezes(produto.getPrecoVenda(), quantidade);
     }
 
     public Produto getProduto() { return produto; }
@@ -31,18 +34,18 @@ public class ItemVenda {
     public void setQuantidade(int quantidade) { this.quantidade = quantidade; }
 
     /** Preco vezes quantidade, sem tirar o desconto do item. */
-    public double getSubtotal() { return subtotal; }
-    public void setSubtotal(double subtotal) { this.subtotal = subtotal; }
+    public BigDecimal getSubtotal() { return subtotal; }
+    public void setSubtotal(BigDecimal subtotal) { this.subtotal = Dinheiro.aceitar(subtotal); }
 
     /** Em reais, por unidade. Zero quando o desconto da venda e no total. */
-    public double getDescontoUnitario() { return descontoUnitario; }
-    public void setDescontoUnitario(double descontoUnitario) { this.descontoUnitario = descontoUnitario; }
+    public BigDecimal getDescontoUnitario() { return descontoUnitario; }
+    public void setDescontoUnitario(BigDecimal descontoUnitario) { this.descontoUnitario = Dinheiro.aceitar(descontoUnitario); }
 
     public int getQuantidadeDevolvida() { return quantidadeDevolvida; }
     public void setQuantidadeDevolvida(int quantidadeDevolvida) { this.quantidadeDevolvida = quantidadeDevolvida; }
 
-    public double getValorDevolvido() { return valorDevolvido; }
-    public void setValorDevolvido(double valorDevolvido) { this.valorDevolvido = valorDevolvido; }
+    public BigDecimal getValorDevolvido() { return valorDevolvido; }
+    public void setValorDevolvido(BigDecimal valorDevolvido) { this.valorDevolvido = Dinheiro.aceitar(valorDevolvido); }
 
     /** Vale o desta venda, e nao o do produto. Nulo na venda antiga ou sem os dados da loja. */
     public String getCfop() { return cfop; }
@@ -53,14 +56,14 @@ public class ItemVenda {
     public void setCst(String cst) { this.cst = cst; }
 
     /** Tributos do item que somaram ao total da venda. */
-    public double getImpostosSomados() { return impostosSomados; }
-    public void setImpostosSomados(double impostosSomados) { this.impostosSomados = impostosSomados; }
+    public BigDecimal getImpostosSomados() { return impostosSomados; }
+    public void setImpostosSomados(BigDecimal impostosSomados) { this.impostosSomados = Dinheiro.aceitar(impostosSomados); }
 
     // Aliases para o frontend
     public String getNomeProduto() { return produto != null ? produto.getNome() : null; }
 
-    public double getPrecoUnitario() {
-        return quantidade != 0 ? subtotal / quantidade : 0;
+    public BigDecimal getPrecoUnitario() {
+        return quantidade != 0 ? Dinheiro.dividir(subtotal, quantidade) : Dinheiro.ZERO;
     }
 
     @Override

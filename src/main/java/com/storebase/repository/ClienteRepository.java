@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.Pagina;
 import com.storebase.util.BuscaSql;
@@ -49,9 +51,8 @@ public class ClienteRepository {
         c.setFinalidadeCompra(rs.getString("finalidade_compra"));
         c.setInscricaoMunicipal(rs.getString("inscricao_municipal"));
         c.setObservacoes(rs.getString("observacoes"));
-        c.setSaldoCredito(rs.getDouble("saldo_credito"));
-        double limite = rs.getDouble("limite_credito");
-        c.setLimiteCredito(rs.wasNull() ? null : limite);
+        c.setSaldoCredito(Dinheiro.ler(rs, "saldo_credito"));
+        c.setLimiteCredito(rs.getBigDecimal("limite_credito"));
         c.setAtivo(rs.getBoolean("ativo")); // Mapeando o status do banco para o objeto!
         return c;
     };

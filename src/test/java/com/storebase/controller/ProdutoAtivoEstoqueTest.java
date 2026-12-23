@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Produto;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProdutoAtivoEstoqueTest extends ApiTestBase {
 
     private static Produto produto(int id, int quantidade, int minimo, boolean ativo) {
-        Produto p = new Produto("Mouse", "MS-" + id, 89.90, 55, "Periféricos", quantidade);
+        Produto p = new Produto("Mouse", "MS-" + id, dec("89.90"), dec("55"), "Periféricos", quantidade);
         p.setId(id);
         p.setEstoqueMinimo(minimo);
         p.setAtivo(ativo);

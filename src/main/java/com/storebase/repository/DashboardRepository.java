@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.SituacaoEstoque;
 import com.storebase.model.VendasPeriodo;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +30,7 @@ public class DashboardRepository {
                 "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total - valor_devolvido),0) AS total FROM pedido WHERE cancelada_em IS NULL AND DATE(data)=CURRENT_DATE",
                 (RowCallbackHandler) rs -> {
                     stats.put("vendasHojeQtd", rs.getInt("qtd"));
-                    stats.put("vendasHojeTotal", rs.getDouble("total"));
+                    stats.put("vendasHojeTotal", Dinheiro.ler(rs, "total"));
                 });
 
         stats.put("totalClientes", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cliente", Integer.class));
@@ -44,7 +46,7 @@ public class DashboardRepository {
         stats.put("orcamentosAbertos",
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM orcamento WHERE status='aberto'", Integer.class));
         stats.put("totalVendasMes",
-                jdbcTemplate.queryForObject("SELECT COALESCE(SUM(valor_total - valor_devolvido),0) FROM pedido WHERE cancelada_em IS NULL", Double.class));
+                jdbcTemplate.queryForObject("SELECT COALESCE(SUM(valor_total - valor_devolvido),0) FROM pedido WHERE cancelada_em IS NULL", BigDecimal.class));
 
         return stats;
     }
@@ -56,7 +58,7 @@ public class DashboardRepository {
                         + "AND DATE(data) BETWEEN ? AND ? AND (CAST(? AS INT) IS NULL OR usuario_id = CAST(? AS INT)) "
                         + "GROUP BY DATE(data) ORDER BY 1",
                 (rs, rowNum) -> new VendasPeriodo.Dia(rs.getObject("dia", LocalDate.class), rs.getInt("quantidade"),
-                        rs.getDouble("total")), inicio, fim, funcionarioId, funcionarioId);
+                        Dinheiro.ler(rs, "total")), inicio, fim, funcionarioId, funcionarioId);
     }
 
     public List<Map<String, Object>> getUltimasVendas(int limit) {
@@ -74,14 +76,14 @@ public class DashboardRepository {
                 "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total - valor_devolvido),0) AS total FROM pedido WHERE cancelada_em IS NULL AND DATE(data)=CURRENT_DATE AND usuario_id=?",
                 (RowCallbackHandler) rs -> {
                     stats.put("vendasHojeQtd", rs.getInt("qtd"));
-                    stats.put("vendasHojeTotal", rs.getDouble("total"));
+                    stats.put("vendasHojeTotal", Dinheiro.ler(rs, "total"));
                 }, funcId);
 
         jdbcTemplate.query(
                 "SELECT COUNT(*) AS qtd, COALESCE(SUM(valor_total - valor_devolvido),0) AS total FROM pedido WHERE cancelada_em IS NULL AND usuario_id=?",
                 (RowCallbackHandler) rs -> {
                     stats.put("totalVendasQtd", rs.getInt("qtd"));
-                    stats.put("totalVendasMes", rs.getDouble("total"));
+                    stats.put("totalVendasMes", Dinheiro.ler(rs, "total"));
                 }, funcId);
 
         stats.put("totalClientes", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cliente", Integer.class));
@@ -108,7 +110,7 @@ public class DashboardRepository {
                 "FROM produto WHERE ativo = true",
                 (RowCallbackHandler) rs -> {
                     stats.put("totalProdutos", rs.getInt("total"));
-                    stats.put("valorTotalEstoque", rs.getDouble("valor_total"));
+                    stats.put("valorTotalEstoque", Dinheiro.ler(rs, "valor_total"));
                 });
 
         Map<SituacaoEstoque, Integer> situacoes = contarPorSituacao();
@@ -150,7 +152,7 @@ public class DashboardRepository {
         v.put("id", rs.getInt("id"));
         v.put("clienteNome", rs.getString("cliente_nome"));
         v.put("funcionarioNome", rs.getString("func_nome"));
-        v.put("total", rs.getDouble("valor_total"));
+        v.put("total", Dinheiro.ler(rs, "valor_total"));
         v.put("formaPagamento", rs.getString("forma_pagamento"));
         v.put("dataHora", rs.getString("data"));
         return v;

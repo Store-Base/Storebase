@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import static com.storebase.Valores.dec;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
 import com.storebase.model.Promocao;
@@ -57,7 +58,7 @@ class VendaServiceTest {
     /** Sem limite de categoria nem desconto por item, vale o desconto enviado. */
     @BeforeEach
     void descontoSemLimite() {
-        lenient().when(descontoService.conferir(anyDouble(), anyList())).thenAnswer(chamada -> chamada.getArgument(0));
+        lenient().when(descontoService.conferir(any(), anyList())).thenAnswer(chamada -> chamada.getArgument(0));
     }
 
     @Test
@@ -82,12 +83,12 @@ class VendaServiceTest {
         cadastrado(100, 5);
         baixaFunciona();
         Venda venda = venda(1, 2);
-        venda.setDesconto(20);
+        venda.setDesconto(dec("20"));
 
         vendaService.registrarVenda(venda, false, null);
 
-        assertEquals(180, venda.getValorTotal());
-        assertEquals(200, venda.getItens().get(0).getSubtotal());
+        assertEquals(dec("180"), venda.getValorTotal());
+        assertEquals(dec("200"), venda.getItens().get(0).getSubtotal());
         verify(produtoRepository).movimentarEstoque(eq(1), eq(-2), any());
     }
 
@@ -95,9 +96,9 @@ class VendaServiceTest {
     void descontoMaiorQueOsItensOuNegativoERecusado() {
         cadastrado(100, 5);
         Venda venda = venda(100, 2);
-        venda.setDesconto(200.01);
+        venda.setDesconto(dec("200.01"));
         assertTrue(erroAoRegistrar(venda).contains("desconto"));
-        venda.setDesconto(-1);
+        venda.setDesconto(dec("-1"));
         assertTrue(erroAoRegistrar(venda).contains("desconto"));
         verify(vendaRepository, never()).inserirPedido(any());
     }
@@ -107,31 +108,31 @@ class VendaServiceTest {
         cadastrado(100, 5);
         baixaFunciona();
         Venda venda = venda(100, 2);
-        venda.setDesconto(20);
+        venda.setDesconto(dec("20"));
         venda.setFormaPagamento("CARTAO_CREDITO");
         venda.setParcelas(3);
-        venda.setTaxaJuros(2);
+        venda.setTaxaJuros(dec("2"));
 
         vendaService.registrarVenda(venda, false, null);
 
         // 180 + 2% x 3 parcelas
-        assertEquals(190.80, venda.getValorTotal(), 0.001);
-        assertEquals(63.60, venda.getValorParcela(), 0.001);
+        assertEquals(dec("190.80"), venda.getValorTotal());
+        assertEquals(dec("63.60"), venda.getValorParcela());
     }
 
     @Test
     void promocaoValeNaVendaMasNaoMudaOPrecoDoOrcamento() {
         LocalDate hoje = LocalDate.now();
-        cadastrado(100, 5).setPromocao(new Promocao(75.0, hoje, hoje));
+        cadastrado(100, 5).setPromocao(new Promocao(dec("75.0"), hoje, hoje));
         baixaFunciona();
 
         Venda venda = venda(100, 2);
         vendaService.registrarVenda(venda, false, null);
-        assertEquals(150, venda.getValorTotal());
+        assertEquals(dec("150"), venda.getValorTotal());
 
         Venda deOrcamento = venda(90, 2);
         vendaService.registrarVendaDeOrcamento(deOrcamento, false, null);
-        assertEquals(180, deOrcamento.getValorTotal());
+        assertEquals(dec("180"), deOrcamento.getValorTotal());
     }
 
     @Test
@@ -142,7 +143,7 @@ class VendaServiceTest {
 
         vendaService.registrarVendaDeOrcamento(venda, false, null);
 
-        assertEquals(160, venda.getValorTotal());
+        assertEquals(dec("160"), venda.getValorTotal());
     }
 
     @Test
@@ -169,7 +170,7 @@ class VendaServiceTest {
     }
 
     private static Produto produto(double preco) {
-        Produto produto = new Produto("Mouse", "MS-001", preco, 0, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec(preco), dec("0"), "Periféricos", 5);
         produto.setId(1);
         return produto;
     }

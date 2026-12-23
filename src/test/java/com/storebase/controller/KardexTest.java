@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Kardex.Movimento;
 import com.storebase.model.OrigemEstoque;
@@ -34,13 +35,13 @@ class KardexTest extends ApiTestBase {
 
     @BeforeEach
     void produtoCadastrado() {
-        Produto produto = new Produto("Mouse", "MS-001", 100, 55, null, 8);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 8);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
     }
 
     private static Movimento movimento(Tipo tipo, int quantidade, int saldo) {
-        return new Movimento(saldo, LocalDateTime.of(2026, 12, 5, 10, 0), tipo, quantidade, saldo, 55, null, null,
+        return new Movimento(saldo, LocalDateTime.of(2026, 12, 5, 10, 0), tipo, quantidade, saldo, dec("55"), null, null,
                 null, null, "Leo", null);
     }
 

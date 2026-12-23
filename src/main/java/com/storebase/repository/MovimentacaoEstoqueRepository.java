@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.Kardex;
 import com.storebase.model.OrigemEstoque;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +27,7 @@ public class MovimentacaoEstoqueRepository {
                 + "WHERE m.produto_id = ? AND DATE(m.data) BETWEEN ? AND ? ORDER BY m.id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> new Kardex.Movimento(rs.getLong("id"),
                 rs.getTimestamp("data").toLocalDateTime(), OrigemEstoque.Tipo.valueOf(rs.getString("tipo")),
-                rs.getInt("quantidade"), rs.getInt("saldo"), rs.getDouble("custo_unitario"),
+                rs.getInt("quantidade"), rs.getInt("saldo"), Dinheiro.ler(rs, "custo_unitario"),
                 rs.getObject("pedido_id", Integer.class), rs.getObject("devolucao_id", Integer.class),
                 rs.getObject("entrada_id", Integer.class), rs.getString("documento"), rs.getString("funcionario"),
                 rs.getString("motivo")), produtoId, Date.valueOf(dataInicio), Date.valueOf(dataFim));

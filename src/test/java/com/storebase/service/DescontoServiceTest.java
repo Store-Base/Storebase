@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import static com.storebase.Valores.dec;
 import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ConfiguracaoVendaRepository;
 import com.storebase.service.DescontoService.Item;
@@ -45,12 +46,12 @@ class DescontoServiceTest {
     }
 
     private static Item item(String categoria, int quantidade, double preco, double desconto) {
-        return new Item("Produto de " + categoria, categoria, quantidade, preco, desconto);
+        return new Item("Produto de " + categoria, categoria, quantidade, dec(preco), dec(desconto));
     }
 
     private String erro(double desconto, Item... itens) {
         return assertThrows(IllegalArgumentException.class,
-                () -> descontoService.conferir(desconto, List.of(itens))).getMessage();
+                () -> descontoService.conferir(dec(desconto), List.of(itens))).getMessage();
     }
 
     @Test
@@ -59,7 +60,7 @@ class DescontoServiceTest {
         Item monitor = item("Monitores", 1, 800, 0);
 
         // 10% de 1.000: cabe no limite. Um centavo a mais passa, mesmo com o monitor sem limite.
-        assertEquals(100, descontoService.conferir(100, List.of(mouse, monitor)));
+        assertEquals(dec("100"), descontoService.conferir(dec("100"), List.of(mouse, monitor)));
         String mensagem = erro(100.01, mouse, monitor);
         assertTrue(mensagem.contains("Periféricos") && mensagem.contains("10%") && mensagem.contains("R$ 100,00"),
                 mensagem);
@@ -68,13 +69,13 @@ class DescontoServiceTest {
     @Test
     void categoriaComLimiteZeroNaoAceitaDesconto() {
         assertTrue(erro(0.01, item("Cadeiras", 1, 1000, 0)).contains("Cadeiras"));
-        assertEquals(0, descontoService.conferir(0, List.of(item("Cadeiras", 1, 1000, 0))));
+        assertEquals(dec("0"), descontoService.conferir(dec("0"), List.of(item("Cadeiras", 1, 1000, 0))));
     }
 
     @Test
     void produtoSemCategoriaOuCategoriaSemLimiteAceitaAteOValorDosItens() {
-        assertEquals(50, descontoService.conferir(50, List.of(item(null, 1, 50, 0))));
-        assertEquals(800, descontoService.conferir(800, List.of(item("Monitores", 1, 800, 0))));
+        assertEquals(dec("50"), descontoService.conferir(dec("50"), List.of(item(null, 1, 50, 0))));
+        assertEquals(dec("800"), descontoService.conferir(dec("800"), List.of(item("Monitores", 1, 800, 0))));
         assertTrue(erro(800.01, item("Monitores", 1, 800, 0)).contains("maior que o total"));
         assertTrue(erro(-1, item("Monitores", 1, 800, 0)).contains("negativo"));
     }
@@ -85,8 +86,8 @@ class DescontoServiceTest {
         Item mouse = item("Periféricos", 3, 89.90, 8.99);
         Item monitor = item("Monitores", 1, 800, 400);
 
-        assertEquals(426.97, descontoService.conferir(0, List.of(mouse, monitor)));
-        assertEquals(426.97, descontoService.conferir(426.97, List.of(mouse, monitor)));
+        assertEquals(dec("426.97"), descontoService.conferir(dec("0"), List.of(mouse, monitor)));
+        assertEquals(dec("426.97"), descontoService.conferir(dec("426.97"), List.of(mouse, monitor)));
         assertTrue(erro(0, item("Periféricos", 3, 89.90, 9)).contains("R$ 8,99 por unidade"));
         assertTrue(erro(0, item("Monitores", 1, 800, 800.01)).contains("preço do produto"));
         assertTrue(erro(0, item("Monitores", 1, 800, -1)).contains("preço do produto"));
@@ -97,6 +98,6 @@ class DescontoServiceTest {
         assertTrue(erro(0, item("Monitores", 1, 800, 1)).contains("no total da venda"));
         when(configuracaoRepository.descontoPorItem()).thenReturn(true);
         assertTrue(erro(50, item("Monitores", 1, 800, 0)).contains("por item"));
-        assertDoesNotThrow(() -> descontoService.conferir(0, List.of(item("Monitores", 1, 800, 0))));
+        assertDoesNotThrow(() -> descontoService.conferir(dec("0"), List.of(item("Monitores", 1, 800, 0))));
     }
 }

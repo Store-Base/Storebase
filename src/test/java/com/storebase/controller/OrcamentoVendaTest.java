@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.ItemOrcamento;
 import com.storebase.model.Orcamento;
@@ -38,7 +39,7 @@ class OrcamentoVendaTest extends ApiTestBase {
 
     @BeforeEach
     void produtoComPrecoAlteradoDepoisDoOrcamento() {
-        Produto produto = new Produto("Mouse", "MS-001", 150, 55, "Periféricos", 50);
+        Produto produto = new Produto("Mouse", "MS-001", dec("150"), dec("55"), "Periféricos", 50);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
@@ -52,11 +53,11 @@ class OrcamentoVendaTest extends ApiTestBase {
         orcamento.setId(5);
         orcamento.setData(LocalDate.now().toString());
         orcamento.setValidadeDias(7);
-        orcamento.setDesconto(0.0);
+        orcamento.setDesconto(dec("0.0"));
         orcamento.setFormaPagamento("PIX");
         orcamento.setParcelas(1);
-        orcamento.setTaxaJuros(0.0);
-        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(5, produto, quantidade, preco))));
+        orcamento.setTaxaJuros(dec("0.0"));
+        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(5, produto, quantidade, dec(preco)))));
         when(orcamentoRepository.buscarPorId(5)).thenReturn(Optional.of(orcamento));
         return orcamento;
     }
@@ -86,14 +87,14 @@ class OrcamentoVendaTest extends ApiTestBase {
 
     @Test
     void conversaoMantemPrecoEDescontoDoOrcamento() throws Exception {
-        gravado(1, 100).setDesconto(10.0);
+        gravado(1, 100).setDesconto(dec("10.0"));
 
         converter().andExpect(status().isCreated())
                 .andExpect(jsonPath("$.total").value(90.0))
                 .andExpect(jsonPath("$.itens[0].precoUnitario").value(100.0));
 
-        assertEquals(90, vendaGravada().getValorTotal());
-        assertEquals(10, vendaGravada().getDesconto());
+        assertEquals(dec("90"), vendaGravada().getValorTotal());
+        assertEquals(dec("10"), vendaGravada().getDesconto());
         verify(orcamentoRepository).atualizarStatus(5, "convertido");
     }
 
@@ -102,7 +103,7 @@ class OrcamentoVendaTest extends ApiTestBase {
         Orcamento orcamento = gravado(3, 100);
         orcamento.setFormaPagamento("CARTAO_CREDITO");
         orcamento.setParcelas(3);
-        orcamento.setTaxaJuros(2.5);
+        orcamento.setTaxaJuros(dec("2.5"));
         orcamento.calcularTotal();
 
         converter().andExpect(status().isCreated());
@@ -110,7 +111,7 @@ class OrcamentoVendaTest extends ApiTestBase {
         Venda venda = vendaGravada();
         assertEquals("CARTAO_CREDITO", venda.getFormaPagamento());
         assertEquals(3, venda.getParcelas());
-        assertEquals(322.5, venda.getValorTotal());
+        assertEquals(dec("322.5"), venda.getValorTotal());
         assertEquals(orcamento.getValorTotal(), venda.getValorTotal());
     }
 
@@ -182,7 +183,7 @@ class OrcamentoVendaTest extends ApiTestBase {
     @Test
     void editarSemCondicoesMantemAsGravadas() throws Exception {
         Orcamento orcamento = gravado(1, 100);
-        orcamento.setDesconto(20.0);
+        orcamento.setDesconto(dec("20.0"));
         orcamento.setValidadeDias(30);
 
         editarSemCondicoes(2).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(180.0));

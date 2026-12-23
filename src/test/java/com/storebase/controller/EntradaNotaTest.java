@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Categoria;
 import com.storebase.model.Emitente;
@@ -52,14 +53,14 @@ class EntradaNotaTest extends ApiTestBase {
 
     @BeforeEach
     void produtos() {
-        Produto mouse = new Produto("Mouse", "MS-001", 100, 45, "Periféricos", 5);
+        Produto mouse = new Produto("Mouse", "MS-001", dec("100"), dec("45"), "Periféricos", 5);
         mouse.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(mouse));
         when(produtoRepository.buscarPorCodigoBarras("7891234567895")).thenReturn(Optional.of(mouse));
         when(categoriaRepository.buscarPorNome("Cabos"))
                 .thenReturn(Optional.of(new Categoria(1, "Cabos", null, 0)));
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
-        when(entradaNotaRepository.inserir(any(), anyDouble(), anyInt())).thenReturn(3);
+        when(entradaNotaRepository.inserir(any(), any(), anyInt())).thenReturn(3);
     }
 
     private ResultActions ler(String xml) throws Exception {
@@ -133,14 +134,14 @@ class EntradaNotaTest extends ApiTestBase {
                 + "\"quantidadeEstoque\":999},\"quantidade\":2,\"valorTotal\":30}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(3));
 
-        verify(entradaNotaRepository).inserir(any(), eq(555.0), eq(1));
+        verify(entradaNotaRepository).inserir(any(), eq(dec("555.0")), eq(1));
         verify(produtoRepository).movimentarEstoque(eq(1), eq(10), any());
-        verify(produtoRepository).atualizarCusto(1, 52.5);
-        verify(historicoPrecoRepository).registrar(1, 100, 100, 45, 52.5);
+        verify(produtoRepository).atualizarCusto(1, dec("52.5"));
+        verify(historicoPrecoRepository).registrar(1, dec("100"), dec("100"), dec("45"), dec("52.5"));
         ArgumentCaptor<Produto> novo = ArgumentCaptor.forClass(Produto.class);
         verify(produtoRepository).salvar(novo.capture());
         assertEquals(0, novo.getValue().getQuantidadeEstoque());
-        assertEquals(15, novo.getValue().getCusto());
+        assertEquals(dec("15"), novo.getValue().getCusto());
         verify(produtoRepository).movimentarEstoque(eq(50), eq(2), any());
     }
 
@@ -156,6 +157,6 @@ class EntradaNotaTest extends ApiTestBase {
         when(entradaNotaRepository.buscarDuplicada(null, null, "1234", null)).thenReturn(Optional.of(9));
         registrar("", item).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("já entrou")));
-        verify(entradaNotaRepository, never()).inserir(any(), anyDouble(), anyInt());
+        verify(entradaNotaRepository, never()).inserir(any(), any(), anyInt());
     }
 }

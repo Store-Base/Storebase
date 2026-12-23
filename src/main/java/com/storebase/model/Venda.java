@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
 import com.storebase.util.Dinheiro;
 
 import java.time.LocalDate;
@@ -13,17 +14,17 @@ public class Venda {
     private Cliente cliente;
     private Funcionario funcionario;
     private List<ItemVenda> itens;
-    private double valorTotal;
-    private double desconto;
+    private BigDecimal valorTotal = Dinheiro.ZERO;
+    private BigDecimal desconto = Dinheiro.ZERO;
     private String formaPagamento;
     private String status;
     private LocalDate data;
     private int parcelas = 1;
-    private double taxaJuros;
+    private BigDecimal taxaJuros = Dinheiro.ZERO;
     private String observacoes;
-    private double impostosSomados; // tributos por fora do preco, dentro do valorTotal
-    private double creditoUsado;   // parte do total paga com o credito do cliente
-    private double valorDevolvido; // soma das devolucoes desta venda
+    private BigDecimal impostosSomados = Dinheiro.ZERO; // tributos por fora do preco, dentro do valorTotal
+    private BigDecimal creditoUsado = Dinheiro.ZERO;   // parte do total paga com o credito do cliente
+    private BigDecimal valorDevolvido = Dinheiro.ZERO; // soma das devolucoes desta venda
     private LocalDateTime canceladaEm; // nulo enquanto a venda vale
     private String canceladaPor;
     private String motivoCancelamento;
@@ -48,9 +49,9 @@ public class Venda {
     }
 
     public void calcularTotal() {
-        double soma = 0;
+        BigDecimal soma = Dinheiro.ZERO;
         for (ItemVenda item : itens) {
-            soma += item.getSubtotal();
+            soma = soma.add(item.getSubtotal());
         }
         this.valorTotal = soma;
     }
@@ -67,11 +68,11 @@ public class Venda {
     public List<ItemVenda> getItens() { return itens; }
     public void setItens(List<ItemVenda> itens) { this.itens = itens; }
 
-    public double getValorTotal() { return valorTotal; }
-    public void setValorTotal(double valorTotal) { this.valorTotal = valorTotal; }
+    public BigDecimal getValorTotal() { return valorTotal; }
+    public void setValorTotal(BigDecimal valorTotal) { this.valorTotal = Dinheiro.aceitar(valorTotal); }
 
-    public double getDesconto() { return desconto; }
-    public void setDesconto(double desconto) { this.desconto = desconto; }
+    public BigDecimal getDesconto() { return desconto; }
+    public void setDesconto(BigDecimal desconto) { this.desconto = Dinheiro.aceitar(desconto); }
 
     public String getFormaPagamento() { return formaPagamento; }
     public void setFormaPagamento(String formaPagamento) { this.formaPagamento = formaPagamento; }
@@ -85,20 +86,20 @@ public class Venda {
     public int getParcelas() { return parcelas; }
     public void setParcelas(int parcelas) { this.parcelas = parcelas > 0 ? parcelas : 1; }
 
-    public double getTaxaJuros() { return taxaJuros; }
-    public void setTaxaJuros(double taxaJuros) { this.taxaJuros = taxaJuros; }
+    public BigDecimal getTaxaJuros() { return taxaJuros; }
+    public void setTaxaJuros(BigDecimal taxaJuros) { this.taxaJuros = Dinheiro.aceitar(taxaJuros); }
 
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
 
-    public double getImpostosSomados() { return impostosSomados; }
-    public void setImpostosSomados(double impostosSomados) { this.impostosSomados = impostosSomados; }
+    public BigDecimal getImpostosSomados() { return impostosSomados; }
+    public void setImpostosSomados(BigDecimal impostosSomados) { this.impostosSomados = Dinheiro.aceitar(impostosSomados); }
 
-    public double getCreditoUsado() { return creditoUsado; }
-    public void setCreditoUsado(double creditoUsado) { this.creditoUsado = creditoUsado; }
+    public BigDecimal getCreditoUsado() { return creditoUsado; }
+    public void setCreditoUsado(BigDecimal creditoUsado) { this.creditoUsado = Dinheiro.aceitar(creditoUsado); }
 
-    public double getValorDevolvido() { return valorDevolvido; }
-    public void setValorDevolvido(double valorDevolvido) { this.valorDevolvido = valorDevolvido; }
+    public BigDecimal getValorDevolvido() { return valorDevolvido; }
+    public void setValorDevolvido(BigDecimal valorDevolvido) { this.valorDevolvido = Dinheiro.aceitar(valorDevolvido); }
 
     public LocalDateTime getCanceladaEm() { return canceladaEm; }
     public void setCanceladaEm(LocalDateTime canceladaEm) { this.canceladaEm = canceladaEm; }
@@ -112,13 +113,15 @@ public class Venda {
     public boolean isCancelada() { return canceladaEm != null; }
 
     /** O que a venda rendeu, ja sem as devolucoes. Cancelada, nada. */
-    public double getValorLiquido() { return isCancelada() ? 0 : Dinheiro.arredondar(valorTotal - valorDevolvido); }
+    public BigDecimal getValorLiquido() {
+        return isCancelada() ? Dinheiro.ZERO : Dinheiro.arredondar(valorTotal.subtract(valorDevolvido));
+    }
 
     // Aliases para o frontend (estrutura achatada)
-    public double getTotal() { return this.valorTotal; }
+    public BigDecimal getTotal() { return this.valorTotal; }
 
-    public double getValorParcela() {
-        return (valorTotal - creditoUsado) / Math.max(parcelas, 1); // o credito e abatido na hora
+    public BigDecimal getValorParcela() {
+        return Dinheiro.dividir(valorTotal.subtract(creditoUsado), Math.max(parcelas, 1)); // o credito e abatido na hora
     }
 
     public String getDataHora() { return data != null ? data.toString() : null; }

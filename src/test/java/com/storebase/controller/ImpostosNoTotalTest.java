@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Cliente;
 import com.storebase.model.Emitente;
@@ -43,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class ImpostosNoTotalTest extends ApiTestBase {
 
-    private final Produto produto = new Produto("Mouse", "REF-1", 100, 1, "Teste", 50);
+    private final Produto produto = new Produto("Mouse", "REF-1", dec("100"), dec("1"), "Teste", 50);
     private final Cliente cliente = new Cliente();
 
     @BeforeEach
@@ -90,7 +91,7 @@ class ImpostosNoTotalTest extends ApiTestBase {
                 // 90 de produto + 14,40 de impostos = 104,40, e mais 2% de juros.
                 .andExpect(jsonPath("$.total").value(106.49));
 
-        assertEquals(14.40, gravado().getImpostosSomados());
+        assertEquals(dec("14.40"), gravado().getImpostosSomados());
     }
 
     @Test
@@ -236,21 +237,21 @@ class ImpostosNoTotalTest extends ApiTestBase {
 
         ArgumentCaptor<Orcamento> orcamento = ArgumentCaptor.forClass(Orcamento.class);
         verify(orcamentoRepository).inserirOrcamento(orcamento.capture());
-        assertEquals(32, orcamento.getValue().getImpostosSomados());
+        assertEquals(dec("32"), orcamento.getValue().getImpostosSomados());
     }
 
     @Test
     void devolucaoIncluiOsImpostosDoItem() throws Exception {
         Venda venda = new Venda();
         venda.setId(9);
-        Produto outro = new Produto("Cabo", "REF-2", 100, 1, "Teste", 50);
+        Produto outro = new Produto("Cabo", "REF-2", dec("100"), dec("1"), "Teste", 50);
         outro.setId(2);
         ItemVenda comImposto = new ItemVenda(produto, 1);
-        comImposto.setImpostosSomados(16);
+        comImposto.setImpostosSomados(dec("16"));
         venda.getItens().add(comImposto);
         venda.getItens().add(new ItemVenda(outro, 1));
-        venda.setImpostosSomados(16);
-        venda.setValorTotal(216);
+        venda.setImpostosSomados(dec("16"));
+        venda.setValorTotal(dec("216"));
         when(vendaRepository.buscarPorId(9)).thenReturn(Optional.of(venda));
 
         mvc.perform(get("/devolucoes/venda/9").header(AUTHORIZATION, token("VENDEDOR")))

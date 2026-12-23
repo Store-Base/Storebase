@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
@@ -27,16 +29,16 @@ public class RelatorioRepository {
     private static final RowMapper<Venda> VENDA_MAPPER = (rs, rowNum) -> {
         Venda v = new Venda();
         v.setId(rs.getInt("id"));
-        v.setValorTotal(rs.getDouble("valor_total"));
-        v.setDesconto(rs.getDouble("desconto"));
+        v.setValorTotal(Dinheiro.ler(rs, "valor_total"));
+        v.setDesconto(Dinheiro.ler(rs, "desconto"));
         v.setFormaPagamento(rs.getString("forma_pagamento"));
         v.setStatus(rs.getString("status"));
         v.setData(rs.getDate("data").toLocalDate());
         v.setParcelas(rs.getInt("parcelas"));
-        v.setTaxaJuros(rs.getDouble("taxa_juros"));
-        v.setCreditoUsado(rs.getDouble("credito_usado"));
-        v.setImpostosSomados(rs.getDouble("impostos_somados"));
-        v.setValorDevolvido(rs.getDouble("valor_devolvido"));
+        v.setTaxaJuros(Dinheiro.ler(rs, "taxa_juros"));
+        v.setCreditoUsado(Dinheiro.ler(rs, "credito_usado"));
+        v.setImpostosSomados(Dinheiro.ler(rs, "impostos_somados"));
+        v.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
         int clienteId = rs.getInt("c_id");
         if (!rs.wasNull()) {
             Cliente c = new Cliente();
@@ -61,8 +63,8 @@ public class RelatorioRepository {
         p.setId(rs.getInt("id"));
         p.setNome(rs.getString("nome"));
         p.setCodigo(rs.getString("codigo"));
-        p.setPrecoVenda(rs.getDouble("preco_venda"));
-        p.setCusto(rs.getDouble("custo"));
+        p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
+        p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
         p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
         p.setAtivo(rs.getBoolean("ativo"));
@@ -102,11 +104,11 @@ public class RelatorioRepository {
             produto.setNome(rs.getString("nome"));
             produto.setCodigo(rs.getString("codigo"));
             produto.setCategoria(rs.getString("categoria"));
-            produto.setPrecoVenda(rs.getDouble("preco_unitario"));
+            produto.setPrecoVenda(Dinheiro.ler(rs, "preco_unitario"));
             ItemVenda item = new ItemVenda(produto, rs.getInt("quantidade"));
-            item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
+            item.setDescontoUnitario(Dinheiro.ler(rs, "desconto_unitario"));
             item.setQuantidadeDevolvida(rs.getInt("quantidade_devolvida"));
-            item.setValorDevolvido(rs.getDouble("valor_devolvido"));
+            item.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
             venda.getItens().add(item);
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
@@ -120,15 +122,15 @@ public class RelatorioRepository {
      * O valor_total do pedido ja vem com o desconto abatido, e os impostos e os juros somados. Por isso o
      * liquido e o valor_total menos o que foi devolvido, e o bruto devolve o desconto.
      */
-    public Map<String, Double> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {
-        Map<String, Double> resultado = new HashMap<>();
+    public Map<String, BigDecimal> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {
+        Map<String, BigDecimal> resultado = new HashMap<>();
         String sql = "SELECT COALESCE(SUM(valor_total + desconto), 0) AS bruto, " +
                      "COALESCE(SUM(valor_total - valor_devolvido), 0) AS liquido " +
                      "FROM pedido " +
                      "WHERE cancelada_em IS NULL AND DATE(data) BETWEEN ? AND ?";
         jdbcTemplate.query(sql, (RowCallbackHandler) rs -> {
-            resultado.put("faturamentoBruto", rs.getDouble("bruto"));
-            resultado.put("faturamentoLiquido", rs.getDouble("liquido"));
+            resultado.put("faturamentoBruto", Dinheiro.ler(rs, "bruto"));
+            resultado.put("faturamentoLiquido", Dinheiro.ler(rs, "liquido"));
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
         return resultado;
     }
@@ -151,9 +153,9 @@ public class RelatorioRepository {
             item.put("nome", rs.getString("nome"));
             item.put("codigo", rs.getString("codigo"));
             item.put("categoria", rs.getString("categoria"));
-            item.put("precoVenda", rs.getDouble("preco_venda"));
+            item.put("precoVenda", Dinheiro.ler(rs, "preco_venda"));
             item.put("totalVendido", rs.getInt("total_vendido"));
-            item.put("totalFaturado", rs.getDouble("total_faturado"));
+            item.put("totalFaturado", Dinheiro.ler(rs, "total_faturado"));
             return item;
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim), limite);
     }
@@ -170,8 +172,8 @@ public class RelatorioRepository {
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("mes", rs.getString("mes"));
-            item.put("receitaBruta", rs.getDouble("bruto"));
-            item.put("receitaLiquida", rs.getDouble("liquido"));
+            item.put("receitaBruta", Dinheiro.ler(rs, "bruto"));
+            item.put("receitaLiquida", Dinheiro.ler(rs, "liquido"));
             return item;
         }, ano);
     }
@@ -189,7 +191,7 @@ public class RelatorioRepository {
             item.put("nome", rs.getString("nome"));
             item.put("cpf", rs.getString("cpf"));
             item.put("qtdCompras", rs.getInt("qtd_compras"));
-            item.put("totalCompras", rs.getDouble("total_compras"));
+            item.put("totalCompras", Dinheiro.ler(rs, "total_compras"));
             return item;
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }

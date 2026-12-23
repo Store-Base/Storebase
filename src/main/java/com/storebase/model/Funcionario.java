@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storebase.security.Tela;
@@ -15,7 +17,7 @@ public class Funcionario {
     // Entra no cadastro, mas nunca sai nas respostas da API (nem o hash).
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String senha;
-    private double salario;
+    private BigDecimal salario = Dinheiro.ZERO;
     private boolean ativo = true;
     private Set<Tela> telas; // nulo: as sugeridas do cargo
     // Os dois sao controlados pelo servidor: nao entram nem saem pela API.
@@ -56,8 +58,8 @@ public class Funcionario {
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
 
-    public double getSalario() { return salario; }
-    public void setSalario(double salario) { this.salario = salario; }
+    public BigDecimal getSalario() { return salario; }
+    public void setSalario(BigDecimal salario) { this.salario = Dinheiro.aceitar(salario); }
 
     /** O administrador sempre tem todas. */
     public Set<Tela> getTelas() {

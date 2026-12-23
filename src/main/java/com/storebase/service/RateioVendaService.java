@@ -19,25 +19,25 @@ public class RateioVendaService {
     private CalculadoraTributariaService calculadora;
 
     /** Valor do item sem o proprio desconto. O desconto dado no total nao entra. */
-    public static double semDesconto(ItemVenda item) {
-        return Dinheiro.arredondar(item.getSubtotal() - item.getDescontoUnitario() * item.getQuantidade());
+    public static BigDecimal semDesconto(ItemVenda item) {
+        return Dinheiro.arredondar(item.getSubtotal().subtract(Dinheiro.vezes(item.getDescontoUnitario(), item.getQuantidade())));
     }
 
     /** Valor de cada item sem o proprio desconto e sem a parte dele no desconto dado no total. */
     public List<BigDecimal> dividirDesconto(Venda venda) {
         List<BigDecimal> valores = venda.getItens().stream()
-                .map(item -> BigDecimal.valueOf(semDesconto(item))).toList();
-        double nosItens = venda.getItens().stream()
-                .mapToDouble(item -> item.getDescontoUnitario() * item.getQuantidade()).sum();
+                .map(RateioVendaService::semDesconto).toList();
+        BigDecimal nosItens = Dinheiro.somar(venda.getItens(),
+                item -> Dinheiro.vezes(item.getDescontoUnitario(), item.getQuantidade()));
         return calculadora.ratearDesconto(valores,
-                BigDecimal.valueOf(Dinheiro.arredondar(venda.getDesconto() - nosItens)));
+                Dinheiro.arredondar(venda.getDesconto().subtract(nosItens)));
     }
 
     /** O que o cliente pagou por item, com os impostos dele e a parte dele nos juros. A soma e sempre o total da venda. */
     public List<BigDecimal> valoresPagos(Venda venda) {
         List<BigDecimal> liquidos = new ArrayList<>(dividirDesconto(venda));
         for (int i = 0; i < liquidos.size(); i++) {
-            BigDecimal impostos = BigDecimal.valueOf(venda.getItens().get(i).getImpostosSomados());
+            BigDecimal impostos = venda.getItens().get(i).getImpostosSomados();
             liquidos.set(i, liquidos.get(i).add(impostos));
         }
         BigDecimal soma = liquidos.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -54,10 +54,10 @@ public class RateioVendaService {
     }
 
     /** Fracao de um valor. Calcular sempre do acumulado evita sobra de centavos no fim. */
-    public static BigDecimal parte(double valor, BigDecimal pedaco, BigDecimal inteiro) {
+    public static BigDecimal parte(BigDecimal valor, BigDecimal pedaco, BigDecimal inteiro) {
         if (inteiro.signum() == 0) {
             return BigDecimal.ZERO;
         }
-        return BigDecimal.valueOf(valor).multiply(pedaco).divide(inteiro, 2, RoundingMode.HALF_UP);
+        return valor.multiply(pedaco).divide(inteiro, 2, RoundingMode.HALF_UP);
     }
 }

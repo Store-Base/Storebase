@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemOrcamento;
@@ -48,7 +49,7 @@ class DescontoVendaTest extends ApiTestBase {
     }
 
     private static Produto mouse() {
-        Produto produto = new Produto("Mouse", "MS-001", 100, 55, "Periféricos", 50);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), "Periféricos", 50);
         produto.setId(1);
         return produto;
     }
@@ -66,16 +67,16 @@ class DescontoVendaTest extends ApiTestBase {
 
     /** Orcamento 5: 3 mouses com R$ 10 de desconto em cada um. */
     private Orcamento gravado() {
-        ItemOrcamento item = new ItemOrcamento(5, mouse(), 3, 100);
-        item.setDescontoUnitario(10);
+        ItemOrcamento item = new ItemOrcamento(5, mouse(), 3, dec("100"));
+        item.setDescontoUnitario(dec("10"));
         Orcamento orcamento = new Orcamento(2, 1, "Maria", "N/A");
         orcamento.setId(5);
         orcamento.setData(LocalDate.now().toString());
         orcamento.setValidadeDias(7);
-        orcamento.setDesconto(30.0);
+        orcamento.setDesconto(dec("30.0"));
         orcamento.setFormaPagamento("CREDIARIO");
         orcamento.setParcelas(6);
-        orcamento.setTaxaJuros(0.0);
+        orcamento.setTaxaJuros(dec("0.0"));
         orcamento.setItens(new ArrayList<>(List.of(item)));
         when(orcamentoRepository.buscarPorId(5)).thenReturn(Optional.of(orcamento));
         return orcamento;
@@ -89,8 +90,8 @@ class DescontoVendaTest extends ApiTestBase {
 
         ArgumentCaptor<ItemVenda> item = ArgumentCaptor.forClass(ItemVenda.class);
         verify(vendaRepository).inserirItem(anyInt(), item.capture());
-        assertEquals(10, item.getValue().getDescontoUnitario());
-        assertEquals(300, item.getValue().getSubtotal());
+        assertEquals(dec("10"), item.getValue().getDescontoUnitario());
+        assertEquals(dec("300"), item.getValue().getSubtotal());
     }
 
     @Test
@@ -142,20 +143,20 @@ class DescontoVendaTest extends ApiTestBase {
     @Test
     void removerOItemTiraODescontoDele() throws Exception {
         Orcamento orcamento = gravado();
-        ItemOrcamento cabo = new ItemOrcamento(5, new Produto("Cabo", "CB-1", 20, 5, null, 9), 1, 20);
+        ItemOrcamento cabo = new ItemOrcamento(5, new Produto("Cabo", "CB-1", dec("20"), dec("5"), null, 9), 1, dec("20"));
         cabo.getProduto().setId(2);
         Orcamento depois = new Orcamento(2, 1, "Maria", "N/A");
         depois.setId(5);
-        depois.setDesconto(30.0);
+        depois.setDesconto(dec("30.0"));
         depois.setParcelas(1);
-        depois.setTaxaJuros(0.0);
+        depois.setTaxaJuros(dec("0.0"));
         depois.setItens(new ArrayList<>(List.of(cabo)));
         when(orcamentoRepository.buscarPorId(5)).thenReturn(Optional.of(orcamento), Optional.of(depois));
 
         mvc.perform(delete("/orcamentos/5/itens/1").header(AUTHORIZATION, token("VENDEDOR")))
                 .andExpect(status().isNoContent());
 
-        verify(orcamentoRepository).atualizarTotais(5, 0, 0, 20);
+        verify(orcamentoRepository).atualizarTotais(5, dec("0"), dec("0"), dec("20"));
     }
 
     @Test

@@ -8,10 +8,10 @@ import java.util.List;
 /** Entrada de mercadoria pela nota do fornecedor. */
 public record EntradaNota(int id, String numero, String serie, String chaveAcesso, String fornecedor,
                           String documentoFornecedor, LocalDate dataEmissao, LocalDateTime dataEntrada,
-                          double valorTotal, String funcionario, List<Item> itens) {
+                          BigDecimal valorTotal, String funcionario, List<Item> itens) {
 
     public record Item(int produtoId, String nome, String codigo, String codigoFornecedor, String descricao,
-                       int quantidade, double valorTotal) {
+                       int quantidade, BigDecimal valorTotal) {
     }
 
     /** @param atualizarCusto troca o custo de cada produto pelo da nota */
@@ -27,7 +27,7 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
      * @param valorTotal quanto a nota cobra pelo item inteiro
      */
     public record ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
-                             int quantidade, double valorTotal) {
+                             int quantidade, BigDecimal valorTotal) {
     }
 
     /**

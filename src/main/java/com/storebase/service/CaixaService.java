@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.Caixa;
 import com.storebase.model.Caixa.Forma;
 import com.storebase.model.Caixa.Tipo;
@@ -20,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
-import java.util.function.ToDoubleFunction;
+import java.util.function.Function;
 
 /**
  * Caixa da loja, um aberto por vez. So existe com o regime de caixa ligado nas configuracoes. Venda, devolucao e
@@ -30,7 +31,7 @@ import java.util.function.ToDoubleFunction;
 public class CaixaService {
 
     private static final String DINHEIRO = "DINHEIRO";
-    private static final double VALOR_MAXIMO = 9_999_999.99;
+    private static final BigDecimal VALOR_MAXIMO = new BigDecimal("9999999.99");
 
     @Autowired
     private CaixaRepository caixaRepository;
@@ -55,7 +56,7 @@ public class CaixaService {
     }
 
     @Transactional
-    public Caixa abrir(double valor, int funcionarioId) {
+    public Caixa abrir(BigDecimal valor, int funcionarioId) {
         if (!configuracaoRepository.regimeCaixa()) {
             throw new IllegalArgumentException("O regime de caixa está desligado nas Configurações.");
         }
@@ -67,31 +68,31 @@ public class CaixaService {
 
     /** Reforco ou retirada de dinheiro. O valor vem sempre positivo. */
     @Transactional
-    public Caixa movimentar(Tipo tipo, double valor, String motivo, int funcionarioId) {
+    public Caixa movimentar(Tipo tipo, BigDecimal valor, String motivo, int funcionarioId) {
         if (tipo != Tipo.REFORCO && tipo != Tipo.RETIRADA) {
             throw new IllegalArgumentException("Escolha reforço ou retirada.");
         }
-        double arredondado = conferirValor(valor, false);
+        BigDecimal arredondado = conferirValor(valor, false);
         String texto = TextoUtil.limitar(motivo, 255);
         if (texto == null) {
             throw new IllegalArgumentException("Informe o motivo.");
         }
         int id = travarParaMudar();
         if (tipo == Tipo.RETIRADA) {
-            double disponivel = buscarPorId(id).valorEsperado();
-            if (arredondado > disponivel) {
+            BigDecimal disponivel = buscarPorId(id).valorEsperado();
+            if (arredondado.compareTo(disponivel) > 0) {
                 throw new IllegalArgumentException("A retirada passa do dinheiro do caixa, que é de "
                         + Dinheiro.formatar(disponivel) + ".");
             }
         }
-        caixaRepository.movimentar(id, tipo, DINHEIRO, tipo == Tipo.RETIRADA ? -arredondado : arredondado,
+        caixaRepository.movimentar(id, tipo, DINHEIRO, tipo == Tipo.RETIRADA ? arredondado.negate() : arredondado,
                 null, null, funcionarioId, texto);
         return buscarPorId(id);
     }
 
     @Transactional
-    public Caixa fechar(double contado, String observacao, int funcionarioId) {
-        double arredondado = conferirValor(contado, true);
+    public Caixa fechar(BigDecimal contado, String observacao, int funcionarioId) {
+        BigDecimal arredondado = conferirValor(contado, true);
         String texto = TextoUtil.limitar(observacao, 255);
         int id = travarParaMudar();
         caixaRepository.fechar(id, buscarPorId(id).valorEsperado(), arredondado, texto, funcionarioId);
@@ -100,7 +101,7 @@ public class CaixaService {
 
     /** O que foi pago com credito do cliente nao passa pelo caixa. Roda na transacao da venda. */
     public void registrarVenda(Venda venda) {
-        lancar(Tipo.VENDA, venda.getFormaPagamento(), Dinheiro.arredondar(venda.getValorTotal() - venda.getCreditoUsado()),
+        lancar(Tipo.VENDA, venda.getFormaPagamento(), Dinheiro.arredondar(venda.getValorTotal().subtract(venda.getCreditoUsado())),
                 venda.getId(), null, venda.getFuncionario().getId(), null);
     }
 
@@ -110,20 +111,20 @@ public class CaixaService {
      *
      * @param forma como o valor voltou; nula, vale a forma da venda
      */
-    public void registrarEstorno(Venda venda, String forma, double valor, Integer devolucaoId, int funcionarioId,
+    public void registrarEstorno(Venda venda, String forma, BigDecimal valor, Integer devolucaoId, int funcionarioId,
                                  String motivo) {
         String escolhida = forma == null || forma.isBlank() ? venda.getFormaPagamento() : forma;
         if (forma != null && !forma.isBlank()
                 && formaPagamentoService.listar().stream().noneMatch(f -> f.codigo().equals(forma))) {
             throw new IllegalArgumentException("Forma de pagamento inválida.");
         }
-        lancar(devolucaoId == null ? Tipo.CANCELAMENTO : Tipo.DEVOLUCAO, escolhida, -Dinheiro.arredondar(valor),
+        lancar(devolucaoId == null ? Tipo.CANCELAMENTO : Tipo.DEVOLUCAO, escolhida, Dinheiro.arredondar(valor).negate(),
                 venda.getId(), devolucaoId, funcionarioId, motivo);
     }
 
-    private void lancar(Tipo tipo, String forma, double valor, int vendaId, Integer devolucaoId, int funcionarioId,
+    private void lancar(Tipo tipo, String forma, BigDecimal valor, int vendaId, Integer devolucaoId, int funcionarioId,
                         String motivo) {
-        if (valor == 0) {
+        if (valor.signum() == 0) {
             return;
         }
         // Venda antiga pode estar sem a forma de pagamento.
@@ -141,11 +142,11 @@ public class CaixaService {
                 somas.stream().filter(soma -> soma.caixaId() == caixa.id()).toList(), null)).toList();
         return new Caixa.Relatorio(caixas, new Caixa.Totais(total(caixas, Caixa::vendasDinheiro),
                 total(caixas, Caixa::reforcos), total(caixas, Caixa::retiradas), total(caixas, Caixa::devolucoes),
-                total(caixas, caixa -> caixa.diferenca() == null ? 0 : caixa.diferenca()), agrupar(somas)));
+                total(caixas, caixa -> caixa.diferenca() == null ? Dinheiro.ZERO : caixa.diferenca()), agrupar(somas)));
     }
 
-    private static double total(List<Caixa> caixas, ToDoubleFunction<Caixa> campo) {
-        return Dinheiro.arredondar(caixas.stream().mapToDouble(campo).sum());
+    private static BigDecimal total(List<Caixa> caixas, Function<Caixa, BigDecimal> campo) {
+        return Dinheiro.somar(caixas, campo);
     }
 
     private Caixa aberto() {
@@ -162,31 +163,31 @@ public class CaixaService {
     }
 
     private static Caixa montar(Dados d, List<Soma> somas, List<Caixa.Movimento> movimentos) {
-        double emDinheiro = somar(somas, soma -> true);
-        double esperado = d.valorEsperado() != null
-                ? d.valorEsperado() : Dinheiro.arredondar(d.valorAbertura() + emDinheiro);
+        BigDecimal emDinheiro = somar(somas, soma -> true);
+        BigDecimal esperado = d.valorEsperado() != null
+                ? d.valorEsperado() : Dinheiro.arredondar(d.valorAbertura().add(emDinheiro));
         return new Caixa(d.id(), d.abertoEm(), d.abertoPor(), d.valorAbertura(), d.fechadoEm(), d.fechadoPor(),
                 esperado, d.valorContado(), d.observacao(), somar(somas, soma -> soma.tipo() == Tipo.VENDA),
                 somar(somas, soma -> soma.tipo() == Tipo.REFORCO),
-                Math.abs(somar(somas, soma -> soma.tipo() == Tipo.RETIRADA)),
-                Math.abs(somar(somas, CaixaService::ehEstorno)), agrupar(somas), movimentos);
+                somar(somas, soma -> soma.tipo() == Tipo.RETIRADA).abs(),
+                somar(somas, CaixaService::ehEstorno).abs(), agrupar(somas), movimentos);
     }
 
-    private static double somar(List<Soma> somas, Predicate<Soma> filtro) {
-        return Dinheiro.arredondar(somas.stream().filter(soma -> soma.forma().equals(DINHEIRO)).filter(filtro)
-                .mapToDouble(Soma::valor).sum());
+    private static BigDecimal somar(List<Soma> somas, Predicate<Soma> filtro) {
+        return Dinheiro.somar(somas.stream().filter(soma -> soma.forma().equals(DINHEIRO)).filter(filtro).toList(),
+                Soma::valor);
     }
 
     private static List<Forma> agrupar(List<Soma> somas) {
         List<Forma> formas = new ArrayList<>();
         somas.stream().map(Soma::forma).distinct().sorted().forEach(codigo -> {
             List<Soma> daForma = somas.stream().filter(soma -> soma.forma().equals(codigo)).toList();
-            double vendas = Dinheiro.arredondar(daForma.stream().filter(soma -> soma.tipo() == Tipo.VENDA)
-                    .mapToDouble(Soma::valor).sum());
-            double devolucoes = Dinheiro.arredondar(-daForma.stream().filter(CaixaService::ehEstorno)
-                    .mapToDouble(Soma::valor).sum());
-            if (vendas != 0 || devolucoes != 0) {
-                formas.add(new Forma(codigo, vendas, devolucoes, Dinheiro.arredondar(vendas - devolucoes)));
+            BigDecimal vendas = Dinheiro.somar(daForma.stream().filter(soma -> soma.tipo() == Tipo.VENDA).toList(),
+                    Soma::valor);
+            BigDecimal devolucoes = Dinheiro.somar(daForma.stream().filter(CaixaService::ehEstorno).toList(),
+                    Soma::valor).negate();
+            if (vendas.signum() != 0 || devolucoes.signum() != 0) {
+                formas.add(new Forma(codigo, vendas, devolucoes, Dinheiro.arredondar(vendas.subtract(devolucoes))));
             }
         });
         return formas;
@@ -196,9 +197,10 @@ public class CaixaService {
         return soma.tipo() == Tipo.DEVOLUCAO || soma.tipo() == Tipo.CANCELAMENTO;
     }
 
-    private static double conferirValor(double valor, boolean aceitaZero) {
-        double arredondado = Dinheiro.arredondar(valor);
-        if (arredondado < 0 || (arredondado == 0 && !aceitaZero) || arredondado > VALOR_MAXIMO) {
+    private static BigDecimal conferirValor(BigDecimal valor, boolean aceitaZero) {
+        BigDecimal arredondado = Dinheiro.arredondar(valor);
+        if (arredondado.signum() < 0 || (arredondado.signum() == 0 && !aceitaZero)
+                || arredondado.compareTo(VALOR_MAXIMO) > 0) {
             throw new IllegalArgumentException("Informe um valor válido.");
         }
         return arredondado;

@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.Comprovante;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemVenda;
@@ -54,7 +55,7 @@ public class VendaService {
      * @param impostosConferidos o que a tela mostrou como somado ao total. A venda e recusada se mudou; nulo nao confere
      */
     @Transactional
-    public void registrarVenda(Venda venda, boolean entrega, Double impostosConferidos) {
+    public void registrarVenda(Venda venda, boolean entrega, BigDecimal impostosConferidos) {
         registrar(venda, false, entrega, impostosConferidos);
     }
 
@@ -63,11 +64,11 @@ public class VendaService {
      * e o pagamento foram conferidos ao gravar o orcamento, e mudar a configuracao depois nao desfaz o acordo.
      */
     @Transactional
-    public void registrarVendaDeOrcamento(Venda venda, boolean entrega, Double impostosConferidos) {
+    public void registrarVendaDeOrcamento(Venda venda, boolean entrega, BigDecimal impostosConferidos) {
         registrar(venda, true, entrega, impostosConferidos);
     }
 
-    private void registrar(Venda venda, boolean deOrcamento, boolean entrega, Double impostosConferidos) {
+    private void registrar(Venda venda, boolean deOrcamento, boolean entrega, BigDecimal impostosConferidos) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
             throw new IllegalArgumentException("A venda deve conter ao menos um item.");
         }
@@ -89,9 +90,9 @@ public class VendaService {
             if (!produtoDoBanco.isAtivo()) {
                 throw new IllegalArgumentException("Produto inativo não pode ser vendido: " + produtoDoBanco.getNome());
             }
-            double preco = deOrcamento ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVigente();
+            BigDecimal preco = deOrcamento ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVigente();
             item.setProduto(produtoDoBanco);
-            item.setSubtotal(preco * item.getQuantidade());
+            item.setSubtotal(Dinheiro.vezes(preco, item.getQuantidade()));
             item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
 
             if (produtoDoBanco.getQuantidadeEstoque() < item.getQuantidade()) {
@@ -103,7 +104,7 @@ public class VendaService {
         }
 
         venda.calcularTotal();
-        double somaItens = Dinheiro.arredondar(venda.getValorTotal());
+        BigDecimal somaItens = Dinheiro.arredondar(venda.getValorTotal());
         if (!deOrcamento) {
             venda.setDesconto(descontoService.conferir(venda.getDesconto(), itensDoDesconto(venda)));
         }
@@ -111,18 +112,17 @@ public class VendaService {
 
         // Antes de gravar, com as regras de hoje: mudar a matriz depois nao muda esta venda.
         List<SimulacaoTributos.Item> tributos = tributosService.calcular(venda, entrega);
-        venda.setImpostosSomados(Dinheiro.arredondar(
-                venda.getItens().stream().mapToDouble(ItemVenda::getImpostosSomados).sum()));
-        if (impostosConferidos != null && Dinheiro.arredondar(impostosConferidos) != venda.getImpostosSomados()) {
+        venda.setImpostosSomados(Dinheiro.somar(venda.getItens(), ItemVenda::getImpostosSomados));
+        if (impostosConferidos != null && Dinheiro.arredondar(impostosConferidos).compareTo(venda.getImpostosSomados()) != 0) {
             throw new IllegalArgumentException("Os impostos desta venda mudaram para "
                     + Dinheiro.formatar(venda.getImpostosSomados()) + ". Confira o total e finalize de novo.");
         }
-        prepararPagamento(venda, Dinheiro.arredondar(somaItens - venda.getDesconto() + venda.getImpostosSomados()),
+        prepararPagamento(venda, Dinheiro.arredondar(somaItens.subtract(venda.getDesconto()).add(venda.getImpostosSomados())),
                 deOrcamento);
 
         int vendaId = vendaRepository.inserirPedido(venda);
         venda.setId(vendaId);
-        if (venda.getCreditoUsado() > 0) {
+        if (venda.getCreditoUsado().signum() > 0) {
             creditoService.usar(venda.getCliente().getId(), venda.getCreditoUsado(), vendaId,
                     venda.getFuncionario().getId());
         }
@@ -143,27 +143,27 @@ public class VendaService {
     }
 
     /** O credito abate antes dos juros, que so correm sobre o que falta pagar. */
-    private void prepararPagamento(Venda venda, double aPagar, boolean deOrcamento) {
-        double credito = Dinheiro.arredondar(venda.getCreditoUsado());
+    private void prepararPagamento(Venda venda, BigDecimal aPagar, boolean deOrcamento) {
+        BigDecimal credito = Dinheiro.arredondar(venda.getCreditoUsado());
         venda.setCreditoUsado(credito);
-        if (credito < 0) {
+        if (credito.signum() < 0) {
             throw new IllegalArgumentException("O crédito usado não pode ser negativo.");
         }
-        if (credito > 0 && venda.getCliente() == null) {
+        if (credito.signum() > 0 && venda.getCliente() == null) {
             throw new IllegalArgumentException("Escolha o cliente para usar o crédito dele.");
         }
-        if (credito > aPagar) {
+        if (credito.compareTo(aPagar) > 0) {
             throw new IllegalArgumentException("O crédito usado não pode passar do valor da venda.");
         }
-        if (credito > 0 && credito == aPagar) {
+        if (credito.signum() > 0 && credito.compareTo(aPagar) == 0) {
             venda.setFormaPagamento(FormaPagamento.CREDITO_DO_CLIENTE.codigo());
             venda.setParcelas(1);
-            venda.setTaxaJuros(0);
+            venda.setTaxaJuros(Dinheiro.ZERO);
         } else if (!deOrcamento) {
             formaPagamentoService.validar(venda.getFormaPagamento(), venda.getParcelas());
         }
-        venda.setValorTotal(Dinheiro.arredondar(credito
-                + Dinheiro.total(aPagar, credito, venda.getParcelas(), venda.getTaxaJuros())));
+        venda.setValorTotal(Dinheiro.arredondar(credito.add(
+                Dinheiro.total(aPagar, credito, venda.getParcelas(), venda.getTaxaJuros()))));
     }
 
     /**
@@ -193,10 +193,10 @@ public class VendaService {
             produtoRepository.movimentarEstoque(item.getProduto().getId(), item.getQuantidade(),
                     OrigemEstoque.cancelamento(id, texto));
         }
-        if (venda.getCreditoUsado() > 0) {
+        if (venda.getCreditoUsado().signum() > 0) {
             creditoService.estornar(venda.getCliente().getId(), venda.getCreditoUsado(), id, funcionarioId);
         }
-        caixaService.registrarEstorno(venda, forma, venda.getValorTotal() - venda.getCreditoUsado(), null,
+        caixaService.registrarEstorno(venda, forma, venda.getValorTotal().subtract(venda.getCreditoUsado()), null,
                 funcionarioId, texto);
         return buscarPorId(id);
     }

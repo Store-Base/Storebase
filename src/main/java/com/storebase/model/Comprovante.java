@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import java.util.List;
 
 public class Comprovante {
@@ -9,8 +11,8 @@ public class Comprovante {
     private String nomeCliente;
     private String nomeFuncionario;
     private List<ItemVenda> itens;
-    private double desconto;
-    private double valorTotal;
+    private BigDecimal desconto = Dinheiro.ZERO;
+    private BigDecimal valorTotal = Dinheiro.ZERO;
     private String formaPagamento;
     private boolean cancelada;
 
@@ -34,11 +36,11 @@ public class Comprovante {
     public List<ItemVenda> getItens() { return itens; }
     public void setItens(List<ItemVenda> itens) { this.itens = itens; }
 
-    public double getDesconto() { return desconto; }
-    public void setDesconto(double desconto) { this.desconto = desconto; }
+    public BigDecimal getDesconto() { return desconto; }
+    public void setDesconto(BigDecimal desconto) { this.desconto = Dinheiro.aceitar(desconto); }
 
-    public double getValorTotal() { return valorTotal; }
-    public void setValorTotal(double valorTotal) { this.valorTotal = valorTotal; }
+    public BigDecimal getValorTotal() { return valorTotal; }
+    public void setValorTotal(BigDecimal valorTotal) { this.valorTotal = Dinheiro.aceitar(valorTotal); }
 
     public String getFormaPagamento() { return formaPagamento; }
     public void setFormaPagamento(String formaPagamento) { this.formaPagamento = formaPagamento; }

@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.Emitente;
 import com.storebase.model.EntradaNota;
 import com.storebase.model.EntradaNota.ItemLido;
@@ -71,10 +72,10 @@ public class EntradaNotaService {
                     throw new IllegalArgumentException("A nota " + nota.numero() + " já entrou no estoque, na entrada "
                             + id + ".");
                 });
-        double total = Dinheiro.arredondar(nota.itens().stream().mapToDouble(ItemPedido::valorTotal).sum());
+        BigDecimal total = Dinheiro.somar(nota.itens(), ItemPedido::valorTotal);
         int id = entradaRepository.inserir(nota, total, funcionarioId);
         for (ItemPedido item : nota.itens()) {
-            double custo = Dinheiro.arredondar(item.valorTotal() / item.quantidade());
+            BigDecimal custo = Dinheiro.dividir(item.valorTotal(), item.quantidade());
             int produtoId = item.novoProduto() != null ? cadastrar(item.novoProduto(), custo)
                     : conferirExistente(item.produtoId(), custo, nota.atualizarCusto());
             produtoService.registrarEntrada(produtoId, item.quantidade(), OrigemEstoque.nota(id, custo));
@@ -83,7 +84,7 @@ public class EntradaNotaService {
         return id;
     }
 
-    private int cadastrar(Produto produto, double custo) {
+    private int cadastrar(Produto produto, BigDecimal custo) {
         produto.setId(0);
         produto.setCusto(custo);
         produto.setQuantidadeEstoque(0); // a quantidade da nota entra em seguida
@@ -94,7 +95,7 @@ public class EntradaNotaService {
         return produto.getId();
     }
 
-    private int conferirExistente(int produtoId, double custo, boolean atualizarCusto) {
+    private int conferirExistente(int produtoId, BigDecimal custo, boolean atualizarCusto) {
         Produto produto = produtoService.buscarAtivoPorId(produtoId);
         if (atualizarCusto) {
             produtoService.atualizarCusto(produto, custo);
@@ -131,7 +132,10 @@ public class EntradaNotaService {
             if (item.quantidade() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
             }
-            if (item.valorTotal() < 0) {
+            if (item.valorTotal() == null) {
+                throw new IllegalArgumentException("Informe o valor de cada item.");
+            }
+            if (item.valorTotal().signum() < 0) {
                 throw new IllegalArgumentException("O valor do item não pode ser negativo.");
             }
             itens.add(new ItemPedido(item.produtoId(), item.novoProduto(),

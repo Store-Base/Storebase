@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storebase.util.Dinheiro;
 
@@ -13,15 +14,15 @@ import java.util.List;
  * @param valorCredito  o que virou credito do cliente na loja
  */
 public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente, String documento,
-                        String funcionario, double valorDinheiro, double valorCredito, String motivo,
+                        String funcionario, BigDecimal valorDinheiro, BigDecimal valorCredito, String motivo,
                         List<Item> itens) {
 
     @JsonProperty
-    public double valorTotal() {
-        return Dinheiro.arredondar(valorDinheiro + valorCredito);
+    public BigDecimal valorTotal() {
+        return Dinheiro.arredondar(valorDinheiro.add(valorCredito));
     }
 
-    public record Item(int produtoId, String nome, String codigo, int quantidade, double valor,
+    public record Item(int produtoId, String nome, String codigo, int quantidade, BigDecimal valor,
                        boolean voltouEstoque) {
     }
 
@@ -30,12 +31,12 @@ public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente,
      *
      * @param dinheiroDisponivel maximo que pode voltar em dinheiro; o que foi pago com credito volta como credito
      */
-    public record Disponivel(Venda venda, double dinheiroDisponivel, List<ItemDisponivel> itens) {
+    public record Disponivel(Venda venda, BigDecimal dinheiroDisponivel, List<ItemDisponivel> itens) {
     }
 
     /** @param valorPago o que o cliente pagou pela quantidade vendida, com os descontos e os juros */
     public record ItemDisponivel(int produtoId, String nome, String codigo, int quantidade,
-                                 int quantidadeDevolvida, double valorPago, double valorDevolvido) {
+                                 int quantidadeDevolvida, BigDecimal valorPago, BigDecimal valorDevolvido) {
     }
 
     /**

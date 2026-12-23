@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemOrcamento;
@@ -48,10 +49,10 @@ public class OrcamentoService {
         orcamento.setCpfCnpj(prepararDocumento(orcamento.getCpfCnpj(), SEM_DOCUMENTO));
         Orcamento padrao = new Orcamento();
         padrao.setValidadeDias(7);
-        padrao.setDesconto(0.0);
+        padrao.setDesconto(Dinheiro.ZERO);
         padrao.setFormaPagamento("PIX");
         padrao.setParcelas(1);
-        padrao.setTaxaJuros(0.0);
+        padrao.setTaxaJuros(Dinheiro.ZERO);
         prepararCondicoes(orcamento, padrao);
         int id = orcamentoRepository.inserirOrcamento(orcamento);
         orcamento.setId(id);
@@ -84,7 +85,7 @@ public class OrcamentoService {
         if (orcamento.getValidadeDias() == null) orcamento.setValidadeDias(padrao.getValidadeDias());
         // Com o desconto por item, o total sai da soma deles, e nao do que estava gravado.
         if (orcamento.getDesconto() == null) {
-            orcamento.setDesconto(descontoService.buscarConfiguracao().descontoPorItem() ? 0 : padrao.getDesconto());
+            orcamento.setDesconto(descontoService.buscarConfiguracao().descontoPorItem() ? Dinheiro.ZERO : padrao.getDesconto());
         }
         if (orcamento.getFormaPagamento() == null) orcamento.setFormaPagamento(padrao.getFormaPagamento());
         if (orcamento.getParcelas() == null) orcamento.setParcelas(padrao.getParcelas());
@@ -98,7 +99,7 @@ public class OrcamentoService {
                 throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
             }
             item.setPrecoUnitario(Dinheiro.arredondar(item.getPrecoUnitario()));
-            if (item.getPrecoUnitario() < 0) {
+            if (item.getPrecoUnitario().signum() < 0) {
                 throw new IllegalArgumentException("O preço do item não pode ser negativo.");
             }
             item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
@@ -123,14 +124,14 @@ public class OrcamentoService {
     }
 
     /** O que falta no cadastro nao impede o orcamento: os impostos sao calculados de novo na venda. */
-    private double estimarImpostos(Orcamento orcamento) {
-        return orcamento.getItens().isEmpty() ? 0 : tributosService.estimar(orcamento);
+    private BigDecimal estimarImpostos(Orcamento orcamento) {
+        return orcamento.getItens().isEmpty() ? Dinheiro.ZERO : tributosService.estimar(orcamento);
     }
 
     /** O item que chega na requisicao so traz o id do produto. Sem desconto, o nome e a categoria nao fazem falta. */
     private List<DescontoService.Item> itensDoDesconto(Orcamento orcamento) {
-        boolean temDesconto = orcamento.getDesconto() > 0
-                || orcamento.getItens().stream().anyMatch(item -> item.getDescontoUnitario() != 0);
+        boolean temDesconto = orcamento.getDesconto().signum() > 0
+                || orcamento.getItens().stream().anyMatch(item -> item.getDescontoUnitario().signum() != 0);
         return orcamento.getItens().stream().map(item -> {
             Produto produto = item.getProduto();
             if (temDesconto && produto.getNome() == null) {
@@ -170,14 +171,14 @@ public class OrcamentoService {
 
     @Transactional
     public void adicionarItem(int orcamentoId, ItemOrcamento item) {
-        double descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
+        BigDecimal descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
         Produto produto = produtoService.buscarAtivoPorId(item.getProduto().getId());
 
         item.setOrcamentoId(orcamentoId);
         item.setProduto(produto);
         item.setPrecoUnitario(produto.getPrecoVigente());
         item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
-        if (item.getDescontoUnitario() != 0 && !descontoService.buscarConfiguracao().descontoPorItem()) {
+        if (item.getDescontoUnitario().signum() != 0 && !descontoService.buscarConfiguracao().descontoPorItem()) {
             throw new IllegalArgumentException("O desconto da loja é no total da venda, e não por item.");
         }
         item.calcularSubtotal();
@@ -189,22 +190,22 @@ public class OrcamentoService {
     /** Desfaz a remocao se o desconto passar do que sobrou. */
     @Transactional
     public void removerItem(int orcamentoId, int produtoId) {
-        double descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
+        BigDecimal descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
         orcamentoRepository.removerItem(orcamentoId, produtoId);
         atualizarTotal(orcamentoId, descontoNoTotal);
     }
 
     /** Parte do desconto que nao esta em nenhum item. */
-    private double descontoNoTotal(Orcamento orcamento) {
-        return Dinheiro.arredondar(orcamento.getDesconto() - DescontoService.somar(itensDoDesconto(orcamento)));
+    private BigDecimal descontoNoTotal(Orcamento orcamento) {
+        return Dinheiro.arredondar(orcamento.getDesconto().subtract(DescontoService.somar(itensDoDesconto(orcamento))));
     }
 
     /** O desconto do item sai ou entra junto com ele; o dado no total continua o mesmo. */
-    private void atualizarTotal(int orcamentoId, double descontoNoTotal) {
+    private void atualizarTotal(int orcamentoId, BigDecimal descontoNoTotal) {
         Orcamento orcamento = buscarPorId(orcamentoId);
         List<DescontoService.Item> itens = itensDoDesconto(orcamento);
         descontoService.conferirLimites(descontoNoTotal, itens);
-        orcamento.setDesconto(Dinheiro.arredondar(descontoNoTotal + DescontoService.somar(itens)));
+        orcamento.setDesconto(Dinheiro.arredondar(descontoNoTotal.add(DescontoService.somar(itens))));
         orcamento.setImpostosSomados(estimarImpostos(orcamento));
         orcamento.calcularTotal();
         orcamentoRepository.atualizarTotais(orcamentoId, orcamento.getDesconto(), orcamento.getImpostosSomados(),
@@ -217,7 +218,7 @@ public class OrcamentoService {
      * @param impostosConferidos como em VendaService.registrarVenda
      */
     @Transactional
-    public Venda converterEmVenda(int orcamentoId, boolean entrega, double credito, Double impostosConferidos) {
+    public Venda converterEmVenda(int orcamentoId, boolean entrega, BigDecimal credito, BigDecimal impostosConferidos) {
         Orcamento orcamento = buscarPorId(orcamentoId);
 
         if (CONVERTIDO.equals(orcamento.getStatus())) {

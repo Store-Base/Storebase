@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.HistoricoPreco;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,16 +20,16 @@ public class HistoricoPrecoRepository {
         HistoricoPreco h = new HistoricoPreco();
         h.setId(rs.getInt("id"));
         h.setProdutoId(rs.getInt("produto_id"));
-        h.setPrecoAnterior(rs.getDouble("preco_anterior"));
-        h.setPrecoNovo(rs.getDouble("preco_novo"));
-        h.setCustoAnterior(rs.getDouble("custo_anterior"));
-        h.setCustoNovo(rs.getDouble("custo_novo"));
+        h.setPrecoAnterior(Dinheiro.ler(rs, "preco_anterior"));
+        h.setPrecoNovo(Dinheiro.ler(rs, "preco_novo"));
+        h.setCustoAnterior(Dinheiro.ler(rs, "custo_anterior"));
+        h.setCustoNovo(Dinheiro.ler(rs, "custo_novo"));
         h.setDataAlteracao(rs.getTimestamp("data_alteracao").toLocalDateTime());
         return h;
     };
 
-    public void registrar(int produtoId, double precoAnterior, double precoNovo,
-                           double custoAnterior, double custoNovo) {
+    public void registrar(int produtoId, BigDecimal precoAnterior, BigDecimal precoNovo,
+                           BigDecimal custoAnterior, BigDecimal custoNovo) {
         String sql = "INSERT INTO historico_preco_produto (produto_id, preco_anterior, preco_novo, custo_anterior, custo_novo) VALUES (?, ?, ?, ?, ?)";
         jdbcTemplate.update(sql, produtoId, precoAnterior, precoNovo, custoAnterior, custoNovo);
     }
