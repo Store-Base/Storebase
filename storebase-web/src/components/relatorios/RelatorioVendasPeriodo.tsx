@@ -211,7 +211,7 @@ function Conteudo({ dados, periodo }: { dados: RelatorioVendas; periodo: Periodo
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <CaixaMarcar
-          rotulo="Detalhar os itens de cada venda no PDF"
+          rotulo="Detalhar os itens de cada venda no arquivo"
           checked={comItens}
           onChange={(evento) => setComItens(evento.target.checked)}
         />
@@ -294,7 +294,7 @@ function Conteudo({ dados, periodo }: { dados: RelatorioVendas; periodo: Periodo
 
 type NomeForma = (codigo: string | null) => string
 
-/** O PDF leva as listas inteiras, sem a busca nem a paginação da tela. */
+/** O PDF e a planilha levam as listas inteiras, sem a busca nem a paginação da tela. */
 function montarPdf(
   dados: RelatorioVendas,
   periodo: Periodo,
