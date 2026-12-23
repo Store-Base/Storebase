@@ -175,6 +175,10 @@ $env:NFCE_CERTIFICADO_SENHA="a-senha-do-arquivo"
 > O `global.sql` e o `schema.sql` criam as tabelas na primeira execução e aplicam as migrações nas seguintes,
 > em todas as empresas.
 
+**2.8.** Para enviar orçamento, comprovante e ordem de serviço ao cliente por e-mail, valem as mesmas
+variáveis `SMTP_*` do passo 2.6. Sem elas, o botão de e-mail fica desligado; o PDF e o WhatsApp continuam
+funcionando. O link do WhatsApp só leva o texto: o PDF é baixado para ser anexado na conversa.
+
 ### 3. Suba o backend
 
 ```bash
@@ -256,7 +260,7 @@ certificado da NFC-e simulada (passo 2.7) é o mesmo em todas as empresas.
 O administrador abre tudo e, em **Funcionários**, marca as telas que cada pessoa pode usar. O cargo define o
 Dashboard e as telas já marcadas em um cadastro novo:
 
-- **Vendedor** — vendas, orçamentos, devolução, caixa e clientes.
+- **Vendedor** — vendas, orçamentos, ordens de serviço, devolução, caixa e clientes.
 - **Gerente de Estoque** — produtos, categorias, etiquetas, kits, importação de produtos, inventário, estoque, entrada por nota, fornecedores, pedidos de compra, transferência entre lojas, kardex e movimentação do estoque.
 
 As telas de Pagar/Receber, Reajuste de preços, Empresas e Lojas começam só com o administrador. Depois de atualizar, marque as
@@ -536,6 +540,30 @@ contado; as outras formas aparecem para conferir. Com um caixa aberto, o regime 
 `parcelas` (até o máximo da forma) e `taxaJuros`. O total é
 calculado pelo servidor. A venda convertida mantém preço, desconto e pagamento do orçamento.
 Orçamento vencido não converte, e orçamento convertido não pode mais ser editado.
+
+### Ordens de serviço — `/ordens-servico`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/ordens-servico` | Lista |
+| GET | `/ordens-servico/tecnicos` | Funcionários que podem ser responsáveis |
+| GET | `/ordens-servico/{id}` | Busca por ID |
+| POST | `/ordens-servico` | Abre |
+| PUT | `/ordens-servico/{id}` | Atualiza |
+| PATCH | `/ordens-servico/{id}/status?status=` | Muda a situação (ou cancela) |
+| POST | `/ordens-servico/{id}/entrega` | Entrega e cobra; exige também a tela Vendas |
+
+O preço da peça é o do cadastro no dia em que ela entrou na ordem. O estoque só sai na entrega, da loja em que
+a ordem foi aberta, e não fica reservado antes. A mão de obra não entra nos relatórios de venda, e o ISS não é
+calculado.
+
+### Alertas, busca, envio e ajuda
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/alertas` | O que pede atenção, das telas do funcionário |
+| GET | `/busca?q=` | Busca nas telas do funcionário |
+| GET / PUT | `/atendimento/configuracao` | Alertas, dias de antecedência e mensagens |
+| GET / POST | `/envios/{orcamentos, vendas ou ordens-servico}/{id}` | Histórico e envio por e-mail |
+| GET / PUT | `/ajuda/notas` | Anotações da loja na ajuda |
 
 ### Estoque — `/estoque`
 | Método | Rota | Descrição |

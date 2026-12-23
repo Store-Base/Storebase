@@ -463,4 +463,28 @@ classDiagram
     CalculadoraTributariaService ..> OperacaoFiscal
     CalculadoraTributariaService ..> RegraTributaria
     CalculadoraTributariaService ..> ResultadoImposto
+
+    class OrdemServico {
+        status
+        valorServico
+        itens
+        getTotal()
+    }
+    class OrdemServicoService {
+        abrir(entrada)
+        atualizar(id, entrada)
+        mudarStatus(id, status)
+        entregar(id, entrega)
+    }
+    class AtendimentoService {
+        alertas(telas)
+        buscar(termo, telas)
+    }
+    class EnvioService {
+        enviar(tipo, id, email)
+    }
+
+    OrdemServicoService --> OrdemServico
+    OrdemServicoService --> VendaService : peças
+    OrdemServicoService --> ContaReceberService : mão de obra
 ```

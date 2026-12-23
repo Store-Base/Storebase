@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.2] - 2026-12-23
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M49 e M50).
+
+### Adicionado
+- Ordem de serviço para conserto e instalação, com situação, responsável, previsão, peças e mão de obra. Na entrega, as peças viram uma venda, que baixa o estoque, e a mão de obra vira uma conta a receber, já recebida ou em aberto.
+- Alertas no Dashboard: contas vencidas e vencendo, estoque crítico e baixo, orçamentos perto de vencer e ordens atrasadas ou prontas. Cada um se liga em Configurações, com os dias de antecedência, e aparece só para quem tem a tela.
+- Busca no alto de todas as telas (Ctrl+K): produtos, clientes, fornecedores, vendas, orçamentos, ordens de serviço e telas, só do que a pessoa pode abrir.
+- Envio do orçamento, do comprovante e da ordem por e-mail, com o PDF anexado, ou pelo WhatsApp, com a mensagem pronta. No WhatsApp o PDF é baixado para ser anexado à mão. As mensagens se editam em Configurações.
+- PDF do orçamento e da ordem de serviço.
+- Ajuda em cada tela, no botão "?", com anotações da própria loja.
+- Tela nova Ordens de serviço no acesso por funcionário.
+
 ## [v3.1] - 2026-12-23
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M46 a M48). Rode `npm ci` no
