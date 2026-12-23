@@ -40,7 +40,13 @@ const PAGINAS: Record<string, ComponentType> = {
   '/devolucoes': Devolucoes,
   '/estoque': Estoque,
   '/entradas': Entradas,
-  '/relatorios': Relatorios,
+  // A mesma página em todos: o período escolhido continua ao trocar de relatório.
+  '/relatorios/vendas': Relatorios,
+  '/relatorios/faturamento': Relatorios,
+  '/relatorios/clientes': Relatorios,
+  '/relatorios/estoque': Relatorios,
+  '/relatorios/produtos': Relatorios,
+  '/relatorios/mais-vendidos': Relatorios,
   '/matriz-tributaria': MatrizTributaria,
   '/configuracoes': Configuracoes,
 }
@@ -53,6 +59,7 @@ export function Rotas() {
         {Componentes && <Route path="/componentes" element={<Componentes />} />}
         <Route element={<RotaProtegida />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/relatorios" element={<Navigate to="/relatorios/vendas" replace />} />
           <Route element={<Layout />}>
             {TELAS.map(({ caminho, perfis }) => {
               const Pagina = PAGINAS[caminho]

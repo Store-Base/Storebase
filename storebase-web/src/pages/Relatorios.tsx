@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   RelatorioEstoqueAtual,
   RelatorioMaisVendidos,
@@ -9,27 +10,17 @@ import {
   RelatorioFaturamentoAno,
 } from '../components/relatorios/RelatoriosVendas'
 import { RelatorioVendasPeriodo } from '../components/relatorios/RelatorioVendasPeriodo'
-import { Abas, Campo, Cartao, Vazio } from '../components/ui'
+import { Campo, Cartao, Vazio } from '../components/ui'
 import type { Periodo } from '../types'
 import { dataIso } from '../utils/datas'
-
-type Aba = 'vendas' | 'faturamento' | 'clientes' | 'estoque' | 'produtos' | 'maisVendidos'
-
-const ABAS: { id: Aba; titulo: string }[] = [
-  { id: 'vendas', titulo: 'Vendas' },
-  { id: 'faturamento', titulo: 'Faturamento' },
-  { id: 'clientes', titulo: 'Clientes' },
-  { id: 'estoque', titulo: 'Estoque' },
-  { id: 'produtos', titulo: 'Produtos' },
-  { id: 'maisVendidos', titulo: 'Mais vendidos' },
-]
 
 const PRIMEIRO_ANO = 2000
 const ULTIMO_ANO = 2100
 
+/** Cada relatório tem o seu caminho e o seu item no menu. */
 export default function Relatorios() {
+  const { pathname } = useLocation()
   const [hoje] = useState(() => new Date())
-  const [aba, setAba] = useState<Aba>('vendas')
   const [dataInicio, setDataInicio] = useState(`${hoje.getFullYear()}-01-01`)
   const [dataFim, setDataFim] = useState(dataIso(hoje))
   const [textoAno, setTextoAno] = useState(String(hoje.getFullYear()))
@@ -54,18 +45,18 @@ export default function Relatorios() {
   }
 
   function conteudo() {
-    switch (aba) {
-      case 'vendas':
+    switch (pathname) {
+      case '/relatorios/vendas':
         return noPeriodo((valor) => <RelatorioVendasPeriodo periodo={valor} />)
-      case 'faturamento':
+      case '/relatorios/faturamento':
         return erroAno ? <Vazio titulo={erroAno} /> : <RelatorioFaturamentoAno ano={ano} />
-      case 'clientes':
+      case '/relatorios/clientes':
         return noPeriodo((valor) => <RelatorioClientesPeriodo periodo={valor} />)
-      case 'estoque':
+      case '/relatorios/estoque':
         return <RelatorioEstoqueAtual />
-      case 'produtos':
+      case '/relatorios/produtos':
         return noPeriodo((valor) => <RelatorioProdutosPeriodo periodo={valor} />)
-      case 'maisVendidos':
+      case '/relatorios/mais-vendidos':
         return noPeriodo((valor) => <RelatorioMaisVendidos periodo={valor} />)
     }
   }
@@ -74,7 +65,7 @@ export default function Relatorios() {
     <div className="flex flex-col gap-4">
       <Cartao className="print:hidden">
         <div className="flex flex-wrap items-end gap-4">
-          {aba === 'faturamento' ? (
+          {pathname === '/relatorios/faturamento' ? (
             <Campo
               rotulo="Ano"
               type="number"
@@ -83,7 +74,7 @@ export default function Relatorios() {
               value={textoAno}
               onChange={(evento) => setTextoAno(evento.target.value)}
             />
-          ) : aba === 'estoque' ? (
+          ) : pathname === '/relatorios/estoque' ? (
             <p className="py-2 text-sm text-texto-suave">
               O estoque é o de agora, por isso não tem filtro de período.
             </p>
@@ -106,13 +97,7 @@ export default function Relatorios() {
         </div>
       </Cartao>
 
-      <Abas
-        rotulo="Relatórios"
-        ativa={aba}
-        aoMudar={setAba}
-        // Só a aba aberta consulta a API.
-        abas={ABAS.map((item) => ({ ...item, conteudo: item.id === aba ? conteudo() : null }))}
-      />
+      {conteudo()}
     </div>
   )
 }
