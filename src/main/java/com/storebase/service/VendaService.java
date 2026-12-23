@@ -3,6 +3,7 @@ package com.storebase.service;
 import com.storebase.model.Comprovante;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemVenda;
+import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Produto;
 import com.storebase.model.SimulacaoTributos;
 import com.storebase.model.TributosVenda;
@@ -121,7 +122,8 @@ public class VendaService {
         for (ItemVenda item : venda.getItens()) {
             vendaRepository.inserirItem(vendaId, item);
 
-            int linhasAfetadas = produtoRepository.baixarEstoque(item.getProduto().getId(), item.getQuantidade());
+            int linhasAfetadas = produtoRepository.movimentarEstoque(item.getProduto().getId(), -item.getQuantidade(),
+                    OrigemEstoque.venda(vendaId));
             if (linhasAfetadas == 0) {
                 throw new IllegalArgumentException(
                         "Estoque insuficiente para o produto: " + item.getProduto().getNome()

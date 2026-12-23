@@ -56,7 +56,7 @@ public class RelatorioService {
         return relatorioRepository.listarProdutosPorPeriodo(dataInicio, dataFim);
     }
 
-    private static void conferirPeriodo(LocalDate dataInicio, LocalDate dataFim) {
+    static void conferirPeriodo(LocalDate dataInicio, LocalDate dataFim) {
         if (dataInicio.isAfter(dataFim)) {
             throw new IllegalArgumentException("Data de inicio nao pode ser posterior a data de fim.");
         }

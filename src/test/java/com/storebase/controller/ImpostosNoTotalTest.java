@@ -54,7 +54,7 @@ class ImpostosNoTotalTest extends ApiTestBase {
         produto.setId(1);
         produto.setNcm("12345678");
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         cliente.setId(5);
         cliente.setCpf("11222333000181");
         cliente.setUf("PR");

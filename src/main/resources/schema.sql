@@ -381,3 +381,25 @@ UPDATE usuario SET trocar_senha = TRUE WHERE senha IN (
     '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe',
     '$2b$10$FGy7pLtlvhgmV.58jmNSFebOCu6h1mwXpQ/1UIg7c1ucL0rJ0DVEm'
 );
+
+-- M28 feature/movimentacao-estoque (quantidade com sinal; saldo é o estoque depois do movimento)
+CREATE TABLE IF NOT EXISTS movimentacao_estoque (
+    id BIGSERIAL PRIMARY KEY,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    tipo VARCHAR(20) NOT NULL,
+    quantidade INT NOT NULL,
+    saldo INT NOT NULL,
+    custo_unitario DECIMAL(10,2) NOT NULL DEFAULT 0,
+    pedido_id INT REFERENCES pedido(id),
+    devolucao_id INT REFERENCES devolucao(id),
+    entrada_id INT REFERENCES entrada_nota(id),
+    usuario_id INT REFERENCES usuario(id),
+    motivo VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS ix_movimentacao_estoque_produto ON movimentacao_estoque (produto_id, id);
+-- O histórico começa aqui: o que já estava no estoque entra como saldo inicial.
+INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario)
+SELECT p.id, 'INICIAL', p.quantidade_estoque, p.quantidade_estoque, p.custo FROM produto p
+WHERE p.quantidade_estoque <> 0 AND NOT EXISTS (SELECT 1 FROM movimentacao_estoque m WHERE m.produto_id = p.id)
+ORDER BY p.id;

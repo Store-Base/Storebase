@@ -49,7 +49,7 @@ class TributosVendaTest extends ApiTestBase {
         when(configuracaoTributariaRepository.inicioCobranca()).thenReturn(Optional.of(LocalDate.now().plusDays(1)));
         produto(1, 50, "12345678");
         produto(2, 100, null);
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         Cliente cliente = new Cliente();
         cliente.setId(5);
         cliente.setUf("SP");

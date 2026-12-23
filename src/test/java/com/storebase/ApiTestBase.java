@@ -16,6 +16,7 @@ import com.storebase.repository.FormaPagamentoRepository;
 import com.storebase.repository.FuncionarioRepository;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.MatrizTributariaRepository;
+import com.storebase.repository.MovimentacaoEstoqueRepository;
 import com.storebase.repository.OrcamentoRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.RelatorioRepository;
@@ -83,6 +84,8 @@ public abstract class ApiTestBase {
     protected HistoricoPrecoRepository historicoPrecoRepository;
     @MockitoBean
     protected MatrizTributariaRepository matrizTributariaRepository;
+    @MockitoBean
+    protected MovimentacaoEstoqueRepository movimentacaoEstoqueRepository;
     @MockitoBean
     protected OrcamentoRepository orcamentoRepository;
     @MockitoBean

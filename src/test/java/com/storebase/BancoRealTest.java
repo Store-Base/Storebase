@@ -27,6 +27,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -101,6 +102,7 @@ class BancoRealTest {
         subirDeNovo();
         assertEquals(1, contar("usuario"));
         assertEquals(10, contar("produto"));
+        assertEquals(10, contar("movimentacao_estoque"));
         assertEquals(8, contar("cliente"));
         entrar("dono", SENHA);
     }
@@ -171,7 +173,8 @@ class BancoRealTest {
         }
         chamar(HttpMethod.PATCH, "/produtos/" + produto + "/estoque", "{\"quantidade\":2}", 2);
         chamar(HttpMethod.POST, "/estoque/entrada", "{\"produtoId\":" + produto + ",\"quantidade\":3}", 2);
-        chamar(HttpMethod.POST, "/estoque/ajuste", "{\"produtoId\":" + produto + ",\"quantidade\":50}", 2);
+        chamar(HttpMethod.POST, "/estoque/ajuste", "{\"produtoId\":" + produto + ",\"quantidade\":50}", 400); // sem motivo
+        chamar(HttpMethod.POST, "/estoque/ajuste", "{\"produtoId\":" + produto + ",\"quantidade\":50,\"motivo\":\"contagem\"}", 2);
         ler("/estoque");
         chamar(HttpMethod.DELETE, "/produtos/" + produto, null, 2);
         chamar(HttpMethod.PATCH, "/produtos/" + produto + "/reativar", null, 2);
@@ -234,6 +237,25 @@ class BancoRealTest {
         String nota = ler("/entradas/xml", new ClassPathResource("nota-exemplo.xml").getContentAsByteArray());
         assertEquals(produto, JsonPath.<Integer>read(nota, "$.itens[0].produto.id")); // reconhecido pela entrada acima
 
+        // Kardex: 10 do cadastro, +2, +3, ajuste de +35, vendas de 2, 2 e 2, duas devolucoes e +2 da nota
+        String kardex = ler("/relatorios/kardex?produtoId=" + produto + "&" + PERIODO);
+        assertEquals(List.of("CADASTRO", "ENTRADA", "ENTRADA", "AJUSTE", "VENDA", "VENDA", "VENDA", "DEVOLUCAO",
+                "DEVOLUCAO", "ENTRADA_NOTA"), JsonPath.read(kardex, "$.movimentos[*].tipo"));
+        assertEquals(List.of(10, 12, 15, 50, 48, 46, 44, 45, 46, 48), JsonPath.read(kardex, "$.movimentos[*].saldo"));
+        assertEquals("contagem", JsonPath.read(kardex, "$.movimentos[3].motivo"));
+        assertEquals("Administrador", JsonPath.read(kardex, "$.movimentos[3].funcionario"));
+        assertEquals("10", JsonPath.read(kardex, "$.movimentos[9].documento"));
+        assertEquals(50.0, JsonPath.<Double>read(kardex, "$.movimentos[9].custoUnitario"));
+        assertEquals(Map.of("saldoInicial", 0, "entradas", 54, "saidas", 6, "saldoFinal", 48),
+                JsonPath.read(kardex, "$['saldoInicial','entradas','saidas','saldoFinal']"));
+        String resumo = ler("/relatorios/movimentacao-estoque?" + PERIODO);
+        assertEquals(List.of(48), JsonPath.read(resumo, "$[?(@.produtoId==" + produto + ")].saldoFinal"));
+        assertEquals(List.of(24), JsonPath.read(resumo, "$[?(@.codigo=='NB-001')].saldoInicial"));
+        String amanha = LocalDate.now().plusDays(1).toString();
+        assertEquals(48, JsonPath.<Integer>read(ler("/relatorios/kardex?produtoId=" + produto + "&dataInicio=" + amanha
+                + "&dataFim=" + amanha), "$.saldoInicial"));
+        conferirMovimentacoes();
+
         // Relatorios e dashboards
         for (String rota : List.of("/vendas?" + PERIODO, "/estoque", "/faturamento?ano=" + LocalDate.now().getYear(),
                 "/produtos?" + PERIODO, "/clientes", "/clientes?" + PERIODO, "/produtos-mais-vendidos",
@@ -261,6 +283,14 @@ class BancoRealTest {
         chamar(HttpMethod.DELETE, "/funcionarios/" + vera, null, 2);
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
+    }
+
+    /** O estoque de cada produto e a soma das movimentacoes dele e o saldo da ultima. */
+    private void conferirMovimentacoes() {
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM produto p WHERE p.quantidade_estoque <> "
+                + "(SELECT COALESCE(SUM(m.quantidade), 0) FROM movimentacao_estoque m WHERE m.produto_id = p.id) "
+                + "OR p.quantidade_estoque <> COALESCE((SELECT m.saldo FROM movimentacao_estoque m "
+                + "WHERE m.produto_id = p.id ORDER BY m.id DESC LIMIT 1), 0)", Integer.class));
     }
 
     private static String produto(String codigo, int preco, String codigoBarras) {

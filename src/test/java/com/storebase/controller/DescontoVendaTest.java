@@ -42,7 +42,7 @@ class DescontoVendaTest extends ApiTestBase {
     @BeforeEach
     void mouseComLimite() {
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(mouse()));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         when(categoriaRepository.buscarLimites()).thenReturn(Map.of("Periféricos", new BigDecimal("10")));
     }
 

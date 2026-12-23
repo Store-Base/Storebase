@@ -41,7 +41,7 @@ class OrcamentoVendaTest extends ApiTestBase {
         Produto produto = new Produto("Mouse", "MS-001", 150, 55, "Periféricos", 50);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
     }
 
     /** Orcamento 5 gravado hoje, com um item. */

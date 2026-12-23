@@ -42,7 +42,7 @@ class FormaPagamentoTest extends ApiTestBase {
         Produto produto = new Produto("Mouse", "MS-001", 100, 55, null, 5);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         return mvc.perform(post("/vendas").header(AUTHORIZATION, token("VENDEDOR"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"funcionarioId\":1,\"formaPagamento\":\"" + forma + "\",\"parcelas\":" + parcelas

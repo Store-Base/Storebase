@@ -46,20 +46,24 @@ public class EstoqueController {
         return result;
     }
 
+    /** Na entrada, a quantidade que chegou; no ajuste, a quantidade contada. */
+    public record Movimento(int produtoId, int quantidade, String motivo) {
+    }
+
     @PostMapping("/entrada")
-    public Map<String, Object> registrarEntrada(@RequestBody Map<String, Integer> body) {
-        int produtoId  = body.get("produtoId");
-        int quantidade = body.get("quantidade");
-        produtoService.registrarEntrada(produtoId, quantidade);
-        Produto p = produtoService.buscarPorId(produtoId);
-        return Map.of("produtoId", p.getId(), "novaQuantidade", p.getQuantidadeEstoque());
+    public Map<String, Object> registrarEntrada(@RequestBody Movimento movimento) {
+        produtoService.registrarEntrada(movimento.produtoId(), movimento.quantidade(), movimento.motivo());
+        return resposta(movimento.produtoId());
     }
 
     @PostMapping("/ajuste")
-    public Map<String, Object> ajustarEstoque(@RequestBody Map<String, Integer> body) {
-        int produtoId  = body.get("produtoId");
-        int quantidade = body.get("quantidade");
-        produtoService.ajustarEstoque(produtoId, quantidade);
-        return Map.of("produtoId", produtoId, "novaQuantidade", quantidade);
+    public Map<String, Object> ajustarEstoque(@RequestBody Movimento movimento) {
+        produtoService.ajustarEstoque(movimento.produtoId(), movimento.quantidade(), movimento.motivo());
+        return resposta(movimento.produtoId());
+    }
+
+    private Map<String, Object> resposta(int produtoId) {
+        return Map.of("produtoId", produtoId,
+                "novaQuantidade", produtoService.buscarPorId(produtoId).getQuantidadeEstoque());
     }
 }

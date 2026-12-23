@@ -5,6 +5,7 @@ import com.storebase.model.Devolucao.Disponivel;
 import com.storebase.model.Devolucao.ItemDisponivel;
 import com.storebase.model.Devolucao.ItemPedido;
 import com.storebase.model.ItemVenda;
+import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Venda;
 import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.ProdutoRepository;
@@ -101,7 +102,8 @@ public class DevolucaoService {
             ItemPedido item = pedido.itens().get(i);
             devolucaoRepository.inserirItem(id, pedido.vendaId(), item, valores.get(i));
             if (item.voltaEstoque()) {
-                produtoRepository.somarEstoque(item.produtoId(), item.quantidade());
+                produtoRepository.movimentarEstoque(item.produtoId(), item.quantidade(),
+                        OrigemEstoque.devolucao(pedido.vendaId(), id, motivo));
             }
         }
         if (credito > 0) {

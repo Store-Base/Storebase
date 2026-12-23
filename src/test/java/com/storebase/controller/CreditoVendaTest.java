@@ -43,7 +43,7 @@ class CreditoVendaTest extends ApiTestBase {
         Produto produto = new Produto("Mouse", "MS-001", 100, 55, "Periféricos", 5);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         when(vendaRepository.inserirPedido(any())).thenReturn(30);
         when(creditoRepository.baixar(anyInt(), anyDouble())).thenReturn(1);
         when(creditoRepository.somar(anyInt(), anyDouble(), anyBoolean())).thenReturn(1);

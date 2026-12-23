@@ -58,7 +58,7 @@ class EntradaNotaTest extends ApiTestBase {
         when(produtoRepository.buscarPorCodigoBarras("7891234567895")).thenReturn(Optional.of(mouse));
         when(categoriaRepository.buscarPorNome("Cabos"))
                 .thenReturn(Optional.of(new Categoria(1, "Cabos", null, 0)));
-        when(produtoRepository.somarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         when(entradaNotaRepository.inserir(any(), anyDouble(), anyInt())).thenReturn(3);
     }
 
@@ -134,14 +134,14 @@ class EntradaNotaTest extends ApiTestBase {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(3));
 
         verify(entradaNotaRepository).inserir(any(), eq(555.0), eq(1));
-        verify(produtoRepository).somarEstoque(1, 10);
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(10), any());
         verify(produtoRepository).atualizarCusto(1, 52.5);
         verify(historicoPrecoRepository).registrar(1, 100, 100, 45, 52.5);
         ArgumentCaptor<Produto> novo = ArgumentCaptor.forClass(Produto.class);
         verify(produtoRepository).salvar(novo.capture());
         assertEquals(0, novo.getValue().getQuantidadeEstoque());
         assertEquals(15, novo.getValue().getCusto());
-        verify(produtoRepository).somarEstoque(50, 2);
+        verify(produtoRepository).movimentarEstoque(eq(50), eq(2), any());
     }
 
     @Test

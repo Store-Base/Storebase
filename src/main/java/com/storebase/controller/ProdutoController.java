@@ -108,7 +108,7 @@ public class ProdutoController {
 
     @PatchMapping("/{id}/estoque")
     public ResponseEntity<Void> registrarEntrada(@PathVariable int id, @RequestBody EntradaEstoque entrada) {
-        produtoService.registrarEntrada(id, entrada.getQuantidade());
+        produtoService.registrarEntrada(id, entrada.getQuantidade(), entrada.getMotivo());
         return ResponseEntity.noContent().build();
     }
 

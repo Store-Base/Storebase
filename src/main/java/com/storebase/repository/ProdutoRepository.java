@@ -1,8 +1,10 @@
 package com.storebase.repository;
 
+import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.util.BuscaSql;
+import com.storebase.util.UsuarioAtual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -47,6 +49,7 @@ public class ProdutoRepository {
         return p;
     };
 
+    /** Entra com estoque zero e soma a quantidade em seguida, para o cadastro tambem virar movimentacao. */
     public void salvar(Produto produto) {
         String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -57,7 +60,7 @@ public class ProdutoRepository {
             stmt.setDouble(3, produto.getPrecoVenda());
             stmt.setDouble(4, produto.getCusto());
             stmt.setString(5, produto.getCategoria());
-            stmt.setInt(6, produto.getQuantidadeEstoque());
+            stmt.setInt(6, 0);
             stmt.setDouble(7, produto.getIcms());
             stmt.setDouble(8, produto.getIpi());
             stmt.setDouble(9, produto.getPis());
@@ -74,6 +77,10 @@ public class ProdutoRepository {
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
+        if (produto.getQuantidadeEstoque() != 0) {
+            movimentarEstoque(produto.getId(), produto.getQuantidadeEstoque(),
+                    OrigemEstoque.de(OrigemEstoque.Tipo.CADASTRO));
+        }
     }
 
     /** Nao mexe na quantidade em estoque, para nao desfazer uma venda feita ao mesmo tempo. */
@@ -88,20 +95,26 @@ public class ProdutoRepository {
                 produto.getIncideImpostoSeletivo(), produto.getId());
     }
 
-    public int baixarEstoque(int produtoId, int quantidade) {
-        String sql = "UPDATE produto SET quantidade_estoque = quantidade_estoque - ? WHERE id = ? AND quantidade_estoque >= ?";
-        return jdbcTemplate.update(sql, quantidade, produtoId, quantidade);
+    /**
+     * Unico lugar que muda a quantidade em estoque. Soma (ou tira, se negativo) do que estiver no banco e grava a
+     * movimentacao no mesmo comando: uma nunca existe sem a outra. Devolve 0, sem mudar nada, se o estoque fosse
+     * ficar negativo.
+     */
+    public int movimentarEstoque(int produtoId, int quantidade, OrigemEstoque origem) {
+        return jdbcTemplate.update("WITH p AS (UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
+                        + "WHERE id = ? AND quantidade_estoque + ? >= 0 RETURNING id, quantidade_estoque, custo) "
+                        + "INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario, "
+                        + "pedido_id, devolucao_id, entrada_id, usuario_id, motivo) "
+                        + "SELECT p.id, ?, ?, p.quantidade_estoque, COALESCE(CAST(? AS NUMERIC), p.custo), "
+                        + "CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), ? FROM p",
+                quantidade, produtoId, quantidade, origem.tipo().name(), quantidade, origem.custo(),
+                origem.vendaId(), origem.devolucaoId(), origem.entradaId(), UsuarioAtual.id(), origem.motivo());
     }
 
-    /** Soma (ou tira, se negativo) do que estiver no banco. Devolve 0 se o estoque fosse ficar negativo. */
-    public int somarEstoque(int produtoId, int quantidade) {
-        return jdbcTemplate.update("UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
-                + "WHERE id = ? AND quantidade_estoque + ? >= 0", quantidade, produtoId, quantidade);
-    }
-
-    /** Contagem fisica: vale o numero contado, e nao a diferenca. */
-    public void definirEstoque(int produtoId, int quantidade) {
-        jdbcTemplate.update("UPDATE produto SET quantidade_estoque = ? WHERE id = ?", quantidade, produtoId);
+    /** Quantidade atual, com o produto travado ate o fim da transacao. */
+    public int travarEstoque(int produtoId) {
+        return jdbcTemplate.queryForList("SELECT quantidade_estoque FROM produto WHERE id = ? FOR UPDATE",
+                Integer.class, produtoId).stream().findFirst().orElse(0);
     }
 
     public void atualizarCusto(int produtoId, double custo) {
