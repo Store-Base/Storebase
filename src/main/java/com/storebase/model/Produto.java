@@ -41,6 +41,24 @@ public class Produto {
 
     private Integer estoqueMinimo; // nulo quando nao foi informado ou carregado
 
+    // Variacao: o produto de origem do modelo (inclusive nele), o nome sem tamanho e cor, e os dois.
+    private Integer modeloId;
+    private String nomeModelo;
+    private String tamanho;
+    private String cor;
+    private boolean kit;
+
+    public Integer getModeloId() { return modeloId; }
+    public void setModeloId(Integer modeloId) { this.modeloId = modeloId; }
+    public String getNomeModelo() { return nomeModelo; }
+    public void setNomeModelo(String nomeModelo) { this.nomeModelo = nomeModelo; }
+    public String getTamanho() { return tamanho; }
+    public void setTamanho(String tamanho) { this.tamanho = tamanho; }
+    public String getCor() { return cor; }
+    public void setCor(String cor) { this.cor = cor; }
+    public boolean isKit() { return kit; }
+    public void setKit(boolean kit) { this.kit = kit; }
+
     public boolean isAtivo() {
         return ativo;
     }

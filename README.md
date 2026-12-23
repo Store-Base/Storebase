@@ -257,9 +257,9 @@ O administrador abre tudo e, em **Funcionários**, marca as telas que cada pesso
 Dashboard e as telas já marcadas em um cadastro novo:
 
 - **Vendedor** — vendas, orçamentos, devolução, caixa e clientes.
-- **Gerente de Estoque** — produtos, categorias, etiquetas, estoque, entrada por nota, fornecedores, pedidos de compra, transferência entre lojas, kardex e movimentação do estoque.
+- **Gerente de Estoque** — produtos, categorias, etiquetas, kits, importação de produtos, inventário, estoque, entrada por nota, fornecedores, pedidos de compra, transferência entre lojas, kardex e movimentação do estoque.
 
-As telas de Pagar/Receber, Empresas e Lojas começam só com o administrador. Depois de atualizar, marque as
+As telas de Pagar/Receber, Reajuste de preços, Empresas e Lojas começam só com o administrador. Depois de atualizar, marque as
 telas novas de quem precisar delas: quem já teve as telas escolhidas não as recebe sozinho.
 
 Mudar as telas encerra a sessão da pessoa, que entra de novo já com o acesso novo. A tela Funcionários é só do
@@ -419,6 +419,21 @@ O orçamento já feito mantém o preço combinado. O limite de desconto da categ
 
 `categoria` precisa estar cadastrada em `/categorias`, ou ficar vazia.
 
+### Variações, kits, importação e reajuste
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/produtos/{id}/variacoes` | Variações do produto; vazia quando não há |
+| POST | `/produtos/{id}/variacoes` | Cria as combinações de `tamanhos` e `cores`; na primeira vez, `atualTamanho` e `atualCor` dizem qual é o produto já cadastrado |
+| GET, POST, PUT | `/kits`, `/kits/{id}` | Kits, com os `componentes` de cada um |
+| POST | `/importacao-produtos/previa` | O que a importação faria com cada linha, sem gravar |
+| POST | `/importacao-produtos` | Importa as `linhas` (até 2000); as com erro ficam de fora |
+| GET | `/reajustes/opcoes` | Categorias, marcas, fornecedores e modelos para filtrar |
+| POST | `/reajustes/previa` | Preço atual e novo de cada produto, sem gravar |
+| POST | `/reajustes` | Aplica; se um preço mudou desde a prévia, nada é gravado |
+
+Cada variação é um produto, com estoque, referência e preço próprios. O kit não tem estoque: a quantidade é quantos
+dá para montar na loja, e a venda baixa cada componente. Kit não entra em transferência, inventário nem pedido de compra.
+
 ### Categorias — `/categorias`
 | Método | Rota | Descrição |
 |---|---|---|
@@ -528,6 +543,18 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 | GET | `/estoque` | Posição de estoque + alertas. Situação pelo estoque mínimo do produto: `CRITICO` abaixo da metade, `BAIXO` abaixo do mínimo e `OK` no resto |
 | POST | `/estoque/entrada` | Registra entrada (soma à quantidade), com `motivo` opcional |
 | POST | `/estoque/ajuste` | Ajusta para uma quantidade exata, com `motivo` obrigatório |
+
+### Inventário — `/inventarios`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/inventarios`, `/inventarios/{id}` | Os da loja atual, e a contagem de um |
+| POST | `/inventarios` | Abre um, de todas as categorias ou de uma (um aberto por loja) |
+| POST | `/inventarios/{id}/contagens` | Conta um produto; com `somar`, acrescenta ao já contado |
+| DELETE | `/inventarios/{id}/itens/{produtoId}` | Tira da contagem |
+| POST | `/inventarios/{id}/aplicar` | Ajusta no estoque a diferença de cada contado |
+| POST | `/inventarios/{id}/cancelar` | Descarta a contagem |
+
+A diferença é calculada contra o estoque do momento da última contagem de cada produto, então uma venda feita depois dela não se perde.
 
 ### Empresas, lojas e transferências
 | Método | Rota | Descrição |

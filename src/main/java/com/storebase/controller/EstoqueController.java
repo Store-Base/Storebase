@@ -26,6 +26,9 @@ public class EstoqueController {
         List<Map<String, Object>> alertas = new ArrayList<>();
 
         for (Produto p : todos) {
+            if (p.isKit()) {
+                continue; // o kit nao tem estoque proprio
+            }
             SituacaoEstoque status = p.getSituacaoEstoque();
 
             Map<String, Object> item = new LinkedHashMap<>();

@@ -42,11 +42,27 @@ export interface Produto {
   cfop: string | null
   cst: string | null
   ativo: boolean
+  /** O kit não tem estoque: a quantidade é quantos dá para montar. */
+  kit: boolean
+  /** O produto de origem das variações, com ele incluído. Nulo quando não há variações. */
+  modeloId: number | null
+  nomeModelo: string | null
+  tamanho: string | null
+  cor: string | null
 }
 
 export type ProdutoEntrada = Omit<
   Produto,
-  'id' | 'ativo' | 'situacaoEstoque' | 'precoVigente' | 'promocao'
+  | 'id'
+  | 'ativo'
+  | 'situacaoEstoque'
+  | 'precoVigente'
+  | 'promocao'
+  | 'kit'
+  | 'modeloId'
+  | 'nomeModelo'
+  | 'tamanho'
+  | 'cor'
 > & {
   /** Com os três campos nulos, a promoção sai do produto. */
   promocao: { preco: number | null; inicio: string | null; fim: string | null }

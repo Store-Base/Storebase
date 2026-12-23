@@ -799,6 +799,162 @@ class BancoRealTest {
         conferirMovimentacoes();
     }
 
+    @Test
+    @Order(5)
+    void produtosEEstoqueDaVersao31() throws Exception {
+        empresa = null;
+        loja = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        conferirKits();
+        conferirVariacoes();
+        conferirImportacao();
+        conferirReajuste();
+        conferirInventario();
+        conferirMovimentacoes();
+
+        // Na empresa 2 as telas novas funcionam com as tabelas dela, e subir de novo nao repete nada.
+        empresa = 2;
+        for (String rota : List.of("/kits", "/reajustes/opcoes", "/inventarios")) {
+            ler(rota);
+        }
+        empresa = null;
+        subirDeNovo();
+        conferirMovimentacoes();
+    }
+
+    private void conferirKits() throws Exception {
+        criar("/produtos", produto("K-A", 10, ""));
+        int a = ultimo("produto");
+        criar("/produtos", produto("K-B", 20, ""));
+        int b = ultimo("produto");
+        String componentes = "\"componentes\":[{\"produtoId\":" + a + ",\"quantidade\":2},{\"produtoId\":" + b
+                + ",\"quantidade\":1}]";
+        int kit = JsonPath.read(criar("/kits", "{\"nome\":\"Combo\",\"codigo\":\"KIT-1\",\"precoVenda\":35,"
+                + "\"categoria\":\"Testes\"," + componentes + "}"), "$.id");
+        assertEquals(5, estoque(kit)); // 10 unidades de A dao 5 kits
+        assertEquals(120.0, JsonPath.<Double>read(ler("/produtos/" + kit), "$.custo"));
+        ler("/kits");
+
+        // Sem estoque proprio
+        chamar(HttpMethod.POST, "/estoque/entrada", "{\"produtoId\":" + kit + ",\"quantidade\":1}", 400);
+        chamar(HttpMethod.POST, "/transferencias", "{\"origemId\":1,\"destinoId\":2,\"itens\":[{\"produtoId\":" + kit
+                + ",\"quantidade\":1}]}", 400);
+        chamar(HttpMethod.DELETE, "/produtos/" + a, null, 400); // esta no kit
+        String itens = "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + kit + ",\"quantidade\":";
+        chamar(HttpMethod.POST, "/vendas", itens + "6}]}", 400);
+        // Kit e componente na mesma venda, sem estoque para os dois: nada muda.
+        chamar(HttpMethod.POST, "/vendas", itens + "5},{\"produtoId\":" + a + ",\"quantidade\":1}]}", 400);
+        assertEquals(10, total(a));
+        assertEquals(10, total(b));
+
+        int venda = JsonPath.read(criar("/vendas", itens + "3}]}"), "$.id");
+        assertEquals(4, total(a));
+        assertEquals(7, total(b));
+        assertEquals(2, estoque(kit));
+
+        // O kit muda depois da venda: devolver e cancelar usam a composicao vendida.
+        alterar("/kits/" + kit, "{\"nome\":\"Combo novo\",\"codigo\":\"KIT-1\",\"precoVenda\":36,"
+                + "\"categoria\":\"Testes\",\"componentes\":[{\"produtoId\":" + b + ",\"quantidade\":2}]}");
+        assertEquals(3, estoque(kit));
+        chamar(HttpMethod.POST, "/devolucoes", "{\"vendaId\":" + venda + ",\"formaDevolucao\":\"PIX\",\"itens\":"
+                + "[{\"produtoId\":" + kit + ",\"quantidade\":1,\"voltaEstoque\":true}]}", 2);
+        assertEquals(6, total(a));
+        assertEquals(8, total(b));
+        int outra = JsonPath.read(criar("/vendas", itens + "1}]}"), "$.id");
+        assertEquals(6, total(b));
+        chamar(HttpMethod.POST, "/vendas/" + outra + "/cancelar", "{\"motivo\":\"erro\",\"formaDevolucao\":\"PIX\"}", 200);
+        assertEquals(8, total(b));
+        ler("/relatorios/estoque");
+        ler("/dashboard/stats");
+        assertTrue(!ler("/estoque").contains("Combo novo"));
+    }
+
+    private void conferirVariacoes() throws Exception {
+        criar("/produtos", produto("CAM", 50, ""));
+        int camisa = ultimo("produto");
+        String grade = "{\"tamanhos\":[\"P\",\"M\"],\"cores\":[\"Azul\",\"Preto\"],\"atualTamanho\":\"M\",\"atualCor\":\"Azul\"}";
+        assertEquals(3, JsonPath.<Integer>read(criar("/produtos/" + camisa + "/variacoes", grade), "$.criadas"));
+        assertEquals("Teste CAM Azul M", JsonPath.read(ler("/produtos/" + camisa), "$.nome"));
+        assertEquals(10, estoque(camisa)); // o estoque fica com a combinacao que ja existia
+        assertEquals(4, JsonPath.<List<Object>>read(ler("/produtos/" + camisa + "/variacoes"), "$").size());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM produto WHERE codigo = 'CAM-PRETO-P'", Integer.class));
+        // Gerar de novo so cria o que falta
+        assertEquals(2, JsonPath.<Integer>read(criar("/produtos/" + camisa + "/variacoes",
+                "{\"tamanhos\":[\"P\",\"M\",\"G\"],\"cores\":[\"azul\",\"Preto\"]}"), "$.criadas"));
+    }
+
+    private void conferirImportacao() throws Exception {
+        String linhas = "[{\"linha\":2,\"referencia\":\"IMP-1\",\"nome\":\"Caneca\",\"precoVenda\":\"1.234,50\",\"estoque\":\"4\","
+                + "\"categoria\":\"Cozinha\"},"
+                + "{\"linha\":3,\"referencia\":\"IMP-2\",\"nome\":\"Meia\",\"precoVenda\":\"9.90\",\"tamanho\":\"34\"},"
+                + "{\"linha\":4,\"referencia\":\"IMP-3\",\"nome\":\"Meia\",\"precoVenda\":\"9,90\",\"tamanho\":\"36\"},"
+                + "{\"linha\":5,\"referencia\":\"K-A\",\"precoVenda\":\"11\",\"estoque\":\"99\"},"
+                + "{\"linha\":6,\"referencia\":\"IMP-4\",\"nome\":\"Sem preco\"},"
+                + "{\"linha\":7,\"referencia\":\"IMP-1\",\"nome\":\"Repetido\",\"precoVenda\":\"2\"}]";
+        int antes = contar("produto");
+        int categorias = contar("categoria");
+        int ultimoId = ultimo("produto");
+        String previa = chamar(HttpMethod.POST, "/importacao-produtos/previa",
+                "{\"linhas\":" + linhas + ",\"atualizarExistentes\":true}", 200);
+        assertEquals(List.of("NOVO", "NOVO", "NOVO", "ATUALIZAR", "ERRO", "ERRO"), JsonPath.read(previa, "$[*].situacao"));
+        assertEquals(antes, contar("produto"));
+        assertEquals(categorias, contar("categoria"));
+        assertEquals(ultimoId, ultimo("produto"));
+
+        int estoqueDeA = jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE codigo = 'K-A'", Integer.class);
+        chamar(HttpMethod.POST, "/importacao-produtos", "{\"linhas\":" + linhas + ",\"atualizarExistentes\":true}", 200);
+        assertEquals(antes + 3, contar("produto"));
+        assertEquals(categorias + 1, contar("categoria"));
+        assertEquals("1234.50", jdbc.queryForObject("SELECT preco_venda::text FROM produto WHERE codigo = 'IMP-1'", String.class));
+        assertEquals(4, jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE codigo = 'IMP-1'", Integer.class));
+        assertEquals("11.00", jdbc.queryForObject("SELECT preco_venda::text FROM produto WHERE codigo = 'K-A'", String.class));
+        assertEquals(estoqueDeA, jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE codigo = 'K-A'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(DISTINCT modelo_id) FROM produto WHERE nome_modelo = 'Meia'", Integer.class));
+    }
+
+    private void conferirReajuste() throws Exception {
+        String pedido = "\"filtro\":{\"categoria\":\"Cozinha\"},\"campo\":\"VENDA\",\"tipo\":\"PERCENTUAL\",\"valor\":10,"
+                + "\"arredondamento\":\"NOVENTA\"";
+        String previa = chamar(HttpMethod.POST, "/reajustes/previa", "{" + pedido + "}", 200);
+        assertEquals(1357.9, JsonPath.<Double>read(previa, "$[0].novo"));
+        int id = JsonPath.read(previa, "$[0].id");
+        chamar(HttpMethod.POST, "/reajustes", "{" + pedido + ",\"itens\":[{\"id\":" + id + ",\"atual\":1}]}", 400);
+        chamar(HttpMethod.POST, "/reajustes", "{" + pedido + ",\"itens\":[{\"id\":" + id + ",\"atual\":1234.50}]}", 200);
+        assertEquals("1357.90", jdbc.queryForObject("SELECT preco_venda::text FROM produto WHERE id = " + id, String.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM historico_preco_produto WHERE produto_id = " + id, Integer.class));
+        // Os outros filtros rodam no banco
+        chamar(HttpMethod.POST, "/reajustes/previa", "{\"filtro\":{\"marca\":\"x\",\"fornecedorId\":1,\"modeloId\":1},"
+                + "\"campo\":\"CUSTO\",\"tipo\":\"VALOR\",\"valor\":1}", 200);
+        ler("/reajustes/opcoes");
+    }
+
+    private void conferirInventario() throws Exception {
+        criar("/produtos", produto("INV", 10, ""));
+        int produto = ultimo("produto");
+        int inventario = JsonPath.read(criar("/inventarios", "{}"), "$.id");
+        chamar(HttpMethod.POST, "/inventarios", "{}", 400); // um aberto por loja
+        String contagem = "{\"produtoId\":" + produto + ",\"quantidade\":";
+        chamar(HttpMethod.POST, "/inventarios/" + inventario + "/contagens", contagem + "6,\"somar\":false}", 2);
+        chamar(HttpMethod.POST, "/inventarios/" + inventario + "/contagens", contagem + "1,\"somar\":true}", 2);
+        loja = 2;
+        chamar(HttpMethod.POST, "/inventarios/" + inventario + "/aplicar", null, 400); // e da matriz
+        loja = null;
+        String detalhe = ler("/inventarios/" + inventario);
+        assertEquals(List.of(7), JsonPath.read(detalhe, "$.itens[*].contado"));
+        assertTrue(!JsonPath.<List<Object>>read(detalhe, "$.naoContados").isEmpty());
+        // Vendido depois da contagem: continua valendo.
+        criar("/vendas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":2}]}");
+        assertEquals(1, JsonPath.<Integer>read(chamar(HttpMethod.POST, "/inventarios/" + inventario + "/aplicar", null, 200),
+                "$.ajustados"));
+        assertEquals(5, estoque(produto)); // 10 - 2 vendidos - 3 que faltavam
+        chamar(HttpMethod.POST, "/inventarios/" + inventario + "/cancelar", null, 400);
+        int outro = JsonPath.read(criar("/inventarios", "{\"categoria\":\"Cozinha\"}"), "$.id");
+        chamar(HttpMethod.POST, "/inventarios/" + outro + "/contagens", contagem + "1,\"somar\":true}", 400); // outra categoria
+        chamar(HttpMethod.POST, "/inventarios/" + outro + "/cancelar", null, 2);
+        ler("/inventarios");
+    }
+
     private int estoque(int produto) throws Exception {
         return JsonPath.read(ler("/produtos/" + produto), "$.quantidadeEstoque");
     }

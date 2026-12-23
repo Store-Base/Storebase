@@ -24,6 +24,10 @@ public final class Acesso {
     public static final String CONTAS_PAGAR = "hasAuthority('TELA_CONTAS_PAGAR')";
     public static final String FATURAS = "hasAuthority('TELA_FATURAS')";
     public static final String ETIQUETAS = "hasAuthority('TELA_ETIQUETAS')";
+    public static final String KITS = "hasAuthority('TELA_KITS')";
+    public static final String IMPORTACAO_PRODUTOS = "hasAuthority('TELA_IMPORTACAO_PRODUTOS')";
+    public static final String REAJUSTE_PRECOS = "hasAuthority('TELA_REAJUSTE_PRECOS')";
+    public static final String INVENTARIO = "hasAuthority('TELA_INVENTARIO')";
     public static final String FORNECEDORES = "hasAuthority('TELA_FORNECEDORES')";
     public static final String PEDIDOS_COMPRA = "hasAuthority('TELA_PEDIDOS_COMPRA')";
     public static final String EMPRESAS = "hasAuthority('TELA_EMPRESAS')";
@@ -50,11 +54,11 @@ public final class Acesso {
     /** Buscar e consultar produtos. */
     public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS + " or " + ESTOQUE
             + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS
-            + " or " + TRANSFERENCIAS;
+            + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO;
     public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
     /** O limite de desconto da categoria vale na venda e no orcamento. */
     public static final String LER_CATEGORIAS = CATEGORIAS + " or " + PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS
-            + " or " + ENTRADAS;
+            + " or " + ENTRADAS + " or " + KITS + " or " + INVENTARIO;
     /** O fornecedor e escolhido no pedido de compra e aparece na entrada por nota. */
     public static final String LER_FORNECEDORES = FORNECEDORES + " or " + PEDIDOS_COMPRA + " or " + ENTRADAS
             + " or " + CONTAS_PAGAR;

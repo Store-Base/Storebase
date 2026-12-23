@@ -663,3 +663,50 @@ ALTER TABLE pedido ADD COLUMN IF NOT EXISTS loja_id INT NOT NULL DEFAULT 1 REFER
 ALTER TABLE caixa ADD COLUMN IF NOT EXISTS loja_id INT NOT NULL DEFAULT 1 REFERENCES loja(id);
 DROP INDEX IF EXISTS uk_caixa_aberto;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_caixa_aberto_loja ON caixa (loja_id) WHERE fechado_em IS NULL;
+
+-- M46 feature/variacoes: cada variacao e um produto proprio. modelo_id aponta o produto de origem (inclusive nele).
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS modelo_id INT REFERENCES produto(id);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS nome_modelo VARCHAR(255);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS tamanho VARCHAR(20);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS cor VARCHAR(30);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_produto_variacao
+    ON produto (modelo_id, LOWER(COALESCE(tamanho, '')), LOWER(COALESCE(cor, ''))) WHERE modelo_id IS NOT NULL;
+
+-- M47 feature/kits: o kit nao tem estoque proprio, so o que os componentes permitem montar.
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS kit BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS componente_kit (
+    kit_id INT NOT NULL REFERENCES produto(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (kit_id, produto_id),
+    CHECK (kit_id <> produto_id)
+);
+-- A composicao do dia da venda: cancelar e devolver movem os mesmos itens, mesmo que o kit mude depois.
+CREATE TABLE IF NOT EXISTS item_pedido_componente (
+    pedido_id INT NOT NULL REFERENCES pedido(id),
+    kit_id INT NOT NULL REFERENCES produto(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (pedido_id, kit_id, produto_id)
+);
+
+-- M48 feature/inventario: um aberto por loja. sistema e o que havia quando o item foi contado.
+CREATE TABLE IF NOT EXISTS inventario (
+    id SERIAL PRIMARY KEY,
+    loja_id INT NOT NULL DEFAULT 1 REFERENCES loja(id),
+    categoria VARCHAR(100),
+    observacao VARCHAR(255),
+    status VARCHAR(20) NOT NULL DEFAULT 'ABERTO' CHECK (status IN ('ABERTO', 'APLICADO', 'CANCELADO')),
+    aberto_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    aberto_por INT NOT NULL REFERENCES usuario(id),
+    fechado_em TIMESTAMP,
+    fechado_por INT REFERENCES usuario(id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_inventario_aberto ON inventario (loja_id) WHERE status = 'ABERTO';
+CREATE TABLE IF NOT EXISTS item_inventario (
+    inventario_id INT NOT NULL REFERENCES inventario(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    contado INT NOT NULL CHECK (contado >= 0),
+    sistema INT NOT NULL,
+    PRIMARY KEY (inventario_id, produto_id)
+);

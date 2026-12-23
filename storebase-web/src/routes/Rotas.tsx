@@ -16,6 +16,9 @@ import { Entradas } from '../pages/Entradas'
 import { Estoque } from '../pages/Estoque'
 import { Faturas } from '../pages/Faturas'
 import { Fornecedores } from '../pages/Fornecedores'
+import { Inventario } from '../pages/Inventario'
+import { Kits } from '../pages/Kits'
+import { ReajustePrecos } from '../pages/ReajustePrecos'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
 import { Lojas } from '../pages/Lojas'
@@ -41,6 +44,8 @@ const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
 // Em pacote à parte, por causa da biblioteca de código de barras.
 const Etiquetas = lazy(() => import('../pages/Etiquetas'))
+// Em pacote à parte, por causa da biblioteca que lê planilhas.
+const ImportarProdutos = lazy(() => import('../pages/ImportarProdutos'))
 
 /** Uma página para cada caminho de TELAS. */
 const PAGINAS: Record<string, ComponentType> = {
@@ -48,6 +53,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/produtos': Produtos,
   '/categorias': Categorias,
   '/etiquetas': Etiquetas,
+  '/kits': Kits,
+  '/importar-produtos': ImportarProdutos,
+  '/reajuste-precos': ReajustePrecos,
+  '/inventario': Inventario,
   '/clientes': Clientes,
   '/fornecedores': Fornecedores,
   '/funcionarios': Funcionarios,

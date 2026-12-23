@@ -43,6 +43,16 @@ public class ProdutoService {
 
     @Transactional
     public void cadastrar(Produto produto) {
+        prepararCadastro(produto);
+        produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
+        produtoRepository.salvar(produto);
+        auditoria.registrarCadastro(Entidade.PRODUTO, produto.getId());
+    }
+
+    /**
+     * Confere e completa o produto novo, sem gravar nada. A categoria fica de fora: a importacao cria a que falta.
+     */
+    public void prepararCadastro(Produto produto) {
         if (produto.getPrecoVenda().signum() <= 0) {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
         }
@@ -62,11 +72,8 @@ public class ProdutoService {
         validarQuantidade(produto.getQuantidadeEstoque());
         prepararCodigoBarras(produto);
         prepararDadosFiscais(produto, new Produto());
-        produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
         produto.setMarca(TextoUtil.limitar(produto.getMarca(), TAMANHO_MARCA));
         prepararPromocao(produto, null);
-        produtoRepository.salvar(produto);
-        auditoria.registrarCadastro(Entidade.PRODUTO, produto.getId());
     }
 
     @Transactional
@@ -91,6 +98,14 @@ public class ProdutoService {
         produto.setMarca(produto.getMarca() == null
                 ? existente.getMarca() : TextoUtil.limitar(produto.getMarca(), TAMANHO_MARCA));
         prepararPromocao(produto, existente.getPromocao());
+        produto.setKit(existente.isKit());
+        if (existente.isKit()) {
+            // O custo vem dos componentes, e o kit nao tem estoque nem minimo.
+            produto.setCusto(existente.getCusto());
+            produto.setEstoqueMinimo(0);
+            produto.setQuantidadeEstoque(existente.getQuantidadeEstoque());
+            produto.setQuantidadeAnterior(null);
+        }
         // Inativar e reativar tem rotas proprias; editar nao muda isso.
         produto.setAtivo(existente.isAtivo());
 
@@ -106,6 +121,9 @@ public class ProdutoService {
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
         produtoRepository.atualizar(produto);
         auditoria.registrar(antes);
+        if (existente.getCusto().compareTo(produto.getCusto()) != 0) {
+            produtoRepository.recalcularCustoDosKits(produto.getId());
+        }
 
         // So a diferenca digitada entra: a venda feita com a tela aberta continua valendo.
         int anterior = produto.getQuantidadeAnterior() == null
@@ -132,6 +150,7 @@ public class ProdutoService {
             AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
             produtoRepository.atualizarCusto(produto.getId(), custo);
             auditoria.registrar(antes);
+            produtoRepository.recalcularCustoDosKits(produto.getId());
         }
     }
 
@@ -153,6 +172,10 @@ public class ProdutoService {
     @Transactional
     public void deletar(int id) {
         buscarPorId(id);
+        produtoRepository.buscarKitAtivoCom(id).ifPresent(kit -> {
+            throw new IllegalArgumentException("Este produto faz parte do kit " + kit
+                    + ". Tire-o do kit ou inative o kit antes.");
+        });
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, id);
         produtoRepository.deletar(id);
         auditoria.registrar(antes);
@@ -208,7 +231,7 @@ public class ProdutoService {
     public List<Produto> listarEstoqueBaixo(Integer limite) {
         if (limite == null) {
             return listarTodos().stream()
-                    .filter(p -> p.getSituacaoEstoque() != SituacaoEstoque.OK)
+                    .filter(p -> !p.isKit() && p.getSituacaoEstoque() != SituacaoEstoque.OK)
                     .sorted(Comparator.comparingInt(Produto::getQuantidadeEstoque))
                     .toList();
         }

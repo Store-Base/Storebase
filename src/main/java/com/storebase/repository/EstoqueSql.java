@@ -12,6 +12,14 @@ final class EstoqueSql {
 
     /** @param produto nome ou apelido da tabela produto na consulta. A loja e um int: entra direto no SQL. */
     static String naLoja(String produto, int loja) {
+        // O kit vale o que os componentes permitem montar; com um componente inativo, nada.
+        return "(CASE WHEN " + produto + ".kit THEN COALESCE((SELECT MIN(CASE WHEN componente.ativo THEN "
+                + doProduto("componente", loja) + " / ck.quantidade ELSE 0 END) FROM componente_kit ck "
+                + "JOIN produto componente ON componente.id = ck.produto_id WHERE ck.kit_id = " + produto
+                + ".id), 0) ELSE " + doProduto(produto, loja) + " END)";
+    }
+
+    private static String doProduto(String produto, int loja) {
         if (loja == Contexto.LOJA_PRINCIPAL) {
             return "(" + produto + ".quantidade_estoque - COALESCE((SELECT SUM(el.quantidade) FROM estoque_loja el "
                     + "WHERE el.produto_id = " + produto + ".id), 0))";

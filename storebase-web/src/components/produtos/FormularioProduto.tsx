@@ -125,6 +125,8 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   const erros = tentou ? validar(valores, ncmAtual, promocaoAtual) : {}
   const preco = Number(valores.precoVenda)
   const custo = Number(valores.custo)
+  // O custo e a quantidade do kit vêm dos produtos dele.
+  const kit = produto?.kit ?? false
 
   function campo(
     nome: CampoTexto,
@@ -259,7 +261,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     />
                   </div>
                   {campo('precoVenda', 'Preço de venda (R$)', { ...dinheiro, required: true })}
-                  {campo('custo', 'Preço de custo (R$)', dinheiro)}
+                  {campo('custo', 'Preço de custo (R$)', { ...dinheiro, readOnly: kit })}
                   <div className="sm:col-span-2">
                     <Campo
                       rotulo="Margem"
@@ -273,11 +275,20 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                       className="bg-rebaixado"
                     />
                   </div>
-                  {campo('quantidadeEstoque', 'Quantidade em estoque', {
-                    ...inteiro,
-                    required: true,
-                  })}
-                  {campo('estoqueMinimo', 'Estoque mínimo', { ...inteiro, required: true })}
+                  {kit ? (
+                    <p className="text-sm text-texto-suave sm:col-span-2">
+                      Este é um kit: o custo e o estoque vêm dos produtos dele. Para mudar o que ele
+                      leva, abra Produtos, Kits.
+                    </p>
+                  ) : (
+                    <>
+                      {campo('quantidadeEstoque', 'Quantidade em estoque', {
+                        ...inteiro,
+                        required: true,
+                      })}
+                      {campo('estoqueMinimo', 'Estoque mínimo', { ...inteiro, required: true })}
+                    </>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-4 sm:col-span-2">
                     <h3 className="font-semibold">Promoção</h3>
                     {temPromocao && (

@@ -33,6 +33,9 @@ import com.storebase.repository.MovimentacaoEstoqueRepository;
 import com.storebase.repository.OrcamentoRepository;
 import com.storebase.repository.PedidoCompraRepository;
 import com.storebase.repository.ProdutoRepository;
+import com.storebase.repository.KitRepository;
+import com.storebase.repository.ReajusteRepository;
+import com.storebase.repository.InventarioRepository;
 import com.storebase.repository.RelatorioRepository;
 import com.storebase.repository.TributoVendaRepository;
 import com.storebase.repository.VendaRepository;
@@ -72,6 +75,12 @@ public abstract class ApiTestBase {
 
     @MockitoBean
     protected AuditoriaRepository auditoriaRepository;
+    @MockitoBean
+    protected KitRepository kitRepository;
+    @MockitoBean
+    protected ReajusteRepository reajusteRepository;
+    @MockitoBean
+    protected InventarioRepository inventarioRepository;
     @MockitoBean
     protected AvisoEstoqueRepository avisoEstoqueRepository;
     @MockitoBean
