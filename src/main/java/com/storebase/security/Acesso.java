@@ -1,0 +1,55 @@
+package com.storebase.security;
+
+/**
+ * Regras do @PreAuthorize. Cada rota aceita quem tem alguma das telas que a usam: o vendedor, por exemplo, consulta
+ * produtos na venda sem ter a tela de produtos. O administrador recebe todas as telas no JwtAuthenticationFilter.
+ */
+public final class Acesso {
+
+    public static final String ADMINISTRADOR = "hasRole('ADMINISTRADOR')";
+    /** Qualquer funcionario que ja entrou no sistema. */
+    public static final String TODOS = "isAuthenticated()";
+
+    public static final String PRODUTOS = "hasAuthority('TELA_PRODUTOS')";
+    public static final String CATEGORIAS = "hasAuthority('TELA_CATEGORIAS')";
+    public static final String CLIENTES = "hasAuthority('TELA_CLIENTES')";
+    public static final String ORCAMENTOS = "hasAuthority('TELA_ORCAMENTOS')";
+    public static final String VENDAS = "hasAuthority('TELA_VENDAS')";
+    public static final String DEVOLUCOES = "hasAuthority('TELA_DEVOLUCOES')";
+    public static final String CAIXA = "hasAuthority('TELA_CAIXA')";
+    public static final String ESTOQUE = "hasAuthority('TELA_ESTOQUE')";
+    public static final String ENTRADAS = "hasAuthority('TELA_ENTRADAS')";
+    public static final String MATRIZ_TRIBUTARIA = "hasAuthority('TELA_MATRIZ_TRIBUTARIA')";
+    public static final String CONFIGURACOES = "hasAuthority('TELA_CONFIGURACOES')";
+    public static final String AUDITORIA = "hasAuthority('TELA_AUDITORIA')";
+
+    public static final String RELATORIO_VENDAS = "hasAuthority('TELA_RELATORIO_VENDAS')";
+    public static final String RELATORIO_FATURAMENTO = "hasAuthority('TELA_RELATORIO_FATURAMENTO')";
+    public static final String RELATORIO_CLIENTES = "hasAuthority('TELA_RELATORIO_CLIENTES')";
+    public static final String RELATORIO_ESTOQUE = "hasAuthority('TELA_RELATORIO_ESTOQUE')";
+    public static final String RELATORIO_KARDEX = "hasAuthority('TELA_RELATORIO_KARDEX')";
+    public static final String RELATORIO_MOVIMENTACAO = "hasAuthority('TELA_RELATORIO_MOVIMENTACAO')";
+    public static final String RELATORIO_PRODUTOS = "hasAuthority('TELA_RELATORIO_PRODUTOS')";
+    public static final String RELATORIO_MAIS_VENDIDOS = "hasAuthority('TELA_RELATORIO_MAIS_VENDIDOS')";
+    public static final String RELATORIO_CURVA_ABC = "hasAuthority('TELA_RELATORIO_CURVA_ABC')";
+    public static final String RELATORIO_CAIXA = "hasAuthority('TELA_RELATORIO_CAIXA')";
+
+    /** Converter faz uma venda: so com as duas telas. */
+    public static final String CONVERTER_ORCAMENTO = ORCAMENTOS + " and " + VENDAS;
+    /** Buscar e consultar produtos. */
+    public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS + " or " + ESTOQUE
+            + " or " + ENTRADAS + " or " + RELATORIO_KARDEX;
+    public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
+    /** O limite de desconto da categoria vale na venda e no orcamento. */
+    public static final String LER_CATEGORIAS = CATEGORIAS + " or " + PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS
+            + " or " + ENTRADAS;
+    public static final String LER_CLIENTES = CLIENTES + " or " + VENDAS + " or " + ORCAMENTOS + " or " + DEVOLUCOES;
+    public static final String LISTAR_VENDAS = VENDAS + " or " + DEVOLUCOES;
+    /** O detalhe da venda abre no historico do cliente e no relatorio de vendas. */
+    public static final String LER_VENDA = LISTAR_VENDAS + " or " + CLIENTES + " or " + RELATORIO_VENDAS;
+    public static final String LER_CODIGOS_FISCAIS = PRODUTOS + " or " + ENTRADAS + " or " + VENDAS + " or " + ORCAMENTOS;
+    public static final String SIMULAR_TRIBUTOS = VENDAS + " or " + ORCAMENTOS;
+    public static final String LER_CONFIGURACAO_TRIBUTARIA = SIMULAR_TRIBUTOS + " or " + CONFIGURACOES;
+
+    private Acesso() {}
+}

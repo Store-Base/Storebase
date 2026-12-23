@@ -22,6 +22,7 @@ export function EscolhaVenda({
   const { dados, carregando, falhou } = useConsulta(buscarVendas)
   const encontradas = (dados?.vendas ?? []).filter(
     (venda) =>
+      !venda.cancelada &&
       venda.itens.some((item) => item.quantidadeDevolvida < item.quantidade) &&
       combinaComBusca(busca, venda.id, [
         venda.clienteNome,

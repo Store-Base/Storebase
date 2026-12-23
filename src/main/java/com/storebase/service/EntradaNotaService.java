@@ -7,6 +7,7 @@ import com.storebase.model.EntradaNota.ItemPedido;
 import com.storebase.model.EntradaNota.Lida;
 import com.storebase.model.EntradaNota.Pedido;
 import com.storebase.model.EntradaNota.ProdutoReconhecido;
+import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Produto;
 import com.storebase.repository.EntradaNotaRepository;
 import com.storebase.util.Dinheiro;
@@ -76,7 +77,7 @@ public class EntradaNotaService {
             double custo = Dinheiro.arredondar(item.valorTotal() / item.quantidade());
             int produtoId = item.novoProduto() != null ? cadastrar(item.novoProduto(), custo)
                     : conferirExistente(item.produtoId(), custo, nota.atualizarCusto());
-            produtoService.registrarEntrada(produtoId, item.quantidade());
+            produtoService.registrarEntrada(produtoId, item.quantidade(), OrigemEstoque.nota(id, custo));
             entradaRepository.inserirItem(id, produtoId, item);
         }
         return id;

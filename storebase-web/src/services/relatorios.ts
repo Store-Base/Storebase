@@ -2,9 +2,12 @@ import type {
   ClienteCompras,
   CurvaAbc,
   FaturamentoMes,
+  Kardex,
+  MovimentacaoProduto,
   Periodo,
   ProdutoMaisVendido,
   ProdutoVendidoPeriodo,
+  RelatorioCaixa,
   RelatorioEstoqueItem,
   RelatorioVendas,
 } from '../types'
@@ -16,6 +19,20 @@ export async function relatorioVendas(periodo: Periodo): Promise<RelatorioVendas
 
 export async function relatorioEstoque(): Promise<RelatorioEstoqueItem[]> {
   return (await http.get<RelatorioEstoqueItem[]>('/relatorios/estoque')).data
+}
+
+export async function relatorioKardex(produtoId: number, periodo: Periodo): Promise<Kardex> {
+  return (await http.get<Kardex>('/relatorios/kardex', { params: { produtoId, ...periodo } })).data
+}
+
+export async function relatorioMovimentacao(periodo: Periodo): Promise<MovimentacaoProduto[]> {
+  return (
+    await http.get<MovimentacaoProduto[]>('/relatorios/movimentacao-estoque', { params: periodo })
+  ).data
+}
+
+export async function relatorioCaixa(periodo: Periodo): Promise<RelatorioCaixa> {
+  return (await http.get<RelatorioCaixa>('/relatorios/caixa', { params: periodo })).data
 }
 
 export async function relatorioFaturamento(ano: number): Promise<FaturamentoMes[]> {

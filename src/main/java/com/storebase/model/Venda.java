@@ -3,6 +3,7 @@ package com.storebase.model;
 import com.storebase.util.Dinheiro;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +24,9 @@ public class Venda {
     private double impostosSomados; // tributos por fora do preco, dentro do valorTotal
     private double creditoUsado;   // parte do total paga com o credito do cliente
     private double valorDevolvido; // soma das devolucoes desta venda
+    private LocalDateTime canceladaEm; // nulo enquanto a venda vale
+    private String canceladaPor;
+    private String motivoCancelamento;
 
     public Venda() {
         this.itens = new ArrayList<>();
@@ -96,8 +100,19 @@ public class Venda {
     public double getValorDevolvido() { return valorDevolvido; }
     public void setValorDevolvido(double valorDevolvido) { this.valorDevolvido = valorDevolvido; }
 
-    /** O que a venda rendeu, ja sem as devolucoes. */
-    public double getValorLiquido() { return Dinheiro.arredondar(valorTotal - valorDevolvido); }
+    public LocalDateTime getCanceladaEm() { return canceladaEm; }
+    public void setCanceladaEm(LocalDateTime canceladaEm) { this.canceladaEm = canceladaEm; }
+
+    public String getCanceladaPor() { return canceladaPor; }
+    public void setCanceladaPor(String canceladaPor) { this.canceladaPor = canceladaPor; }
+
+    public String getMotivoCancelamento() { return motivoCancelamento; }
+    public void setMotivoCancelamento(String motivoCancelamento) { this.motivoCancelamento = motivoCancelamento; }
+
+    public boolean isCancelada() { return canceladaEm != null; }
+
+    /** O que a venda rendeu, ja sem as devolucoes. Cancelada, nada. */
+    public double getValorLiquido() { return isCancelada() ? 0 : Dinheiro.arredondar(valorTotal - valorDevolvido); }
 
     // Aliases para o frontend (estrutura achatada)
     public double getTotal() { return this.valorTotal; }

@@ -4,6 +4,7 @@ import com.storebase.model.CodigosVenda;
 import com.storebase.model.ConfiguracaoTributaria;
 import com.storebase.model.SimulacaoEntrada;
 import com.storebase.model.SimulacaoTributos;
+import com.storebase.security.Acesso;
 import com.storebase.service.CodigosFiscaisService;
 import com.storebase.service.SimulacaoTributosService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,13 +45,13 @@ public class SimulacaoTributosController {
     private CodigosFiscaisService codigosService;
 
     @GetMapping("/configuracao")
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+    @PreAuthorize(Acesso.LER_CONFIGURACAO_TRIBUTARIA)
     public ConfiguracaoTributaria buscarConfiguracao() {
         return simulacaoService.buscarConfiguracao();
     }
 
     @PutMapping("/configuracao")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PreAuthorize(Acesso.CONFIGURACOES)
     public ResponseEntity<Void> salvarConfiguracao(@RequestBody ConfiguracaoTributaria configuracao) {
         simulacaoService.salvarConfiguracao(configuracao);
         return ResponseEntity.noContent().build();
@@ -59,7 +60,7 @@ public class SimulacaoTributosController {
     @Operation(summary = "CFOP e CST que os produtos da loja podem ter",
             description = "Conforme o regime tributario da loja. Vem vazio enquanto os dados dela nao foram cadastrados.")
     @GetMapping("/codigos")
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR','GERENTE_ESTOQUE')")
+    @PreAuthorize(Acesso.LER_CODIGOS_FISCAIS)
     public CodigosVenda listarCodigos() {
         return codigosService.listar();
     }
@@ -67,7 +68,7 @@ public class SimulacaoTributosController {
     @Operation(summary = "Confere o CFOP e o CST de cada item de uma venda ainda aberta",
             description = "Sem os codigos, sugere os do produto. O item com erro bloqueia a venda.")
     @PostMapping("/codigos")
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+    @PreAuthorize(Acesso.SIMULAR_TRIBUTOS)
     public CodigosVenda conferirCodigos(@RequestBody SimulacaoEntrada entrada) {
         return codigosService.conferir(entrada);
     }
@@ -78,7 +79,7 @@ public class SimulacaoTributosController {
             responses = @ApiResponse(responseCode = "200", description = "Tributos por item, totais e avisos",
                     content = @Content(mediaType = "application/json", examples = @ExampleObject(EXEMPLO_SAIDA))))
     @PostMapping("/simular")
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+    @PreAuthorize(Acesso.SIMULAR_TRIBUTOS)
     public SimulacaoTributos simular(@RequestBody SimulacaoEntrada entrada) {
         return simulacaoService.simular(entrada);
     }

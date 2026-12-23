@@ -68,7 +68,8 @@ public class TributoVendaRepository {
 
     public PainelTributos somarPeriodo(LocalDate dataInicio, LocalDate dataFim) {
         // Itens e descontos sao somados em separado: juntos, o desconto se repetiria a cada item.
-        String sql = "WITH vendas AS (SELECT id, desconto FROM pedido WHERE DATE(data) BETWEEN ? AND ?) "
+        String sql = "WITH vendas AS (SELECT id, desconto FROM pedido WHERE cancelada_em IS NULL "
+                + "AND DATE(data) BETWEEN ? AND ?) "
                 + "SELECT (SELECT COALESCE(SUM(i.quantidade * i.preco_unitario), 0) FROM item_pedido i "
                 + "JOIN vendas v ON v.id = i.pedido_id) - (SELECT COALESCE(SUM(desconto), 0) FROM vendas) AS receita, "
                 + "COALESCE(SUM(t.base_calculo - t.valor_is), 0) AS receita_com_tributo, "

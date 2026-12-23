@@ -1,10 +1,10 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.6.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.7.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
-O StoreBase centraliza o controle de uma loja em uma API REST com interface web, cobrindo cadastro de produtos e clientes, controle de estoque, fechamento de vendas, orçamentos (com conversão em venda) e relatórios gerenciais — com acesso diferenciado por perfil de usuário.
+O StoreBase centraliza o controle de uma loja em uma API REST com interface web, cobrindo cadastro de produtos e clientes, controle de estoque, fechamento de vendas, orçamentos (com conversão em venda) e relatórios gerenciais — com acesso escolhido tela a tela para cada funcionário.
 
 ---
 
@@ -43,7 +43,7 @@ Storebase/
         ├── pages/                    # Uma página por tela
         ├── components/               # Formulários e componentes de interface
         ├── services/                 # Chamadas à API
-        └── routes/                   # Rotas, menu e perfis
+        └── routes/                   # Rotas, menu e telas de cada um
 ```
 
 - O **backend** roda em `http://localhost:8080` e expõe a API REST.
@@ -199,11 +199,16 @@ Nenhuma senha vem pronta. O primeiro administrador sai das variáveis `ADMIN_LOG
 
 Cada um troca a própria senha em **Trocar senha**, no menu.
 
-### Perfis de acesso
+### Telas de cada funcionário
 
-- **Administrador** — acesso completo: dashboard gerencial, produtos, clientes, funcionários, vendas, orçamentos, estoque, relatórios e configurações.
-- **Vendedor** — dashboard de vendas, nova venda, devolução, clientes e orçamentos.
-- **Gerente de Estoque** — dashboard de estoque, produtos e controle de estoque.
+O administrador abre tudo e, em **Funcionários**, marca as telas que cada pessoa pode usar. O cargo define o
+Dashboard e as telas já marcadas em um cadastro novo:
+
+- **Vendedor** — vendas, orçamentos, devolução, caixa e clientes.
+- **Gerente de Estoque** — produtos, categorias, estoque, entrada por nota, kardex e movimentação do estoque.
+
+Mudar as telas encerra a sessão da pessoa, que entra de novo já com o acesso novo. A tela Funcionários é só do
+administrador, porque quem a abrisse poderia liberar o resto para si.
 
 ---
 
@@ -212,39 +217,47 @@ Cada um troca a própria senha em **Trocar senha**, no menu.
 O login em `POST /funcionarios/autenticar` devolve um **JWT assinado** (HS256), que o
 frontend guarda e envia em cada requisição no header `Authorization: Bearer <token>`.
 O backend valida a assinatura e a expiração em todas as rotas e, a cada chamada, confere no cadastro se a
-pessoa continua ativa, com a mesma senha e o mesmo cargo. Desativar, trocar a senha ou mudar o cargo encerra
+pessoa continua ativa, com a mesma senha, o mesmo cargo e as mesmas telas. Desativar ou mudar a senha, o cargo ou as telas encerra
 a sessão na chamada seguinte.
 
 - **Rotas públicas:** `POST /funcionarios/autenticar`, o Swagger (`/swagger-ui/**` e `/v3/api-docs/**`) e o preflight `OPTIONS`.
 - **Sem token ou token expirado:** `401` (o frontend encerra a sessão).
-- **Token válido, mas perfil sem acesso:** `403`.
+- **Token válido, mas sem a tela liberada:** `403`.
 - **Senha de demonstração:** `403` em tudo, menos em `PUT /funcionarios/minha-senha`.
 - **Cinco senhas erradas seguidas:** o login fica bloqueado por 5 minutos, com `429` e `Retry-After`, mesmo com a senha certa. A contagem fica na memória do servidor.
 - **Formato de erro:** `{"message": "texto do erro"}`, com status `400`, `401`, `403`, `404`, `405`, `409`, `429`, `500` ou `503`. O detalhe do erro `500` aparece só no console do servidor. Exceção: `GET /produtos/codigo/{codigo}` e `GET /produtos/codigo-barras/{codigo}` devolvem `404` sem corpo.
 
-Autorização por perfil (via `@PreAuthorize` em cada controller):
+A autorização é por tela, e não por cargo (via `@PreAuthorize` em cada controller, com as regras em
+`security/Acesso.java`). O administrador tem todas. As telas de cada um ficam no cadastro do funcionário.
 
-| Recurso | Perfis com acesso |
+| Recurso | Telas que dão acesso |
 |---|---|
-| `GET /produtos`, `/produtos/{id}`, `/produtos/buscar` e `/produtos/codigo-barras/{codigo}` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
-| demais rotas de `/produtos` e `/estoque` | ADMINISTRADOR, GERENTE_ESTOQUE |
-| `GET /categorias` e `GET /formas-pagamento` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
-| demais rotas de `/categorias` | ADMINISTRADOR, GERENTE_ESTOQUE |
-| demais rotas de `/formas-pagamento` e `PUT /configuracoes/venda` | ADMINISTRADOR |
-| `GET /configuracoes/venda` | ADMINISTRADOR, VENDEDOR |
-| `POST /clientes/{id}/credito` e `PUT /clientes/{id}/credito/limite` | ADMINISTRADOR |
-| demais rotas de `/clientes`, `/orcamentos`, `/vendas` e `/devolucoes` | ADMINISTRADOR, VENDEDOR |
-| `/entradas` | ADMINISTRADOR, GERENTE_ESTOQUE |
-| `PUT /funcionarios/minha-senha` | qualquer funcionário |
-| demais rotas de `/funcionarios` | ADMINISTRADOR |
-| `/relatorios` | ADMINISTRADOR |
-| `GET /emitente` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
-| `PUT /emitente`, `PUT /tributos/configuracao` e `/tributos/matriz` | ADMINISTRADOR |
-| `GET /tributos/configuracao`, `POST /tributos/simular` e `POST /tributos/codigos` | ADMINISTRADOR, VENDEDOR |
-| `GET /tributos/codigos` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
-| `/dashboard/stats`, `/dashboard/grafico`, `/dashboard/ultimas-vendas`, `/dashboard/tributos` | ADMINISTRADOR |
-| `/dashboard/*-vendedor`, `/dashboard/minhas-vendas` | VENDEDOR |
-| `/dashboard/stats-estoque` | GERENTE_ESTOQUE |
+| `GET /produtos`, `/produtos/{id}`, `/produtos/buscar`, `/produtos/codigo/{codigo}` e `/produtos/codigo-barras/{codigo}` | PRODUTOS, VENDAS, ORCAMENTOS, ESTOQUE, ENTRADAS ou RELATORIO_KARDEX |
+| `/produtos/{id}/estoque` e `/produtos/estoque-baixo` | PRODUTOS ou ESTOQUE |
+| demais rotas de `/produtos` | PRODUTOS |
+| `GET /categorias` | CATEGORIAS, PRODUTOS, VENDAS, ORCAMENTOS ou ENTRADAS |
+| demais rotas de `/categorias` | CATEGORIAS |
+| `/estoque` e `/entradas` | ESTOQUE e ENTRADAS, cada uma a sua |
+| `GET /clientes`, `/clientes/{id}`, `/clientes/buscar` e `/clientes/cpf/{cpf}` | CLIENTES, VENDAS, ORCAMENTOS ou DEVOLUCOES |
+| demais rotas de `/clientes` | CLIENTES |
+| `/orcamentos` | ORCAMENTOS; para converter, também VENDAS |
+| `GET /vendas` | VENDAS ou DEVOLUCOES |
+| `GET /vendas/{id}`, com `/tributos` e `/comprovante` | VENDAS, DEVOLUCOES, CLIENTES ou RELATORIO_VENDAS |
+| demais rotas de `/vendas` | VENDAS |
+| `/devolucoes` | DEVOLUCOES |
+| `/caixa` | CAIXA; `GET /caixa/{id}` usa RELATORIO_CAIXA |
+| `/relatorios/*` | a do próprio relatório, como RELATORIO_KARDEX |
+| `/tributos/matriz` | MATRIZ_TRIBUTARIA |
+| `POST /tributos/simular` e `POST /tributos/codigos` | VENDAS ou ORCAMENTOS |
+| `GET /tributos/codigos` | PRODUTOS, ENTRADAS, VENDAS ou ORCAMENTOS |
+| `GET /tributos/configuracao` | VENDAS, ORCAMENTOS ou CONFIGURACOES |
+| `PUT /tributos/configuracao`, `PUT /emitente`, `PUT /configuracoes/venda` e mudanças em `/formas-pagamento` | CONFIGURACOES |
+| `/auditoria` | AUDITORIA |
+| `GET /emitente`, `GET /formas-pagamento`, `GET /configuracoes/venda`, `GET /caixa/situacao` e `PUT /funcionarios/minha-senha` | qualquer funcionário |
+| demais rotas de `/funcionarios`, `POST /vendas/{id}/cancelar`, `POST /clientes/{id}/credito` e `PUT /clientes/{id}/credito/limite` | só o cargo ADMINISTRADOR |
+| `/dashboard/stats`, `/dashboard/grafico`, `/dashboard/ultimas-vendas`, `/dashboard/tributos` | cargo ADMINISTRADOR |
+| `/dashboard/*-vendedor`, `/dashboard/minhas-vendas` | cargo VENDEDOR |
+| `/dashboard/stats-estoque` | cargo GERENTE_ESTOQUE |
 
 As rotas de dashboard do vendedor identificam o funcionário pelo **id contido no
 token**, não por parâmetro — um vendedor não consegue ver os números de outro.
@@ -270,6 +283,9 @@ token**, não por parâmetro — um vendedor não consegue ver os números de ou
 | POST | `/funcionarios` | Cadastra novo |
 | PUT | `/funcionarios/{id}` | Atualiza |
 | DELETE | `/funcionarios/{id}` | Desativa |
+
+`telas` (opcional) é a lista das telas liberadas, como `["VENDAS", "CLIENTES"]`. Sem ela, um cadastro novo fica com
+as sugeridas para o cargo, e a edição mantém as atuais. O login também devolve `telas`.
 
 Senha nova tem no mínimo 8 caracteres. No login, `trocarSenha` verdadeiro indica que a senha ainda é a de demonstração.
 
@@ -350,11 +366,11 @@ uma venda feita nesse intervalo não se perde.
 | POST | `/formas-pagamento` | Cadastra com `nome` e `maximoParcelas` (1 a 12); o `codigo` sai do nome |
 | PUT | `/formas-pagamento/{codigo}` | Atualiza `nome`, `maximoParcelas` e `ativo`; o campo não enviado mantém o gravado |
 
-### Desconto — `/configuracoes/venda`
+### Desconto e regime de caixa — `/configuracoes/venda`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/configuracoes/venda` | `descontoPorItem`, que começa em `false` |
-| PUT | `/configuracoes/venda` | Escolhe entre o desconto por item e o desconto no total |
+| GET | `/configuracoes/venda` | `descontoPorItem` e `regimeCaixa`, que começam em `false` |
+| PUT | `/configuracoes/venda` | Muda um dos dois ou ambos; o que não vier fica como está |
 
 Com `descontoPorItem` ligado, a venda e o orçamento aceitam `descontoUnitario` em cada item, em reais por
 unidade, e recusam `desconto` no total. Desligado, é o contrário. O desconto no total é dividido entre os
@@ -369,6 +385,7 @@ itens, na proporção do valor de cada um. Nos dois casos, passar do limite da c
 | GET | `/vendas/{id}/comprovante` | Gera comprovante |
 | GET | `/vendas/{id}/tributos` | Tributos gravados no momento da venda, por item, e os totais |
 | POST | `/vendas` | Registra nova venda (baixa o estoque) |
+| POST | `/vendas/{id}/cancelar` | Cancela, com `motivo` e `formaDevolucao` (opcional). Só o administrador |
 
 A venda e o orçamento saem no nome de quem está no token; um funcionário enviado no corpo é ignorado.
 
@@ -388,16 +405,35 @@ outro, a venda é recusada, para ninguém cobrar um total diferente.
 `creditoUsado` (opcional) paga parte da venda, ou ela toda, com o crédito do cliente. Os juros incidem só
 sobre o restante. Se o crédito cobrir tudo, `formaPagamento` é dispensada e fica `CREDITO_DO_CLIENTE`.
 
+No cancelamento, os itens voltam ao estoque, e o crédito usado volta para o cliente. A venda não é apagada:
+fica com `cancelada` verdadeiro, quem cancelou, quando e por quê, e sai do Dashboard e dos relatórios. Venda com
+devolução não pode ser cancelada; o que falta devolver sai por outra devolução.
+
 ### Devolução de venda — `/devolucoes`
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/devolucoes` e `/devolucoes/{id}` | Devoluções registradas |
 | GET | `/devolucoes/venda/{vendaId}` | O que ainda pode ser devolvido da venda, e quanto foi pago por item |
-| POST | `/devolucoes` | Registra com `vendaId`, `itens` (`produtoId`, `quantidade`, `voltaEstoque`), `gerarCredito`, `motivo` e `clienteId` |
+| POST | `/devolucoes` | Registra com `vendaId`, `itens` (`produtoId`, `quantidade`, `voltaEstoque`), `gerarCredito`, `motivo`, `clienteId` e `formaDevolucao` |
 
 O valor devolvido é o que o cliente pagou, com os descontos e os juros. Com `gerarCredito`, tudo vira
 crédito, sem travar no limite do cliente. Sem ele, o valor volta em dinheiro, menos a parte paga com
-crédito, que volta como crédito. `clienteId` só é preciso para gerar crédito de uma venda avulsa.
+crédito, que volta como crédito. `clienteId` só é preciso para gerar crédito de uma venda avulsa. `formaDevolucao` é por onde o dinheiro volta, no
+caixa aberto; sem ela, vale a forma da venda.
+
+### Caixa — `/caixa`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/caixa` | O caixa aberto, com os movimentos, ou `caixa` nulo |
+| GET | `/caixa/situacao` | Só `aberto`, para qualquer funcionário |
+| POST | `/caixa/abrir` | Abre com `valor`, o dinheiro que já está na gaveta |
+| POST | `/caixa/movimentos` | `tipo` (`REFORCO` ou `RETIRADA`), `valor` e `motivo` |
+| POST | `/caixa/fechar` | Fecha com `valorContado` e `observacao` |
+| GET | `/caixa/{id}` | Um caixa, com os movimentos |
+
+Só existe com `regimeCaixa` ligado, e há um caixa aberto por vez na loja. Venda, devolução e cancelamento entram
+sozinhos nele. Vender com o caixa fechado é permitido, mas o valor não entra em caixa nenhum. Só o dinheiro é
+contado; as outras formas aparecem para conferir. Com um caixa aberto, o regime não desliga.
 
 ### Orçamentos — `/orcamentos`
 | Método | Rota | Descrição |
@@ -420,8 +456,8 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/estoque` | Posição de estoque + alertas. Situação pelo estoque mínimo do produto: `CRITICO` abaixo da metade, `BAIXO` abaixo do mínimo e `OK` no resto |
-| POST | `/estoque/entrada` | Registra entrada (soma à quantidade) |
-| POST | `/estoque/ajuste` | Ajusta para uma quantidade exata |
+| POST | `/estoque/entrada` | Registra entrada (soma à quantidade), com `motivo` opcional |
+| POST | `/estoque/ajuste` | Ajusta para uma quantidade exata, com `motivo` obrigatório |
 
 ### Entrada por nota — `/entradas`
 | Método | Rota | Descrição |
@@ -492,8 +528,19 @@ tributos de cada item, com `valorSomado` e `somados`, os totais e a lista `aviso
 | GET | `/relatorios/produtos-mais-vendidos?limite=&dataInicio=&dataFim=` | Ranking de produtos; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/curva-abc?dataInicio=&dataFim=` | Produtos por faturamento, com a participação, o acumulado e a classe: A até 80% do total, B até 95% e C no resto. Quem cruza o corte fica na classe de cima |
 | GET | `/relatorios/estoque` | Posição de estoque |
+| GET | `/relatorios/kardex?produtoId=&dataInicio=&dataFim=` | Cada entrada e saída do produto, com o saldo depois de cada uma |
+| GET | `/relatorios/movimentacao-estoque?dataInicio=&dataFim=` | Saldo inicial, entradas, saídas e saldo final de cada produto |
+| GET | `/relatorios/caixa?dataInicio=&dataFim=` | Caixas abertos no período, com esperado, contado e diferença, e o total por forma de pagamento |
 | GET | `/relatorios/clientes?dataInicio=&dataFim=` | Clientes com total e quantidade de compras; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/faturamento?ano=` | Faturamento por mês: bruto antes do desconto, líquido com desconto e juros |
+
+O histórico do estoque começa na v2.7, com a quantidade que cada produto tinha. O custo no kardex é o do cadastro
+ou o da nota na hora do movimento, e não um custo médio.
+
+### Auditoria — `/auditoria`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/auditoria?entidade=&funcionarioId=&dataInicio=&dataFim=&search=&page=&size=` | Quem mudou cada cadastro e configuração, com o valor antigo e o novo |
 
 ---
 

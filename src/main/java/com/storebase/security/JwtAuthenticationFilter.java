@@ -20,13 +20,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Le o header Authorization: Bearer <jwt>, valida o token e confere no cadastro se
  * a pessoa continua ativa, com a mesma senha e o mesmo cargo. So entao popula o
- * SecurityContext com o id do funcionario e o papel (ROLE_<cargo>). Sem isso segue
+ * SecurityContext com o id do funcionario, o papel (ROLE_<cargo>) e as telas liberadas (TELA_<tela>). Sem isso segue
  * sem autenticar: a SecurityConfig decide se a rota exige autenticacao.
  */
 @Component
@@ -80,8 +81,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private static List<GrantedAuthority> papeis(Funcionario funcionario) {
-        return funcionario.isTrocarSenha()
-                ? List.of()
-                : List.of(new SimpleGrantedAuthority("ROLE_" + funcionario.getCargo()));
+        if (funcionario.isTrocarSenha()) {
+            return List.of();
+        }
+        List<GrantedAuthority> papeis = new ArrayList<>();
+        papeis.add(new SimpleGrantedAuthority("ROLE_" + funcionario.getCargo()));
+        funcionario.getTelas().forEach(tela -> papeis.add(new SimpleGrantedAuthority(tela.autoridade())));
+        return papeis;
     }
 }

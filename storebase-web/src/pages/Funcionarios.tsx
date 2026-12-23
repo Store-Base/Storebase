@@ -70,6 +70,10 @@ export function Funcionarios() {
     },
     { titulo: 'Nome', celula: ({ nome }) => <span className="font-medium">{nome}</span> },
     { titulo: 'Cargo', celula: ({ cargo }) => NOME_CARGO[cargo] ?? cargo },
+    {
+      titulo: 'Telas',
+      celula: ({ cargo, telas }) => (cargo === 'ADMINISTRADOR' ? 'Todas' : telas.length),
+    },
     { titulo: 'Login', celula: ({ login }) => login },
     { titulo: 'Salário', numerica: true, celula: ({ salario }) => formatarMoeda(salario) },
     {

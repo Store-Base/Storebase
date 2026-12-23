@@ -1,0 +1,125 @@
+import type { AcaoAuditoria, Cargo, EntidadeAuditoria, ValorAuditoria } from '../types'
+import { NOME_CARGO } from './cargo'
+import { formatarData, formatarMoeda } from './formatadores'
+import { nomeTela } from './telas'
+
+export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
+  PRODUTO: 'Produto',
+  CLIENTE: 'Cliente',
+  FUNCIONARIO: 'Funcionário',
+  CATEGORIA: 'Categoria',
+  MATRIZ_TRIBUTARIA: 'Matriz tributária',
+  FORMA_PAGAMENTO: 'Forma de pagamento',
+  LOJA: 'Dados da loja',
+  CONFIGURACAO_VENDA: 'Configuração de venda e caixa',
+  CONFIGURACAO_TRIBUTARIA: 'Configuração de impostos',
+}
+
+export const NOME_ACAO: Record<AcaoAuditoria, string> = {
+  CADASTRO: 'Cadastro',
+  ALTERACAO: 'Alteração',
+  INATIVACAO: 'Inativação',
+  REATIVACAO: 'Reativação',
+  EXCLUSAO: 'Exclusão',
+}
+
+/** As colunas do banco. A que não estiver aqui aparece com o próprio nome. */
+const NOME_CAMPO: Record<string, string> = {
+  aliq_cbs: 'Alíquota da CBS',
+  aliq_ibs_mun: 'Alíquota do IBS municipal',
+  aliq_ibs_uf: 'Alíquota do IBS estadual',
+  aliq_icms: 'Alíquota do ICMS',
+  aliq_icms_st: 'Alíquota do ICMS-ST',
+  aliq_ipi: 'Alíquota do IPI',
+  aliq_is: 'Alíquota do IS',
+  atividade: 'Atividade',
+  ativo: 'Ativo',
+  bairro: 'Bairro',
+  c_class_trib: 'cClassTrib',
+  cargo: 'Cargo',
+  categoria: 'Categoria',
+  celular: 'Celular',
+  cep: 'CEP',
+  cest: 'CEST',
+  cfop: 'CFOP',
+  cidade: 'Cidade',
+  cnae: 'CNAE',
+  cnpj: 'CNPJ',
+  codigo: 'Referência',
+  codigo_barras: 'Código de barras',
+  codigo_ibge: 'Código do município (IBGE)',
+  codigo_ibge_destino: 'Município de destino (IBGE)',
+  cofins: 'COFINS',
+  complemento: 'Complemento',
+  cpf: 'CPF ou CNPJ',
+  crt: 'CRT',
+  cst: 'CST',
+  cst_ibs_cbs: 'CST do IBS e da CBS',
+  cst_icms: 'CST do ICMS',
+  cst_ipi: 'CST do IPI',
+  custo: 'Custo',
+  desconto_por_item: 'Desconto por item',
+  email: 'E-mail',
+  endereco: 'Endereço',
+  estoque_minimo: 'Estoque mínimo',
+  finalidade_compra: 'Finalidade da compra',
+  icms: 'ICMS',
+  incide_imposto_seletivo: 'Incide Imposto Seletivo',
+  indicador_ie: 'Indicador da inscrição estadual',
+  inicio_cobranca: 'Início da cobrança',
+  inscricao_estadual: 'Inscrição estadual',
+  inscricao_municipal: 'Inscrição municipal',
+  ipi: 'IPI',
+  limite_credito: 'Limite de crédito',
+  limite_desconto: 'Limite de desconto (%)',
+  login: 'Login',
+  logradouro: 'Logradouro',
+  maximo_parcelas: 'Máximo de parcelas',
+  mva_st: 'MVA do ICMS-ST',
+  ncm: 'NCM',
+  nome: 'Nome',
+  numero: 'Número',
+  observacoes: 'Observações',
+  orgao_publico: 'Órgão público',
+  origem: 'Origem',
+  perc_reducao: 'Redução do IBS e da CBS (%)',
+  perc_reducao_icms: 'Redução da base do ICMS (%)',
+  pis: 'PIS',
+  preco_venda: 'Preço de venda',
+  razao_social: 'Razão social',
+  reforma_ativa: 'Reforma Tributária ativa',
+  regime_caixa: 'Regime de caixa',
+  regime_ibs_cbs: 'Regime do IBS e da CBS',
+  regime_tributario: 'Regime tributário',
+  salario: 'Salário',
+  senha: 'Senha',
+  telas: 'Telas liberadas',
+  telefone: 'Telefone',
+  uf: 'UF',
+  uf_destino: 'UF de destino',
+  unidade_tributavel: 'Unidade tributável',
+  valor_is_unitario: 'IS por unidade',
+  vigencia_fim: 'Fim da vigência',
+  vigencia_inicio: 'Início da vigência',
+}
+
+const EM_REAIS = ['custo', 'limite_credito', 'preco_venda', 'salario', 'valor_is_unitario']
+
+export function nomeCampo(campo: string): string {
+  return NOME_CAMPO[campo] ?? campo
+}
+
+export function formatarValorAuditoria(campo: string, valor: ValorAuditoria): string {
+  // Sem escolha própria, valem as telas do cargo.
+  if (campo === 'telas' && valor === null) return 'as sugeridas para o cargo'
+  if (campo === 'telas') {
+    return String(valor).split(',').filter(Boolean).map(nomeTela).join(', ') || 'nenhuma'
+  }
+  if (valor === null || valor === '') return 'vazio'
+  if (typeof valor === 'boolean') return valor ? 'Sim' : 'Não'
+  if (typeof valor === 'number') {
+    return EM_REAIS.includes(campo) ? formatarMoeda(valor) : valor.toLocaleString('pt-BR')
+  }
+  if (campo === 'cargo') return NOME_CARGO[valor as Cargo] ?? valor
+  return /^\d{4}-\d{2}-\d{2}$/.test(valor) ? formatarData(valor) : valor
+}

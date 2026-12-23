@@ -29,6 +29,11 @@ SELECT v.nome, v.codigo, v.preco_venda, v.custo, c.nome, v.quantidade_estoque FR
 JOIN categoria c ON LOWER(c.nome) = LOWER(v.categoria)
 WHERE NOT EXISTS (SELECT 1 FROM produto t WHERE t.codigo = v.codigo)
 ORDER BY v.ordem;
+-- O mesmo saldo inicial da M28 do schema.sql, que rodou antes destes produtos existirem.
+INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario)
+SELECT p.id, 'INICIAL', p.quantidade_estoque, p.quantidade_estoque, p.custo FROM produto p
+WHERE p.quantidade_estoque <> 0 AND NOT EXISTS (SELECT 1 FROM movimentacao_estoque m WHERE m.produto_id = p.id)
+ORDER BY p.id;
 
 -- Clientes de exemplo
 INSERT INTO cliente (nome, cpf, email, endereco, telefone)

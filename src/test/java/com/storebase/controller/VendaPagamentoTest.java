@@ -36,7 +36,7 @@ class VendaPagamentoTest extends ApiTestBase {
         Produto produto = new Produto("Mouse", "MS-001", 100, 55, "Periféricos", 5);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
     }
 
     /** Dois produtos de R$ 100, venda avulsa. */

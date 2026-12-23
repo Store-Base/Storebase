@@ -2,11 +2,13 @@ package com.storebase.service;
 
 import com.storebase.model.Emitente;
 import com.storebase.model.RegimeTributario;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.EmitenteRepository;
 import com.storebase.util.DocumentoUtil;
 import com.storebase.util.MunicipioUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +20,9 @@ public class EmitenteService {
     private static final int TAMANHO_RAZAO_SOCIAL = 150;
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private EmitenteRepository emitenteRepository;
 
     /** Vazio enquanto a loja nao preencheu a tela de Configuracoes. */
@@ -25,6 +30,7 @@ public class EmitenteService {
         return emitenteRepository.buscar();
     }
 
+    @Transactional
     public void salvar(Emitente dados) {
         String razaoSocial = texto(dados.razaoSocial());
         if (razaoSocial.isEmpty()) {
@@ -47,8 +53,10 @@ public class EmitenteService {
         if (crt == null || crt < 1 || crt > 4) {
             throw new IllegalArgumentException("Informe o regime tributário ou o CRT, de 1 a 4.");
         }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.LOJA, 1);
         emitenteRepository.salvar(new Emitente(razaoSocial, cnpj, uf, codigoIbge, crt,
                 definirIbsCbs(regime, dados.regimeIbsCbs()), regime));
+        auditoria.registrar(antes);
     }
 
     /** So o Simples escolhe. Nos outros regimes, vale a unica opcao que a lei da, sem precisar informar. */

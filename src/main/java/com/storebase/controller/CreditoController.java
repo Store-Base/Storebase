@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.CreditoCliente;
+import com.storebase.security.Acesso;
 import com.storebase.service.CreditoService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/clientes/{clienteId}/credito")
-@PreAuthorize("hasRole('ADMINISTRADOR')")
+@PreAuthorize(Acesso.ADMINISTRADOR)
 public class CreditoController {
 
     @Autowired
@@ -23,7 +24,7 @@ public class CreditoController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+    @PreAuthorize(Acesso.LER_CLIENTES)
     public CreditoCliente consultar(@PathVariable int clienteId) {
         return creditoService.consultar(clienteId);
     }

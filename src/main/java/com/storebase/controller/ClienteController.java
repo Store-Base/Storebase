@@ -3,6 +3,7 @@ package com.storebase.controller;
 import com.storebase.model.Cliente;
 import com.storebase.model.Pagina;
 import com.storebase.model.Venda;
+import com.storebase.security.Acesso;
 import com.storebase.service.ClienteService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -13,19 +14,21 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/clientes")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR')")
+@PreAuthorize(Acesso.CLIENTES)
 public class ClienteController {
 
     @Autowired
     private ClienteService clienteService;
 
     @GetMapping
+    @PreAuthorize(Acesso.LER_CLIENTES)
     public List<Cliente> listarTodos() {
         return clienteService.listarTodos();
     }
 
     /** Com page a resposta vem paginada; sem ele, a lista inteira (D14). */
     @GetMapping(params = "page")
+    @PreAuthorize(Acesso.LER_CLIENTES)
     public Pagina<Cliente> listarPagina(@RequestParam(defaultValue = "0") int page,
                                         @RequestParam(defaultValue = "10") int size,
                                         @RequestParam(defaultValue = "") String search) {
@@ -33,16 +36,19 @@ public class ClienteController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize(Acesso.LER_CLIENTES)
     public ResponseEntity<Cliente> buscarPorId(@PathVariable int id) {
         return ResponseEntity.ok(clienteService.buscarPorId(id));
     }
 
     @GetMapping("/buscar")
+    @PreAuthorize(Acesso.LER_CLIENTES)
     public List<Cliente> buscarPorNome(@RequestParam String nome) {
         return clienteService.buscarPorNome(nome);
     }
 
     @GetMapping("/cpf/{cpf}")
+    @PreAuthorize(Acesso.LER_CLIENTES)
     public ResponseEntity<Cliente> buscarPorCpf(@PathVariable String cpf) {
         return ResponseEntity.ok(clienteService.buscarPorCpf(cpf));
     }

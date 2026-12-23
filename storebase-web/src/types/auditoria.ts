@@ -1,0 +1,43 @@
+import type { FiltroPagina } from './comum'
+
+export type EntidadeAuditoria =
+  | 'PRODUTO'
+  | 'CLIENTE'
+  | 'FUNCIONARIO'
+  | 'CATEGORIA'
+  | 'MATRIZ_TRIBUTARIA'
+  | 'FORMA_PAGAMENTO'
+  | 'LOJA'
+  | 'CONFIGURACAO_VENDA'
+  | 'CONFIGURACAO_TRIBUTARIA'
+
+export type AcaoAuditoria = 'CADASTRO' | 'ALTERACAO' | 'INATIVACAO' | 'REATIVACAO' | 'EXCLUSAO'
+
+export type ValorAuditoria = string | number | boolean | null
+
+export interface AlteracaoCampo {
+  /** Nome da coluna no banco. */
+  campo: string
+  /** Nulo quando estava vazio. A senha vem sempre sem valor. */
+  antes: ValorAuditoria
+  depois: ValorAuditoria
+}
+
+export interface RegistroAuditoria {
+  id: number
+  data: string
+  /** Nulo quando foi o próprio sistema. */
+  funcionario: string | null
+  entidade: EntidadeAuditoria
+  registroId: string
+  /** Nome do registro na hora da mudança. */
+  descricao: string
+  acao: AcaoAuditoria
+  alteracoes: AlteracaoCampo[]
+}
+
+export interface FiltroAuditoria extends FiltroPagina {
+  entidade?: EntidadeAuditoria
+  dataInicio?: string
+  dataFim?: string
+}

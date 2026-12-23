@@ -1,12 +1,15 @@
 package com.storebase.service;
 
 import com.storebase.model.ConfiguracaoVenda;
+import com.storebase.model.RegistroAuditoria.Entidade;
+import com.storebase.repository.CaixaRepository;
 import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ConfiguracaoVendaRepository;
 import com.storebase.util.CondicaoPagamento;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -22,10 +25,16 @@ import java.util.Map;
 public class DescontoService {
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private ConfiguracaoVendaRepository configuracaoRepository;
 
     @Autowired
     private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private CaixaRepository caixaRepository;
 
     /** @param descontoUnitario em reais, por unidade */
     public record Item(String produto, String categoria, int quantidade, double precoUnitario,
@@ -33,14 +42,23 @@ public class DescontoService {
     }
 
     public ConfiguracaoVenda buscarConfiguracao() {
-        return new ConfiguracaoVenda(configuracaoRepository.descontoPorItem());
+        return new ConfiguracaoVenda(configuracaoRepository.descontoPorItem(), configuracaoRepository.regimeCaixa());
     }
 
+    @Transactional
     public void salvarConfiguracao(ConfiguracaoVenda configuracao) {
-        if (configuracao.descontoPorItem() == null) {
+        if (configuracao.descontoPorItem() == null && configuracao.regimeCaixa() == null) {
             throw new IllegalArgumentException("Informe se o desconto é por item ou no total.");
         }
-        configuracaoRepository.salvar(configuracao.descontoPorItem());
+        ConfiguracaoVenda atual = buscarConfiguracao();
+        if (Boolean.FALSE.equals(configuracao.regimeCaixa()) && caixaRepository.buscarAberto().isPresent()) {
+            throw new IllegalArgumentException("Feche o caixa aberto antes de desligar o regime de caixa.");
+        }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONFIGURACAO_VENDA, 1);
+        configuracaoRepository.salvar(
+                configuracao.descontoPorItem() == null ? atual.descontoPorItem() : configuracao.descontoPorItem(),
+                configuracao.regimeCaixa() == null ? atual.regimeCaixa() : configuracao.regimeCaixa());
+        auditoria.registrar(antes);
     }
 
     /**

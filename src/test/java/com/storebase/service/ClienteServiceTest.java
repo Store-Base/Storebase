@@ -34,6 +34,9 @@ class ClienteServiceTest {
     @Mock
     private VendaRepository vendaRepository;
 
+    @Mock
+    private AuditoriaService auditoria;
+
     @InjectMocks
     private ClienteService clienteService;
 

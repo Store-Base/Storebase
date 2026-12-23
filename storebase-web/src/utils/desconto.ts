@@ -7,6 +7,8 @@ export interface RegrasVenda {
   /** Limite em percentual por nome da categoria. Só as que têm limite. */
   limites: Map<string, number>
   formas: FormaPagamento[]
+  /** Com o regime de caixa ligado e nenhum aberto, a venda fica fora do caixa. */
+  caixaFechado: boolean
 }
 
 export interface ItemComDesconto {

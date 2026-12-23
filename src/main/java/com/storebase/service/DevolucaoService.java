@@ -5,6 +5,7 @@ import com.storebase.model.Devolucao.Disponivel;
 import com.storebase.model.Devolucao.ItemDisponivel;
 import com.storebase.model.Devolucao.ItemPedido;
 import com.storebase.model.ItemVenda;
+import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Venda;
 import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.ProdutoRepository;
@@ -38,6 +39,9 @@ public class DevolucaoService {
 
     @Autowired
     private CreditoService creditoService;
+
+    @Autowired
+    private CaixaService caixaService;
 
     @Autowired
     private RateioVendaService rateioService;
@@ -74,6 +78,9 @@ public class DevolucaoService {
         String motivo = TextoUtil.limitar(pedido.motivo(), 255);
         devolucaoRepository.travarVenda(pedido.vendaId());
         Disponivel disponivel = buscarDisponivel(pedido.vendaId());
+        if (disponivel.venda().isCancelada()) {
+            throw new IllegalArgumentException("Esta venda foi cancelada e não aceita devolução.");
+        }
 
         List<Double> valores = new ArrayList<>();
         Set<Integer> repetidos = new HashSet<>();
@@ -101,7 +108,8 @@ public class DevolucaoService {
             ItemPedido item = pedido.itens().get(i);
             devolucaoRepository.inserirItem(id, pedido.vendaId(), item, valores.get(i));
             if (item.voltaEstoque()) {
-                produtoRepository.somarEstoque(item.produtoId(), item.quantidade());
+                produtoRepository.movimentarEstoque(item.produtoId(), item.quantidade(),
+                        OrigemEstoque.devolucao(pedido.vendaId(), id, motivo));
             }
         }
         if (credito > 0) {
@@ -109,6 +117,7 @@ public class DevolucaoService {
             boolean escolhido = pedido.gerarCredito() && maximoEmDinheiro > 0;
             creditoService.devolver(clienteId, credito, escolhido, pedido.vendaId(), id, funcionarioId);
         }
+        caixaService.registrarEstorno(disponivel.venda(), pedido.formaDevolucao(), dinheiro, id, funcionarioId, motivo);
         return buscarPorId(id);
     }
 

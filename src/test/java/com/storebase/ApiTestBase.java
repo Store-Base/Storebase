@@ -2,6 +2,8 @@ package com.storebase;
 
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
+import com.storebase.repository.AuditoriaRepository;
+import com.storebase.repository.CaixaRepository;
 import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ConfiguracaoTributariaRepository;
@@ -16,6 +18,7 @@ import com.storebase.repository.FormaPagamentoRepository;
 import com.storebase.repository.FuncionarioRepository;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.MatrizTributariaRepository;
+import com.storebase.repository.MovimentacaoEstoqueRepository;
 import com.storebase.repository.OrcamentoRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.RelatorioRepository;
@@ -56,6 +59,10 @@ public abstract class ApiTestBase {
     private JwtUtil jwtUtil;
 
     @MockitoBean
+    protected AuditoriaRepository auditoriaRepository;
+    @MockitoBean
+    protected CaixaRepository caixaRepository;
+    @MockitoBean
     protected CategoriaRepository categoriaRepository;
     @MockitoBean
     protected ClienteRepository clienteRepository;
@@ -83,6 +90,8 @@ public abstract class ApiTestBase {
     protected HistoricoPrecoRepository historicoPrecoRepository;
     @MockitoBean
     protected MatrizTributariaRepository matrizTributariaRepository;
+    @MockitoBean
+    protected MovimentacaoEstoqueRepository movimentacaoEstoqueRepository;
     @MockitoBean
     protected OrcamentoRepository orcamentoRepository;
     @MockitoBean

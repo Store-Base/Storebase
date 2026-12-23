@@ -12,8 +12,12 @@ public class Comprovante {
     private double desconto;
     private double valorTotal;
     private String formaPagamento;
+    private boolean cancelada;
 
     public Comprovante() {}
+
+    public boolean isCancelada() { return cancelada; }
+    public void setCancelada(boolean cancelada) { this.cancelada = cancelada; }
 
     public int getNumeroVenda() { return numeroVenda; }
     public void setNumeroVenda(int numeroVenda) { this.numeroVenda = numeroVenda; }

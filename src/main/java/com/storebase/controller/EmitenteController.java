@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.Emitente;
+import com.storebase.security.Acesso;
 import com.storebase.service.EmitenteService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,7 @@ public class EmitenteController {
     private EmitenteService emitenteService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR','GERENTE_ESTOQUE')")
+    @PreAuthorize(Acesso.TODOS)
     public ResponseEntity<Object> buscar() {
         return emitenteService.buscar()
                 .<ResponseEntity<Object>>map(ResponseEntity::ok)
@@ -26,7 +27,7 @@ public class EmitenteController {
     }
 
     @PutMapping
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PreAuthorize(Acesso.CONFIGURACOES)
     public ResponseEntity<Void> salvar(@RequestBody Emitente emitente) {
         emitenteService.salvar(emitente);
         return ResponseEntity.noContent().build();

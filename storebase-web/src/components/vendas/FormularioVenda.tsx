@@ -9,6 +9,7 @@ import { registrarVenda } from '../../services/vendas'
 import { descontoUnitario, type RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
 import { nomeFormaPagamento, textoPagamento } from '../../utils/pagamento'
+import { AvisoCaixaFechado } from '../caixa/AvisoCaixaFechado'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, CaixaMarcar, Cartao, Confirmacao } from '../ui'
@@ -125,6 +126,7 @@ export function FormularioVenda({
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[1fr_24rem]">
       <div className="flex min-w-0 flex-col gap-4">
+        {regras.caixaFechado && <AvisoCaixaFechado />}
         <Cartao>
           <BuscaProduto
             autoFocus

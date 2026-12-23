@@ -5,7 +5,7 @@ import { listarHistoricoCliente } from '../../services/clientes'
 import type { Cliente, Venda } from '../../types'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { textoPagamento } from '../../utils/pagamento'
-import { Botao, type Coluna, Modal, Tabela, Vazio } from '../ui'
+import { Botao, type Coluna, Etiqueta, Modal, Tabela, Vazio } from '../ui'
 
 const colunas = (nomeForma: (codigo: string | null) => string): Coluna<Venda>[] => [
   { titulo: 'Venda', celula: (venda) => venda.id },
@@ -19,7 +19,12 @@ const colunas = (nomeForma: (codigo: string | null) => string): Coluna<Venda>[] 
     titulo: 'Pagamento',
     celula: (venda) => textoPagamento(venda, nomeForma),
   },
-  { titulo: 'Total', numerica: true, celula: (venda) => formatarMoeda(venda.total) },
+  {
+    titulo: 'Total',
+    numerica: true,
+    celula: (venda) =>
+      venda.cancelada ? <Etiqueta tom="erro">Cancelada</Etiqueta> : formatarMoeda(venda.total),
+  },
   {
     titulo: 'Devolvido',
     numerica: true,

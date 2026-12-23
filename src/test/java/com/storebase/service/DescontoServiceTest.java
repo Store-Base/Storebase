@@ -31,6 +31,9 @@ class DescontoServiceTest {
     @Mock
     private CategoriaRepository categoriaRepository;
 
+    @Mock
+    private AuditoriaService auditoria;
+
     @InjectMocks
     private DescontoService descontoService;
 

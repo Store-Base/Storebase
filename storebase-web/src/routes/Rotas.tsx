@@ -2,6 +2,8 @@ import { type ComponentType, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import { Carregando } from '../components/ui'
+import { Auditoria } from '../pages/Auditoria'
+import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
 import { Clientes } from '../pages/Clientes'
 import { Configuracoes } from '../pages/Configuracoes'
@@ -16,7 +18,8 @@ import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
 import { Produtos } from '../pages/Produtos'
 import { Vendas } from '../pages/Vendas'
-import { RotaPorPerfil } from './RotaPorPerfil'
+import { PrimeiroRelatorio } from './PrimeiroRelatorio'
+import { RotaPorTela } from './RotaPorTela'
 import { RotaProtegida } from './RotaProtegida'
 import { TELAS } from './telas'
 
@@ -38,6 +41,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
   '/devolucoes': Devolucoes,
+  '/caixa': Caixa,
   '/estoque': Estoque,
   '/entradas': Entradas,
   // A mesma página em todos: o período escolhido continua ao trocar de relatório.
@@ -45,11 +49,15 @@ const PAGINAS: Record<string, ComponentType> = {
   '/relatorios/faturamento': Relatorios,
   '/relatorios/clientes': Relatorios,
   '/relatorios/estoque': Relatorios,
+  '/relatorios/movimentacao-estoque': Relatorios,
+  '/relatorios/kardex': Relatorios,
   '/relatorios/produtos': Relatorios,
   '/relatorios/mais-vendidos': Relatorios,
   '/relatorios/curva-abc': Relatorios,
+  '/relatorios/caixa': Relatorios,
   '/matriz-tributaria': MatrizTributaria,
   '/configuracoes': Configuracoes,
+  '/auditoria': Auditoria,
 }
 
 export function Rotas() {
@@ -60,20 +68,21 @@ export function Rotas() {
         {Componentes && <Route path="/componentes" element={<Componentes />} />}
         <Route element={<RotaProtegida />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/relatorios" element={<Navigate to="/relatorios/vendas" replace />} />
           <Route element={<Layout />}>
-            {TELAS.map(({ caminho, perfis }) => {
+            <Route path="/relatorios" element={<PrimeiroRelatorio />} />
+            {TELAS.map((tela) => {
+              const { caminho } = tela
               const Pagina = PAGINAS[caminho]
               return (
                 <Route
                   key={caminho}
                   path={caminho}
                   element={
-                    <RotaPorPerfil perfis={perfis}>
+                    <RotaPorTela tela={tela}>
                       <Suspense fallback={<Carregando />}>
                         <Pagina />
                       </Suspense>
-                    </RotaPorPerfil>
+                    </RotaPorTela>
                   }
                 />
               )

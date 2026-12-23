@@ -155,7 +155,7 @@ class SessaoFuncionarioTest extends ApiTestBase {
         Produto mouse = new Produto("Mouse", "M-1", 10, 5, "", 9);
         mouse.setId(3);
         when(produtoRepository.buscarPorId(3)).thenReturn(Optional.of(mouse));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
 
         mvc.perform(post("/vendas").header(AUTHORIZATION, token(ana)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"funcionarioId\":99,\"formaPagamento\":\"PIX\","

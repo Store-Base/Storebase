@@ -48,5 +48,7 @@ export interface DevolucaoEntrada {
   clienteId: number | null
   gerarCredito: boolean
   motivo: string | null
+  /** Como o dinheiro voltou, para o caixa aberto. Sem ela, vale a forma da venda. */
+  formaDevolucao?: string
   itens: { produtoId: number; quantidade: number; voltaEstoque: boolean }[]
 }

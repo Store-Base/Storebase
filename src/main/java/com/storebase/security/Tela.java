@@ -1,0 +1,53 @@
+package com.storebase.security;
+
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Telas que o administrador libera para cada funcionario. O dashboard e de todos. A tela de funcionarios fica so
+ * com o administrador: quem a abrisse poderia liberar o resto para si.
+ */
+public enum Tela {
+
+    PRODUTOS("GERENTE_ESTOQUE"),
+    CATEGORIAS("GERENTE_ESTOQUE"),
+    CLIENTES("VENDEDOR"),
+    ORCAMENTOS("VENDEDOR"),
+    VENDAS("VENDEDOR"),
+    DEVOLUCOES("VENDEDOR"),
+    CAIXA("VENDEDOR"),
+    ESTOQUE("GERENTE_ESTOQUE"),
+    ENTRADAS("GERENTE_ESTOQUE"),
+    RELATORIO_VENDAS(null),
+    RELATORIO_FATURAMENTO(null),
+    RELATORIO_CLIENTES(null),
+    RELATORIO_ESTOQUE(null),
+    RELATORIO_KARDEX("GERENTE_ESTOQUE"),
+    RELATORIO_MOVIMENTACAO("GERENTE_ESTOQUE"),
+    RELATORIO_PRODUTOS(null),
+    RELATORIO_MAIS_VENDIDOS(null),
+    RELATORIO_CURVA_ABC(null),
+    RELATORIO_CAIXA(null),
+    MATRIZ_TRIBUTARIA(null),
+    CONFIGURACOES(null),
+    AUDITORIA(null);
+
+    private final String cargoSugerido;
+
+    Tela(String cargoSugerido) {
+        this.cargoSugerido = cargoSugerido;
+    }
+
+    /** Ponto de partida de cada cargo, igual ao que ele acessava antes da v2.7. */
+    public static Set<Tela> sugeridas(String cargo) {
+        return Arrays.stream(values()).filter(tela -> "ADMINISTRADOR".equals(cargo) || (tela.cargoSugerido != null
+                && tela.cargoSugerido.equals(cargo))).collect(Collectors.toCollection(() -> EnumSet.noneOf(Tela.class)));
+    }
+
+    /** Usada nas regras de {@link Acesso}. */
+    public String autoridade() {
+        return "TELA_" + name();
+    }
+}

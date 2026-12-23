@@ -1,6 +1,9 @@
 import { type ReactNode, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { RelatorioCaixaPeriodo } from '../components/relatorios/RelatorioCaixaPeriodo'
 import { RelatorioCurvaAbc } from '../components/relatorios/RelatorioCurvaAbc'
+import { RelatorioKardex } from '../components/relatorios/RelatorioKardex'
+import { RelatorioMovimentacao } from '../components/relatorios/RelatorioMovimentacao'
 import {
   RelatorioEstoqueAtual,
   RelatorioMaisVendidos,
@@ -55,6 +58,12 @@ export default function Relatorios() {
         return noPeriodo((valor) => <RelatorioClientesPeriodo periodo={valor} />)
       case '/relatorios/estoque':
         return <RelatorioEstoqueAtual />
+      case '/relatorios/movimentacao-estoque':
+        return noPeriodo((valor) => <RelatorioMovimentacao periodo={valor} />)
+      case '/relatorios/kardex':
+        return noPeriodo((valor) => <RelatorioKardex periodo={valor} />)
+      case '/relatorios/caixa':
+        return noPeriodo((valor) => <RelatorioCaixaPeriodo periodo={valor} />)
       case '/relatorios/produtos':
         return noPeriodo((valor) => <RelatorioProdutosPeriodo periodo={valor} />)
       case '/relatorios/mais-vendidos':

@@ -2,6 +2,9 @@ package com.storebase.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storebase.security.Tela;
+
+import java.util.Set;
 
 public class Funcionario {
 
@@ -14,6 +17,7 @@ public class Funcionario {
     private String senha;
     private double salario;
     private boolean ativo = true;
+    private Set<Tela> telas; // nulo: as sugeridas do cargo
     // Os dois sao controlados pelo servidor: nao entram nem saem pela API.
     @JsonIgnore
     private boolean trocarSenha;
@@ -54,6 +58,14 @@ public class Funcionario {
 
     public double getSalario() { return salario; }
     public void setSalario(double salario) { this.salario = salario; }
+
+    /** O administrador sempre tem todas. */
+    public Set<Tela> getTelas() {
+        return telas == null || "ADMINISTRADOR".equals(cargo) ? Tela.sugeridas(cargo) : telas;
+    }
+    public void setTelas(Set<Tela> telas) { this.telas = telas; }
+
+    public boolean semTelasInformadas() { return telas == null; }
 
     /** Senha de demonstracao, publica: so entra no sistema depois de troca-la. */
     public boolean isTrocarSenha() { return trocarSenha; }

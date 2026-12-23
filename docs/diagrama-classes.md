@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-Classes do domínio na v2.6, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
+Classes do domínio na v2.7, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
 `Funcionario`, e não `Pedido` e `Usuario`, que são os nomes das tabelas.
 
 ```mermaid
@@ -17,6 +17,7 @@ classDiagram
         boolean ativo
         boolean trocarSenha
         int versaoSessao
+        Set telas
     }
     class Cliente {
         int id
@@ -104,6 +105,9 @@ classDiagram
         double creditoUsado
         double valorDevolvido
         double impostosSomados
+        LocalDateTime canceladaEm
+        String canceladaPor
+        String motivoCancelamento
     }
     class ItemVenda {
         int quantidade
@@ -128,6 +132,41 @@ classDiagram
         String tipo
         double valor
         String observacao
+    }
+    class Kardex_Movimento {
+        long id
+        LocalDateTime data
+        Tipo tipo
+        int quantidade
+        int saldo
+        double custoUnitario
+        String motivo
+    }
+    class Caixa {
+        int id
+        LocalDateTime abertoEm
+        double valorAbertura
+        LocalDateTime fechadoEm
+        double valorEsperado
+        Double valorContado
+        String observacao
+    }
+    class Caixa_Movimento {
+        long id
+        LocalDateTime data
+        Tipo tipo
+        String formaPagamento
+        double valor
+        String motivo
+    }
+    class RegistroAuditoria {
+        long id
+        LocalDateTime data
+        String funcionario
+        Entidade entidade
+        String registroId
+        Acao acao
+        List alteracoes
     }
     class EntradaNota {
         int id
@@ -180,6 +219,14 @@ classDiagram
     MovimentoCredito "*" ..> "0..1" Devolucao
     EntradaNota "*" ..> "1..*" Produto : itens
     HistoricoPreco "*" ..> "1" Produto : produtoId
+    Kardex_Movimento "*" ..> "1" Produto
+    Kardex_Movimento "*" ..> "0..1" Venda
+    Kardex_Movimento "*" ..> "0..1" Devolucao
+    Kardex_Movimento "*" ..> "0..1" EntradaNota
+    Caixa "1" *-- "*" Caixa_Movimento
+    Caixa_Movimento "*" ..> "0..1" Venda
+    Caixa_Movimento "*" ..> "0..1" Devolucao
+    RegistroAuditoria "*" ..> "0..1" Funcionario
 ```
 
 ## Tributos

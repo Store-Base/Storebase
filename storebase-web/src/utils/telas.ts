@@ -1,0 +1,70 @@
+import type { Cargo, CodigoTela } from '../types'
+
+/** Telas na ordem do formulário, em grupos. Nova venda acompanha Vendas. */
+export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] = [
+  {
+    titulo: 'Loja',
+    telas: [
+      ['VENDAS', 'Vendas'],
+      ['ORCAMENTOS', 'Orçamentos'],
+      ['DEVOLUCOES', 'Devolução de venda'],
+      ['CAIXA', 'Caixa'],
+      ['CLIENTES', 'Clientes'],
+    ],
+  },
+  {
+    titulo: 'Produtos e estoque',
+    telas: [
+      ['PRODUTOS', 'Produtos'],
+      ['CATEGORIAS', 'Categorias'],
+      ['ESTOQUE', 'Estoque'],
+      ['ENTRADAS', 'Entrada por nota'],
+    ],
+  },
+  {
+    titulo: 'Relatórios',
+    telas: [
+      ['RELATORIO_VENDAS', 'Vendas'],
+      ['RELATORIO_FATURAMENTO', 'Faturamento'],
+      ['RELATORIO_CLIENTES', 'Clientes'],
+      ['RELATORIO_ESTOQUE', 'Estoque'],
+      ['RELATORIO_MOVIMENTACAO', 'Movimentação do estoque'],
+      ['RELATORIO_KARDEX', 'Kardex do produto'],
+      ['RELATORIO_PRODUTOS', 'Produtos vendidos'],
+      ['RELATORIO_MAIS_VENDIDOS', 'Mais vendidos'],
+      ['RELATORIO_CURVA_ABC', 'Curva ABC'],
+      ['RELATORIO_CAIXA', 'Caixa'],
+    ],
+  },
+  {
+    titulo: 'Administração',
+    telas: [
+      ['MATRIZ_TRIBUTARIA', 'Matriz tributária'],
+      ['CONFIGURACOES', 'Configurações'],
+      ['AUDITORIA', 'Auditoria'],
+    ],
+  },
+]
+
+/** Ponto de partida no cadastro, igual ao do servidor. O administrador tem sempre todas. */
+export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
+  ADMINISTRADOR: GRUPOS_TELAS.flatMap(({ telas }) => telas.map(([codigo]) => codigo)),
+  VENDEDOR: ['VENDAS', 'ORCAMENTOS', 'DEVOLUCOES', 'CAIXA', 'CLIENTES'],
+  GERENTE_ESTOQUE: [
+    'PRODUTOS',
+    'CATEGORIAS',
+    'ESTOQUE',
+    'ENTRADAS',
+    'RELATORIO_MOVIMENTACAO',
+    'RELATORIO_KARDEX',
+  ],
+}
+
+/** Nome da tela fora do formulário, onde o grupo não aparece. */
+export function nomeTela(codigo: string): string {
+  for (const { titulo, telas } of GRUPOS_TELAS) {
+    const tela = telas.find(([outro]) => outro === codigo)
+    if (tela) return titulo === 'Relatórios' ? `Relatório: ${tela[1]}` : tela[1]
+  }
+  return codigo
+}

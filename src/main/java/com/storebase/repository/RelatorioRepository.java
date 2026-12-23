@@ -79,7 +79,7 @@ public class RelatorioRepository {
                      "FROM pedido v " +
                      "LEFT JOIN cliente c ON v.cliente_id = c.id " +
                      "JOIN usuario u ON v.usuario_id = u.id " +
-                     "WHERE DATE(v.data) BETWEEN ? AND ? " +
+                     "WHERE v.cancelada_em IS NULL AND DATE(v.data) BETWEEN ? AND ? " +
                      "ORDER BY v.data DESC, v.id DESC";
         List<Venda> vendas = jdbcTemplate.query(sql, VENDA_MAPPER, Date.valueOf(dataInicio), Date.valueOf(dataFim));
         carregarItens(vendas, dataInicio, dataFim);
@@ -96,7 +96,7 @@ public class RelatorioRepository {
                      "WHERE DATE(v.data) BETWEEN ? AND ? ORDER BY i.pedido_id, p.nome";
         jdbcTemplate.query(sql, (RowCallbackHandler) rs -> {
             Venda venda = porId.get(rs.getInt("pedido_id"));
-            if (venda == null) return; // gravada entre as duas consultas
+            if (venda == null) return; // cancelada, ou gravada entre as duas consultas
             Produto produto = new Produto();
             produto.setId(rs.getInt("id"));
             produto.setNome(rs.getString("nome"));
@@ -125,7 +125,7 @@ public class RelatorioRepository {
         String sql = "SELECT COALESCE(SUM(valor_total + desconto), 0) AS bruto, " +
                      "COALESCE(SUM(valor_total - valor_devolvido), 0) AS liquido " +
                      "FROM pedido " +
-                     "WHERE DATE(data) BETWEEN ? AND ?";
+                     "WHERE cancelada_em IS NULL AND DATE(data) BETWEEN ? AND ?";
         jdbcTemplate.query(sql, (RowCallbackHandler) rs -> {
             resultado.put("faturamentoBruto", rs.getDouble("bruto"));
             resultado.put("faturamentoLiquido", rs.getDouble("liquido"));
@@ -140,7 +140,7 @@ public class RelatorioRepository {
                      "FROM item_pedido ip " +
                      "JOIN produto p ON ip.produto_id = p.id " +
                      "JOIN pedido v ON ip.pedido_id = v.id " +
-                     "WHERE DATE(v.data) BETWEEN ? AND ? " +
+                     "WHERE v.cancelada_em IS NULL AND DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY p.id, p.nome, p.codigo, p.categoria, p.preco_venda " +
                      "HAVING SUM(ip.quantidade - ip.quantidade_devolvida) > 0 " +
                      "ORDER BY total_vendido DESC, p.nome " +
@@ -164,7 +164,7 @@ public class RelatorioRepository {
                      "COALESCE(SUM(valor_total + desconto), 0) AS bruto, " +
                      "COALESCE(SUM(valor_total - valor_devolvido), 0) AS liquido " +
                      "FROM pedido " +
-                     "WHERE EXTRACT(YEAR FROM data) = ? " +
+                     "WHERE cancelada_em IS NULL AND EXTRACT(YEAR FROM data) = ? " +
                      "GROUP BY DATE_TRUNC('month', data), EXTRACT(MONTH FROM data) " +
                      "ORDER BY mes_num";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -181,7 +181,7 @@ public class RelatorioRepository {
                      "COUNT(v.id) AS qtd_compras, " +
                      "COALESCE(SUM(v.valor_total - v.valor_devolvido), 0) AS total_compras " +
                      "FROM cliente c " +
-                     "LEFT JOIN pedido v ON c.id = v.cliente_id AND DATE(v.data) BETWEEN ? AND ? " +
+                     "LEFT JOIN pedido v ON c.id = v.cliente_id AND v.cancelada_em IS NULL AND DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY c.id, c.nome, c.cpf " +
                      "ORDER BY total_compras DESC";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -199,7 +199,7 @@ public class RelatorioRepository {
                      "FROM item_pedido ip " +
                      "JOIN produto p ON ip.produto_id = p.id " +
                      "JOIN pedido v ON ip.pedido_id = v.id " +
-                     "WHERE DATE(v.data) BETWEEN ? AND ? " +
+                     "WHERE v.cancelada_em IS NULL AND DATE(v.data) BETWEEN ? AND ? " +
                      "GROUP BY p.id, p.nome " +
                      "HAVING SUM(ip.quantidade - ip.quantidade_devolvida) > 0 " +
                      "ORDER BY quantidade_vendida DESC";

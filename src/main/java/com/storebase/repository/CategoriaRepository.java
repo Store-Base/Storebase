@@ -47,9 +47,9 @@ public class CategoriaRepository {
         return limites;
     }
 
-    public void inserir(Categoria categoria) {
-        jdbcTemplate.update("INSERT INTO categoria (nome, limite_desconto) VALUES (?, ?)",
-                categoria.nome(), categoria.limiteDesconto());
+    public Integer inserir(Categoria categoria) {
+        return jdbcTemplate.queryForObject("INSERT INTO categoria (nome, limite_desconto) VALUES (?, ?) RETURNING id",
+                Integer.class, categoria.nome(), categoria.limiteDesconto());
     }
 
     /** O nome novo passa sozinho para os produtos (ON UPDATE CASCADE). */

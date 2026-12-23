@@ -13,6 +13,7 @@ import com.storebase.model.ResultadoImposto;
 import com.storebase.model.SimulacaoEntrada;
 import com.storebase.model.SimulacaoTributos;
 import com.storebase.model.Tributo;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ConfiguracaoTributariaRepository;
 import com.storebase.repository.EmitenteRepository;
@@ -21,6 +22,7 @@ import com.storebase.repository.ProdutoRepository;
 import com.storebase.util.CondicaoPagamento;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -46,6 +48,9 @@ public class SimulacaoTributosService {
     static final LocalDate INICIO_COBRANCA = LocalDate.of(2027, 3, 1);
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private ConfiguracaoTributariaRepository configuracaoRepository;
     @Autowired
     private EmitenteRepository emitenteRepository;
@@ -67,12 +72,15 @@ public class SimulacaoTributosService {
         return new ConfiguracaoTributaria(configuracaoRepository.reformaAtiva(), inicioCobranca());
     }
 
+    @Transactional
     public void salvarConfiguracao(ConfiguracaoTributaria configuracao) {
         if (configuracao.reformaAtiva() == null) {
             throw new IllegalArgumentException("Informe se o cálculo dos impostos fica ativo.");
         }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONFIGURACAO_TRIBUTARIA, 1);
         configuracaoRepository.salvar(configuracao.reformaAtiva(),
                 configuracao.inicioCobranca() == null ? inicioCobranca() : configuracao.inicioCobranca());
+        auditoria.registrar(antes);
     }
 
     private LocalDate inicioCobranca() {

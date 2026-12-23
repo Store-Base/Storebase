@@ -4,6 +4,7 @@ import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { BuscaComLista } from '../ui'
 
 interface BuscaProdutoProps {
+  rotulo?: string
   erro?: string
   autoFocus?: boolean
   aoEscolher: (produto: Produto) => void

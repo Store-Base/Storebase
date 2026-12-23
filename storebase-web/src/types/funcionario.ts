@@ -1,5 +1,30 @@
 export type Cargo = 'ADMINISTRADOR' | 'VENDEDOR' | 'GERENTE_ESTOQUE'
 
+/** Telas que o administrador libera para cada funcionário. */
+export type CodigoTela =
+  | 'PRODUTOS'
+  | 'CATEGORIAS'
+  | 'CLIENTES'
+  | 'ORCAMENTOS'
+  | 'VENDAS'
+  | 'DEVOLUCOES'
+  | 'CAIXA'
+  | 'ESTOQUE'
+  | 'ENTRADAS'
+  | 'RELATORIO_VENDAS'
+  | 'RELATORIO_FATURAMENTO'
+  | 'RELATORIO_CLIENTES'
+  | 'RELATORIO_ESTOQUE'
+  | 'RELATORIO_KARDEX'
+  | 'RELATORIO_MOVIMENTACAO'
+  | 'RELATORIO_PRODUTOS'
+  | 'RELATORIO_MAIS_VENDIDOS'
+  | 'RELATORIO_CURVA_ABC'
+  | 'RELATORIO_CAIXA'
+  | 'MATRIZ_TRIBUTARIA'
+  | 'CONFIGURACOES'
+  | 'AUDITORIA'
+
 /** A senha nunca volta da API. */
 export interface Funcionario {
   id: number
@@ -8,6 +33,7 @@ export interface Funcionario {
   login: string
   salario: number
   ativo: boolean
+  telas: CodigoTela[]
 }
 
 export interface FuncionarioEntrada {
@@ -15,6 +41,8 @@ export interface FuncionarioEntrada {
   cargo: Cargo
   login: string
   salario: number
+  /** O administrador tem sempre todas. */
+  telas: CodigoTela[]
   /** Obrigatória no cadastro. Na edição, sem ela o servidor mantém a senha atual. */
   senha?: string
 }
@@ -30,6 +58,7 @@ export interface Sessao {
   nome: string
   cargo: Cargo
   token: string
+  telas: CodigoTela[]
   /** Senha de demonstração, conhecida por todos: o servidor só aceita a troca dela. */
   trocarSenha: boolean
 }

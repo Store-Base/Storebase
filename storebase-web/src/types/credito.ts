@@ -2,7 +2,7 @@ export interface MovimentoCredito {
   id: number
   /** Data e hora ISO, sem fuso. */
   data: string
-  tipo: 'MANUAL' | 'DEVOLUCAO' | 'VENDA'
+  tipo: 'MANUAL' | 'DEVOLUCAO' | 'VENDA' | 'CANCELAMENTO'
   /** Negativo quando o cliente gastou. */
   valor: number
   vendaId: number | null

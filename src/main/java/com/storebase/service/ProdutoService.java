@@ -9,14 +9,21 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.storebase.model.OrigemEstoque;
+import com.storebase.model.OrigemEstoque.Tipo;
 import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.model.SituacaoEstoque;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.ProdutoRepository;
+import com.storebase.util.TextoUtil;
 
 @Service
 public class ProdutoService {
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private ProdutoRepository produtoRepository;
@@ -27,6 +34,9 @@ public class ProdutoService {
     @Autowired
     private CategoriaService categoriaService;
 
+    private static final int TAMANHO_MOTIVO = 255;
+
+    @Transactional
     public void cadastrar(Produto produto) {
         if (produto.getPrecoVenda() <= 0) {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
@@ -44,10 +54,12 @@ public class ProdutoService {
             produto.setEstoqueMinimo(Produto.ESTOQUE_MINIMO_PADRAO);
         }
         validarEstoqueMinimo(produto);
+        validarQuantidade(produto.getQuantidadeEstoque());
         prepararCodigoBarras(produto);
         prepararDadosFiscais(produto, new Produto());
         produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
         produtoRepository.salvar(produto);
+        auditoria.registrarCadastro(Entidade.PRODUTO, produto.getId());
     }
 
     @Transactional
@@ -81,49 +93,67 @@ public class ProdutoService {
             );
         }
 
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
         produtoRepository.atualizar(produto);
+        auditoria.registrar(antes);
 
         // So a diferenca digitada entra: a venda feita com a tela aberta continua valendo.
         int anterior = produto.getQuantidadeAnterior() == null
                 ? existente.getQuantidadeEstoque() : produto.getQuantidadeAnterior();
         int diferenca = produto.getQuantidadeEstoque() - anterior;
         if (diferenca != 0) {
-            somarEstoque(produto, diferenca);
+            somarEstoque(produto, diferenca, OrigemEstoque.de(Tipo.EDICAO));
         }
     }
 
-    private void somarEstoque(Produto produto, int quantidade) {
-        if (produtoRepository.somarEstoque(produto.getId(), quantidade) == 0) {
+    private void somarEstoque(Produto produto, int quantidade, OrigemEstoque origem) {
+        if (produtoRepository.movimentarEstoque(produto.getId(), quantidade, origem) == 0) {
             throw new IllegalArgumentException("O estoque de " + produto.getNome()
                     + " ficaria negativo. Atualize a tela e confira a quantidade.");
         }
     }
 
     /** Grava o custo novo e guarda a mudanca no historico de precos. */
+    @Transactional
     public void atualizarCusto(Produto produto, double custo) {
         if (produto.getCusto() != custo) {
             historicoPrecoRepository.registrar(produto.getId(), produto.getPrecoVenda(), produto.getPrecoVenda(),
                     produto.getCusto(), custo);
+            AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
             produtoRepository.atualizarCusto(produto.getId(), custo);
+            auditoria.registrar(antes);
         }
     }
 
-    public void ajustarEstoque(int produtoId, int quantidade) {
-        if (quantidade < 0) {
-            throw new IllegalArgumentException("A quantidade em estoque não pode ser negativa.");
+    /** Contagem fisica: vale o numero contado. No historico entra a diferenca para o que o sistema tinha. */
+    @Transactional
+    public void ajustarEstoque(int produtoId, int quantidade, String motivo) {
+        validarQuantidade(quantidade);
+        String texto = TextoUtil.limitar(motivo, TAMANHO_MOTIVO);
+        if (texto == null) {
+            throw new IllegalArgumentException("Informe o motivo do ajuste.");
         }
-        buscarAtivoPorId(produtoId);
-        produtoRepository.definirEstoque(produtoId, quantidade);
+        Produto produto = buscarAtivoPorId(produtoId);
+        int diferenca = quantidade - produtoRepository.travarEstoque(produtoId);
+        if (diferenca != 0) {
+            somarEstoque(produto, diferenca, OrigemEstoque.de(Tipo.AJUSTE, texto));
+        }
     }
 
+    @Transactional
     public void deletar(int id) {
         buscarPorId(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, id);
         produtoRepository.deletar(id);
+        auditoria.registrar(antes);
     }
 
+    @Transactional
     public void reativar(int id) {
         buscarPorId(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, id);
         produtoRepository.reativar(id);
+        auditoria.registrar(antes);
     }
 
     public Produto buscarPorId(int id) {
@@ -175,11 +205,16 @@ public class ProdutoService {
         return produtoRepository.listarEstoqueBaixo(limite);
     }
 
-    public void registrarEntrada(int produtoId, int quantidade) {
+    public void registrarEntrada(int produtoId, int quantidade, String motivo) {
+        registrarEntrada(produtoId, quantidade,
+                OrigemEstoque.de(Tipo.ENTRADA, TextoUtil.limitar(motivo, TAMANHO_MOTIVO)));
+    }
+
+    public void registrarEntrada(int produtoId, int quantidade, OrigemEstoque origem) {
         if (quantidade <= 0) {
             throw new IllegalArgumentException("Quantidade de entrada deve ser maior que zero.");
         }
-        somarEstoque(buscarAtivoPorId(produtoId), quantidade);
+        somarEstoque(buscarAtivoPorId(produtoId), quantidade, origem);
     }
 
     /** Vazio vira nulo, que nao entra no indice unico; preenchido, nao pode ser de outro produto. */
@@ -241,6 +276,12 @@ public class ProdutoService {
             throw new IllegalArgumentException(nome + " deve ter " + tamanho + " dígitos.");
         }
         return digitos;
+    }
+
+    private static void validarQuantidade(int quantidade) {
+        if (quantidade < 0) {
+            throw new IllegalArgumentException("A quantidade em estoque não pode ser negativa.");
+        }
     }
 
     private void validarEstoqueMinimo(Produto produto) {

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useCaixaAberto } from '../../hooks/useCaixaAberto'
 import { registrarDevolucao } from '../../services/devolucoes'
 import type { Devolucao, ItemDisponivel, VendaDisponivel } from '../../types'
 import { calcularDevolucao } from '../../utils/devolucao'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { textoPagamento } from '../../utils/pagamento'
+import { EscolhaFormaDevolucao } from '../caixa/EscolhaFormaDevolucao'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import {
   Botao,
@@ -35,6 +37,8 @@ export function FormularioDevolucao({
   const [semEstoque, setSemEstoque] = useState<number[]>([])
   const [destino, setDestino] = useState<'dinheiro' | 'credito'>('dinheiro')
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
+  const caixaAberto = useCaixaAberto()
+  const [forma, setForma] = useState('')
   const [motivo, setMotivo] = useState('')
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
@@ -70,6 +74,7 @@ export function FormularioDevolucao({
         clienteId: cliente?.id ?? null,
         gerarCredito: destino === 'credito',
         motivo: motivo.trim() || null,
+        formaDevolucao: (caixaAberto && valores.dinheiro > 0 && forma) || undefined,
         itens: escolhidos
           .filter(({ quantidade }) => quantidade > 0)
           .map(({ item, quantidade }) => ({
@@ -215,6 +220,13 @@ export function FormularioDevolucao({
               aoMudar={setCliente}
               required
               erro={tentou && faltaCliente ? 'Escolha quem recebe o crédito.' : undefined}
+            />
+          )}
+          {caixaAberto && valores.dinheiro > 0 && (
+            <EscolhaFormaDevolucao
+              formaDaVenda={venda.formaPagamento}
+              valor={forma}
+              aoMudar={setForma}
             />
           )}
           <Campo

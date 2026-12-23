@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -45,6 +46,9 @@ class VendaServiceTest {
     @Mock
     private DescontoService descontoService;
 
+    @Mock
+    private CaixaService caixaService;
+
     @InjectMocks
     private VendaService vendaService;
 
@@ -60,13 +64,13 @@ class VendaServiceTest {
 
         assertTrue(erroAoRegistrar(venda(50, 2)).contains("Estoque insuficiente"));
         verify(vendaRepository, never()).inserirPedido(any());
-        verify(produtoRepository, never()).baixarEstoque(anyInt(), anyInt());
+        verify(produtoRepository, never()).movimentarEstoque(anyInt(), anyInt(), any());
     }
 
     @Test
     void estoqueLevadoPorOutraVendaAoMesmoTempoERecusado() {
         cadastrado(100, 5);
-        when(produtoRepository.baixarEstoque(1, 2)).thenReturn(0);
+        when(produtoRepository.movimentarEstoque(eq(1), eq(-2), any())).thenReturn(0);
 
         assertTrue(erroAoRegistrar(venda(50, 2)).contains("ao mesmo tempo"));
     }
@@ -82,7 +86,7 @@ class VendaServiceTest {
 
         assertEquals(180, venda.getValorTotal());
         assertEquals(200, venda.getItens().get(0).getSubtotal());
-        verify(produtoRepository).baixarEstoque(1, 2);
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(-2), any());
     }
 
     @Test
@@ -137,7 +141,7 @@ class VendaServiceTest {
     }
 
     private void baixaFunciona() {
-        when(produtoRepository.baixarEstoque(1, 2)).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(eq(1), eq(-2), any())).thenReturn(1);
     }
 
     private Produto cadastrado(double preco, int estoque) {

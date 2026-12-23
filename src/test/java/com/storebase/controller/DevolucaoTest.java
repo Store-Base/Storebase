@@ -54,7 +54,7 @@ class DevolucaoTest extends ApiTestBase {
         when(devolucaoRepository.buscarPorId(5)).thenReturn(Optional.of(
                 new Devolucao(5, 30, null, "Ana", "1", "Leo", 0, 0, null, List.of())));
         when(creditoRepository.somar(anyInt(), anyDouble(), anyBoolean())).thenReturn(1);
-        when(produtoRepository.somarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
     }
 
     private static ItemVenda item(int id, String nome, double preco, int quantidade) {
@@ -79,8 +79,8 @@ class DevolucaoTest extends ApiTestBase {
 
         verify(devolucaoRepository).travarVenda(30);
         verify(devolucaoRepository).inserir(30, 7, 1, 89.99, 0, null);
-        verify(produtoRepository).somarEstoque(1, 2);
-        verify(produtoRepository, never()).somarEstoque(eq(2), anyInt()); // com defeito
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(2), any());
+        verify(produtoRepository, never()).movimentarEstoque(eq(2), anyInt(), any()); // com defeito
         verify(creditoRepository, never()).somar(anyInt(), anyDouble(), anyBoolean());
     }
 

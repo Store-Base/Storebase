@@ -22,6 +22,7 @@ import java.util.Optional;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -42,7 +43,7 @@ class DescontoVendaTest extends ApiTestBase {
     @BeforeEach
     void mouseComLimite() {
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(mouse()));
-        when(produtoRepository.baixarEstoque(anyInt(), anyInt())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
         when(categoriaRepository.buscarLimites()).thenReturn(Map.of("Periféricos", new BigDecimal("10")));
     }
 
@@ -162,10 +163,10 @@ class DescontoVendaTest extends ApiTestBase {
         String corpo = "{\"descontoPorItem\":true}";
         mvc.perform(put("/configuracoes/venda").header(AUTHORIZATION, token("VENDEDOR"))
                 .contentType(MediaType.APPLICATION_JSON).content(corpo)).andExpect(status().isForbidden());
-        verify(configuracaoVendaRepository, never()).salvar(eq(true));
+        verify(configuracaoVendaRepository, never()).salvar(eq(true), anyBoolean());
         mvc.perform(put("/configuracoes/venda").header(AUTHORIZATION, token("ADMINISTRADOR"))
                 .contentType(MediaType.APPLICATION_JSON).content(corpo)).andExpect(status().isNoContent());
-        verify(configuracaoVendaRepository).salvar(true);
+        verify(configuracaoVendaRepository).salvar(true, false);
         mvc.perform(get("/configuracoes/venda").header(AUTHORIZATION, token("VENDEDOR")))
                 .andExpect(jsonPath("$.descontoPorItem").value(false));
         verify(vendaRepository, never()).inserirPedido(any());

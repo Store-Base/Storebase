@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.FormaPagamento;
+import com.storebase.security.Acesso;
 import com.storebase.service.FormaPagamentoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -11,7 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/formas-pagamento")
-@PreAuthorize("hasRole('ADMINISTRADOR')")
+@PreAuthorize(Acesso.CONFIGURACOES)
 public class FormaPagamentoController {
 
     @Autowired
@@ -19,7 +20,7 @@ public class FormaPagamentoController {
 
     /** Traz tambem as desativadas, para mostrar o nome nas vendas antigas. */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','VENDEDOR','GERENTE_ESTOQUE')")
+    @PreAuthorize(Acesso.TODOS)
     public List<FormaPagamento> listar() {
         return formaService.listar();
     }

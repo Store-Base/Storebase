@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,6 +38,9 @@ public class VendaRepository {
         v.setCreditoUsado(rs.getDouble("credito_usado"));
         v.setImpostosSomados(rs.getDouble("impostos_somados"));
         v.setValorDevolvido(rs.getDouble("valor_devolvido"));
+        v.setCanceladaEm(rs.getObject("cancelada_em", LocalDateTime.class));
+        v.setCanceladaPor(rs.getString("cancelada_por"));
+        v.setMotivoCancelamento(rs.getString("motivo_cancelamento"));
         int cId = rs.getInt("c_id");
         if (!rs.wasNull()) {
             Cliente c = new Cliente();
@@ -78,7 +82,8 @@ public class VendaRepository {
 
     private static final String SELECT_BASE =
             "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, v.observacoes, " +
-            "v.credito_usado, v.valor_devolvido, v.impostos_somados, " +
+            "v.credito_usado, v.valor_devolvido, v.impostos_somados, v.cancelada_em, v.motivo_cancelamento, " +
+            "(SELECT nome FROM usuario WHERE id = v.cancelada_por) AS cancelada_por, " +
             "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
             "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
             "FROM pedido v ";
@@ -118,6 +123,12 @@ public class VendaRepository {
         jdbcTemplate.update(sql, vendaId, item.getProduto().getId(), item.getQuantidade(),
                 item.getSubtotal() / item.getQuantidade(), item.getDescontoUnitario(),
                 item.getCfop(), item.getCst(), item.getImpostosSomados());
+    }
+
+    /** Quem chama ja travou e conferiu a venda (VendaService.cancelar). */
+    public void cancelar(int id, int funcionarioId, String motivo) {
+        jdbcTemplate.update("UPDATE pedido SET status = 'cancelada', cancelada_em = clock_timestamp(), "
+                + "cancelada_por = ?, motivo_cancelamento = ? WHERE id = ?", funcionarioId, motivo, id);
     }
 
     public Optional<Venda> buscarPorId(int id) {

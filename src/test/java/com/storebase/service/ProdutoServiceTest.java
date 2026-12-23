@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,6 +33,9 @@ class ProdutoServiceTest {
 
     @Mock
     private CategoriaService categoriaService;
+
+    @Mock
+    private AuditoriaService auditoria;
 
     @InjectMocks
     private ProdutoService produtoService;
@@ -131,7 +135,7 @@ class ProdutoServiceTest {
     void entradaEmProdutoInativoLancaExcecao() {
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado(false)));
 
-        assertThrows(IllegalArgumentException.class, () -> produtoService.registrarEntrada(1, 5));
+        assertThrows(IllegalArgumentException.class, () -> produtoService.registrarEntrada(1, 5, (String) null));
         verify(produtoRepository, never()).atualizar(any());
     }
 
@@ -257,16 +261,16 @@ class ProdutoServiceTest {
         gravado.setId(1);
         gravado.setEstoqueMinimo(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado));
-        when(produtoRepository.somarEstoque(1, 5)).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(eq(1), eq(5), any())).thenReturn(1);
         Produto edicao = new Produto("Mouse", "MS-001", 100, 55, null, 15);
         edicao.setId(1);
         edicao.setQuantidadeAnterior(10);
 
         produtoService.atualizar(edicao);
-        verify(produtoRepository).somarEstoque(1, 5);
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(5), any());
 
         edicao.setQuantidadeEstoque(10);
         produtoService.atualizar(edicao);
-        verify(produtoRepository, never()).somarEstoque(1, 0);
+        verify(produtoRepository, never()).movimentarEstoque(eq(1), eq(0), any());
     }
 }

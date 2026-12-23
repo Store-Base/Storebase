@@ -1,10 +1,12 @@
 package com.storebase.service;
 
 import com.storebase.model.RegraTributaria;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.MatrizTributariaRepository;
 import com.storebase.util.MunicipioUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -26,6 +28,9 @@ public class MatrizTributariaService {
     private static final BigDecimal MAXIMO_POR_UNIDADE = new BigDecimal("99999999.9999");
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private MatrizTributariaRepository matrizRepository;
 
     public List<RegraTributaria> listar(String ncm, String uf) {
@@ -41,14 +46,18 @@ public class MatrizTributariaService {
                 data == null ? LocalDate.now() : data);
     }
 
+    @Transactional
     public void cadastrar(RegraTributaria dados) {
-        matrizRepository.inserir(preparar(null, dados));
+        auditoria.registrarCadastro(Entidade.MATRIZ_TRIBUTARIA, matrizRepository.inserir(preparar(null, dados)));
     }
 
+    @Transactional
     public void atualizar(long id, RegraTributaria dados) {
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.MATRIZ_TRIBUTARIA, id);
         if (matrizRepository.atualizar(preparar(id, dados)) == 0) {
             throw new IllegalArgumentException("Regra tributária não encontrada com id: " + id);
         }
+        auditoria.registrar(antes);
     }
 
     private RegraTributaria preparar(Long id, RegraTributaria r) {

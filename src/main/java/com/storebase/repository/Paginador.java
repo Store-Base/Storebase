@@ -17,6 +17,12 @@ final class Paginador {
     /** Uma pagina depois do fim devolve a ultima, para a tela nao ficar vazia ao excluir o ultimo item. */
     static <T> Pagina<T> consultar(JdbcTemplate jdbc, RowMapper<T> mapper, String tabela, String filtro,
                                    List<Object> parametros, int page, int size) {
+        // O id desempata nomes iguais; sem ele um registro pode repetir em duas paginas.
+        return consultar(jdbc, mapper, tabela, filtro, "nome, id", parametros, page, size);
+    }
+
+    static <T> Pagina<T> consultar(JdbcTemplate jdbc, RowMapper<T> mapper, String tabela, String filtro,
+                                   String ordem, List<Object> parametros, int page, int size) {
         if (page < 0) {
             throw new IllegalArgumentException("A página não pode ser negativa.");
         }
@@ -32,8 +38,7 @@ final class Paginador {
         List<Object> comLimite = new ArrayList<>(parametros);
         comLimite.add(size);
         comLimite.add((long) atual * size);
-        // O id desempata nomes iguais; sem ele um registro pode repetir em duas paginas.
-        List<T> linhas = jdbc.query("SELECT *" + origem + " ORDER BY nome, id LIMIT ? OFFSET ?",
+        List<T> linhas = jdbc.query("SELECT *" + origem + " ORDER BY " + ordem + " LIMIT ? OFFSET ?",
                 mapper, comLimite.toArray());
         return new Pagina<>(linhas, totalElementos, totalPaginas, atual, size);
     }

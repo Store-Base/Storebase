@@ -381,3 +381,74 @@ UPDATE usuario SET trocar_senha = TRUE WHERE senha IN (
     '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe',
     '$2b$10$FGy7pLtlvhgmV.58jmNSFebOCu6h1mwXpQ/1UIg7c1ucL0rJ0DVEm'
 );
+
+-- M28 feature/movimentacao-estoque (quantidade com sinal; saldo é o estoque depois do movimento)
+CREATE TABLE IF NOT EXISTS movimentacao_estoque (
+    id BIGSERIAL PRIMARY KEY,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    tipo VARCHAR(20) NOT NULL,
+    quantidade INT NOT NULL,
+    saldo INT NOT NULL,
+    custo_unitario DECIMAL(10,2) NOT NULL DEFAULT 0,
+    pedido_id INT REFERENCES pedido(id),
+    devolucao_id INT REFERENCES devolucao(id),
+    entrada_id INT REFERENCES entrada_nota(id),
+    usuario_id INT REFERENCES usuario(id),
+    motivo VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS ix_movimentacao_estoque_produto ON movimentacao_estoque (produto_id, id);
+-- O histórico começa aqui: o que já estava no estoque entra como saldo inicial.
+INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario)
+SELECT p.id, 'INICIAL', p.quantidade_estoque, p.quantidade_estoque, p.custo FROM produto p
+WHERE p.quantidade_estoque <> 0 AND NOT EXISTS (SELECT 1 FROM movimentacao_estoque m WHERE m.produto_id = p.id)
+ORDER BY p.id;
+
+-- M29 feature/cancelar-venda (a venda continua gravada; quem soma vendas ignora as que têm cancelada_em)
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_em TIMESTAMP;
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_por INT REFERENCES usuario(id);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS motivo_cancelamento VARCHAR(255);
+
+-- M30 feature/caixa (só um caixa aberto por vez; em caixa_movimento, valor positivo entra e negativo sai)
+ALTER TABLE configuracao_venda ADD COLUMN IF NOT EXISTS regime_caixa BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS caixa (
+    id SERIAL PRIMARY KEY,
+    aberto_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    aberto_por INT NOT NULL REFERENCES usuario(id),
+    valor_abertura DECIMAL(10,2) NOT NULL CHECK (valor_abertura >= 0),
+    fechado_em TIMESTAMP,
+    fechado_por INT REFERENCES usuario(id),
+    valor_esperado DECIMAL(12,2),
+    valor_contado DECIMAL(10,2),
+    observacao VARCHAR(255)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_caixa_aberto ON caixa ((TRUE)) WHERE fechado_em IS NULL;
+CREATE TABLE IF NOT EXISTS caixa_movimento (
+    id BIGSERIAL PRIMARY KEY,
+    caixa_id INT NOT NULL REFERENCES caixa(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    tipo VARCHAR(20) NOT NULL,
+    forma_pagamento VARCHAR(50) NOT NULL,
+    valor DECIMAL(10,2) NOT NULL,
+    pedido_id INT REFERENCES pedido(id),
+    devolucao_id INT REFERENCES devolucao(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    motivo VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS ix_caixa_movimento_caixa ON caixa_movimento (caixa_id, id);
+
+-- M31 feature/acesso-por-funcionario (nomes das telas separados por vírgula; nulo, as sugeridas do cargo; vazio, nenhuma)
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS telas VARCHAR(1000);
+
+-- M32 feature/auditoria (quem mudou cada cadastro; a senha nunca entra aqui, só o fato de ter mudado)
+CREATE TABLE IF NOT EXISTS auditoria (
+    id BIGSERIAL PRIMARY KEY,
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT REFERENCES usuario(id),
+    entidade VARCHAR(40) NOT NULL,
+    registro_id VARCHAR(50) NOT NULL,
+    descricao VARCHAR(255) NOT NULL,
+    acao VARCHAR(20) NOT NULL,
+    alteracoes JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_auditoria_entidade ON auditoria (entidade, registro_id, id);
