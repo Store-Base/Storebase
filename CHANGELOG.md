@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.7] - 2026-12-23
+
+### Adicionado
+- Histórico de cada entrada e saída do estoque, com quem fez e o motivo. Em Relatórios, o Kardex do produto e a Movimentação do estoque, com PDF. O Relatório de estoque continua mostrando a posição atual.
+- Cancelamento de venda pelo administrador, com motivo. Os itens voltam ao estoque, e a venda continua na lista como cancelada, fora do Dashboard e dos relatórios.
+- Regime de caixa, opcional em Configurações: abertura, reforço, retirada e fechamento com o dinheiro contado e a diferença. Relatório de caixa por período e de cada caixa, com PDF.
+- Telas liberadas por funcionário: em Funcionários, o administrador marca o que cada um abre. O servidor também bloqueia.
+- Auditoria: quem alterou produto, cliente, funcionário, categoria, matriz tributária, forma de pagamento e configurações, com o valor antigo e o novo. A senha nunca aparece, só o fato de ter mudado.
+
+### Alterado
+- O acesso não depende mais do cargo, que agora só sugere as telas no cadastro. Os funcionários atuais continuam com o que já acessavam, e o vendedor ganha o Caixa, e o gerente de estoque, o Kardex e a Movimentação. Funcionários segue só com o administrador.
+- O ajuste de estoque exige o motivo.
+- Com o caixa aberto, a devolução pergunta como o dinheiro volta para o cliente.
+- Todos precisam entrar de novo depois da atualização.
+
 ## [v2.6] - 2026-12-23
 
 ### Adicionado
