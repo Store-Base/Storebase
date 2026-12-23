@@ -19,6 +19,10 @@ public final class Acesso {
     public static final String CAIXA = "hasAuthority('TELA_CAIXA')";
     public static final String ESTOQUE = "hasAuthority('TELA_ESTOQUE')";
     public static final String ENTRADAS = "hasAuthority('TELA_ENTRADAS')";
+    public static final String DEBITO_CLIENTE = "hasAuthority('TELA_DEBITO_CLIENTE')";
+    public static final String CONTAS_RECEBER = "hasAuthority('TELA_CONTAS_RECEBER')";
+    public static final String CONTAS_PAGAR = "hasAuthority('TELA_CONTAS_PAGAR')";
+    public static final String FATURAS = "hasAuthority('TELA_FATURAS')";
     public static final String FORNECEDORES = "hasAuthority('TELA_FORNECEDORES')";
     public static final String PEDIDOS_COMPRA = "hasAuthority('TELA_PEDIDOS_COMPRA')";
     public static final String METAS = "hasAuthority('TELA_METAS')";
@@ -47,10 +51,14 @@ public final class Acesso {
     public static final String LER_CATEGORIAS = CATEGORIAS + " or " + PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS
             + " or " + ENTRADAS;
     /** O fornecedor e escolhido no pedido de compra e aparece na entrada por nota. */
-    public static final String LER_FORNECEDORES = FORNECEDORES + " or " + PEDIDOS_COMPRA + " or " + ENTRADAS;
+    public static final String LER_FORNECEDORES = FORNECEDORES + " or " + PEDIDOS_COMPRA + " or " + ENTRADAS
+            + " or " + CONTAS_PAGAR;
+    /** O que o cliente deve aparece nas tres telas de receber. */
+    public static final String LER_CONTAS_RECEBER = CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or " + FATURAS;
     /** A entrada por nota recebe o pedido em aberto. */
     public static final String LER_PEDIDOS_COMPRA = PEDIDOS_COMPRA + " or " + ENTRADAS;
-    public static final String LER_CLIENTES = CLIENTES + " or " + VENDAS + " or " + ORCAMENTOS + " or " + DEVOLUCOES;
+    public static final String LER_CLIENTES = CLIENTES + " or " + VENDAS + " or " + ORCAMENTOS + " or " + DEVOLUCOES
+            + " or " + LER_CONTAS_RECEBER;
     public static final String LISTAR_VENDAS = VENDAS + " or " + DEVOLUCOES;
     /** O detalhe da venda abre no historico do cliente e no relatorio de vendas. */
     public static final String LER_VENDA = LISTAR_VENDAS + " or " + CLIENTES + " or " + RELATORIO_VENDAS;

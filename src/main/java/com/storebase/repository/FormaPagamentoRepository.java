@@ -16,7 +16,8 @@ public class FormaPagamentoRepository {
     private JdbcTemplate jdbcTemplate;
 
     private static final RowMapper<FormaPagamento> MAPPER = (rs, rowNum) -> new FormaPagamento(
-            rs.getString("codigo"), rs.getString("nome"), rs.getInt("maximo_parcelas"), rs.getBoolean("ativo"));
+            rs.getString("codigo"), rs.getString("nome"), rs.getInt("maximo_parcelas"), rs.getBoolean("ativo"),
+            rs.getBoolean("a_prazo"), rs.getInt("dias_prazo"));
 
     /** Traz tambem as desativadas, que continuam nas vendas antigas. */
     public List<FormaPagamento> listar() {
@@ -29,12 +30,14 @@ public class FormaPagamentoRepository {
     }
 
     public void inserir(FormaPagamento forma) {
-        jdbcTemplate.update("INSERT INTO forma_pagamento (codigo, nome, maximo_parcelas, ativo) VALUES (?, ?, ?, ?)",
-                forma.codigo(), forma.nome(), forma.maximoParcelas(), forma.ativo());
+        jdbcTemplate.update("INSERT INTO forma_pagamento (codigo, nome, maximo_parcelas, ativo, a_prazo, dias_prazo) "
+                + "VALUES (?, ?, ?, ?, ?, ?)", forma.codigo(), forma.nome(), forma.maximoParcelas(), forma.ativo(),
+                forma.aPrazo(), forma.diasPrazo());
     }
 
     public void atualizar(FormaPagamento forma) {
-        jdbcTemplate.update("UPDATE forma_pagamento SET nome = ?, maximo_parcelas = ?, ativo = ? WHERE codigo = ?",
-                forma.nome(), forma.maximoParcelas(), forma.ativo(), forma.codigo());
+        jdbcTemplate.update("UPDATE forma_pagamento SET nome = ?, maximo_parcelas = ?, ativo = ?, a_prazo = ?, "
+                + "dias_prazo = ? WHERE codigo = ?", forma.nome(), forma.maximoParcelas(), forma.ativo(),
+                forma.aPrazo(), forma.diasPrazo(), forma.codigo());
     }
 }

@@ -46,6 +46,9 @@ public class EntradaNotaService {
     @Autowired
     private PedidoCompraService pedidoCompraService;
 
+    @Autowired
+    private ContaPagarService contaPagarService;
+
     public List<EntradaNota> listar() {
         return entradaRepository.listar();
     }
@@ -59,7 +62,7 @@ public class EntradaNotaService {
         return new Lida(nota.numero(), nota.serie(), nota.chaveAcesso(), nota.fornecedor(),
                 nota.documentoFornecedor(), nota.dataEmissao(), nota.valorTotal(), nota.avisos(),
                 entradaRepository.buscarDuplicada(nota.chaveAcesso(), nota.documentoFornecedor(), nota.numero(),
-                        nota.serie()).orElse(null), itens);
+                        nota.serie()).orElse(null), itens, nota.duplicatas());
     }
 
     private ProdutoReconhecido reconhecer(ItemLido item, String documentoFornecedor) {
@@ -94,6 +97,7 @@ public class EntradaNotaService {
         if (nota.pedidoCompraId() != null) {
             pedidoCompraService.receber(nota.pedidoCompraId(), id);
         }
+        contaPagarService.gerarDaEntrada(id, fornecedorId, nota.numero(), nota.parcelas(), funcionarioId);
         return id;
     }
 
@@ -157,7 +161,7 @@ public class EntradaNotaService {
         }
         return new Pedido(numero.replaceFirst("^0+(?=\\d)", ""), TextoUtil.limitar(nota.serie(), 5),
                 chave.isEmpty() ? null : chave, fornecedor, documento.isEmpty() ? null : documento,
-                nota.dataEmissao(), nota.atualizarCusto(), itens, nota.pedidoCompraId());
+                nota.dataEmissao(), nota.atualizarCusto(), itens, nota.pedidoCompraId(), nota.parcelas());
     }
 
     private String documentoDaLoja() {

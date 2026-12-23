@@ -526,3 +526,65 @@ CREATE TABLE IF NOT EXISTS item_pedido_compra (
     custo_unitario DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (custo_unitario >= 0)
 );
 CREATE INDEX IF NOT EXISTS ix_item_pedido_compra_pedido ON item_pedido_compra (pedido_compra_id);
+
+-- M39 feature/venda-a-prazo (a forma a prazo não entra no caixa na venda: gera conta a receber)
+ALTER TABLE forma_pagamento ADD COLUMN IF NOT EXISTS a_prazo BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE forma_pagamento ADD COLUMN IF NOT EXISTS dias_prazo INT NOT NULL DEFAULT 30 CHECK (dias_prazo BETWEEN 1 AND 365);
+-- O que a devolução abateu do que o cliente ainda devia.
+ALTER TABLE devolucao ADD COLUMN IF NOT EXISTS valor_abatido DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+-- M40 feature/contas-a-pagar-e-receber
+CREATE TABLE IF NOT EXISTS fatura (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    emissao DATE NOT NULL DEFAULT CURRENT_DATE,
+    vencimento DATE NOT NULL,
+    observacao VARCHAR(500),
+    cancelada_em TIMESTAMP,
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+CREATE TABLE IF NOT EXISTS conta_receber (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    pedido_id INT REFERENCES pedido(id),
+    fatura_id INT REFERENCES fatura(id),
+    descricao VARCHAR(160) NOT NULL,
+    parcela INT NOT NULL DEFAULT 1,
+    parcelas INT NOT NULL DEFAULT 1,
+    valor DECIMAL(12,2) NOT NULL CHECK (valor >= 0),
+    valor_pago DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (valor_pago >= 0 AND valor_pago <= valor),
+    emissao DATE NOT NULL DEFAULT CURRENT_DATE,
+    vencimento DATE NOT NULL,
+    cancelada_em TIMESTAMP,
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_conta_receber_cliente ON conta_receber (cliente_id);
+CREATE INDEX IF NOT EXISTS ix_conta_receber_pedido ON conta_receber (pedido_id);
+CREATE TABLE IF NOT EXISTS conta_pagar (
+    id SERIAL PRIMARY KEY,
+    fornecedor_id INT REFERENCES fornecedor(id),
+    entrada_id INT REFERENCES entrada_nota(id),
+    descricao VARCHAR(160) NOT NULL,
+    parcela INT NOT NULL DEFAULT 1,
+    parcelas INT NOT NULL DEFAULT 1,
+    valor DECIMAL(12,2) NOT NULL CHECK (valor >= 0),
+    valor_pago DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (valor_pago >= 0 AND valor_pago <= valor),
+    emissao DATE NOT NULL DEFAULT CURRENT_DATE,
+    vencimento DATE NOT NULL,
+    cancelada_em TIMESTAMP,
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+-- Cada baixa é de uma conta a receber ou de uma a pagar. A estornada fica no histórico.
+CREATE TABLE IF NOT EXISTS baixa (
+    id BIGSERIAL PRIMARY KEY,
+    conta_receber_id INT REFERENCES conta_receber(id),
+    conta_pagar_id INT REFERENCES conta_pagar(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
+    juros DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (juros >= 0),
+    desconto DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (desconto >= 0),
+    forma_pagamento VARCHAR(50) NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    estornada_em TIMESTAMP,
+    CHECK ((conta_receber_id IS NULL) <> (conta_pagar_id IS NULL))
+);

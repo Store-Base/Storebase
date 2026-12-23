@@ -24,7 +24,8 @@ public class DevolucaoRepository {
     private final RowMapper<Devolucao> mapper = (rs, rowNum) -> new Devolucao(rs.getInt("id"),
             rs.getInt("pedido_id"), rs.getTimestamp("data").toLocalDateTime(), rs.getString("cliente"),
             rs.getString("documento"), rs.getString("funcionario"), Dinheiro.ler(rs, "valor_dinheiro"),
-            Dinheiro.ler(rs, "valor_credito"), rs.getString("motivo"), listarItens(rs.getInt("id")));
+            Dinheiro.ler(rs, "valor_credito"), Dinheiro.ler(rs, "valor_abatido"), rs.getString("motivo"),
+            listarItens(rs.getInt("id")));
 
     /** Segura a venda ate o fim da transacao: duas devolucoes dela nao correm juntas. */
     public void travarVenda(int vendaId) {
@@ -38,12 +39,12 @@ public class DevolucaoRepository {
     }
 
     public int inserir(int vendaId, Integer clienteId, int funcionarioId, BigDecimal dinheiro, BigDecimal credito,
-                       String motivo) {
+                       BigDecimal abatido, String motivo) {
         Integer id = jdbcTemplate.queryForObject("INSERT INTO devolucao (pedido_id, cliente_id, usuario_id, "
-                + "valor_dinheiro, valor_credito, motivo) VALUES (?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
-                vendaId, clienteId, funcionarioId, dinheiro, credito, motivo);
+                + "valor_dinheiro, valor_credito, valor_abatido, motivo) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                Integer.class, vendaId, clienteId, funcionarioId, dinheiro, credito, abatido, motivo);
         jdbcTemplate.update("UPDATE pedido SET valor_devolvido = valor_devolvido + ? WHERE id = ?",
-                dinheiro.add(credito), vendaId);
+                dinheiro.add(credito).add(abatido), vendaId);
         return id == null ? 0 : id;
     }
 

@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import java.util.function.Function;
+import com.storebase.model.ContaReceber;
 import com.storebase.model.Devolucao;
 import com.storebase.model.Devolucao.Disponivel;
 import com.storebase.model.Devolucao.ItemDisponivel;
@@ -47,6 +48,9 @@ public class DevolucaoService {
     @Autowired
     private RateioVendaService rateioService;
 
+    @Autowired
+    private ContaReceberService contaReceberService;
+
     public List<Devolucao> listar() {
         return devolucaoRepository.listar();
     }
@@ -66,9 +70,14 @@ public class DevolucaoService {
                     item.getProduto().getCodigo(), item.getQuantidade(), item.getQuantidadeDevolvida(),
                     pagos.get(i), item.getValorDevolvido()));
         }
-        BigDecimal pagoEmDinheiro = venda.getValorTotal().subtract(venda.getCreditoUsado());
-        return new Disponivel(venda,
-                Dinheiro.arredondar(pagoEmDinheiro.subtract(Dinheiro.aceitar(devolucaoRepository.somarDinheiro(vendaId)))), itens);
+        // Na venda a prazo, so volta em dinheiro o que o cliente ja pagou.
+        List<ContaReceber> contas = contaReceberService.listarDaVenda(vendaId);
+        BigDecimal pagoEmDinheiro = contas.isEmpty() ? venda.getValorTotal().subtract(venda.getCreditoUsado())
+                : Dinheiro.somar(contas, ContaReceber::valorPago);
+        BigDecimal disponivel = Dinheiro.arredondar(
+                pagoEmDinheiro.subtract(Dinheiro.aceitar(devolucaoRepository.somarDinheiro(vendaId))));
+        return new Disponivel(venda, disponivel.max(Dinheiro.ZERO), Dinheiro.somar(contas, ContaReceber::saldo),
+                itens);
     }
 
     @Transactional
@@ -93,10 +102,13 @@ public class DevolucaoService {
         }
         BigDecimal total = Dinheiro.somar(valores, Function.identity());
 
+        // Primeiro abate o que o cliente ainda deve: ninguem recebe de volta o que nao pagou.
+        BigDecimal abatido = total.min(disponivel.aReceber());
+        BigDecimal resto = total.subtract(abatido);
         // O que foi pago com credito volta como credito, para ele nao virar dinheiro.
-        BigDecimal maximoEmDinheiro = total.min(disponivel.dinheiroDisponivel());
+        BigDecimal maximoEmDinheiro = resto.min(disponivel.dinheiroDisponivel());
         BigDecimal dinheiro = pedido.gerarCredito() ? Dinheiro.ZERO : maximoEmDinheiro;
-        BigDecimal credito = Dinheiro.arredondar(total.subtract(dinheiro));
+        BigDecimal credito = Dinheiro.arredondar(resto.subtract(dinheiro));
 
         Integer clienteId = disponivel.venda().getCliente() != null
                 ? Integer.valueOf(disponivel.venda().getCliente().getId()) : pedido.clienteId();
@@ -104,7 +116,11 @@ public class DevolucaoService {
             throw new IllegalArgumentException("A venda não tem cliente. Escolha quem vai receber o crédito.");
         }
 
-        int id = devolucaoRepository.inserir(pedido.vendaId(), clienteId, funcionarioId, dinheiro, credito, motivo);
+        int id = devolucaoRepository.inserir(pedido.vendaId(), clienteId, funcionarioId, dinheiro, credito, abatido,
+                motivo);
+        if (abatido.signum() > 0) {
+            contaReceberService.abater(contaReceberService.listarDaVenda(pedido.vendaId()), abatido);
+        }
         for (int i = 0; i < valores.size(); i++) {
             ItemPedido item = pedido.itens().get(i);
             devolucaoRepository.inserirItem(id, pedido.vendaId(), item, valores.get(i));

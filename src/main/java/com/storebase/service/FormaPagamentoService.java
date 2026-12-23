@@ -43,7 +43,8 @@ public class FormaPagamentoService {
             throw new IllegalArgumentException("O nome é parecido demais com a forma " + outra.nome()
                     + ". Use outro nome.");
         });
-        FormaPagamento nova = new FormaPagamento(codigo, nome, conferirParcelas(forma.maximoParcelas(), 1), true);
+        FormaPagamento nova = new FormaPagamento(codigo, nome, conferirParcelas(forma.maximoParcelas(), 1), true,
+                conferirPrazo(codigo, forma.aPrazo()), conferirDias(forma.diasPrazo(), 30));
         formaRepository.inserir(nova);
         auditoria.registrarCadastro(Entidade.FORMA_PAGAMENTO, codigo);
         return nova;
@@ -62,8 +63,24 @@ public class FormaPagamentoService {
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.FORMA_PAGAMENTO, codigo);
         formaRepository.atualizar(new FormaPagamento(codigo, nome,
-                conferirParcelas(forma.maximoParcelas(), existente.maximoParcelas()), ativo));
+                conferirParcelas(forma.maximoParcelas(), existente.maximoParcelas()), ativo,
+                conferirPrazo(codigo, forma.aPrazo() == null ? existente.aPrazo() : forma.aPrazo()),
+                conferirDias(forma.diasPrazo(), existente.diasPrazo())));
         auditoria.registrar(antes);
+    }
+
+    /** A forma a prazo, ou vazio para a forma a vista e para o que nao esta no cadastro. */
+    public Optional<FormaPagamento> buscarAPrazo(String codigo) {
+        return Optional.ofNullable(codigo).flatMap(formaRepository::buscar)
+                .filter(forma -> Boolean.TRUE.equals(forma.aPrazo()));
+    }
+
+    /** A baixa de uma conta usa uma forma ativa em que o dinheiro muda de mao na hora. */
+    public void validarBaixa(String codigo) {
+        validar(codigo, 1);
+        if (buscarAPrazo(codigo).isPresent()) {
+            throw new IllegalArgumentException("A baixa não pode ser feita numa forma a prazo.");
+        }
     }
 
     /** Confere a forma e as parcelas de uma venda ou de um orcamento. */
@@ -106,6 +123,21 @@ public class FormaPagamentoService {
             throw new IllegalArgumentException("O máximo de parcelas deve ficar entre 1 e " + MAXIMO_PARCELAS + ".");
         }
         return maximo;
+    }
+
+    private static boolean conferirPrazo(String codigo, Boolean aPrazo) {
+        if (Boolean.TRUE.equals(aPrazo) && codigo.equals("DINHEIRO")) {
+            throw new IllegalArgumentException("Dinheiro é sempre à vista. Crie outra forma para a venda a prazo.");
+        }
+        return Boolean.TRUE.equals(aPrazo);
+    }
+
+    private static int conferirDias(Integer dias, Integer padrao) {
+        int valor = dias != null ? dias : padrao == null ? 30 : padrao;
+        if (valor < 1 || valor > 365) {
+            throw new IllegalArgumentException("O prazo deve ficar entre 1 e 365 dias.");
+        }
+        return valor;
     }
 
     private static String gerarCodigo(String nome) {

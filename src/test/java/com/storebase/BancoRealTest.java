@@ -424,6 +424,7 @@ class BancoRealTest {
         chamar(HttpMethod.DELETE, "/funcionarios/" + vera, null, 2);
 
         conferirCompras();
+        conferirFinanceiro();
 
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
@@ -468,6 +469,102 @@ class BancoRealTest {
         chamar(HttpMethod.POST, "/pedidos-compra/" + ultimo("pedido_compra") + "/cancelar", null, 2);
         ler("/auditoria?entidade=FORNECEDOR");
         conferirMovimentacoes();
+    }
+
+    /** Venda a prazo, debito, baixas com estorno, faturas, devolucao que abate e contas a pagar. */
+    private void conferirFinanceiro() throws Exception {
+        criar("/formas-pagamento", "{\"nome\":\"Fiado\",\"aPrazo\":true,\"maximoParcelas\":3,\"diasPrazo\":30}");
+        criar("/clientes", "{\"nome\":\"Devedor\",\"cpf\":\"11144477735\",\"email\":\"d@teste.com\"}");
+        int cliente = ultimo("cliente");
+        criar("/produtos", produto("FIN-1", 100, "7891000100202"));
+        int produto = ultimo("produto");
+        criar("/caixa/abrir", "{\"valor\":100}");
+
+        String itens = "\"formaPagamento\":\"FIADO\",\"parcelas\":3,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":3}]}";
+        chamar(HttpMethod.POST, "/vendas", "{" + itens, 400); // a prazo pede cliente
+        int venda = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + "," + itens), "$.id");
+        double total = valor("SELECT valor_total FROM pedido WHERE id = " + venda);
+        assertEquals(total, valor("SELECT SUM(valor) FROM conta_receber WHERE pedido_id = " + venda), 0.001);
+        assertEquals(100, noCaixa(), 0.001);
+        chamar(HttpMethod.DELETE, "/clientes/" + cliente, null, 400);
+
+        int primeira = jdbc.queryForObject("SELECT MIN(id) FROM conta_receber WHERE pedido_id = ?", Integer.class, venda);
+        double parcela = valor("SELECT valor FROM conta_receber WHERE id = " + primeira);
+        String baixa = "{\"formaPagamento\":\"DINHEIRO\",\"itens\":[{\"contaId\":" + primeira + "}]}";
+        criar("/contas-receber/baixas", baixa);
+        chamar(HttpMethod.POST, "/contas-receber/baixas", baixa, 400); // ja paga
+        assertEquals(100 + parcela, noCaixa(), 0.001);
+        int baixada = JsonPath.read(ler("/contas-receber/" + primeira + "/baixas"), "$[0].id");
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + baixada + "/estornar", null, 2);
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + baixada + "/estornar", null, 400);
+        assertEquals(100, noCaixa(), 0.001);
+        criar("/contas-receber/baixas", baixa);
+
+        // A devolucao abate o que falta pagar antes de devolver dinheiro.
+        String disponivel = ler("/devolucoes/venda/" + venda);
+        assertEquals(total - parcela, JsonPath.<Number>read(disponivel, "$.aReceber").doubleValue(), 0.001);
+        criar("/devolucoes", "{\"vendaId\":" + venda + ",\"gerarCredito\":false,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"voltaEstoque\":true}]}");
+        assertEquals(total / 3, valor("SELECT valor_abatido FROM devolucao WHERE pedido_id = " + venda), 0.02);
+        assertEquals(0, valor("SELECT valor_dinheiro FROM devolucao WHERE pedido_id = " + venda), 0.001);
+        assertEquals(100 + parcela, noCaixa(), 0.001);
+
+        // Debito lancado, faturas e cancelamentos
+        criar("/contas-receber", "{\"clienteId\":" + cliente + ",\"descricao\":\"Conserto\",\"valor\":90,"
+                + "\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int debito = ultimo("conta_receber");
+        String vence = LocalDate.now().plusDays(10).toString();
+        int fatura = JsonPath.read(criar("/faturas", "{\"clienteId\":" + cliente + ",\"vencimento\":\"" + vence
+                + "\"}"), "$.id");
+        assertEquals(List.of(vence), JsonPath.read(ler("/contas-receber"), "$[?(@.id==" + debito + ")].vencimento"));
+        assertEquals(cliente, JsonPath.<Integer>read(ler("/faturas"), "$[0].clienteId"));
+        chamar(HttpMethod.POST, "/contas-receber/" + debito + "/cancelar", null, 400); // esta na fatura
+        chamar(HttpMethod.POST, "/faturas/" + fatura + "/cancelar", null, 2);
+        String lote = "{\"ate\":\"" + LocalDate.now().plusDays(200) + "\",\"vencimento\":\"" + vence + "\"}";
+        assertEquals(1, JsonPath.<Integer>read(criar("/faturas/lote", lote), "$.faturas"));
+        chamar(HttpMethod.POST, "/faturas/" + ultimo("fatura") + "/cancelar", null, 2);
+        chamar(HttpMethod.POST, "/contas-receber/" + debito + "/cancelar", null, 2);
+
+        // A venda com devolucao nao cancela; outra, com uma parcela paga, devolve so ela.
+        int outra = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + "," + itens), "$.id");
+        int conta = jdbc.queryForObject("SELECT MIN(id) FROM conta_receber WHERE pedido_id = ?", Integer.class, outra);
+        criar("/contas-receber/baixas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"contaId\":" + conta
+                + ",\"valor\":10,\"juros\":1}]}");
+        chamar(HttpMethod.POST, "/vendas/" + outra + "/cancelar", "{\"motivo\":\"erro\"}", 200);
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM conta_receber WHERE pedido_id = ? AND cancelada_em IS NULL", Integer.class, outra));
+        assertEquals(100 + parcela - 11, noCaixa(), 0.001);
+
+        // Contas a pagar, a mao e pela nota
+        int fornecedor = ultimo("fornecedor");
+        criar("/contas-pagar", "{\"fornecedorId\":" + fornecedor + ",\"descricao\":\"Mercadoria\",\"valor\":10,"
+                + "\"parcelas\":3,\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int pagar = ultimo("conta_pagar");
+        criar("/contas-pagar/baixas", "{\"formaPagamento\":\"DINHEIRO\",\"itens\":[{\"contaId\":" + pagar + "}]}");
+        int paga = JsonPath.read(ler("/contas-pagar/" + pagar + "/baixas"), "$[0].id");
+        chamar(HttpMethod.POST, "/contas-pagar/" + pagar + "/cancelar", null, 400);
+        chamar(HttpMethod.POST, "/contas-pagar/baixas/" + paga + "/estornar", null, 2);
+        chamar(HttpMethod.POST, "/contas-pagar/" + pagar + "/cancelar", null, 2);
+        criar("/entradas", "{\"numero\":\"88\",\"fornecedor\":\"Fornecedor Teste\",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"valorTotal\":40}],\"parcelas\":[{\"vencimento\":\"" + HOJE + "\",\"valor\":40}]}");
+        assertEquals(List.of(ultimo("entrada_nota")),
+                JsonPath.read(ler("/contas-pagar"), "$[?(@.id==" + ultimo("conta_pagar") + ")].entradaId"));
+        ler("/caixa");
+        chamar(HttpMethod.POST, "/caixa/fechar", "{\"valorContado\":0}", 200);
+        ler("/relatorios/caixa?" + PERIODO);
+        for (String entidade : List.of("CONTA_RECEBER", "CONTA_PAGAR", "FATURA")) {
+            ler("/auditoria?entidade=" + entidade);
+        }
+        conferirMovimentacoes();
+    }
+
+    private double valor(String consulta) {
+        return jdbc.queryForObject(consulta, Double.class);
+    }
+
+    private double noCaixa() throws Exception {
+        return JsonPath.<Number>read(ler("/caixa"), "$.caixa.valorEsperado").doubleValue();
     }
 
     /** A promocao vale na venda e no orcamento novo; o orcamento feito antes e o produto fora das datas nao mudam. */

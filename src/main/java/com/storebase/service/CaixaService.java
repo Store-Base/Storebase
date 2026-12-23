@@ -101,6 +101,9 @@ public class CaixaService {
 
     /** O que foi pago com credito do cliente nao passa pelo caixa. Roda na transacao da venda. */
     public void registrarVenda(Venda venda) {
+        if (formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).isPresent()) {
+            return; // O dinheiro da venda a prazo entra na baixa da conta.
+        }
         lancar(Tipo.VENDA, venda.getFormaPagamento(), Dinheiro.arredondar(venda.getValorTotal().subtract(venda.getCreditoUsado())),
                 venda.getId(), null, venda.getFuncionario().getId(), null);
     }
@@ -118,11 +121,23 @@ public class CaixaService {
                 && formaPagamentoService.listar().stream().noneMatch(f -> f.codigo().equals(forma))) {
             throw new IllegalArgumentException("Forma de pagamento inválida.");
         }
+        if (formaPagamentoService.buscarAPrazo(escolhida).isPresent()) {
+            escolhida = DINHEIRO; // O que foi recebido de uma venda a prazo volta em dinheiro, se nada for escolhido.
+        }
         lancar(devolucaoId == null ? Tipo.CANCELAMENTO : Tipo.DEVOLUCAO, escolhida, Dinheiro.arredondar(valor).negate(),
                 venda.getId(), devolucaoId, funcionarioId, motivo);
     }
 
-    private void lancar(Tipo tipo, String forma, BigDecimal valor, int vendaId, Integer devolucaoId, int funcionarioId,
+    /**
+     * Baixa de conta a receber ou a pagar, e o estorno dela. Roda na transacao da baixa.
+     *
+     * @param valor positivo quando o dinheiro entra e negativo quando sai
+     */
+    public void registrarBaixa(Tipo tipo, String forma, BigDecimal valor, int funcionarioId, String motivo) {
+        lancar(tipo, forma, Dinheiro.arredondar(valor), null, null, funcionarioId, TextoUtil.limitar(motivo, 255));
+    }
+
+    private void lancar(Tipo tipo, String forma, BigDecimal valor, Integer vendaId, Integer devolucaoId, int funcionarioId,
                         String motivo) {
         if (valor.signum() == 0) {
             return;
@@ -142,6 +157,7 @@ public class CaixaService {
                 somas.stream().filter(soma -> soma.caixaId() == caixa.id()).toList(), null)).toList();
         return new Caixa.Relatorio(caixas, new Caixa.Totais(total(caixas, Caixa::vendasDinheiro),
                 total(caixas, Caixa::reforcos), total(caixas, Caixa::retiradas), total(caixas, Caixa::devolucoes),
+                total(caixas, Caixa::recebimentos), total(caixas, Caixa::pagamentos),
                 total(caixas, caixa -> caixa.diferenca() == null ? Dinheiro.ZERO : caixa.diferenca()), agrupar(somas)));
     }
 
@@ -170,7 +186,8 @@ public class CaixaService {
                 esperado, d.valorContado(), d.observacao(), somar(somas, soma -> soma.tipo() == Tipo.VENDA),
                 somar(somas, soma -> soma.tipo() == Tipo.REFORCO),
                 somar(somas, soma -> soma.tipo() == Tipo.RETIRADA).abs(),
-                somar(somas, CaixaService::ehEstorno).abs(), agrupar(somas), movimentos);
+                somar(somas, CaixaService::ehEstorno).abs(), somar(somas, soma -> soma.tipo() == Tipo.RECEBIMENTO),
+                somar(somas, soma -> soma.tipo() == Tipo.PAGAMENTO).negate(), agrupar(somas), movimentos);
     }
 
     private static BigDecimal somar(List<Soma> somas, Predicate<Soma> filtro) {
@@ -186,8 +203,14 @@ public class CaixaService {
                     Soma::valor);
             BigDecimal devolucoes = Dinheiro.somar(daForma.stream().filter(CaixaService::ehEstorno).toList(),
                     Soma::valor).negate();
-            if (vendas.signum() != 0 || devolucoes.signum() != 0) {
-                formas.add(new Forma(codigo, vendas, devolucoes, Dinheiro.arredondar(vendas.subtract(devolucoes))));
+            BigDecimal recebimentos = Dinheiro.somar(daForma.stream().filter(s -> s.tipo() == Tipo.RECEBIMENTO).toList(),
+                    Soma::valor);
+            BigDecimal pagamentos = Dinheiro.somar(daForma.stream().filter(s -> s.tipo() == Tipo.PAGAMENTO).toList(),
+                    Soma::valor).negate();
+            if (vendas.signum() != 0 || devolucoes.signum() != 0 || recebimentos.signum() != 0
+                    || pagamentos.signum() != 0) {
+                formas.add(new Forma(codigo, vendas, devolucoes, recebimentos, pagamentos, Dinheiro.arredondar(
+                        vendas.subtract(devolucoes).add(recebimentos).subtract(pagamentos))));
             }
         });
         return formas;

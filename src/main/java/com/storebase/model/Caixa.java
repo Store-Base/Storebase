@@ -14,14 +14,16 @@ import java.util.List;
  * @param valorContado  nulo com o caixa aberto
  * @param reforcos      dinheiro colocado na gaveta fora das vendas
  * @param devolucoes    dinheiro que voltou para clientes, em devolucoes e cancelamentos
+ * @param recebimentos  dinheiro de baixas de contas a receber
+ * @param pagamentos    dinheiro de baixas de contas a pagar
  * @param movimentos    nulo nas listas
  */
 public record Caixa(int id, LocalDateTime abertoEm, String abertoPor, BigDecimal valorAbertura, LocalDateTime fechadoEm,
                     String fechadoPor, BigDecimal valorEsperado, BigDecimal valorContado, String observacao,
-                    BigDecimal vendasDinheiro, BigDecimal reforcos, BigDecimal retiradas, BigDecimal devolucoes, List<Forma> formas,
-                    List<Movimento> movimentos) {
+                    BigDecimal vendasDinheiro, BigDecimal reforcos, BigDecimal retiradas, BigDecimal devolucoes,
+                    BigDecimal recebimentos, BigDecimal pagamentos, List<Forma> formas, List<Movimento> movimentos) {
 
-    public enum Tipo { VENDA, CANCELAMENTO, DEVOLUCAO, REFORCO, RETIRADA }
+    public enum Tipo { VENDA, CANCELAMENTO, DEVOLUCAO, REFORCO, RETIRADA, RECEBIMENTO, PAGAMENTO }
 
     /** Negativa quando faltou dinheiro. Nula com o caixa aberto. */
     @JsonProperty
@@ -30,7 +32,8 @@ public record Caixa(int id, LocalDateTime abertoEm, String abertoPor, BigDecimal
     }
 
     /** Vendas e devolucoes de uma forma de pagamento. Reforco e retirada ficam de fora. */
-    public record Forma(String forma, BigDecimal vendas, BigDecimal devolucoes, BigDecimal total) {
+    public record Forma(String forma, BigDecimal vendas, BigDecimal devolucoes, BigDecimal recebimentos,
+                        BigDecimal pagamentos, BigDecimal total) {
     }
 
     /** @param valor positivo quando entra e negativo quando sai */
@@ -43,6 +46,6 @@ public record Caixa(int id, LocalDateTime abertoEm, String abertoPor, BigDecimal
     }
 
     public record Totais(BigDecimal vendasDinheiro, BigDecimal reforcos, BigDecimal retiradas, BigDecimal devolucoes,
-                         BigDecimal diferenca, List<Forma> formas) {
+                         BigDecimal recebimentos, BigDecimal pagamentos, BigDecimal diferenca, List<Forma> formas) {
     }
 }

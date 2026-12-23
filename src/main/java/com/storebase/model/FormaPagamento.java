@@ -5,8 +5,16 @@ package com.storebase.model;
  *
  * @param codigo         o que fica gravado na venda. Nao muda depois do cadastro
  * @param maximoParcelas de 1 a 12. Com 1, a forma so aceita pagamento a vista
+ * @param aPrazo         a venda nesta forma gera conta a receber, e o dinheiro so entra na baixa
+ * @param diasPrazo      dias da venda ate a primeira parcela, e entre uma parcela e outra
  */
-public record FormaPagamento(String codigo, String nome, Integer maximoParcelas, Boolean ativo) {
+public record FormaPagamento(String codigo, String nome, Integer maximoParcelas, Boolean ativo, Boolean aPrazo,
+                             Integer diasPrazo) {
+
+    /** Forma a vista. */
+    public FormaPagamento(String codigo, String nome, Integer maximoParcelas, Boolean ativo) {
+        this(codigo, nome, maximoParcelas, ativo, false, 30);
+    }
 
     /** Venda paga so com o credito do cliente. Nao fica no cadastro nem aparece entre as opcoes. */
     public static final FormaPagamento CREDITO_DO_CLIENTE =

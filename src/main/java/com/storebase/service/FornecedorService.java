@@ -50,7 +50,7 @@ public class FornecedorService {
         Fornecedor fornecedor = buscar(id);
         if (fornecedorRepository.temMovimento(id)) {
             throw new IllegalArgumentException("O fornecedor " + fornecedor.nome()
-                    + " tem entradas ou pedidos de compra. Deixe o cadastro inativo em vez de excluir.");
+                    + " tem entradas, pedidos ou contas. Deixe o cadastro inativo em vez de excluir.");
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.FORNECEDOR, id);
         fornecedorRepository.excluir(id);

@@ -52,11 +52,11 @@ public class FornecedorRepository {
                 fornecedor.ativo(), id);
     }
 
-    /** Se ja ha entrada ou pedido de compra dele. */
+    /** Se ja ha entrada, pedido de compra ou conta a pagar dele. */
     public boolean temMovimento(int id) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject("SELECT EXISTS (SELECT 1 FROM entrada_nota "
-                + "WHERE fornecedor_id = ?) OR EXISTS (SELECT 1 FROM pedido_compra WHERE fornecedor_id = ?)",
-                Boolean.class, id, id));
+                + "WHERE fornecedor_id = ?) OR EXISTS (SELECT 1 FROM pedido_compra WHERE fornecedor_id = ?) "
+                + "OR EXISTS (SELECT 1 FROM conta_pagar WHERE fornecedor_id = ?)", Boolean.class, id, id, id));
     }
 
     public void excluir(int id) {

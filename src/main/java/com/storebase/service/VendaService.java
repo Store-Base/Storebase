@@ -2,6 +2,7 @@ package com.storebase.service;
 
 import java.math.BigDecimal;
 import com.storebase.model.Comprovante;
+import com.storebase.model.ContaReceber;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.OrigemEstoque;
@@ -47,6 +48,9 @@ public class VendaService {
 
     @Autowired
     private CaixaService caixaService;
+
+    @Autowired
+    private ContaReceberService contaReceberService;
 
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
@@ -139,6 +143,10 @@ public class VendaService {
             }
         }
         tributosService.gravar(vendaId, tributos);
+        formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).ifPresent(forma ->
+                contaReceberService.gerarDaVenda(vendaId, venda.getCliente().getId(),
+                        venda.getValorTotal().subtract(venda.getCreditoUsado()), venda.getParcelas(), forma,
+                        venda.getFuncionario().getId()));
         caixaService.registrarVenda(venda);
     }
 
@@ -161,6 +169,9 @@ public class VendaService {
             venda.setTaxaJuros(Dinheiro.ZERO);
         } else if (!deOrcamento) {
             formaPagamentoService.validar(venda.getFormaPagamento(), venda.getParcelas());
+        }
+        if (venda.getCliente() == null && formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).isPresent()) {
+            throw new IllegalArgumentException("Escolha o cliente para vender a prazo.");
         }
         venda.setValorTotal(Dinheiro.arredondar(credito.add(
                 Dinheiro.total(aPagar, credito, venda.getParcelas(), venda.getTaxaJuros()))));
@@ -196,8 +207,11 @@ public class VendaService {
         if (venda.getCreditoUsado().signum() > 0) {
             creditoService.estornar(venda.getCliente().getId(), venda.getCreditoUsado(), id, funcionarioId);
         }
-        caixaService.registrarEstorno(venda, forma, venda.getValorTotal().subtract(venda.getCreditoUsado()), null,
-                funcionarioId, texto);
+        // Na venda a prazo, volta so o que ja tinha sido recebido, e o resto deixa de ser cobrado.
+        List<ContaReceber> contas = contaReceberService.listarDaVenda(id);
+        BigDecimal aDevolver = contas.isEmpty() ? venda.getValorTotal().subtract(venda.getCreditoUsado())
+                : contaReceberService.cancelarDaVenda(contas);
+        caixaService.registrarEstorno(venda, forma, aDevolver, null, funcionarioId, texto);
         return buscarPorId(id);
     }
 
