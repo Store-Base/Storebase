@@ -15,6 +15,7 @@ public final class Acesso {
     public static final String CLIENTES = "hasAuthority('TELA_CLIENTES')";
     public static final String ORCAMENTOS = "hasAuthority('TELA_ORCAMENTOS')";
     public static final String VENDAS = "hasAuthority('TELA_VENDAS')";
+    public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";
     public static final String DEVOLUCOES = "hasAuthority('TELA_DEVOLUCOES')";
     public static final String CAIXA = "hasAuthority('TELA_CAIXA')";
     public static final String ESTOQUE = "hasAuthority('TELA_ESTOQUE')";
@@ -54,7 +55,7 @@ public final class Acesso {
     /** Buscar e consultar produtos. */
     public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS + " or " + ESTOQUE
             + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS
-            + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO;
+            + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO + " or " + ORDENS_SERVICO;
     public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
     /** O limite de desconto da categoria vale na venda e no orcamento. */
     public static final String LER_CATEGORIAS = CATEGORIAS + " or " + PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS
@@ -67,8 +68,11 @@ public final class Acesso {
     /** A entrada por nota recebe o pedido em aberto. */
     public static final String LER_PEDIDOS_COMPRA = PEDIDOS_COMPRA + " or " + ENTRADAS;
     public static final String LER_CLIENTES = CLIENTES + " or " + VENDAS + " or " + ORCAMENTOS + " or " + DEVOLUCOES
-            + " or " + LER_CONTAS_RECEBER;
+            + " or " + LER_CONTAS_RECEBER
+            + " or " + ORDENS_SERVICO;
     public static final String LISTAR_VENDAS = VENDAS + " or " + DEVOLUCOES;
+    /** A entrega da ordem de servico pode gerar uma venda: so com as duas telas. */
+    public static final String ENTREGAR_ORDEM = ORDENS_SERVICO + " and " + VENDAS;
     /** O detalhe da venda abre no historico do cliente e no relatorio de vendas. */
     public static final String LER_VENDA = LISTAR_VENDAS + " or " + CLIENTES + " or " + RELATORIO_VENDAS;
     public static final String LER_CODIGOS_FISCAIS = PRODUTOS + " or " + ENTRADAS + " or " + VENDAS + " or " + ORCAMENTOS;

@@ -5,6 +5,8 @@ import com.storebase.model.Funcionario;
 import com.storebase.repository.TransferenciaRepository;
 import com.storebase.repository.LojaRepository;
 import com.storebase.repository.EmpresaRepository;
+import com.storebase.repository.AtendimentoRepository;
+import com.storebase.repository.OrdemServicoRepository;
 import com.storebase.repository.AuditoriaRepository;
 import com.storebase.repository.AvisoEstoqueRepository;
 import com.storebase.repository.CaixaRepository;
@@ -73,6 +75,10 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @MockitoBean
+    protected AtendimentoRepository atendimentoRepository;
+    @MockitoBean
+    protected OrdemServicoRepository ordemServicoRepository;
     @MockitoBean
     protected AuditoriaRepository auditoriaRepository;
     @MockitoBean

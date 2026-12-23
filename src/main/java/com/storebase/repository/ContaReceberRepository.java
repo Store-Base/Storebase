@@ -50,11 +50,13 @@ public class ContaReceberRepository {
         return jdbcTemplate.query(SELECT_BASE + "WHERE r.fatura_id = ? ORDER BY r.vencimento, r.id", MAPPER, faturaId);
     }
 
-    public void inserir(int clienteId, Integer vendaId, String descricao, int parcela, int parcelas, BigDecimal valor,
+    /** @return o id da conta criada */
+    public int inserir(int clienteId, Integer vendaId, String descricao, int parcela, int parcelas, BigDecimal valor,
                         LocalDate vencimento, int funcionarioId) {
-        jdbcTemplate.update("INSERT INTO conta_receber (cliente_id, pedido_id, descricao, parcela, parcelas, valor, "
-                + "vencimento, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", clienteId, vendaId, descricao, parcela,
-                parcelas, valor, Date.valueOf(vencimento), funcionarioId);
+        return jdbcTemplate.queryForObject("INSERT INTO conta_receber (cliente_id, pedido_id, descricao, parcela, "
+                + "parcelas, valor, vencimento, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                Integer.class, clienteId, vendaId, descricao, parcela, parcelas, valor, Date.valueOf(vencimento),
+                funcionarioId);
     }
 
     /** Zero se a conta foi cancelada ou o valor passa do saldo, mesmo com duas baixas ao mesmo tempo. */

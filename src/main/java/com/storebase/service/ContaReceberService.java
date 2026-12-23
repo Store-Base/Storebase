@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -45,7 +46,8 @@ public class ContaReceberService {
     }
 
     @Transactional
-    public void lancarDebito(ContaReceber.Debito debito, int funcionarioId) {
+    /** @return o id de cada parcela, na ordem */
+    public List<Integer> lancarDebito(ContaReceber.Debito debito, int funcionarioId) {
         if (debito.clienteId() == null) {
             throw new IllegalArgumentException("Escolha o cliente.");
         }
@@ -55,10 +57,12 @@ public class ContaReceberService {
             throw new IllegalArgumentException("Descreva o débito.");
         }
         Plano plano = Plano.de(debito.valor(), debito.parcelas(), debito.primeiroVencimento(), debito.intervaloDias());
+        List<Integer> ids = new ArrayList<>();
         for (int i = 0; i < plano.valores().size(); i++) {
-            contaRepository.inserir(debito.clienteId(), null, descricao, i + 1, plano.valores().size(),
-                    plano.valores().get(i), plano.vencimento(i), funcionarioId);
+            ids.add(contaRepository.inserir(debito.clienteId(), null, descricao, i + 1, plano.valores().size(),
+                    plano.valores().get(i), plano.vencimento(i), funcionarioId));
         }
+        return ids;
     }
 
     /** Contas de uma venda a prazo. Roda na transacao da venda. */
