@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { CartaoMeta } from '../components/dashboard/CartaoMeta'
 import { DashboardAdministrador } from '../components/dashboard/DashboardAdministrador'
 import { DashboardEstoque } from '../components/dashboard/DashboardEstoque'
 import { DashboardVendedor } from '../components/dashboard/DashboardVendedor'
@@ -41,6 +42,8 @@ export default function Dashboard() {
         <p className="text-sm text-texto-suave">Olá, {sessao.nome}</p>
         <h2 className="text-xl font-bold">{titulo}</h2>
       </div>
+      {/* O administrador vê também a da loja, no painel dele. */}
+      <CartaoMeta />
       <Painel />
       {atalhos.length > 0 && (
         <Cartao titulo="Ações rápidas">

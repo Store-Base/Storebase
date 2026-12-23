@@ -1,13 +1,26 @@
 import type { SituacaoEstoque } from './comum'
 
+/** Preço que vale no lugar do de venda entre as duas datas, com as duas incluídas. */
+export interface Promocao {
+  preco: number
+  /** AAAA-MM-DD. */
+  inicio: string
+  fim: string
+}
+
 export interface Produto {
   id: number
   nome: string
   codigo: string
   codigoBarras: string | null
   precoVenda: number
+  /** O preço de hoje, calculado pelo servidor: o da promoção enquanto ela vale. */
+  precoVigente: number
+  /** Continua no cadastro depois de encerrada. */
+  promocao: Promocao | null
   custo: number
   categoria: string | null
+  marca: string | null
   quantidadeEstoque: number
   estoqueMinimo: number
   /** Calculada pelo servidor. */
@@ -31,7 +44,12 @@ export interface Produto {
   ativo: boolean
 }
 
-export type ProdutoEntrada = Omit<Produto, 'id' | 'ativo' | 'situacaoEstoque'> & {
+export type ProdutoEntrada = Omit<
+  Produto,
+  'id' | 'ativo' | 'situacaoEstoque' | 'precoVigente' | 'promocao'
+> & {
+  /** Com os três campos nulos, a promoção sai do produto. */
+  promocao: { preco: number | null; inicio: string | null; fim: string | null }
   /** Na edição, a quantidade que estava na tela: só a diferença entra no estoque. */
   quantidadeAnterior?: number
 }

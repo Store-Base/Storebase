@@ -1,6 +1,7 @@
 package com.storebase.repository;
 
 import com.storebase.model.SituacaoEstoque;
+import com.storebase.model.VendasPeriodo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -47,17 +49,14 @@ public class DashboardRepository {
         return stats;
     }
 
-    public List<Map<String, Object>> getGrafico7Dias() {
-        String sql = "SELECT CAST(data AS DATE) AS dia, COALESCE(SUM(valor_total - valor_devolvido),0) AS total " +
-                     "FROM pedido WHERE cancelada_em IS NULL AND data >= CURRENT_DATE - INTERVAL '6 days' " +
-                     "GROUP BY dia ORDER BY dia";
-        return jdbcTemplate.query(sql, (rs, rowNum) -> {
-            Map<String, Object> row = new HashMap<>();
-            String dia = rs.getString("dia");
-            row.put("data", dia.length() >= 10 ? dia.substring(5) : dia);
-            row.put("total", rs.getDouble("total"));
-            return row;
-        });
+    /** @param funcionarioId nulo para as vendas de todos */
+    public List<VendasPeriodo.Dia> getVendasPorDia(LocalDate inicio, LocalDate fim, Integer funcionarioId) {
+        return jdbcTemplate.query("SELECT DATE(data) AS dia, COUNT(*) AS quantidade, "
+                        + "SUM(valor_total - valor_devolvido) AS total FROM pedido WHERE cancelada_em IS NULL "
+                        + "AND DATE(data) BETWEEN ? AND ? AND (CAST(? AS INT) IS NULL OR usuario_id = CAST(? AS INT)) "
+                        + "GROUP BY DATE(data) ORDER BY 1",
+                (rs, rowNum) -> new VendasPeriodo.Dia(rs.getObject("dia", LocalDate.class), rs.getInt("quantidade"),
+                        rs.getDouble("total")), inicio, fim, funcionarioId, funcionarioId);
     }
 
     public List<Map<String, Object>> getUltimasVendas(int limit) {
@@ -90,19 +89,6 @@ public class DashboardRepository {
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM orcamento WHERE status='aberto'", Integer.class));
 
         return stats;
-    }
-
-    public List<Map<String, Object>> getGraficoVendedor(int funcId) {
-        String sql = "SELECT CAST(data AS DATE) AS dia, COALESCE(SUM(valor_total - valor_devolvido),0) AS total " +
-                     "FROM pedido WHERE cancelada_em IS NULL AND usuario_id=? AND data>=CURRENT_DATE-INTERVAL '6 days' " +
-                     "GROUP BY dia ORDER BY dia";
-        return jdbcTemplate.query(sql, (rs, rowNum) -> {
-            Map<String, Object> row = new HashMap<>();
-            String dia = rs.getString("dia");
-            row.put("data", dia.length() >= 10 ? dia.substring(5) : dia);
-            row.put("total", rs.getDouble("total"));
-            return row;
-        }, funcId);
     }
 
     public List<Map<String, Object>> getMinhasVendas(int funcId, int limit) {

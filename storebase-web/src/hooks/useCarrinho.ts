@@ -27,7 +27,7 @@ export function totalNoCarrinho(item: ItemCarrinho): number {
 export function useCarrinho(iniciais: ItemCarrinho[] = []) {
   const [itens, setItens] = useState(iniciais)
 
-  function adicionar({ id, nome, categoria, precoVenda, quantidadeEstoque }: Produto) {
+  function adicionar({ id, nome, categoria, precoVigente, quantidadeEstoque }: Produto) {
     setItens((atuais) =>
       atuais.some((item) => item.produtoId === id)
         ? atuais.map((item) =>
@@ -39,7 +39,7 @@ export function useCarrinho(iniciais: ItemCarrinho[] = []) {
               produtoId: id,
               nome,
               categoria,
-              precoUnitario: precoVenda,
+              precoUnitario: precoVigente,
               quantidade: 1,
               desconto: '',
               descontoEmPercentual: false,

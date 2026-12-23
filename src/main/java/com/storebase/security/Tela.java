@@ -30,6 +30,7 @@ public enum Tela {
     RELATORIO_MAIS_VENDIDOS(null),
     RELATORIO_CURVA_ABC(null),
     RELATORIO_CAIXA(null),
+    METAS(null),
     MATRIZ_TRIBUTARIA(null),
     CONFIGURACOES(null),
     AUDITORIA(null);

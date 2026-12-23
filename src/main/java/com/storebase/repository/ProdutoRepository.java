@@ -3,6 +3,7 @@ package com.storebase.repository;
 import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
+import com.storebase.model.Promocao;
 import com.storebase.util.BuscaSql;
 import com.storebase.util.UsuarioAtual;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,8 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
+import java.sql.Types;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -46,12 +49,18 @@ public class ProdutoRepository {
         p.setOrigem(rs.getInt("origem"));
         p.setUnidadeTributavel(rs.getString("unidade_tributavel"));
         p.setIncideImpostoSeletivo(rs.getBoolean("incide_imposto_seletivo"));
+        p.setMarca(rs.getString("marca"));
+        LocalDate inicio = rs.getObject("promocao_inicio", LocalDate.class);
+        if (inicio != null) {
+            p.setPromocao(new Promocao(rs.getDouble("preco_promocional"), inicio,
+                    rs.getObject("promocao_fim", LocalDate.class)));
+        }
         return p;
     };
 
     /** Entra com estoque zero e soma a quantidade em seguida, para o cadastro tambem virar movimentacao. */
     public void salvar(Produto produto) {
-        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo, marca, preco_promocional, promocao_inicio, promocao_fim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -74,6 +83,11 @@ public class ProdutoRepository {
             stmt.setInt(17, produto.getOrigem());
             stmt.setString(18, produto.getUnidadeTributavel());
             stmt.setBoolean(19, produto.getIncideImpostoSeletivo());
+            stmt.setString(20, produto.getMarca());
+            Promocao promocao = promocaoOuVazia(produto);
+            stmt.setObject(21, promocao.preco(), Types.NUMERIC);
+            stmt.setObject(22, promocao.inicio(), Types.DATE);
+            stmt.setObject(23, promocao.fim(), Types.DATE);
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
@@ -85,14 +99,20 @@ public class ProdutoRepository {
 
     /** Nao mexe na quantidade em estoque, para nao desfazer uma venda feita ao mesmo tempo. */
     public void atualizar(Produto produto) {
-        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=? WHERE id=?";
+        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=?, marca=?, preco_promocional=?, promocao_inicio=?, promocao_fim=? WHERE id=?";
+        Promocao promocao = promocaoOuVazia(produto);
         jdbcTemplate.update(sql,
                 produto.getNome(), produto.getCodigo(), produto.getPrecoVenda(), produto.getCusto(),
                 produto.getCategoria(), produto.getIcms(), produto.getIpi(),
                 produto.getPis(), produto.getCofins(), produto.getNcm(), produto.getCfop(), produto.getCst(),
                 produto.isAtivo(), produto.getEstoqueMinimo(), produto.getCodigoBarras(),
                 produto.getCest(), produto.getOrigem(), produto.getUnidadeTributavel(),
-                produto.getIncideImpostoSeletivo(), produto.getId());
+                produto.getIncideImpostoSeletivo(), produto.getMarca(),
+                promocao.preco(), promocao.inicio(), promocao.fim(), produto.getId());
+    }
+
+    private static Promocao promocaoOuVazia(Produto produto) {
+        return produto.getPromocao() == null ? new Promocao(null, null, null) : produto.getPromocao();
     }
 
     /**
@@ -141,15 +161,15 @@ public class ProdutoRepository {
         return jdbcTemplate.query("SELECT * FROM produto WHERE ativo = true ORDER BY nome", MAPPER);
     }
 
-    /** Procura no nome, na referencia, na categoria, no codigo automatico e no codigo de barras inteiro. */
+    /** Procura no nome, na referencia, na categoria, na marca, no codigo automatico e no codigo de barras inteiro. */
     public Pagina<Produto> listarPagina(boolean ativo, int page, int size, String search) {
         String filtro = "ativo = ?";
         List<Object> parametros = new ArrayList<>(List.of(ativo));
         if (!search.isBlank()) {
             filtro += " AND (" + BuscaSql.coluna("nome") + " OR " + BuscaSql.coluna("codigo")
-                    + " OR " + BuscaSql.coluna("categoria") + " OR id = ? OR codigo_barras = ?)";
+                    + " OR " + BuscaSql.coluna("categoria") + " OR " + BuscaSql.coluna("marca") + " OR id = ? OR codigo_barras = ?)";
             String termo = BuscaSql.contem(search);
-            parametros.addAll(List.of(termo, termo, termo, BuscaSql.codigo(search), search.trim()));
+            parametros.addAll(List.of(termo, termo, termo, termo, BuscaSql.codigo(search), search.trim()));
         }
         return Paginador.consultar(jdbcTemplate, MAPPER, "produto", filtro, parametros, page, size);
     }

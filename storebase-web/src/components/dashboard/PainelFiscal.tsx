@@ -3,44 +3,27 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { buscarPainelTributos } from '../../services/dashboard'
 import { buscarConfiguracaoTributaria } from '../../services/tributos'
 import type { PainelTributos, Periodo } from '../../types'
-import { dataIso } from '../../utils/datas'
+import { dataIso, erroPeriodo } from '../../utils/datas'
 import { formatarMoeda } from '../../utils/formatadores'
 import { GraficoRosca } from '../graficos/GraficoRosca'
-import { Campo, Cartao, Indicadores, ResultadoConsulta, Vazio } from '../ui'
+import { Cartao, DatasPeriodo, Indicadores, ResultadoConsulta, Vazio } from '../ui'
 
 /** Receita e tributos gravados nas vendas do período. Só aparece com o cálculo dos impostos ligado. */
 export function PainelFiscal() {
   const { dados: configuracao } = useConsulta(buscarConfiguracaoTributaria)
-  const [hoje] = useState(() => dataIso(new Date()))
-  const [dataInicio, setDataInicio] = useState(`${hoje.slice(0, 7)}-01`)
-  const [dataFim, setDataFim] = useState(hoje)
+  const [periodo, setPeriodo] = useState<Periodo>(() => {
+    const hoje = dataIso(new Date())
+    return { dataInicio: `${hoje.slice(0, 7)}-01`, dataFim: hoje }
+  })
 
   if (!configuracao?.reformaAtiva) return null
-  const erro =
-    !dataInicio || !dataFim
-      ? 'Informe as duas datas.'
-      : dataInicio > dataFim
-        ? 'A data inicial não pode passar da final.'
-        : undefined
+  const erro = erroPeriodo(periodo)
 
   return (
     <Cartao titulo="Painel fiscal">
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap gap-4">
-          <Campo
-            rotulo="De"
-            type="date"
-            value={dataInicio}
-            onChange={(evento) => setDataInicio(evento.target.value)}
-          />
-          <Campo
-            rotulo="Até"
-            type="date"
-            value={dataFim}
-            onChange={(evento) => setDataFim(evento.target.value)}
-          />
-        </div>
-        {erro ? <Vazio titulo={erro} /> : <Resultado dataInicio={dataInicio} dataFim={dataFim} />}
+        <DatasPeriodo periodo={periodo} aoMudar={setPeriodo} />
+        {erro ? <Vazio titulo={erro} /> : <Resultado {...periodo} />}
       </div>
     </Cartao>
   )

@@ -13,7 +13,7 @@ const TOPO_CONTINUACAO = 22
 const RODAPE = 16
 const INDICADORES_POR_LINHA = 3
 
-interface SecaoPdf {
+export interface SecaoPdf {
   titulo: string
   colunas: { titulo: string; numerica?: boolean; largura?: number }[]
   linhas: string[][]
@@ -35,7 +35,7 @@ export interface RelatorioPdf {
   observacao?: string
 }
 
-interface Emissao {
+export interface Emissao {
   /** Nulo enquanto a loja não foi cadastrada. */
   emitente: Emitente | null
   /** Quem gerou o relatório. */

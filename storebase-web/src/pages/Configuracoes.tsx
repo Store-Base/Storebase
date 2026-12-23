@@ -1,9 +1,12 @@
+import { useState } from 'react'
+import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
 import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
 import { Cartao, ResultadoConsulta } from '../components/ui'
+import { buscarAvisoEstoque } from '../services/avisoEstoque'
 import { buscarConfiguracaoVenda } from '../services/configuracaoVenda'
 import { buscarEmitente } from '../services/emitente'
 import { buscarConfiguracaoTributaria } from '../services/tributos'
@@ -14,6 +17,8 @@ async function consultarEmitente() {
 }
 
 export function Configuracoes() {
+  const [versaoAviso, setVersaoAviso] = useState(0)
+
   return (
     <div className="flex flex-col gap-4">
       <Cartao titulo="Desconto">
@@ -28,6 +33,16 @@ export function Configuracoes() {
       </Cartao>
       <Cartao titulo="Formas de pagamento">
         <FormasPagamento />
+      </Cartao>
+      <Cartao titulo="Aviso de estoque por e-mail">
+        <ResultadoConsulta key={versaoAviso} consultar={buscarAvisoEstoque}>
+          {(situacao) => (
+            <ConfiguracaoAvisoEstoque
+              situacao={situacao}
+              aoSalvar={() => setVersaoAviso(versaoAviso + 1)}
+            />
+          )}
+        </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Dados fiscais e regime da loja">
         <ResultadoConsulta consultar={consultarEmitente}>

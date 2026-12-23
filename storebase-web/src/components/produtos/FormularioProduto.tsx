@@ -4,7 +4,8 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { listarCategorias } from '../../services/categorias'
 import { listarCodigosFiscais } from '../../services/tributos'
 import { atualizarProduto, cadastrarProduto } from '../../services/produtos'
-import type { Produto } from '../../types'
+import type { Produto, Promocao } from '../../types'
+import { dataIso } from '../../utils/datas'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
 import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatadores'
 import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
@@ -24,8 +25,12 @@ function valoresIniciais(produto: Produto | null) {
     codigo: produto?.codigo ?? '',
     codigoBarras: produto?.codigoBarras ?? '',
     categoria: produto?.categoria ?? '',
+    marca: produto?.marca ?? '',
     precoVenda: produto ? String(produto.precoVenda) : '',
     custo: produto ? String(produto.custo) : '',
+    precoPromocional: produto?.promocao ? String(produto.promocao.preco) : '',
+    promocaoInicio: produto?.promocao?.inicio ?? '',
+    promocaoFim: produto?.promocao?.fim ?? '',
     quantidadeEstoque: String(produto?.quantidadeEstoque ?? 0),
     estoqueMinimo: String(produto?.estoqueMinimo ?? 10),
     icms: produto?.icms ? String(produto.icms) : '',
@@ -52,11 +57,33 @@ const IMPOSTOS = ['icms', 'ipi', 'pis', 'cofins'] as const
 const NA_ABA_IMPOSTOS: readonly string[] = [...IMPOSTOS, 'ncm', 'cest', 'unidadeTributavel']
 const INTEIROS = ['quantidadeEstoque', 'estoqueMinimo'] as const
 
-function validar(valores: Valores, ncmAtual: string): Erros {
+/** As mesmas regras do servidor. A promoção que já acabou não trava o resto do cadastro. */
+function validarPromocao(valores: Valores, atual: Promocao | null): Erros {
+  const { precoPromocional, promocaoInicio: inicio, promocaoFim: fim } = valores
+  if (!precoPromocional && !inicio && !fim) return {}
+  const hoje = dataIso(new Date())
+  const preco = Number(precoPromocional)
+  const igual = atual?.preco === preco && atual.inicio === inicio && atual.fim === fim
+  if (igual && fim < hoje) return {}
+
+  const erros: Erros = {}
+  if (!(preco > 0)) erros.precoPromocional = 'Informe o preço da promoção.'
+  else if (preco >= Number(valores.precoVenda)) {
+    erros.precoPromocional = 'Deve ser menor que o preço de venda.'
+  }
+  if (!inicio) erros.promocaoInicio = 'Informe o início.'
+  if (!fim) erros.promocaoFim = 'Informe o fim.'
+  else if (inicio && fim < inicio) erros.promocaoFim = 'O fim não pode ser antes do início.'
+  else if (fim < hoje) erros.promocaoFim = 'Esta data já passou.'
+  return erros
+}
+
+function validar(valores: Valores, ncmAtual: string, promocaoAtual: Promocao | null): Erros {
   const erros: Erros = {}
   if (!valores.nome.trim()) erros.nome = 'Informe o nome.'
   if (!valores.codigo.trim()) erros.codigo = 'Informe a referência.'
   if (!(Number(valores.precoVenda) > 0)) erros.precoVenda = 'Informe um preço maior que zero.'
+  Object.assign(erros, validarPromocao(valores, promocaoAtual))
   if (Number(valores.custo) < 0) erros.custo = 'O custo não pode ser negativo.'
   for (const campo of INTEIROS) {
     const numero = Number(valores[campo])
@@ -83,6 +110,10 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const ncmAtual = soNumeros(produto?.ncm ?? '')
+  const promocaoAtual = produto?.promocao ?? null
+  const temPromocao = Boolean(
+    valores.precoPromocional || valores.promocaoInicio || valores.promocaoFim,
+  )
   const { dados: categorias } = useConsulta(listarCategorias)
   const nomesCategorias = categorias?.map(({ nome }) => nome) ?? []
   // Até a lista chegar, a categoria do produto continua escolhida.
@@ -91,7 +122,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   }
   const { dados: codigos } = useConsulta(listarCodigosFiscais)
   const limite = categorias?.find(({ nome }) => nome === valores.categoria)?.limiteDesconto
-  const erros = tentou ? validar(valores, ncmAtual) : {}
+  const erros = tentou ? validar(valores, ncmAtual, promocaoAtual) : {}
   const preco = Number(valores.precoVenda)
   const custo = Number(valores.custo)
 
@@ -115,7 +146,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    const comErro = Object.keys(validar(valores, ncmAtual))
+    const comErro = Object.keys(validar(valores, ncmAtual, promocaoAtual))
     if (comErro.length > 0) {
       // Mostra a aba em que está o erro.
       setAba(comErro.every((nome) => NA_ABA_IMPOSTOS.includes(nome)) ? 'impostos' : 'dados')
@@ -128,8 +159,14 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
       // Vazio apaga o código gravado; nulo faria o servidor manter.
       codigoBarras: valores.codigoBarras.trim(),
       categoria: valores.categoria,
+      marca: valores.marca.trim(),
       precoVenda: preco,
       custo,
+      promocao: {
+        preco: temPromocao ? Number(valores.precoPromocional) : null,
+        inicio: valores.promocaoInicio || null,
+        fim: valores.promocaoFim || null,
+      },
       quantidadeEstoque: Number(valores.quantidadeEstoque),
       estoqueMinimo: Number(valores.estoqueMinimo),
       icms: Number(valores.icms),
@@ -204,7 +241,8 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                       if (evento.key === 'Enter') evento.preventDefault()
                     },
                   })}
-                  <div className="sm:col-span-2">
+                  {campo('marca', 'Marca', { maxLength: 100 })}
+                  <div>
                     <Selecao
                       rotulo="Categoria"
                       textoVazio="Sem categoria"
@@ -240,6 +278,39 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     required: true,
                   })}
                   {campo('estoqueMinimo', 'Estoque mínimo', { ...inteiro, required: true })}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-4 sm:col-span-2">
+                    <h3 className="font-semibold">Promoção</h3>
+                    {temPromocao && (
+                      <Botao
+                        variante="secundario"
+                        onClick={() =>
+                          setValores({
+                            ...valores,
+                            precoPromocional: '',
+                            promocaoInicio: '',
+                            promocaoFim: '',
+                          })
+                        }
+                      >
+                        Tirar promoção
+                      </Botao>
+                    )}
+                  </div>
+                  <p className="text-sm text-texto-suave sm:col-span-2">
+                    Vale do início ao fim, com os dois dias incluídos. Depois, o preço de venda volta
+                    sozinho. Orçamentos já feitos não mudam.
+                  </p>
+                  <div className="sm:col-span-2">
+                    {campo('precoPromocional', 'Preço promocional (R$)', {
+                      ...dinheiro,
+                      dica:
+                        Number(valores.precoPromocional) > 0
+                          ? `Margem na promoção: ${formatarMargem(Number(valores.precoPromocional), custo)}.`
+                          : undefined,
+                    })}
+                  </div>
+                  {campo('promocaoInicio', 'Início', { type: 'date' })}
+                  {campo('promocaoFim', 'Fim', { type: 'date', min: valores.promocaoInicio })}
                 </div>
               ),
             },

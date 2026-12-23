@@ -452,3 +452,30 @@ CREATE TABLE IF NOT EXISTS auditoria (
     alteracoes JSONB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_auditoria_entidade ON auditoria (entidade, registro_id, id);
+
+-- M33 feature/marca-produto
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS marca VARCHAR(100);
+
+-- M34 feature/preco-promocional (os três campos juntos, ou nenhum; o preço de venda não muda)
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS preco_promocional DECIMAL(10,2);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS promocao_inicio DATE;
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS promocao_fim DATE;
+
+-- M35 feature/metas-vendas (mes é sempre o dia 1º; usuario_id nulo é a meta da loja)
+CREATE TABLE IF NOT EXISTS meta_venda (
+    id SERIAL PRIMARY KEY,
+    mes DATE NOT NULL,
+    usuario_id INT REFERENCES usuario(id),
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_meta_venda ON meta_venda (mes, COALESCE(usuario_id, 0));
+
+-- M36 feature/aviso-estoque (uma linha só, id 1; a senha do e-mail fica fora do banco, em variável de ambiente)
+CREATE TABLE IF NOT EXISTS configuracao_aviso (
+    id INT PRIMARY KEY CHECK (id = 1),
+    aviso_ligado BOOLEAN NOT NULL DEFAULT FALSE,
+    destinatarios VARCHAR(500),
+    hora INT NOT NULL DEFAULT 8 CHECK (hora BETWEEN 0 AND 23),
+    ultimo_envio DATE,
+    ultimo_erro VARCHAR(255)
+);

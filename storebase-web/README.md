@@ -74,11 +74,14 @@ que devolvem a lista inteira, como estoque, funcionários, vendas e orçamentos.
 escolhe um item, como o produto do carrinho. `ResultadoConsulta` serve à tela que só mostra o que
 veio da API, como o Dashboard e os Relatórios.
 
-## Gráficos e PDF
+## Gráficos, PDF e planilha
 
 Os gráficos ficam em `src/components/graficos`, com as cores de cada tema em `opcoes.ts`. O
 comprovante é montado no navegador, em `src/utils/pdf/comprovante.ts`. As duas bibliotecas só são
 baixadas quando a tela precisa delas.
+
+A planilha sai de `src/utils/planilha.ts`, com o mesmo `RelatorioPdf` que gera o PDF. Quem muda o relatório muda os
+dois. A biblioteca `write-excel-file` fica em versão fixa no `package.json`.
 
 ## Atalhos da Nova Venda
 

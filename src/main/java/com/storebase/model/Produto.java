@@ -2,6 +2,8 @@ package com.storebase.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.time.LocalDate;
+
 public class Produto {
 
     public static final int ESTOQUE_MINIMO_PADRAO = 10;
@@ -12,6 +14,8 @@ public class Produto {
     private double precoVenda;
     private double custo;
     private String categoria;
+    private String marca;
+    private Promocao promocao; // nula quando o produto nao tem, mesmo que ja encerrada
     private int quantidadeEstoque;
 
     private double icms;      // percentual, ex: 18.0
@@ -70,11 +74,23 @@ public class Produto {
     public double getPrecoVenda() { return precoVenda; }
     public void setPrecoVenda(double precoVenda) { this.precoVenda = precoVenda; }
 
+    public Promocao getPromocao() { return promocao; }
+    public void setPromocao(Promocao promocao) { this.promocao = promocao; }
+
+    /** O preco de hoje: o da promocao enquanto ela vale, e o de venda no resto do tempo. */
+    public double getPrecoVigente() {
+        return promocao != null && !promocao.incompleta() && promocao.vigenteEm(LocalDate.now())
+                ? promocao.preco() : precoVenda;
+    }
+
     public double getCusto() { return custo; }
     public void setCusto(double custo) { this.custo = custo; }
 
     public String getCategoria() { return categoria; }
     public void setCategoria(String categoria) { this.categoria = categoria; }
+
+    public String getMarca() { return marca; }
+    public void setMarca(String marca) { this.marca = marca; }
 
     public int getQuantidadeEstoque() { return quantidadeEstoque; }
     public void setQuantidadeEstoque(int quantidadeEstoque) {

@@ -2,6 +2,7 @@ package com.storebase.service;
 
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
+import com.storebase.model.Promocao;
 import com.storebase.model.Venda;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.VendaRepository;
@@ -12,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -115,6 +117,21 @@ class VendaServiceTest {
         // 180 + 2% x 3 parcelas
         assertEquals(190.80, venda.getValorTotal(), 0.001);
         assertEquals(63.60, venda.getValorParcela(), 0.001);
+    }
+
+    @Test
+    void promocaoValeNaVendaMasNaoMudaOPrecoDoOrcamento() {
+        LocalDate hoje = LocalDate.now();
+        cadastrado(100, 5).setPromocao(new Promocao(75.0, hoje, hoje));
+        baixaFunciona();
+
+        Venda venda = venda(100, 2);
+        vendaService.registrarVenda(venda, false, null);
+        assertEquals(150, venda.getValorTotal());
+
+        Venda deOrcamento = venda(90, 2);
+        vendaService.registrarVendaDeOrcamento(deOrcamento, false, null);
+        assertEquals(180, deOrcamento.getValorTotal());
     }
 
     @Test

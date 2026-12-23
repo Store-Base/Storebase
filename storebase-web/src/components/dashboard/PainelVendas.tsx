@@ -1,12 +1,22 @@
 import { ShoppingCart } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
-import type { PontoGrafico, VendaResumo } from '../../types'
-import { completarSemana } from '../../utils/datas'
+import { buscarVendasPeriodo } from '../../services/dashboard'
+import type { Periodo, VendaResumo, VendasPeriodo } from '../../types'
+import { erroPeriodo, evolucaoDasVendas, ultimosDias } from '../../utils/datas'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { GraficoValores } from '../graficos/GraficoValores'
-import { Cartao, type Coluna, Tabela, Vazio } from '../ui'
+import {
+  Cartao,
+  type Coluna,
+  DatasPeriodo,
+  Indicadores,
+  ResultadoConsulta,
+  Tabela,
+  Vazio,
+} from '../ui'
 
 const colunas = (nomeForma: (codigo: string | null) => string): Coluna<VendaResumo>[] => [
   {
@@ -22,31 +32,28 @@ const colunas = (nomeForma: (codigo: string | null) => string): Coluna<VendaResu
 ]
 
 interface PainelVendasProps {
-  tituloGrafico: string
-  grafico: PontoGrafico[]
+  tituloPeriodo: string
   tituloVendas: string
   vendas: VendaResumo[]
 }
 
-/** Gráfico da semana e últimas vendas, no dashboard do administrador e do vendedor. */
-export function PainelVendas({ tituloGrafico, grafico, tituloVendas, vendas }: PainelVendasProps) {
+/** Vendas do período escolhido e as últimas, no dashboard do administrador e do vendedor. */
+export function PainelVendas({ tituloPeriodo, tituloVendas, vendas }: PainelVendasProps) {
   const { pode } = useAcesso()
   const { nomeForma } = useFormasPagamento()
-  const semana = completarSemana(grafico)
-  const descricao = semana.map(({ dia, total }) => `${dia}: ${formatarMoeda(total)}`).join('; ')
+  const [periodo, setPeriodo] = useState(() => ultimosDias(7))
+  const erro = erroPeriodo(periodo)
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <Cartao titulo={tituloGrafico} className="min-w-0">
-        <GraficoValores
-          descricao={`${tituloGrafico}. ${descricao}`}
-          rotulos={semana.map(({ dia }) => dia)}
-          series={[{ nome: 'Vendas', valores: semana.map(({ total }) => total), cor: 'azul' }]}
-        />
+    <>
+      <Cartao titulo={tituloPeriodo}>
+        <div className="flex flex-col gap-4">
+          <DatasPeriodo periodo={periodo} aoMudar={setPeriodo} />
+          {erro ? <Vazio titulo={erro} /> : <Resultado titulo={tituloPeriodo} periodo={periodo} />}
+        </div>
       </Cartao>
       <Cartao
         titulo={tituloVendas}
-        className="min-w-0"
         acoes={
           pode('/vendas') && (
             <Link to="/vendas" className="text-sm font-medium text-destaque hover:underline">
@@ -63,6 +70,52 @@ export function PainelVendas({ tituloGrafico, grafico, tituloVendas, vendas }: P
           vazio={<Vazio icone={ShoppingCart} titulo="Nenhuma venda registrada" />}
         />
       </Cartao>
-    </div>
+    </>
+  )
+}
+
+function Resultado({ titulo, periodo }: { titulo: string; periodo: Periodo }) {
+  const consultar = useCallback(() => buscarVendasPeriodo(periodo), [periodo])
+  return (
+    <ResultadoConsulta consultar={consultar}>
+      {(vendas) => <Valores titulo={titulo} periodo={periodo} vendas={vendas} />}
+    </ResultadoConsulta>
+  )
+}
+
+function Valores({
+  titulo,
+  periodo,
+  vendas,
+}: {
+  titulo: string
+  periodo: Periodo
+  vendas: VendasPeriodo
+}) {
+  const { passo, pontos } = evolucaoDasVendas(vendas.porDia, periodo)
+  const descricao = pontos.map(({ nome, valor }) => `${nome}: ${formatarMoeda(valor)}`).join('; ')
+  return (
+    <>
+      <Indicadores
+        itens={[
+          {
+            nome: 'Faturamento',
+            valor: formatarMoeda(vendas.total),
+            detalhe: 'com impostos e juros, sem o devolvido',
+          },
+          { nome: 'Vendas', valor: vendas.quantidade, detalhe: 'sem as canceladas' },
+          { nome: 'Ticket médio', valor: formatarMoeda(vendas.ticketMedio), detalhe: 'por venda' },
+        ]}
+      />
+      {vendas.quantidade === 0 ? (
+        <Vazio icone={ShoppingCart} titulo="Nenhuma venda no período" />
+      ) : (
+        <GraficoValores
+          descricao={`${titulo}, por ${passo}. ${descricao}`}
+          rotulos={pontos.map(({ nome }) => nome)}
+          series={[{ nome: 'Vendas', valores: pontos.map(({ valor }) => valor), cor: 'azul' }]}
+        />
+      )}
+    </>
   )
 }

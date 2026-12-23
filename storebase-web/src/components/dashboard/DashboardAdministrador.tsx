@@ -1,21 +1,17 @@
 import { FileText, ShoppingCart, TriangleAlert, Users } from 'lucide-react'
-import {
-  buscarResumoAdministrador,
-  listarGraficoVendas,
-  listarUltimasVendas,
-} from '../../services/dashboard'
+import { buscarResumoAdministrador, listarUltimasVendas } from '../../services/dashboard'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Indicadores, ResultadoConsulta } from '../ui'
+import { CartaoMeta } from './CartaoMeta'
 import { PainelFiscal } from './PainelFiscal'
 import { PainelVendas } from './PainelVendas'
 
-const consultar = () =>
-  Promise.all([buscarResumoAdministrador(), listarGraficoVendas(), listarUltimasVendas()])
+const consultar = () => Promise.all([buscarResumoAdministrador(), listarUltimasVendas()])
 
 export function DashboardAdministrador() {
   return (
     <ResultadoConsulta consultar={consultar}>
-      {([resumo, grafico, vendas]) => (
+      {([resumo, vendas]) => (
         <>
           <Indicadores
             itens={[
@@ -46,9 +42,9 @@ export function DashboardAdministrador() {
               },
             ]}
           />
+          <CartaoMeta daLoja />
           <PainelVendas
-            tituloGrafico="Vendas nos últimos 7 dias"
-            grafico={grafico}
+            tituloPeriodo="Vendas no período"
             tituloVendas="Últimas vendas"
             vendas={vendas}
           />

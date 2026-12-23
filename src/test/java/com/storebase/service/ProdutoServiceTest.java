@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import com.storebase.model.Produto;
+import com.storebase.model.Promocao;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.ProdutoRepository;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -272,5 +274,70 @@ class ProdutoServiceTest {
         edicao.setQuantidadeEstoque(10);
         produtoService.atualizar(edicao);
         verify(produtoRepository, never()).movimentarEstoque(eq(1), eq(0), any());
+    }
+
+    @Test
+    void promocaoValeDoInicioAoFimEOPrecoVolta() {
+        LocalDate hoje = LocalDate.now();
+        assertEquals(70, comPromocao(70.0, hoje, hoje).getPrecoVigente());
+        assertEquals(70, comPromocao(70.0, hoje.minusDays(3), hoje).getPrecoVigente());
+        assertEquals(89.90, comPromocao(70.0, hoje.plusDays(1), hoje.plusDays(2)).getPrecoVigente());
+        assertEquals(89.90, comPromocao(70.0, hoje.minusDays(2), hoje.minusDays(1)).getPrecoVigente());
+        assertEquals(89.90, gravado(true).getPrecoVigente());
+    }
+
+    @Test
+    void promocaoInvalidaERecusada() {
+        LocalDate hoje = LocalDate.now();
+        assertRecusada("menor que o de venda", new Promocao(89.90, hoje, hoje));
+        assertRecusada("maior que zero", new Promocao(0.0, hoje, hoje));
+        assertRecusada("antes do início", new Promocao(70.0, hoje.plusDays(2), hoje.plusDays(1)));
+        assertRecusada("já passou", new Promocao(70.0, hoje.minusDays(2), hoje.minusDays(1)));
+        assertRecusada("Informe o preço", new Promocao(70.0, hoje, null));
+    }
+
+    @Test
+    void edicaoSemPromocaoNemMarcaMantemAsGravadas() {
+        LocalDate hoje = LocalDate.now();
+        Produto gravado = comPromocao(70.0, hoje, hoje.plusDays(5));
+        gravado.setMarca("Logi");
+        when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado));
+        Produto edicao = gravado(true);
+
+        produtoService.atualizar(edicao);
+        assertEquals(gravado.getPromocao(), edicao.getPromocao());
+        assertEquals("Logi", edicao.getMarca());
+
+        edicao.setPromocao(new Promocao(null, null, null));
+        edicao.setMarca(" ");
+        produtoService.atualizar(edicao);
+        assertNull(edicao.getPromocao());
+        assertNull(edicao.getMarca());
+    }
+
+    @Test
+    void promocaoEncerradaNaoImpedeBaixarOPreco() {
+        LocalDate hoje = LocalDate.now();
+        when(produtoRepository.buscarPorId(1))
+                .thenReturn(Optional.of(comPromocao(70.0, hoje.minusDays(9), hoje.minusDays(1))));
+        Produto edicao = comPromocao(70.0, hoje.minusDays(9), hoje.minusDays(1));
+        edicao.setPrecoVenda(60);
+
+        produtoService.atualizar(edicao);
+
+        verify(produtoRepository).atualizar(edicao);
+    }
+
+    private void assertRecusada(String mensagem, Promocao promocao) {
+        Produto produto = gravado(true);
+        produto.setPromocao(promocao);
+        String erro = assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto)).getMessage();
+        assertTrue(erro.contains(mensagem), erro);
+    }
+
+    private static Produto comPromocao(Double preco, LocalDate inicio, LocalDate fim) {
+        Produto produto = gravado(true);
+        produto.setPromocao(new Promocao(preco, inicio, fim));
+        return produto;
     }
 }

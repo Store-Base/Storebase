@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.8] - 2026-12-23
+
+### Adicionado
+- Preço promocional no produto, com início e fim. Entra e sai sozinho, pela data do servidor, na venda e no orçamento novo. Orçamentos já feitos não mudam.
+- Marca do produto, no cadastro e na busca.
+- Metas de venda por mês, da loja e de cada funcionário, na tela nova Metas de venda. No Dashboard, cada um vê a própria meta e quanto falta.
+- Período à escolha no Dashboard, com faturamento, vendas, ticket médio e gráfico iguais aos do relatório de vendas.
+- Todos os relatórios também em planilha do Excel, com os mesmos números e filtros da tela.
+- Aviso diário por e-mail dos produtos em estoque crítico, opcional em Configurações. Precisa de uma conta de e-mail nas variáveis `SMTP_*` do servidor.
+
+### Alterado
+- O gráfico de 7 dias do Dashboard virou o começo do período à escolha. As rotas `/dashboard/grafico` e `/dashboard/grafico-vendedor` deram lugar a `/dashboard/vendas-periodo`.
+- A Auditoria registra também as metas e o aviso de estoque.
+
 ## [v2.7] - 2026-12-23
 
 ### Adicionado

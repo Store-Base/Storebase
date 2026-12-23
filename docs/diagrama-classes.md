@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-Classes do domínio na v2.7, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
+Classes do domínio na v2.8, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
 `Funcionario`, e não `Pedido` e `Usuario`, que são os nomes das tabelas.
 
 ```mermaid
@@ -53,6 +53,7 @@ classDiagram
         String nome
         String codigo
         String codigoBarras
+        String marca
         String categoria
         double precoVenda
         double custo
@@ -70,6 +71,26 @@ classDiagram
         double cofins
         String cfop
         String cst
+    }
+    class Promocao {
+        Double preco
+        LocalDate inicio
+        LocalDate fim
+    }
+    class AvisoEstoque {
+        boolean ligado
+        String destinatarios
+        int hora
+        LocalDate ultimoEnvio
+        String ultimoErro
+    }
+    class MetasDoMes_DoFuncionario {
+        int id
+        String nome
+        String cargo
+        boolean ativo
+        Double valor
+        double vendido
     }
     class Categoria {
         int id
@@ -211,6 +232,8 @@ classDiagram
     ItemOrcamento "*" --> "1" Produto
     Orcamento ..> Venda : vira
     Produto "*" ..> "0..1" Categoria : nome
+    Produto "1" *-- "0..1" Promocao
+    MetasDoMes_DoFuncionario "*" ..> "1" Funcionario : id
     Venda "*" ..> "0..1" FormaPagamento : codigo
     Orcamento "*" ..> "1" FormaPagamento : codigo
     Devolucao "*" --> "1" Venda

@@ -11,22 +11,30 @@ function somarDias(data: Date, dias: number): Date {
   return new Date(data.getFullYear(), data.getMonth(), data.getDate() + dias)
 }
 
-/**
- * A API devolve só os dias com venda, em MM-DD. Completa os 7 dias com zero, para a linha não
- * ligar dois dias distantes como se fossem seguidos.
- */
-export function completarSemana(pontos: { data: string; total: number }[], hoje = new Date()) {
-  const chave = (data: Date) => dataIso(data).slice(5)
-  // À noite, um banco em UTC já está no dia seguinte.
-  const amanha = somarDias(hoje, 1)
-  const fim = pontos.at(-1)?.data === chave(amanha) ? amanha : hoje
-  return Array.from({ length: 7 }, (_, i) => {
-    const dia = chave(somarDias(fim, i - 6))
-    return {
-      dia: dia.split('-').reverse().join('/'),
-      total: pontos.find(({ data }) => data === dia)?.total ?? 0,
-    }
-  })
+/** Os últimos dias, com o de hoje. */
+export function ultimosDias(dias: number, hoje = new Date()): Periodo {
+  return { dataInicio: dataIso(somarDias(hoje, 1 - dias)), dataFim: dataIso(hoje) }
+}
+
+/** AAAA-MM-DD depois de hoje. */
+export function ehFutura(data: string): boolean {
+  return data > dataIso(new Date())
+}
+
+export function erroPeriodo({ dataInicio, dataFim }: Periodo): string | undefined {
+  if (!dataInicio || !dataFim) return 'Informe as duas datas.'
+  return dataInicio > dataFim ? 'A data inicial não pode passar da final.' : undefined
+}
+
+/** De AAAA-MM para "dezembro de 2026". */
+export function nomeMes(mes: string): string {
+  return new Date(`${mes}-01T00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+}
+
+/** Recebe e devolve AAAA-MM. */
+export function mesAnterior(mes: string): string {
+  const [ano, numero] = mes.split('-').map(Number)
+  return dataIso(new Date(ano, numero - 2, 1)).slice(0, 7)
 }
 
 const MESES_INGLES = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')

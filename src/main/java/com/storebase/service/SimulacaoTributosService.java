@@ -172,7 +172,7 @@ public class SimulacaoTributosService {
 
     private static BigDecimal preco(SimulacaoEntrada.Item item, Produto produto) {
         BigDecimal preco = item.precoUnitario() == null
-                ? BigDecimal.valueOf(produto.getPrecoVenda()) : item.precoUnitario();
+                ? BigDecimal.valueOf(produto.getPrecoVigente()) : item.precoUnitario();
         if (preco.signum() < 0) {
             throw new IllegalArgumentException("O preço não pode ser negativo no produto: " + produto.getNome());
         }

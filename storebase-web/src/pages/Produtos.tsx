@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
 import { FormularioProduto } from '../components/produtos/FormularioProduto'
 import { HistoricoPrecoModal } from '../components/produtos/HistoricoPrecoModal'
+import { PrecoDoProduto } from '../components/produtos/PrecoDoProduto'
 import {
   Botao,
   BotaoIcone,
@@ -66,10 +67,20 @@ export function Produtos() {
       titulo: 'Código',
       celula: (produto) => <span className="tabular-nums">{formatarCodigo(produto.id)}</span>,
     },
-    { titulo: 'Nome', celula: (produto) => <span className="font-medium">{produto.nome}</span> },
+    {
+      titulo: 'Nome',
+      celula: (produto) => (
+        <>
+          <span className="font-medium">{produto.nome}</span>
+          {produto.marca && (
+            <span className="block text-xs text-texto-suave">{produto.marca}</span>
+          )}
+        </>
+      ),
+    },
     { titulo: 'Referência', celula: (produto) => produto.codigo },
     { titulo: 'Categoria', celula: (produto) => produto.categoria },
-    { titulo: 'Preço', numerica: true, celula: (produto) => formatarMoeda(produto.precoVenda) },
+    { titulo: 'Preço', numerica: true, celula: (produto) => <PrecoDoProduto produto={produto} /> },
     { titulo: 'Custo', numerica: true, celula: (produto) => formatarMoeda(produto.custo) },
     { titulo: 'Estoque', numerica: true, celula: (produto) => produto.quantidadeEstoque },
     {
@@ -112,7 +123,7 @@ export function Produtos() {
           <Campo
             rotulo="Buscar"
             type="search"
-            placeholder="Nome, código, referência, categoria ou código de barras"
+            placeholder="Nome, código, referência, categoria, marca ou código de barras"
             value={busca}
             onChange={(evento) => setBusca(evento.target.value)}
           />

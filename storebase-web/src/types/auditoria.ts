@@ -7,9 +7,11 @@ export type EntidadeAuditoria =
   | 'CATEGORIA'
   | 'MATRIZ_TRIBUTARIA'
   | 'FORMA_PAGAMENTO'
+  | 'META'
   | 'LOJA'
   | 'CONFIGURACAO_VENDA'
   | 'CONFIGURACAO_TRIBUTARIA'
+  | 'CONFIGURACAO_AVISO'
 
 export type AcaoAuditoria = 'CADASTRO' | 'ALTERACAO' | 'INATIVACAO' | 'REATIVACAO' | 'EXCLUSAO'
 

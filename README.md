@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.7.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.8.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -140,6 +140,29 @@ opcional. Os outros funcionários são cadastrados pela tela.
 **2.5.** Opcional: para conhecer o sistema com 10 produtos e 8 clientes de exemplo, suba com
 `$env:DADOS_EXEMPLO="true"`. Deixe desligado em uma loja de verdade.
 
+**2.6.** Opcional: para receber o aviso diário de estoque crítico por e-mail, informe a conta que envia:
+
+```powershell
+$env:SMTP_HOST="smtp.gmail.com"
+$env:SMTP_USUARIO="conta-da-loja@gmail.com"
+$env:SMTP_SENHA="a-senha-de-app"
+```
+
+Depois, em **Configurações**, escolha quem recebe e a partir de que hora, e clique em **Enviar teste**. No Gmail,
+`SMTP_SENHA` é uma [senha de app](https://support.google.com/mail/answer/185833?hl=pt-BR), que só existe com a
+verificação em duas etapas ligada, e não a senha da conta. Em outro provedor, use os dados que ele informar.
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `SMTP_HOST` | vazio, sem envio | Servidor de e-mail |
+| `SMTP_PORTA` | `587` | Porta |
+| `SMTP_USUARIO` e `SMTP_SENHA` | vazio | Conta que envia. A senha não vai para o banco nem aparece na tela |
+| `SMTP_REMETENTE` | o usuário | Endereço que aparece como remetente |
+| `SMTP_TLS` | `true` | Exige conexão criptografada por STARTTLS, usada na porta 587 |
+| `SMTP_SSL` | `false` | Ponha `true` na porta 465 |
+
+O aviso só sai com o servidor ligado. Se ele ligar depois da hora escolhida, o e-mail sai em seguida, no mesmo dia.
+
 > O `schema.sql` cria as tabelas na primeira execução e aplica as migrações nas seguintes.
 
 ### 3. Suba o backend
@@ -251,12 +274,14 @@ A autorização é por tela, e não por cargo (via `@PreAuthorize` em cada contr
 | `POST /tributos/simular` e `POST /tributos/codigos` | VENDAS ou ORCAMENTOS |
 | `GET /tributos/codigos` | PRODUTOS, ENTRADAS, VENDAS ou ORCAMENTOS |
 | `GET /tributos/configuracao` | VENDAS, ORCAMENTOS ou CONFIGURACOES |
-| `PUT /tributos/configuracao`, `PUT /emitente`, `PUT /configuracoes/venda` e mudanças em `/formas-pagamento` | CONFIGURACOES |
+| `PUT /tributos/configuracao`, `PUT /emitente`, `PUT /configuracoes/venda`, `/configuracoes/aviso-estoque` e mudanças em `/formas-pagamento` | CONFIGURACOES |
+| `/metas/{mes}` | METAS |
 | `/auditoria` | AUDITORIA |
-| `GET /emitente`, `GET /formas-pagamento`, `GET /configuracoes/venda`, `GET /caixa/situacao` e `PUT /funcionarios/minha-senha` | qualquer funcionário |
+| `GET /emitente`, `GET /formas-pagamento`, `GET /configuracoes/venda`, `GET /caixa/situacao`, `GET /metas/minha` e `PUT /funcionarios/minha-senha` | qualquer funcionário |
 | demais rotas de `/funcionarios`, `POST /vendas/{id}/cancelar`, `POST /clientes/{id}/credito` e `PUT /clientes/{id}/credito/limite` | só o cargo ADMINISTRADOR |
-| `/dashboard/stats`, `/dashboard/grafico`, `/dashboard/ultimas-vendas`, `/dashboard/tributos` | cargo ADMINISTRADOR |
-| `/dashboard/*-vendedor`, `/dashboard/minhas-vendas` | cargo VENDEDOR |
+| `/dashboard/stats`, `/dashboard/ultimas-vendas`, `/dashboard/tributos` | cargo ADMINISTRADOR |
+| `/dashboard/vendas-periodo` | cargo ADMINISTRADOR ou VENDEDOR, que só recebe as próprias vendas |
+| `/dashboard/stats-vendedor`, `/dashboard/minhas-vendas` | cargo VENDEDOR |
 | `/dashboard/stats-estoque` | cargo GERENTE_ESTOQUE |
 
 As rotas de dashboard do vendedor identificam o funcionário pelo **id contido no
@@ -327,7 +352,7 @@ começa em zero e `size` vai de 1 a 100, com padrão 10. Sem `page`, a resposta 
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/produtos` | Lista os ativos |
-| GET | `/produtos?page=&size=&search=` | Lista paginada, com busca por nome, código, referência, categoria ou código de barras |
+| GET | `/produtos?page=&size=&search=` | Lista paginada, com busca por nome, código, referência, categoria, marca ou código de barras |
 | GET | `/produtos/inativos` | Lista os inativos (também aceita `page`, `size` e `search`) |
 | GET | `/produtos/{id}` | Busca por ID, inclusive inativo |
 | GET | `/produtos/buscar?nome=` | Busca por nome |
@@ -346,6 +371,11 @@ não enviado mantém o gravado. `icms`, `ipi`, `pis` e `cofins` são só informa
 
 No `PUT`, envie em `quantidadeAnterior` a quantidade que estava na tela: só a diferença entra no estoque, e
 uma venda feita nesse intervalo não se perde.
+
+`marca` é opcional, com até 100 letras. `promocao` leva `preco`, `inicio` e `fim`, os três juntos: o preço vale do
+início ao fim, com os dois dias incluídos, pela data do servidor. No `PUT`, sem `promocao` a gravada continua, e
+com os três nulos ela sai. A resposta traz `precoVigente`, que é o preço cobrado hoje na venda e no orçamento novo.
+O orçamento já feito mantém o preço combinado. O limite de desconto da categoria vale sobre o preço promocional.
 
 `categoria` precisa estar cadastrada em `/categorias`, ou ficar vazia.
 
@@ -508,15 +538,33 @@ já somado em `desconto`), `cfop` e `cst` (opcionais). Devolve os códigos e os
 tributos de cada item, com `valorSomado` e `somados`, os totais e a lista `avisos`. Com o cálculo desligado, devolve só
 `reformaAtiva: false`, com as listas vazias.
 
+### Aviso de estoque por e-mail — `/configuracoes/aviso-estoque`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/configuracoes/aviso-estoque` | A configuração, o último envio, o último erro e se o servidor tem os dados do e-mail |
+| PUT | `/configuracoes/aviso-estoque` | `ligado`, `destinatarios` (até 5, separados por vírgula) e `hora`, de 0 a 23 |
+| POST | `/configuracoes/aviso-estoque/testar` | Envia um teste na hora, que não conta como o aviso do dia |
+
+Sai no máximo um aviso por dia, e só quando há produto com menos da metade do estoque mínimo. Se o envio falhar,
+o servidor tenta de novo a cada 10 minutos.
+
+### Metas de venda — `/metas`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/metas/{mes}` | Metas do mês (`AAAA-MM`), da loja e de cada funcionário, com o vendido |
+| PUT | `/metas/{mes}` | Grava as metas; zero ou nulo apaga |
+| GET | `/metas/minha` | A meta deste mês de quem está logado |
+
+O vendido é o faturamento do relatório de vendas: desconta as devoluções e não conta as canceladas.
+
 ### Dashboard — `/dashboard`
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/dashboard/stats` | Indicadores gerais (admin) |
-| GET | `/dashboard/grafico` | Vendas dos últimos 7 dias |
+| GET | `/dashboard/vendas-periodo?dataInicio=&dataFim=` | Faturamento, quantidade, ticket médio e cada dia do período, com os números do relatório de vendas; o vendedor recebe só os próprios |
 | GET | `/dashboard/ultimas-vendas` | Últimas vendas |
 | GET | `/dashboard/tributos?dataInicio=&dataFim=` | Receita líquida, tributos da Reforma (CBS, IBS e IS) e legados (ICMS, ICMS-ST e IPI) gravados no período, e quanto deles somou ao total |
 | GET | `/dashboard/stats-vendedor` | Indicadores do vendedor |
-| GET | `/dashboard/grafico-vendedor` | Vendas do vendedor (7 dias) |
 | GET | `/dashboard/minhas-vendas` | Últimas vendas do vendedor |
 | GET | `/dashboard/stats-estoque` | Indicadores de estoque |
 
@@ -533,6 +581,9 @@ tributos de cada item, com `valorSomado` e `somados`, os totais e a lista `aviso
 | GET | `/relatorios/caixa?dataInicio=&dataFim=` | Caixas abertos no período, com esperado, contado e diferença, e o total por forma de pagamento |
 | GET | `/relatorios/clientes?dataInicio=&dataFim=` | Clientes com total e quantidade de compras; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/faturamento?ano=` | Faturamento por mês: bruto antes do desconto, líquido com desconto e juros |
+
+Na tela, cada relatório sai em PDF ou em planilha do Excel (`.xlsx`), com os mesmos números e filtros. A planilha
+tem uma aba de resumo e uma para cada tabela.
 
 O histórico do estoque começa na v2.7, com a quantidade que cada produto tinha. O custo no kardex é o do cadastro
 ou o da nota na hora do movimento, e não um custo médio.

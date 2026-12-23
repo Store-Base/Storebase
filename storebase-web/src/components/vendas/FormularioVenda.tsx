@@ -106,10 +106,10 @@ export function FormularioVenda({
         itens: itensDaVenda,
       })
       toast.success('Venda registrada.')
-      // O servidor usa o preço cadastrado, que pode ter mudado com o carrinho aberto.
+      // O servidor usa o preço de hoje, que pode ter mudado com o carrinho aberto.
       if (venda.total !== total) {
         toast.warning(
-          `Um preço mudou no cadastro: a venda foi gravada com o total de ${formatarMoeda(venda.total)}.`,
+          `Um preço mudou desde que o carrinho foi montado: a venda foi gravada com o total de ${formatarMoeda(venda.total)}.`,
           { duration: Infinity },
         )
       }

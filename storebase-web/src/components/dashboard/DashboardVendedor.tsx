@@ -1,20 +1,15 @@
 import { FileText, ShoppingCart, Users } from 'lucide-react'
-import {
-  buscarResumoVendedor,
-  listarGraficoVendedor,
-  listarMinhasVendas,
-} from '../../services/dashboard'
+import { buscarResumoVendedor, listarMinhasVendas } from '../../services/dashboard'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Indicadores, ResultadoConsulta } from '../ui'
 import { PainelVendas } from './PainelVendas'
 
-const consultar = () =>
-  Promise.all([buscarResumoVendedor(), listarGraficoVendedor(), listarMinhasVendas()])
+const consultar = () => Promise.all([buscarResumoVendedor(), listarMinhasVendas()])
 
 export function DashboardVendedor() {
   return (
     <ResultadoConsulta consultar={consultar}>
-      {([resumo, grafico, vendas]) => (
+      {([resumo, vendas]) => (
         <>
           <Indicadores
             itens={[
@@ -40,8 +35,7 @@ export function DashboardVendedor() {
             ]}
           />
           <PainelVendas
-            tituloGrafico="Minhas vendas nos últimos 7 dias"
-            grafico={grafico}
+            tituloPeriodo="Minhas vendas no período"
             tituloVendas="Minhas últimas vendas"
             vendas={vendas}
           />

@@ -2,6 +2,7 @@ package com.storebase;
 
 import com.jayway.jsonpath.JsonPath;
 import com.storebase.config.PreparacaoInicial;
+import com.storebase.repository.AvisoEstoqueRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -26,12 +27,14 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -64,6 +67,8 @@ class BancoRealTest {
     private JdbcTemplate jdbc;
     @Autowired
     private DataSource dataSource;
+    @Autowired
+    private AvisoEstoqueRepository avisoEstoqueRepository;
     @Autowired
     private PreparacaoInicial preparacao;
 
@@ -156,6 +161,15 @@ class BancoRealTest {
         ler("/tributos/matriz/vigente?ncm=84713012&uf=PR");
         alterar("/tributos/matriz/" + ultimo("matriz_tributaria"), regra);
         ler("/configuracoes/venda");
+        assertEquals(8, JsonPath.<Integer>read(ler("/configuracoes/aviso-estoque"), "$.aviso.hora")); // ninguem configurou
+        alterar("/configuracoes/aviso-estoque", "{\"ligado\":true,\"destinatarios\":\"a@loja.com; b@loja.com\",\"hora\":9}");
+        assertEquals("a@loja.com, b@loja.com",
+                JsonPath.read(ler("/configuracoes/aviso-estoque"), "$.aviso.destinatarios"));
+        chamar(HttpMethod.POST, "/configuracoes/aviso-estoque/testar", null, 400); // sem servidor de e-mail
+        avisoEstoqueRepository.registrarErro("sem internet");
+        avisoEstoqueRepository.registrarEnvio(LocalDate.now());
+        assertEquals(LocalDate.now(), avisoEstoqueRepository.buscar().orElseThrow().ultimoEnvio());
+        assertNull(avisoEstoqueRepository.buscar().orElseThrow().ultimoErro());
         criar("/formas-pagamento", "{\"nome\":\"Vale\",\"maximoParcelas\":2}");
         alterar("/formas-pagamento/VALE", "{\"nome\":\"Vale loja\",\"maximoParcelas\":3,\"ativo\":true}");
         ler("/formas-pagamento");
@@ -318,13 +332,42 @@ class BancoRealTest {
                 "/produtos-mais-vendidos?" + PERIODO, "/curva-abc?" + PERIODO)) {
             ler("/relatorios" + rota);
         }
-        for (String rota : List.of("/stats", "/grafico", "/ultimas-vendas", "/tributos?" + PERIODO)) {
+        for (String rota : List.of("/stats", "/vendas-periodo?" + PERIODO, "/ultimas-vendas", "/tributos?" + PERIODO)) {
             ler("/dashboard" + rota);
         }
         alterar("/configuracoes/venda", "{\"descontoPorItem\":true}");
 
+
+        // Dashboard: o periodo bate com o relatorio de vendas
+        String doRelatorio = ler("/relatorios/vendas?" + PERIODO);
+        String doPainel = ler("/dashboard/vendas-periodo?" + PERIODO);
+        assertEquals(JsonPath.<Double>read(doRelatorio, "$.totalGeral"), JsonPath.<Double>read(doPainel, "$.total"));
+        assertEquals(JsonPath.<Integer>read(doRelatorio, "$.quantidadeTotal"), JsonPath.<Integer>read(doPainel, "$.quantidade"));
+        assertEquals(JsonPath.<Double>read(doRelatorio, "$.ticketMedio"), JsonPath.<Double>read(doPainel, "$.ticketMedio"));
+
+        // Metas: a da loja soma todas as vendas; a da vendedora, so as dela
+        String mes = "/metas/" + YearMonth.now();
+        alterar(mes, "{\"loja\":9000,\"funcionarios\":[{\"id\":" + vera + ",\"valor\":800}]}");
+        alterar(mes, "{\"loja\":10000,\"funcionarios\":[{\"id\":" + vera + ",\"valor\":800}]}");
+        String metas = ler(mes);
+        assertEquals(10000.0, JsonPath.<Double>read(metas, "$.loja.valor"));
+        assertEquals(jdbc.queryForObject("SELECT SUM(valor_total - valor_devolvido) FROM pedido WHERE cancelada_em IS NULL",
+                Double.class), JsonPath.<Double>read(metas, "$.loja.vendido"));
+        assertEquals(List.of(800.0), JsonPath.read(metas, "$.funcionarios[?(@.id==" + vera + ")].valor"));
+        String outroMes = "/metas/" + YearMonth.now().plusMonths(1);
+        alterar(outroMes, "{\"loja\":1}");
+        alterar(outroMes, "{\"loja\":null}");
+        assertEquals(2, contar("meta_venda"));
+
+        conferirPromocao(produto, cliente);
+
         token = JsonPath.read(entrar("vera", "senha-da-vera"), "$.token");
-        for (String rota : List.of("/stats-vendedor", "/grafico-vendedor", "/minhas-vendas")) {
+        String daVendedora = ler("/metas/minha");
+        assertEquals(800.0, JsonPath.<Double>read(daVendedora, "$.valor"));
+        assertEquals(0.0, JsonPath.<Double>read(daVendedora, "$.vendido"));
+        assertEquals(0, JsonPath.<Integer>read(ler("/dashboard/vendas-periodo?" + PERIODO), "$.quantidade"));
+        chamar(HttpMethod.GET, mes, null, 403);
+        for (String rota : List.of("/stats-vendedor", "/minhas-vendas")) {
             ler("/dashboard" + rota);
         }
         // Telas por funcionario: a vendedora perde as vendas e ganha o estoque
@@ -349,17 +392,19 @@ class BancoRealTest {
         token = JsonPath.read(entrar("dono", SENHA), "$.token");
         String doProduto = ler("/auditoria?entidade=PRODUTO&search=teste t-1&size=50&" + PERIODO);
         assertEquals(List.of("REATIVACAO", "INATIVACAO", "ALTERACAO", "CADASTRO"),
-                JsonPath.<List<String>>read(doProduto, "$.content[*].acao").subList(1, 5));
-        assertEquals("custo", JsonPath.read(doProduto, "$.content[0].alteracoes[0].campo")); // da nota
+                JsonPath.<List<String>>read(doProduto, "$.content[*].acao").subList(3, 7)); // antes, as duas da promocao
+        assertEquals("custo", JsonPath.read(doProduto, "$.content[2].alteracoes[0].campo")); // da nota
+        assertEquals(List.of("custo", "marca", "preco_promocional", "promocao_fim", "promocao_inicio"),
+                JsonPath.read(doProduto, "$.content[1].alteracoes[*].campo"));
         assertEquals("[{\"campo\":\"preco_venda\",\"antes\":100.0,\"depois\":120.0}]",
-                JsonPath.parse(JsonPath.<Object>read(doProduto, "$.content[3].alteracoes")).jsonString().replace("100.00", "100.0"));
-        assertEquals("Administrador", JsonPath.read(doProduto, "$.content[3].funcionario"));
+                JsonPath.parse(JsonPath.<Object>read(doProduto, "$.content[5].alteracoes")).jsonString().replace("100.00", "100.0"));
+        assertEquals("Administrador", JsonPath.read(doProduto, "$.content[5].funcionario"));
         String daEquipe = ler("/auditoria?entidade=FUNCIONARIO&size=100");
         assertTrue(daEquipe.contains("\"campo\":\"senha\",\"antes\":null,\"depois\":null"));
         assertTrue(daEquipe.contains("\"campo\":\"telas\""));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE alteracoes::text LIKE '%$2%'", Integer.class));
-        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO",
-                "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "PRODUTO"),
+        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_AVISO", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO",
+                "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "META", "PRODUTO"),
                 jdbc.queryForList("SELECT DISTINCT entidade FROM auditoria ORDER BY 1", String.class));
         ler("/auditoria?funcionarioId=" + vera);
         token = daVeraAntes;
@@ -376,12 +421,46 @@ class BancoRealTest {
         chamar(HttpMethod.GET, "/produtos", null, 401);
     }
 
+    /** A promocao vale na venda e no orcamento novo; o orcamento feito antes e o produto fora das datas nao mudam. */
+    private void conferirPromocao(int produto, int cliente) throws Exception {
+        alterar("/configuracoes/venda", "{\"descontoPorItem\":false}");
+        String rota = "/produtos/" + produto;
+        int antigo = JsonPath.read(criar("/orcamentos", orcamento(cliente, produto, 1)), "$.id");
+        LocalDate hoje = LocalDate.now();
+        promover(produto, "{\"preco\":60,\"inicio\":\"" + hoje + "\",\"fim\":\"" + hoje + "\"}");
+        assertEquals(60.0, JsonPath.<Double>read(ler(rota), "$.precoVigente"));
+        assertEquals(List.of(produto), JsonPath.read(ler("/produtos?page=0&search=MARCA X"), "$.content[*].id"));
+        String corpo = "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":1}]}";
+        assertEquals(60.0, precoDaVenda(JsonPath.read(criar("/vendas", corpo), "$.id")));
+        chamar(HttpMethod.POST, "/orcamentos/" + antigo + "/converter", null, 201);
+        assertEquals(90.0, precoDaVenda(ultimo("pedido")));
+
+        alterar(rota, produto("T-1", 120, "7891000100103").replace("}", ",\"quantidadeAnterior\":10}")); // sem mandar: fica
+        assertEquals(60.0, JsonPath.<Double>read(ler(rota), "$.precoVigente"));
+        jdbc.update("UPDATE produto SET promocao_inicio = promocao_inicio - 2, promocao_fim = promocao_fim - 1 WHERE id = ?", produto);
+        assertEquals(120.0, JsonPath.<Double>read(ler(rota), "$.precoVigente"));
+        assertEquals(120.0, precoDaVenda(JsonPath.read(criar("/vendas", corpo), "$.id")));
+        promover(produto, "{\"preco\":null,\"inicio\":null,\"fim\":null}");
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM produto WHERE id = ? AND preco_promocional IS NULL "
+                + "AND marca = 'Marca X'", Integer.class, produto));
+        alterar("/configuracoes/venda", "{\"descontoPorItem\":true}");
+    }
+
+    private void promover(int produto, String promocao) throws Exception {
+        alterar("/produtos/" + produto, produto("T-1", 120, "7891000100103")
+                .replace("}", ",\"quantidadeAnterior\":10,\"marca\":\"Marca X\",\"promocao\":" + promocao + "}"));
+    }
+
+    private double precoDaVenda(int venda) {
+        return jdbc.queryForObject("SELECT preco_unitario FROM item_pedido WHERE pedido_id = ?", Double.class, venda);
+    }
+
     /** Tudo que soma ou lista vendas para o administrador, menos a tela de vendas, que mostra as canceladas. */
     private String somasDasVendas() throws Exception {
         StringBuilder somas = new StringBuilder();
         for (String rota : List.of("/relatorios/vendas?" + PERIODO, "/relatorios/faturamento?ano=" + LocalDate.now().getYear(),
                 "/relatorios/produtos?" + PERIODO, "/relatorios/clientes?" + PERIODO, "/relatorios/curva-abc?" + PERIODO,
-                "/relatorios/produtos-mais-vendidos?" + PERIODO, "/dashboard/grafico", "/dashboard/ultimas-vendas",
+                "/relatorios/produtos-mais-vendidos?" + PERIODO, "/dashboard/vendas-periodo?" + PERIODO, "/dashboard/ultimas-vendas",
                 "/dashboard/tributos?" + PERIODO)) {
             somas.append(ler(rota)).append('\n');
         }

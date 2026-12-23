@@ -10,9 +10,11 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CATEGORIA: 'Categoria',
   MATRIZ_TRIBUTARIA: 'Matriz tributária',
   FORMA_PAGAMENTO: 'Forma de pagamento',
+  META: 'Meta de venda',
   LOJA: 'Dados da loja',
   CONFIGURACAO_VENDA: 'Configuração de venda e caixa',
   CONFIGURACAO_TRIBUTARIA: 'Configuração de impostos',
+  CONFIGURACAO_AVISO: 'Aviso de estoque por e-mail',
 }
 
 export const NOME_ACAO: Record<AcaoAuditoria, string> = {
@@ -34,6 +36,7 @@ const NOME_CAMPO: Record<string, string> = {
   aliq_is: 'Alíquota do IS',
   atividade: 'Atividade',
   ativo: 'Ativo',
+  aviso_ligado: 'Aviso ligado',
   bairro: 'Bairro',
   c_class_trib: 'cClassTrib',
   cargo: 'Cargo',
@@ -59,10 +62,12 @@ const NOME_CAMPO: Record<string, string> = {
   cst_ipi: 'CST do IPI',
   custo: 'Custo',
   desconto_por_item: 'Desconto por item',
+  destinatarios: 'E-mail de quem recebe',
   email: 'E-mail',
   endereco: 'Endereço',
   estoque_minimo: 'Estoque mínimo',
   finalidade_compra: 'Finalidade da compra',
+  hora: 'Hora do envio',
   icms: 'ICMS',
   incide_imposto_seletivo: 'Incide Imposto Seletivo',
   indicador_ie: 'Indicador da inscrição estadual',
@@ -74,6 +79,7 @@ const NOME_CAMPO: Record<string, string> = {
   limite_desconto: 'Limite de desconto (%)',
   login: 'Login',
   logradouro: 'Logradouro',
+  marca: 'Marca',
   maximo_parcelas: 'Máximo de parcelas',
   mva_st: 'MVA do ICMS-ST',
   ncm: 'NCM',
@@ -85,7 +91,10 @@ const NOME_CAMPO: Record<string, string> = {
   perc_reducao: 'Redução do IBS e da CBS (%)',
   perc_reducao_icms: 'Redução da base do ICMS (%)',
   pis: 'PIS',
+  preco_promocional: 'Preço promocional',
   preco_venda: 'Preço de venda',
+  promocao_fim: 'Fim da promoção',
+  promocao_inicio: 'Início da promoção',
   razao_social: 'Razão social',
   reforma_ativa: 'Reforma Tributária ativa',
   regime_caixa: 'Regime de caixa',
@@ -98,12 +107,21 @@ const NOME_CAMPO: Record<string, string> = {
   uf: 'UF',
   uf_destino: 'UF de destino',
   unidade_tributavel: 'Unidade tributável',
+  valor: 'Valor',
   valor_is_unitario: 'IS por unidade',
   vigencia_fim: 'Fim da vigência',
   vigencia_inicio: 'Início da vigência',
 }
 
-const EM_REAIS = ['custo', 'limite_credito', 'preco_venda', 'salario', 'valor_is_unitario']
+const EM_REAIS = [
+  'custo',
+  'limite_credito',
+  'preco_promocional',
+  'preco_venda',
+  'salario',
+  'valor',
+  'valor_is_unitario',
+]
 
 export function nomeCampo(campo: string): string {
   return NOME_CAMPO[campo] ?? campo

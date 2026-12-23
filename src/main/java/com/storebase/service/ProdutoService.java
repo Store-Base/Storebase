@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -13,10 +14,12 @@ import com.storebase.model.OrigemEstoque;
 import com.storebase.model.OrigemEstoque.Tipo;
 import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
+import com.storebase.model.Promocao;
 import com.storebase.model.SituacaoEstoque;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.ProdutoRepository;
+import com.storebase.util.Dinheiro;
 import com.storebase.util.TextoUtil;
 
 @Service
@@ -35,6 +38,7 @@ public class ProdutoService {
     private CategoriaService categoriaService;
 
     private static final int TAMANHO_MOTIVO = 255;
+    private static final int TAMANHO_MARCA = 100;
 
     @Transactional
     public void cadastrar(Produto produto) {
@@ -58,6 +62,8 @@ public class ProdutoService {
         prepararCodigoBarras(produto);
         prepararDadosFiscais(produto, new Produto());
         produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
+        produto.setMarca(TextoUtil.limitar(produto.getMarca(), TAMANHO_MARCA));
+        prepararPromocao(produto, null);
         produtoRepository.salvar(produto);
         auditoria.registrarCadastro(Entidade.PRODUTO, produto.getId());
     }
@@ -81,6 +87,9 @@ public class ProdutoService {
         prepararCodigoBarras(produto);
         prepararDadosFiscais(produto, existente);
         produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
+        produto.setMarca(produto.getMarca() == null
+                ? existente.getMarca() : TextoUtil.limitar(produto.getMarca(), TAMANHO_MARCA));
+        prepararPromocao(produto, existente.getPromocao());
         // Inativar e reativar tem rotas proprias; editar nao muda isso.
         produto.setAtivo(existente.isAtivo());
 
@@ -232,6 +241,34 @@ public class ProdutoService {
                     throw new IllegalArgumentException("O código de barras " + limpo + " já é do produto "
                             + (outro.isAtivo() ? "" : "inativo ") + outro.getNome() + ".");
                 });
+    }
+
+    /** Nao enviada, vale a gravada; com os tres campos nulos, sai do produto. */
+    private static void prepararPromocao(Produto produto, Promocao gravada) {
+        Promocao promocao = produto.getPromocao() == null ? gravada : produto.getPromocao();
+        if (promocao == null || promocao.vazia()) {
+            produto.setPromocao(null);
+            return;
+        }
+        if (promocao.incompleta()) {
+            throw new IllegalArgumentException("Informe o preço, o início e o fim da promoção.");
+        }
+        promocao = new Promocao(Dinheiro.arredondar(promocao.preco()), promocao.inicio(), promocao.fim());
+        produto.setPromocao(promocao);
+        LocalDate hoje = LocalDate.now();
+        // A promocao que ja acabou nao impede uma mudanca no resto do cadastro.
+        if (promocao.equals(gravada) && promocao.encerradaEm(hoje)) {
+            return;
+        }
+        if (promocao.preco() <= 0 || promocao.preco() >= produto.getPrecoVenda()) {
+            throw new IllegalArgumentException("O preço promocional deve ser maior que zero e menor que o de venda.");
+        }
+        if (promocao.fim().isBefore(promocao.inicio())) {
+            throw new IllegalArgumentException("O fim da promoção não pode ser antes do início.");
+        }
+        if (promocao.encerradaEm(hoje)) {
+            throw new IllegalArgumentException("O fim da promoção já passou.");
+        }
     }
 
     /** Campo fiscal nao enviado mantem o que estava gravado; vazio apaga o NCM e o CEST. */
