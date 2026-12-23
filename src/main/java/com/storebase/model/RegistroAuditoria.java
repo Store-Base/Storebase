@@ -23,6 +23,9 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         MATRIZ_TRIBUTARIA("matriz_tributaria", "id::text",
                 "'NCM ' || ncm || ' em ' || uf_destino || COALESCE(' (' || codigo_ibge_destino || ')', '')"),
         FORMA_PAGAMENTO("forma_pagamento", "codigo", "nome"),
+        META("meta_venda", "to_char(mes, 'YYYY-MM') || '-' || COALESCE(usuario_id::text, 'loja')",
+                "'Meta de ' || to_char(mes, 'MM/YYYY') || ', ' || COALESCE((SELECT u.nome FROM usuario u "
+                        + "WHERE u.id = usuario_id), 'loja')"),
         LOJA("emitente", "id::text", "razao_social"),
         CONFIGURACAO_VENDA("configuracao_venda", "id::text", "'Venda e caixa'"),
         CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'");

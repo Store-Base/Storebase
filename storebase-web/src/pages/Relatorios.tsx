@@ -16,7 +16,7 @@ import {
 import { RelatorioVendasPeriodo } from '../components/relatorios/RelatorioVendasPeriodo'
 import { Campo, Cartao, Vazio } from '../components/ui'
 import type { Periodo } from '../types'
-import { dataIso } from '../utils/datas'
+import { dataIso, erroPeriodo } from '../utils/datas'
 
 const PRIMEIRO_ANO = 2000
 const ULTIMO_ANO = 2100
@@ -29,14 +29,10 @@ export default function Relatorios() {
   const [dataFim, setDataFim] = useState(dataIso(hoje))
   const [textoAno, setTextoAno] = useState(String(hoje.getFullYear()))
 
-  const erroPeriodo =
-    !dataInicio || !dataFim
-      ? 'Informe as duas datas.'
-      : dataInicio > dataFim
-        ? 'A data inicial não pode passar da final.'
-        : undefined
   // Estável enquanto as datas não mudam, para não consultar de novo.
   const periodo = useMemo(() => ({ dataInicio, dataFim }), [dataInicio, dataFim])
+
+  const erroDatas = erroPeriodo(periodo)
 
   const ano = Number(textoAno)
   const erroAno =
@@ -45,7 +41,7 @@ export default function Relatorios() {
       : `Informe um ano de ${PRIMEIRO_ANO} a ${ULTIMO_ANO}.`
 
   function noPeriodo(mostrar: (periodo: Periodo) => ReactNode) {
-    return erroPeriodo ? <Vazio titulo={erroPeriodo} /> : mostrar(periodo)
+    return erroDatas ? <Vazio titulo={erroDatas} /> : mostrar(periodo)
   }
 
   function conteudo() {

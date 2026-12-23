@@ -1,5 +1,5 @@
 import type { Produto } from '../../types'
-import { dataIso } from '../../utils/datas'
+import { ehFutura } from '../../utils/datas'
 import { formatarData, formatarMoeda } from '../../utils/formatadores'
 
 /** O preço de hoje e, com promoção em andamento ou marcada, até quando ou a partir de quando ela vale. */
@@ -18,7 +18,7 @@ export function PrecoDoProduto({ produto }: { produto: Produto }) {
   return (
     <>
       {formatarMoeda(precoVenda)}
-      {promocao && promocao.inicio > dataIso(new Date()) && (
+      {promocao && ehFutura(promocao.inicio) && (
         <span className="block text-xs text-texto-suave">
           {formatarMoeda(promocao.preco)} a partir de {formatarData(promocao.inicio)}
         </span>

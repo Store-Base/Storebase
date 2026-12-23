@@ -460,3 +460,12 @@ ALTER TABLE produto ADD COLUMN IF NOT EXISTS marca VARCHAR(100);
 ALTER TABLE produto ADD COLUMN IF NOT EXISTS preco_promocional DECIMAL(10,2);
 ALTER TABLE produto ADD COLUMN IF NOT EXISTS promocao_inicio DATE;
 ALTER TABLE produto ADD COLUMN IF NOT EXISTS promocao_fim DATE;
+
+-- M35 feature/metas-vendas (mes é sempre o dia 1º; usuario_id nulo é a meta da loja)
+CREATE TABLE IF NOT EXISTS meta_venda (
+    id SERIAL PRIMARY KEY,
+    mes DATE NOT NULL,
+    usuario_id INT REFERENCES usuario(id),
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_meta_venda ON meta_venda (mes, COALESCE(usuario_id, 0));

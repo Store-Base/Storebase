@@ -13,6 +13,7 @@ import { Estoque } from '../pages/Estoque'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
 import { MatrizTributaria } from '../pages/MatrizTributaria'
+import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
@@ -55,6 +56,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/relatorios/mais-vendidos': Relatorios,
   '/relatorios/curva-abc': Relatorios,
   '/relatorios/caixa': Relatorios,
+  '/metas': Metas,
   '/matriz-tributaria': MatrizTributaria,
   '/configuracoes': Configuracoes,
   '/auditoria': Auditoria,

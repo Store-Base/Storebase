@@ -19,6 +19,7 @@ public final class Acesso {
     public static final String CAIXA = "hasAuthority('TELA_CAIXA')";
     public static final String ESTOQUE = "hasAuthority('TELA_ESTOQUE')";
     public static final String ENTRADAS = "hasAuthority('TELA_ENTRADAS')";
+    public static final String METAS = "hasAuthority('TELA_METAS')";
     public static final String MATRIZ_TRIBUTARIA = "hasAuthority('TELA_MATRIZ_TRIBUTARIA')";
     public static final String CONFIGURACOES = "hasAuthority('TELA_CONFIGURACOES')";
     public static final String AUDITORIA = "hasAuthority('TELA_AUDITORIA')";

@@ -34,10 +34,12 @@ export interface ResumoEstoque {
   alertas: AlertaEstoque[]
 }
 
-export interface PontoGrafico {
-  /** MM-DD. Dia sem venda não vem na lista. */
-  data: string
+export interface VendasPeriodo {
+  quantidade: number
   total: number
+  ticketMedio: number
+  /** Datas em AAAA-MM-DD. Dia sem venda não vem na lista. */
+  porDia: { data: string; quantidade: number; total: number }[]
 }
 
 export interface VendaResumo {

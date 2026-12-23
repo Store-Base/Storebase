@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   ShoppingCart,
+  Target,
   UserCheck,
   Users,
   Wallet,
@@ -190,6 +191,12 @@ export const TELAS: Tela[] = [
     regimeCaixa: true,
     grupo: RELATORIOS,
     nomeNoGrupo: 'Caixa',
+  },
+  {
+    caminho: '/metas',
+    titulo: 'Metas de venda',
+    codigo: 'METAS',
+    icone: Target,
   },
   {
     caminho: '/matriz-tributaria',

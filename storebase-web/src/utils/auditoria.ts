@@ -10,6 +10,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CATEGORIA: 'Categoria',
   MATRIZ_TRIBUTARIA: 'Matriz tributária',
   FORMA_PAGAMENTO: 'Forma de pagamento',
+  META: 'Meta de venda',
   LOJA: 'Dados da loja',
   CONFIGURACAO_VENDA: 'Configuração de venda e caixa',
   CONFIGURACAO_TRIBUTARIA: 'Configuração de impostos',
@@ -102,6 +103,7 @@ const NOME_CAMPO: Record<string, string> = {
   uf: 'UF',
   uf_destino: 'UF de destino',
   unidade_tributavel: 'Unidade tributável',
+  valor: 'Valor',
   valor_is_unitario: 'IS por unidade',
   vigencia_fim: 'Fim da vigência',
   vigencia_inicio: 'Início da vigência',
@@ -113,6 +115,7 @@ const EM_REAIS = [
   'preco_promocional',
   'preco_venda',
   'salario',
+  'valor',
   'valor_is_unitario',
 ]
 

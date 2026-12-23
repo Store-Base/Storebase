@@ -39,6 +39,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
   {
     titulo: 'Administração',
     telas: [
+      ['METAS', 'Metas de venda'],
       ['MATRIZ_TRIBUTARIA', 'Matriz tributária'],
       ['CONFIGURACOES', 'Configurações'],
       ['AUDITORIA', 'Auditoria'],

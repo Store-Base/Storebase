@@ -1,11 +1,11 @@
 import type {
   PainelTributos,
   Periodo,
-  PontoGrafico,
   ResumoAdministrador,
   ResumoEstoque,
   ResumoVendedor,
   VendaResumo,
+  VendasPeriodo,
 } from '../types'
 import { http } from './http'
 
@@ -15,8 +15,9 @@ export async function buscarResumoAdministrador(): Promise<ResumoAdministrador> 
   return (await http.get<ResumoAdministrador>('/dashboard/stats')).data
 }
 
-export async function listarGraficoVendas(): Promise<PontoGrafico[]> {
-  return (await http.get<PontoGrafico[]>('/dashboard/grafico')).data
+/** As da loja, para o administrador, e só as próprias, para o vendedor. */
+export async function buscarVendasPeriodo(periodo: Periodo): Promise<VendasPeriodo> {
+  return (await http.get<VendasPeriodo>('/dashboard/vendas-periodo', { params: periodo })).data
 }
 
 export async function listarUltimasVendas(): Promise<VendaResumo[]> {
@@ -29,10 +30,6 @@ export async function buscarPainelTributos(periodo: Periodo): Promise<PainelTrib
 
 export async function buscarResumoVendedor(): Promise<ResumoVendedor> {
   return (await http.get<ResumoVendedor>('/dashboard/stats-vendedor')).data
-}
-
-export async function listarGraficoVendedor(): Promise<PontoGrafico[]> {
-  return (await http.get<PontoGrafico[]>('/dashboard/grafico-vendedor')).data
 }
 
 export async function listarMinhasVendas(): Promise<VendaResumo[]> {

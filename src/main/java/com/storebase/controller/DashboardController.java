@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.model.PainelTributos;
+import com.storebase.model.VendasPeriodo;
 import com.storebase.repository.DashboardRepository;
 import com.storebase.service.TributosVendaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,10 +31,20 @@ public class DashboardController {
         return dashboardRepository.getAdminStats();
     }
 
-    @GetMapping("/grafico")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public List<Map<String, Object>> getGrafico() {
-        return dashboardRepository.getGrafico7Dias();
+    @Operation(summary = "Vendas do periodo, no total e por dia",
+            description = "O administrador ve as da loja; o vendedor, so as dele. Os numeros sao os do relatorio de vendas.")
+    @GetMapping("/vendas-periodo")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'VENDEDOR')")
+    public VendasPeriodo getVendasPeriodo(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim, Authentication auth) {
+        if (dataInicio.isAfter(dataFim)) {
+            throw new IllegalArgumentException("A data inicial não pode passar da final.");
+        }
+        boolean administrador = auth.getAuthorities().stream()
+                .anyMatch(autoridade -> "ROLE_ADMINISTRADOR".equals(autoridade.getAuthority()));
+        return VendasPeriodo.de(dashboardRepository.getVendasPorDia(dataInicio, dataFim,
+                administrador ? null : funcIdDoToken(auth)));
     }
 
     @GetMapping("/ultimas-vendas")
@@ -57,12 +68,6 @@ public class DashboardController {
     @PreAuthorize("hasRole('VENDEDOR')")
     public Map<String, Object> getStatsVendedor(Authentication auth) {
         return dashboardRepository.getStatsVendedor(funcIdDoToken(auth));
-    }
-
-    @GetMapping("/grafico-vendedor")
-    @PreAuthorize("hasRole('VENDEDOR')")
-    public List<Map<String, Object>> getGraficoVendedor(Authentication auth) {
-        return dashboardRepository.getGraficoVendedor(funcIdDoToken(auth));
     }
 
     @GetMapping("/minhas-vendas")
