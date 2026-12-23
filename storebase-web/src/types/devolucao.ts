@@ -11,6 +11,8 @@ export interface Devolucao {
   funcionario: string
   valorDinheiro: number
   valorCredito: number
+  /** O que deixou de ser cobrado de uma venda a prazo. */
+  valorAbatido: number
   valorTotal: number
   motivo: string | null
   itens: {
@@ -39,6 +41,8 @@ export interface VendaDisponivel {
   venda: Venda
   /** O que foi pago com crédito só volta como crédito. */
   dinheiroDisponivel: number
+  /** O que o cliente ainda deve da venda: a devolução abate isso primeiro. */
+  aReceber: number
   itens: ItemDisponivel[]
 }
 

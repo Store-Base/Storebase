@@ -2,6 +2,7 @@ import {
   Boxes,
   ChartColumn,
   FileText,
+  HandCoins,
   History,
   Landmark,
   type LucideIcon,
@@ -40,6 +41,7 @@ const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
 const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
+const FINANCEIRO: GrupoMenu = { titulo: 'Pagar/Receber', icone: HandCoins }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
 
 /**
@@ -114,6 +116,30 @@ export const TELAS: Tela[] = [
     codigo: 'CAIXA',
     regimeCaixa: true,
     icone: Wallet,
+  },
+  {
+    caminho: '/receber',
+    titulo: 'Baixa a receber',
+    codigo: 'CONTAS_RECEBER',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/debitos',
+    titulo: 'Lançamento de débito',
+    codigo: 'DEBITO_CLIENTE',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/pagar',
+    titulo: 'Baixa a pagar',
+    codigo: 'CONTAS_PAGAR',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/faturas',
+    titulo: 'Faturas',
+    codigo: 'FATURAS',
+    grupo: FINANCEIRO,
   },
   {
     caminho: '/estoque',

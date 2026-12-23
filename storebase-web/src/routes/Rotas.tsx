@@ -7,9 +7,13 @@ import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
 import { Clientes } from '../pages/Clientes'
 import { Configuracoes } from '../pages/Configuracoes'
+import { ContasPagar } from '../pages/ContasPagar'
+import { ContasReceber } from '../pages/ContasReceber'
+import { Debitos } from '../pages/Debitos'
 import { Devolucoes } from '../pages/Devolucoes'
 import { Entradas } from '../pages/Entradas'
 import { Estoque } from '../pages/Estoque'
+import { Faturas } from '../pages/Faturas'
 import { Fornecedores } from '../pages/Fornecedores'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
@@ -46,6 +50,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/vendas/nova': NovaVenda,
   '/devolucoes': Devolucoes,
   '/caixa': Caixa,
+  '/receber': ContasReceber,
+  '/debitos': Debitos,
+  '/pagar': ContasPagar,
+  '/faturas': Faturas,
   '/estoque': Estoque,
   '/entradas': Entradas,
   '/pedidos-compra': PedidosCompra,

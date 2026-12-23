@@ -16,8 +16,10 @@ import {
   itemParaGravar,
   precoComMargem,
 } from '../../utils/entrada'
+import { type ParcelaDigitada, parcelaValida } from '../../utils/financeiro'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { Botao, CaixaMarcar, Campo, Cartao, Confirmacao, Selecao } from '../ui'
+import { ContaAPagarDaNota } from './ContaAPagarDaNota'
 import { ItemDaEntrada } from './ItemDaEntrada'
 
 interface FormularioEntradaProps {
@@ -57,6 +59,15 @@ export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: Formu
     () => nota?.itens.map(itemDaNota) ?? pedido?.itens.map(itemDoPedido) ?? [itemVazio(0)],
   )
   const proximo = useRef(1)
+  // As duplicatas do XML já vêm como parcelas a pagar.
+  const [parcelas, setParcelas] = useState<ParcelaDigitada[]>(
+    () =>
+      nota?.duplicatas.map(({ vencimento, valor }, chave) => ({
+        chave,
+        vencimento,
+        valor: valor.toFixed(2),
+      })) ?? [],
+  )
   const [atualizarCusto, setAtualizarCusto] = useState(true)
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
@@ -104,6 +115,7 @@ export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: Formu
     setTentou(true)
     if (itens.length === 0 || Object.values(errosNota).some(Boolean)) return
     if (itens.some((item) => Object.keys(errosDoItem(item)).length > 0)) return
+    if (!parcelas.every(parcelaValida)) return
     setConfirmando(true)
   }
 
@@ -119,6 +131,7 @@ export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: Formu
         dataEmissao: cabecalho.dataEmissao || null,
         atualizarCusto,
         pedidoCompraId: atendiveis.find(({ id }) => String(id) === pedidoId)?.id ?? null,
+        parcelas: parcelas.map(({ vencimento, valor }) => ({ vencimento, valor: Number(valor) })),
         itens: itens.map(itemParaGravar),
       })
       toast.success(`Entrada ${formatarCodigo(id)} registrada. O estoque foi atualizado.`)
@@ -242,6 +255,8 @@ export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: Formu
           <Plus aria-hidden className="size-4" /> Adicionar item
         </Botao>
       </Cartao>
+
+      <ContaAPagarDaNota parcelas={parcelas} total={total} tentou={tentou} aoMudar={setParcelas} />
 
       <Cartao>
         <CaixaMarcar

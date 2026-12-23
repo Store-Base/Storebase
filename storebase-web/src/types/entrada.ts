@@ -1,3 +1,4 @@
+import type { ParcelaAPagar } from './financeiro'
 import type { ProdutoEntrada } from './produto'
 
 /** Entrada de mercadoria pela nota do fornecedor. */
@@ -54,6 +55,8 @@ export interface NotaLida {
   /** Código da entrada em que a nota já foi lançada. */
   entradaAnterior: number | null
   itens: ItemNotaLida[]
+  /** Parcelas de cobrança que vieram na nota. */
+  duplicatas: ParcelaAPagar[]
 }
 
 export type ProdutoNovo = Pick<
@@ -71,6 +74,8 @@ export interface EntradaNotaPedido {
   atualizarCusto: boolean
   /** O pedido de compra que a nota atende. */
   pedidoCompraId: number | null
+  /** As contas a pagar desta nota. Vazio, nenhuma. */
+  parcelas: ParcelaAPagar[]
   /** Cada item tem um produto da loja ou um novo. */
   itens: {
     produtoId: number | null

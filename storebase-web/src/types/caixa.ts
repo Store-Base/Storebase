@@ -1,10 +1,13 @@
-export type TipoMovimentoCaixa = 'VENDA' | 'CANCELAMENTO' | 'DEVOLUCAO' | 'REFORCO' | 'RETIRADA'
+export type TipoMovimentoCaixa = 'VENDA' | 'CANCELAMENTO' | 'DEVOLUCAO' | 'REFORCO' | 'RETIRADA' | 'RECEBIMENTO' | 'PAGAMENTO'
 
 /** Vendas e devoluções de uma forma de pagamento, sem reforço e retirada. */
 export interface FormaDoCaixa {
   forma: string
   vendas: number
   devolucoes: number
+  /** Baixas de contas a receber e a pagar. */
+  recebimentos: number
+  pagamentos: number
   total: number
 }
 
@@ -38,6 +41,8 @@ export interface Caixa {
   reforcos: number
   retiradas: number
   devolucoes: number
+  recebimentos: number
+  pagamentos: number
   formas: FormaDoCaixa[]
   /** Nulos nas listas. */
   movimentos: MovimentoCaixa[] | null
@@ -53,6 +58,8 @@ export interface RelatorioCaixa {
     reforcos: number
     retiradas: number
     devolucoes: number
+    recebimentos: number
+    pagamentos: number
     /** Só dos caixas já fechados. */
     diferenca: number
     formas: FormaDoCaixa[]

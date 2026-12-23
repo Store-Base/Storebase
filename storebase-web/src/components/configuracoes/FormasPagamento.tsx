@@ -8,6 +8,7 @@ import { MAXIMO_PARCELAS } from '../../utils/pagamento'
 import {
   Botao,
   BotaoIcone,
+  CaixaMarcar,
   Campo,
   Carregando,
   type Coluna,
@@ -42,6 +43,11 @@ export function FormasPagamento() {
       titulo: 'Parcelas',
       celula: ({ maximoParcelas }) =>
         maximoParcelas === 1 ? 'Só à vista' : `Até ${maximoParcelas}x`,
+    },
+    {
+      titulo: 'Recebimento',
+      celula: ({ aPrazo, diasPrazo }) =>
+        aPrazo ? `A prazo, ${diasPrazo} dias por parcela` : 'Na hora',
     },
     {
       titulo: 'Situação',
@@ -117,14 +123,25 @@ function FormularioForma({
   const idForm = useId()
   const [nome, setNome] = useState(forma?.nome ?? '')
   const [maximoParcelas, setMaximoParcelas] = useState(forma?.maximoParcelas ?? 1)
+  const [aPrazo, setAPrazo] = useState(forma?.aPrazo ?? false)
+  const [diasPrazo, setDiasPrazo] = useState(String(forma?.diasPrazo ?? 30))
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
+
+  const dias = Number(diasPrazo)
+  const erroDias =
+    Number.isInteger(dias) && dias >= 1 && dias <= 365 ? undefined : 'De 1 a 365 dias.'
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    if (!nome.trim()) return
-    const entrada = { nome: nome.trim(), maximoParcelas }
+    if (!nome.trim() || (aPrazo && erroDias)) return
+    const entrada = {
+      nome: nome.trim(),
+      maximoParcelas,
+      aPrazo,
+      diasPrazo: aPrazo ? Number(diasPrazo) : undefined,
+    }
     setSalvando(true)
     try {
       if (forma) await atualizarFormaPagamento(forma.codigo, entrada)
@@ -172,6 +189,26 @@ function FormularioForma({
           value={String(maximoParcelas)}
           onChange={(evento) => setMaximoParcelas(Number(evento.target.value))}
         />
+        {forma?.codigo !== 'DINHEIRO' && (
+          <CaixaMarcar
+            rotulo="Venda a prazo (fiado)"
+            dica="A venda gera contas a receber, e o dinheiro só entra na baixa. Exige cliente."
+            checked={aPrazo}
+            onChange={(evento) => setAPrazo(evento.target.checked)}
+          />
+        )}
+        {aPrazo && (
+          <Campo
+            rotulo="Dias até cada parcela"
+            type="number"
+            min={1}
+            max={365}
+            inputMode="numeric"
+            value={diasPrazo}
+            onChange={(evento) => setDiasPrazo(evento.target.value)}
+            erro={tentou ? erroDias : undefined}
+          />
+        )}
       </form>
     </Modal>
   )

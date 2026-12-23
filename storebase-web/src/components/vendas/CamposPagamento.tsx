@@ -26,6 +26,7 @@ export function CamposPagamento({ desconto, pagamento, mostrarErros }: CamposPag
     setCredito,
   } = pagamento
   const idDesconto = useId()
+  const aPrazo = formas.find(({ codigo, aPrazo }) => codigo === campos.forma && aPrazo)
 
   return (
     <>
@@ -89,6 +90,11 @@ export function CamposPagamento({ desconto, pagamento, mostrarErros }: CamposPag
             }))}
             value={campos.forma}
             onChange={(evento) => mudarForma(evento.target.value)}
+            dica={
+              aPrazo
+                ? `Vira conta a receber, com a primeira parcela em ${aPrazo.diasPrazo} dias.`
+                : undefined
+            }
           />
           <Selecao
             rotulo="Condição de pagamento"

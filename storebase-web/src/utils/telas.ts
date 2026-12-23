@@ -14,6 +14,15 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     ],
   },
   {
+    titulo: 'Pagar/Receber',
+    telas: [
+      ['CONTAS_RECEBER', 'Baixa a receber'],
+      ['DEBITO_CLIENTE', 'Lançamento de débito'],
+      ['CONTAS_PAGAR', 'Baixa a pagar'],
+      ['FATURAS', 'Faturas'],
+    ],
+  },
+  {
     titulo: 'Produtos e estoque',
     telas: [
       ['PRODUTOS', 'Produtos'],

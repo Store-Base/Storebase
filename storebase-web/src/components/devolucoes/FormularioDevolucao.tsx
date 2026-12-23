@@ -27,7 +27,7 @@ interface FormularioDevolucaoProps {
 }
 
 export function FormularioDevolucao({
-  disponivel: { venda, dinheiroDisponivel, itens },
+  disponivel: { venda, dinheiroDisponivel, aReceber, itens },
   nomeForma,
   aoVoltar,
   aoRegistrar,
@@ -56,8 +56,8 @@ export function FormularioDevolucao({
   const temErro = escolhidos.some(erroDe)
   const nenhum = escolhidos.every(({ quantidade }) => quantidade === 0)
   const valores = temErro
-    ? { total: 0, dinheiro: 0, credito: 0 }
-    : calcularDevolucao(escolhidos, dinheiroDisponivel, destino === 'credito')
+    ? { total: 0, abatido: 0, dinheiro: 0, credito: 0 }
+    : calcularDevolucao(escolhidos, dinheiroDisponivel, destino === 'credito', aReceber)
   const nomeCliente = venda.cliente?.nome ?? cliente?.nome
   const faltaCliente = valores.credito > 0 && !nomeCliente
 
@@ -238,6 +238,7 @@ export function FormularioDevolucao({
           />
           <dl className="border-t border-borda pt-4 text-sm tabular-nums">
             {[
+              ...(aReceber > 0 ? [['Abate do que o cliente deve', valores.abatido]] : []),
               ['Volta em dinheiro', valores.dinheiro],
               ['Vira crédito na loja', valores.credito],
             ].map(([nome, valor]) => (
@@ -272,6 +273,8 @@ export function FormularioDevolucao({
         aberto={confirmando}
         titulo="Finalizar devolução"
         mensagem={[
+          valores.abatido > 0 &&
+            `${formatarMoeda(valores.abatido)} deixam de ser cobrados das parcelas em aberto.`,
           valores.dinheiro > 0 &&
             `Entregue ${formatarMoeda(valores.dinheiro)} ao cliente. O sistema registra, mas não faz o PIX nem o estorno do cartão.`,
           valores.credito > 0 &&

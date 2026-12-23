@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { buscarCaixa } from '../../services/caixa'
 import { relatorioCaixa } from '../../services/relatorios'
-import type { Caixa, Periodo } from '../../types'
+import type { Caixa, Periodo, RelatorioCaixa } from '../../types'
 import {
   descreverMovimento,
   linhasDaGaveta,
@@ -125,6 +125,7 @@ export function RelatorioCaixaPeriodo({ periodo }: { periodo: Periodo }) {
                         { titulo: 'Reforços', numerica: true },
                         { titulo: 'Retiradas', numerica: true },
                         { titulo: 'Devolvido', numerica: true },
+                        { titulo: 'Contas', numerica: true },
                         { titulo: 'Esperado', numerica: true },
                         { titulo: 'Contado', numerica: true },
                         { titulo: 'Diferença', numerica: true },
@@ -137,6 +138,7 @@ export function RelatorioCaixaPeriodo({ periodo }: { periodo: Periodo }) {
                         formatarMoeda(caixa.reforcos),
                         formatarMoeda(caixa.retiradas),
                         formatarMoeda(caixa.devolucoes),
+                        formatarMoeda(caixa.recebimentos - caixa.pagamentos),
                         formatarMoeda(caixa.valorEsperado),
                         caixa.valorContado === null ? '-' : formatarMoeda(caixa.valorContado),
                         caixa.diferenca === null ? '-' : formatarMoeda(caixa.diferenca),
@@ -155,23 +157,28 @@ export function RelatorioCaixaPeriodo({ periodo }: { periodo: Periodo }) {
                         formatarMoeda(totais.reforcos),
                         formatarMoeda(totais.retiradas),
                         formatarMoeda(totais.devolucoes),
+                        formatarMoeda(totais.recebimentos - totais.pagamentos),
                         '',
                         '',
                         formatarMoeda(totais.diferenca),
                       ],
                     },
                     {
-                      titulo: 'Vendas por forma de pagamento',
+                      titulo: 'Por forma de pagamento',
                       colunas: [
                         { titulo: 'Forma' },
                         { titulo: 'Vendas', numerica: true, largura: 36 },
-                        { titulo: 'Devolvido', numerica: true, largura: 36 },
-                        { titulo: 'Total', numerica: true, largura: 36 },
+                        { titulo: 'Devolvido', numerica: true, largura: 28 },
+                        { titulo: 'Recebido', numerica: true, largura: 28 },
+                        { titulo: 'Pago', numerica: true, largura: 28 },
+                        { titulo: 'Total', numerica: true, largura: 30 },
                       ],
                       linhas: totais.formas.map((forma) => [
                         nomeForma(forma.forma),
                         formatarMoeda(forma.vendas),
                         formatarMoeda(forma.devolucoes),
+                        formatarMoeda(forma.recebimentos),
+                        formatarMoeda(forma.pagamentos),
                         formatarMoeda(forma.total),
                       ]),
                       vazio: 'Nenhuma venda nos caixas do período.',
@@ -188,7 +195,7 @@ export function RelatorioCaixaPeriodo({ periodo }: { periodo: Periodo }) {
               linhas={caixas}
               chave={({ id }) => id}
             />
-            <Cartao titulo="Vendas por forma de pagamento">
+            <Cartao titulo="Por forma de pagamento">
               <FormasDoCaixa formas={totais.formas} />
             </Cartao>
             <p className="text-sm text-texto-suave">{COMO_LER}</p>
@@ -204,7 +211,7 @@ export function RelatorioCaixaPeriodo({ periodo }: { periodo: Periodo }) {
 
 function indicadoresDe(
   quantidade: number,
-  totais: { vendasDinheiro: number; reforcos: number; retiradas: number; devolucoes: number; diferenca: number },
+  totais: RelatorioCaixa['totais'],
 ) {
   return [
     { nome: 'Caixas no período', valor: quantidade },
@@ -216,6 +223,8 @@ function indicadoresDe(
       valor: formatarMoeda(totais.devolucoes),
       detalhe: 'devoluções e cancelamentos',
     },
+    { nome: 'Contas recebidas em dinheiro', valor: formatarMoeda(totais.recebimentos) },
+    { nome: 'Contas pagas em dinheiro', valor: formatarMoeda(totais.pagamentos) },
     {
       nome: 'Diferença',
       valor: formatarMoeda(totais.diferenca),
@@ -286,17 +295,21 @@ function DetalheCaixaModal({ id, aoFechar }: { id: number; aoFechar: () => void 
                       total: ['Dinheiro esperado', formatarMoeda(caixa.valorEsperado)],
                     },
                     {
-                      titulo: 'Vendas por forma de pagamento',
+                      titulo: 'Por forma de pagamento',
                       colunas: [
                         { titulo: 'Forma' },
                         { titulo: 'Vendas', numerica: true, largura: 36 },
-                        { titulo: 'Devolvido', numerica: true, largura: 36 },
-                        { titulo: 'Total', numerica: true, largura: 36 },
+                        { titulo: 'Devolvido', numerica: true, largura: 28 },
+                        { titulo: 'Recebido', numerica: true, largura: 28 },
+                        { titulo: 'Pago', numerica: true, largura: 28 },
+                        { titulo: 'Total', numerica: true, largura: 30 },
                       ],
                       linhas: caixa.formas.map((forma) => [
                         nomeForma(forma.forma),
                         formatarMoeda(forma.vendas),
                         formatarMoeda(forma.devolucoes),
+                        formatarMoeda(forma.recebimentos),
+                        formatarMoeda(forma.pagamentos),
                         formatarMoeda(forma.total),
                       ]),
                       vazio: 'Nenhuma venda neste caixa.',

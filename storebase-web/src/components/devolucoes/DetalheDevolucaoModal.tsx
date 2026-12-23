@@ -60,6 +60,9 @@ export function DetalheDevolucaoModal({
             ['Cliente', devolucao.cliente ?? 'Avulso'],
             ['Funcionário', devolucao.funcionario],
             ['Motivo', devolucao.motivo ?? 'Não informado'],
+            ...(devolucao.valorAbatido > 0
+              ? [['Abatido do que devia', formatarMoeda(devolucao.valorAbatido)]]
+              : []),
             ['Em dinheiro', formatarMoeda(devolucao.valorDinheiro)],
             ['Em crédito', formatarMoeda(devolucao.valorCredito)],
           ].map(([nome, valor]) => (
