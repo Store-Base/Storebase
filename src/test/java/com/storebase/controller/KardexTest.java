@@ -42,7 +42,7 @@ class KardexTest extends ApiTestBase {
 
     private static Movimento movimento(Tipo tipo, int quantidade, int saldo) {
         return new Movimento(saldo, LocalDateTime.of(2026, 12, 5, 10, 0), tipo, quantidade, saldo, dec("55"), null, null,
-                null, null, "Leo", null);
+                null, null, "Leo", null, "Loja principal");
     }
 
     @Test

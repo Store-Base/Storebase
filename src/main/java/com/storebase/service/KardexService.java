@@ -31,6 +31,8 @@ public class KardexService {
         for (Movimento movimento : movimentos) {
             if (movimento.tipo() == Tipo.INICIAL) {
                 saldoInicial += movimento.quantidade();
+            } else if (movimento.tipo() == Tipo.TRANSFERENCIA) {
+                continue; // a saida de uma loja e a entrada na outra: o total nao muda
             } else if (movimento.quantidade() > 0) {
                 entradas += movimento.quantidade();
             } else {

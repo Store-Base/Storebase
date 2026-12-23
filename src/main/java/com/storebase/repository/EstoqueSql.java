@@ -1,0 +1,31 @@
+package com.storebase.repository;
+
+import com.storebase.util.Contexto;
+
+/**
+ * A quantidade de um produto em uma loja. produto.quantidade_estoque e o total da empresa e a tabela estoque_loja so
+ * guarda as lojas alem da principal, que fica com o resto.
+ */
+final class EstoqueSql {
+
+    private EstoqueSql() {}
+
+    /** @param produto nome ou apelido da tabela produto na consulta. A loja e um int: entra direto no SQL. */
+    static String naLoja(String produto, int loja) {
+        if (loja == Contexto.LOJA_PRINCIPAL) {
+            return "(" + produto + ".quantidade_estoque - COALESCE((SELECT SUM(el.quantidade) FROM estoque_loja el "
+                    + "WHERE el.produto_id = " + produto + ".id), 0))";
+        }
+        return "COALESCE((SELECT el.quantidade FROM estoque_loja el WHERE el.produto_id = " + produto
+                + ".id AND el.loja_id = " + loja + "), 0)";
+    }
+
+    static String naLoja(String produto) {
+        return naLoja(produto, Contexto.loja());
+    }
+
+    /** A tabela produto com a coluna estoque_na_loja, para usar no FROM. */
+    static String produtos() {
+        return "(SELECT pr.*, " + naLoja("pr") + " AS estoque_na_loja FROM produto pr) produto";
+    }
+}

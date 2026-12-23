@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.9.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 3.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -35,7 +35,8 @@ Storebase/
 │   └── config/                       # Conexão e CORS
 ├── src/main/resources/
 │   ├── application.properties        # Configuração do banco
-│   ├── schema.sql                    # Criação e migração das tabelas
+│   ├── global.sql                    # Funcionários e empresas, comuns a todas
+│   ├── schema.sql                    # Tabelas de cada empresa e as migrações
 │   └── dados-exemplo.sql             # Produtos e clientes de exemplo (opcional)
 ├── scripts/backup.ps1                # Backup do banco
 └── storebase-web/                    # Frontend — React
@@ -171,7 +172,8 @@ $env:NFCE_CERTIFICADO="C:\certificados\loja.pfx"
 $env:NFCE_CERTIFICADO_SENHA="a-senha-do-arquivo"
 ```
 
-> O `schema.sql` cria as tabelas na primeira execução e aplica as migrações nas seguintes.
+> O `global.sql` e o `schema.sql` criam as tabelas na primeira execução e aplicam as migrações nas seguintes,
+> em todas as empresas.
 
 ### 3. Suba o backend
 
@@ -230,16 +232,35 @@ Nenhuma senha vem pronta. O primeiro administrador sai das variáveis `ADMIN_LOG
 
 Cada um troca a própria senha em **Trocar senha**, no menu.
 
+### Empresas e lojas
+
+O banco começa com a **Empresa 1** e a **Loja principal**. Ao atualizar de uma versão anterior, tudo o que já
+existia fica nelas.
+
+- **Empresas** (menu Empresas): cada uma tem os próprios produtos, clientes, estoque, vendas, financeiro e
+  configurações. Os funcionários são os mesmos, e em **Funcionários** se marca em quais cada um entra.
+- **Lojas** (menu Lojas): ficam dentro de uma empresa e têm estoque e caixa próprios. Produtos, preços e
+  clientes são os mesmos em todas. O estoque vai de uma para outra em **Estoque, Transferência**.
+
+A empresa e a loja em que se está trabalhando ficam no alto da tela e valem por aba do navegador.
+
+Cada empresa além da primeira usa um esquema próprio no PostgreSQL, criado pelo sistema: o usuário do banco
+(`DB_USER`) precisa ter permissão `CREATE` no banco. O backup do passo abaixo leva todas.
+
+O que ainda é igual para todas as lojas de uma empresa: o estoque mínimo de cada produto. Os relatórios de
+vendas, o financeiro e as metas somam as lojas. O acesso do funcionário é por empresa, e não por loja. O
+certificado da NFC-e simulada (passo 2.7) é o mesmo em todas as empresas.
+
 ### Telas de cada funcionário
 
 O administrador abre tudo e, em **Funcionários**, marca as telas que cada pessoa pode usar. O cargo define o
 Dashboard e as telas já marcadas em um cadastro novo:
 
 - **Vendedor** — vendas, orçamentos, devolução, caixa e clientes.
-- **Gerente de Estoque** — produtos, categorias, etiquetas, estoque, entrada por nota, fornecedores, pedidos de compra, kardex e movimentação do estoque.
+- **Gerente de Estoque** — produtos, categorias, etiquetas, estoque, entrada por nota, fornecedores, pedidos de compra, transferência entre lojas, kardex e movimentação do estoque.
 
-As telas de Pagar/Receber começam só com o administrador. Depois de atualizar da v2.8, marque as telas novas
-de quem precisar delas: nenhum funcionário as recebe sozinho.
+As telas de Pagar/Receber, Empresas e Lojas começam só com o administrador. Depois de atualizar, marque as
+telas novas de quem precisar delas: quem já teve as telas escolhidas não as recebe sozinho.
 
 Mudar as telas encerra a sessão da pessoa, que entra de novo já com o acesso novo. A tela Funcionários é só do
 administrador, porque quem a abrisse poderia liberar o resto para si.
@@ -507,6 +528,18 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 | GET | `/estoque` | Posição de estoque + alertas. Situação pelo estoque mínimo do produto: `CRITICO` abaixo da metade, `BAIXO` abaixo do mínimo e `OK` no resto |
 | POST | `/estoque/entrada` | Registra entrada (soma à quantidade), com `motivo` opcional |
 | POST | `/estoque/ajuste` | Ajusta para uma quantidade exata, com `motivo` obrigatório |
+
+### Empresas, lojas e transferências
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/empresas/minhas`, `/lojas/ativas` | As que aparecem na troca do alto da tela |
+| GET, POST, PUT | `/empresas`, `/empresas/{id}` | Cadastro de empresas (não há exclusão: desativa) |
+| GET, POST, PUT | `/lojas`, `/lojas/{id}` | Lojas da empresa atual |
+| GET, POST | `/transferencias` | Transferências feitas, e uma nova |
+| GET | `/transferencias/estoque?produtoId=` | Quanto do produto há em cada loja |
+
+Toda chamada aceita os cabeçalhos `X-Empresa` e `X-Loja`. Sem eles, valem a primeira empresa da pessoa e a loja
+principal. Empresa não liberada ou loja que não existe devolve `403`.
 
 ### Entrada por nota — `/entradas`
 | Método | Rota | Descrição |

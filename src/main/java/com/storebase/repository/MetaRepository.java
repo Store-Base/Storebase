@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Contexto;
 import com.storebase.util.Dinheiro;
 import com.storebase.model.MetasDoMes.Andamento;
 import com.storebase.model.MetasDoMes.DoFuncionario;
@@ -32,18 +33,24 @@ public class MetaRepository {
                 mes.atDay(1), mes.atDay(1), mes.atEndOfMonth());
     }
 
-    /** Os vendedores primeiro. */
+    /** Quem entra na empresa atual, ou ja tem meta ou venda no mes. Os vendedores primeiro. */
     public List<DoFuncionario> dosFuncionarios(YearMonth mes) {
         LocalDate inicio = mes.atDay(1);
         return jdbcTemplate.query("SELECT u.id, u.nome, u.cargo, u.ativo, m.valor, COALESCE(v.vendido, 0) AS vendido "
                         + "FROM usuario u LEFT JOIN meta_venda m ON m.usuario_id = u.id AND m.mes = ? "
                         + "LEFT JOIN (SELECT p.usuario_id, " + VENDIDO + " AS vendido FROM pedido p WHERE " + NO_MES
                         + " GROUP BY p.usuario_id) v ON v.usuario_id = u.id "
-                        + "WHERE u.ativo OR m.valor IS NOT NULL OR v.vendido IS NOT NULL "
+                        + "WHERE u.ativo AND " + entraNaEmpresa("u") + " OR m.valor IS NOT NULL OR v.vendido IS NOT NULL "
                         + "ORDER BY u.cargo <> 'VENDEDOR', u.nome, u.id",
                 (rs, rowNum) -> new DoFuncionario(rs.getInt("id"), rs.getString("nome"), rs.getString("cargo"),
                         rs.getBoolean("ativo"), valor(rs), Dinheiro.ler(rs, "vendido")),
                 inicio, inicio, mes.atEndOfMonth());
+    }
+
+    /** A mesma regra do Funcionario.entraNa, em SQL. A empresa e um int: entra direto. */
+    static String entraNaEmpresa(String usuario) {
+        return "(" + usuario + ".cargo = 'ADMINISTRADOR' OR ',' || COALESCE(" + usuario + ".empresas, '1') || ',' LIKE '%,"
+                + Contexto.empresa() + ",%')";
     }
 
     public Andamento doFuncionario(YearMonth mes, int funcionarioId) {

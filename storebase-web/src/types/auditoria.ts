@@ -15,6 +15,8 @@ export type EntidadeAuditoria =
   | 'FORMA_PAGAMENTO'
   | 'META'
   | 'LOJA'
+  | 'EMPRESA'
+  | 'FILIAL'
   | 'CONFIGURACAO_VENDA'
   | 'CONFIGURACAO_TRIBUTARIA'
   | 'CONFIGURACAO_AVISO'

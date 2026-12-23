@@ -18,6 +18,8 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   FORMA_PAGAMENTO: 'Forma de pagamento',
   META: 'Meta de venda',
   LOJA: 'Dados da loja',
+  EMPRESA: 'Empresa',
+  FILIAL: 'Loja',
   CONFIGURACAO_VENDA: 'Configuração de venda e caixa',
   CONFIGURACAO_TRIBUTARIA: 'Configuração de impostos',
   CONFIGURACAO_AVISO: 'Aviso de estoque por e-mail',
@@ -34,7 +36,7 @@ export const NOME_ACAO: Record<AcaoAuditoria, string> = {
 /** As colunas do banco. A que não estiver aqui aparece com o próprio nome. */
 const NOME_CAMPO: Record<string, string> = {
   altura: 'Altura (mm)',
-  ativa: 'Ligada',
+  ativa: 'Ativa',
   colunas: 'Colunas',
   espaco_horizontal: 'Espaço entre colunas (mm)',
   espaco_vertical: 'Espaço entre linhas (mm)',
@@ -98,6 +100,7 @@ const NOME_CAMPO: Record<string, string> = {
   emissao: 'Lançamento',
   documento: 'CPF ou CNPJ',
   email: 'E-mail',
+  empresas: 'Empresas',
   endereco: 'Endereço',
   estoque_minimo: 'Estoque mínimo',
   finalidade_compra: 'Finalidade da compra',
@@ -170,6 +173,9 @@ export function formatarValorAuditoria(campo: string, valor: ValorAuditoria): st
   if (campo === 'telas' && valor === null) return 'as sugeridas para o cargo'
   if (campo === 'telas') {
     return String(valor).split(',').filter(Boolean).map(nomeTela).join(', ') || 'nenhuma'
+  }
+  if (campo === 'empresas') {
+    return valor === null ? 'só a primeira' : String(valor).split(',').join(', ') || 'nenhuma'
   }
   if (valor === null || valor === '') return 'vazio'
   if (typeof valor === 'boolean') return valor ? 'Sim' : 'Não'

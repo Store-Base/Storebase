@@ -22,6 +22,9 @@ export interface ItemVenda {
 
 export interface Venda {
   id: number
+  /** Onde a venda foi feita. */
+  lojaId: number
+  loja: string
   /** Nulo na venda avulsa. */
   cliente: Cliente | null
   clienteNome: string

@@ -20,7 +20,7 @@ public record Kardex(int produtoId, String produto, String codigo, LocalDateTime
      */
     public record Movimento(long id, LocalDateTime data, OrigemEstoque.Tipo tipo, int quantidade, int saldo,
                             BigDecimal custoUnitario, Integer vendaId, Integer devolucaoId, Integer entradaId,
-                            String documento, String funcionario, String motivo) {
+                            String documento, String funcionario, String motivo, String loja) {
     }
 
     /** Uma linha do relatorio de movimentacao: o resumo do kardex de cada produto. */

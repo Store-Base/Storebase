@@ -77,15 +77,16 @@ public class PedidoCompraRepository {
                 + "UNION ALL SELECT c.fornecedor_id, c.data FROM item_pedido_compra i "
                 + "JOIN pedido_compra c ON c.id = i.pedido_compra_id WHERE i.produto_id = p.id AND c.status <> 'CANCELADO'"
                 + ") x JOIN fornecedor f ON f.id = x.fornecedor_id WHERE f.ativo ORDER BY x.quando DESC LIMIT 1)";
-        return jdbcTemplate.query("SELECT p.id, p.nome, p.codigo, p.quantidade_estoque, p.estoque_minimo, p.custo, "
+        return jdbcTemplate.query("SELECT p.id, p.nome, p.codigo, p.estoque_na_loja, p.estoque_minimo, p.custo, "
                 + ultimoFornecedor + " AS fornecedor_id, "
                 + "(SELECT COALESCE(SUM(i.quantidade), 0) FROM item_pedido_compra i JOIN pedido_compra c "
                 + "ON c.id = i.pedido_compra_id WHERE i.produto_id = p.id AND c.status = 'ABERTO') AS ja_pedido "
-                + "FROM produto p WHERE p.ativo AND p.quantidade_estoque < p.estoque_minimo "
-                + "ORDER BY p.quantidade_estoque >= p.estoque_minimo / 2.0, p.nome, p.id",
+                + "FROM (SELECT pr.*, " + EstoqueSql.naLoja("pr") + " AS estoque_na_loja FROM produto pr) p "
+                + "WHERE p.ativo AND p.estoque_na_loja < p.estoque_minimo "
+                + "ORDER BY p.estoque_na_loja >= p.estoque_minimo / 2.0, p.nome, p.id",
                 (rs, rowNum) -> new PedidoCompra.Sugestao(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
-                        rs.getInt("quantidade_estoque"), rs.getInt("estoque_minimo"),
-                        SituacaoEstoque.de(rs.getInt("quantidade_estoque"), rs.getInt("estoque_minimo")),
+                        rs.getInt("estoque_na_loja"), rs.getInt("estoque_minimo"),
+                        SituacaoEstoque.de(rs.getInt("estoque_na_loja"), rs.getInt("estoque_minimo")),
                         Dinheiro.ler(rs, "custo"), rs.getObject("fornecedor_id", Integer.class), rs.getInt("ja_pedido")));
     }
 }

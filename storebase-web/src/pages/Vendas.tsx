@@ -17,6 +17,7 @@ import {
 import { DetalheVendaModal } from '../components/vendas/DetalheVendaModal'
 import { useConsulta } from '../hooks/useConsulta'
 import { useFormasPagamento } from '../hooks/useFormasPagamento'
+import { useLocal } from '../hooks/useLocal'
 import { listarVendas } from '../services/vendas'
 import type { Venda } from '../types'
 import { combinaComBusca } from '../utils/busca'
@@ -26,6 +27,7 @@ import { FORMA_CREDITO, textoPagamento } from '../utils/pagamento'
 import { paginar } from '../utils/pagina'
 
 export function Vendas() {
+  const comLoja = useLocal().lojas.length > 1
   const navegar = useNavigate()
   const { formas, nomeForma } = useFormasPagamento()
   const [dataInicio, setDataInicio] = useState('')
@@ -70,6 +72,7 @@ export function Vendas() {
       celula: (venda) => <span className="font-medium">{venda.clienteNome}</span>,
     },
     { titulo: 'Funcionário', celula: (venda) => venda.funcionarioNome },
+    ...(comLoja ? [{ titulo: 'Loja', celula: (venda: Venda) => venda.loja }] : []),
     {
       titulo: 'Pagamento',
       celula: (venda) => textoPagamento(venda, nomeForma),

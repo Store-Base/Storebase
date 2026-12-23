@@ -2,6 +2,8 @@ package com.storebase.security;
 
 import com.storebase.model.Funcionario;
 import com.storebase.repository.FuncionarioRepository;
+import com.storebase.service.EmpresaService;
+import com.storebase.util.Contexto;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -11,17 +13,20 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -40,6 +45,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private FuncionarioRepository funcionarioRepository;
 
     @Autowired
+    private EmpresaService empresaService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
     @Qualifier("handlerExceptionResolver")
     private HandlerExceptionResolver tratadorDeErros;
 
@@ -49,20 +60,45 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String header = request.getHeader("Authorization");
 
-        if (header != null && header.startsWith("Bearer ")) {
-            try {
-                buscarDono(header.substring(7)).ifPresent(funcionario ->
-                        SecurityContextHolder.getContext().setAuthentication(
-                                new UsernamePasswordAuthenticationToken(
-                                        String.valueOf(funcionario.getId()), null, papeis(funcionario))));
-            } catch (DataAccessException e) {
-                // Banco fora do ar nao e token invalido: um 401 aqui deslogaria todo mundo.
-                tratadorDeErros.resolveException(request, response, null, e);
-                return;
+        Contexto.limpar();
+        try {
+            if (header != null && header.startsWith("Bearer ")) {
+                try {
+                    Optional<Funcionario> dono = buscarDono(header.substring(7));
+                    if (dono.isPresent()) {
+                        entrar(dono.get(), request);
+                    }
+                } catch (DataAccessException e) {
+                    // Banco fora do ar nao e token invalido: um 401 aqui deslogaria todo mundo.
+                    tratadorDeErros.resolveException(request, response, null, e);
+                    return;
+                } catch (AccessDeniedException e) {
+                    recusar(response, e.getMessage());
+                    return;
+                }
             }
+            filterChain.doFilter(request, response);
+        } finally {
+            Contexto.limpar();
         }
+    }
 
-        filterChain.doFilter(request, response);
+    private void entrar(Funcionario funcionario, HttpServletRequest request) {
+        // Quem ainda vai trocar a senha nao trabalha em empresa nenhuma.
+        if (!funcionario.isTrocarSenha()) {
+            Contexto.usar(empresaService.localDe(funcionario, request.getHeader("X-Empresa"),
+                    request.getHeader("X-Loja")));
+        }
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                String.valueOf(funcionario.getId()), null, papeis(funcionario)));
+    }
+
+    /** O CorsFilter roda antes deste, entao o navegador ainda consegue ler a mensagem. */
+    private void recusar(HttpServletResponse response, String mensagem) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        objectMapper.writeValue(response.getWriter(), Map.of("message", mensagem));
     }
 
     private Optional<Funcionario> buscarDono(String token) {

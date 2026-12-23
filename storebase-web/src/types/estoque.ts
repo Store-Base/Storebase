@@ -33,6 +33,7 @@ export type TipoMovimentoEstoque =
   | 'VENDA'
   | 'CANCELAMENTO'
   | 'DEVOLUCAO'
+  | 'TRANSFERENCIA'
 
 export interface MovimentoKardex {
   id: number
@@ -51,6 +52,8 @@ export interface MovimentoKardex {
   /** Nulo quando foi o próprio sistema. */
   funcionario: string | null
   motivo: string | null
+  /** Onde o estoque mudou. O saldo é o total da empresa. */
+  loja: string | null
 }
 
 export interface Kardex {

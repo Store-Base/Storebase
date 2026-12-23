@@ -7,6 +7,7 @@ import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.model.Promocao;
 import com.storebase.util.BuscaSql;
+import com.storebase.util.Contexto;
 import com.storebase.util.UsuarioAtual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,6 +15,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
 import java.sql.Types;
@@ -36,7 +38,7 @@ public class ProdutoRepository {
         p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
         p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
-        p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
+        p.setQuantidadeEstoque(rs.getInt("estoque_na_loja"));
         p.setIcms(Dinheiro.ler(rs, "icms"));
         p.setIpi(Dinheiro.ler(rs, "ipi"));
         p.setPis(Dinheiro.ler(rs, "pis"));
@@ -118,25 +120,71 @@ public class ProdutoRepository {
     }
 
     /**
-     * Unico lugar que muda a quantidade em estoque. Soma (ou tira, se negativo) do que estiver no banco e grava a
-     * movimentacao no mesmo comando: uma nunca existe sem a outra. Devolve 0, sem mudar nada, se o estoque fosse
+     * Soma (ou tira, se negativo) do estoque de uma loja e do total do produto, e grava a movimentacao. Este metodo e o
+     * transferirEstoque sao os unicos que mudam a quantidade. Devolve 0, sem mudar nada, se o estoque da loja fosse
      * ficar negativo.
      */
+    @Transactional
     public int movimentarEstoque(int produtoId, int quantidade, OrigemEstoque origem) {
-        return jdbcTemplate.update("WITH p AS (UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
+        int loja = origem.lojaId() == null ? Contexto.loja() : origem.lojaId();
+        if (travarNaLoja(produtoId, loja) + quantidade < 0 && quantidade < 0) {
+            return 0;
+        }
+        int linhas = jdbcTemplate.update("WITH p AS (UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
                         + "WHERE id = ? AND quantidade_estoque + ? >= 0 RETURNING id, quantidade_estoque, custo) "
                         + "INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario, "
-                        + "pedido_id, devolucao_id, entrada_id, usuario_id, motivo) "
+                        + "pedido_id, devolucao_id, entrada_id, usuario_id, motivo, loja_id) "
                         + "SELECT p.id, ?, ?, p.quantidade_estoque, COALESCE(CAST(? AS NUMERIC), p.custo), "
-                        + "CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), ? FROM p",
+                        + "CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), ?, CAST(? AS INT) FROM p",
                 quantidade, produtoId, quantidade, origem.tipo().name(), quantidade, origem.custo(),
-                origem.vendaId(), origem.devolucaoId(), origem.entradaId(), UsuarioAtual.id(), origem.motivo());
+                origem.vendaId(), origem.devolucaoId(), origem.entradaId(), UsuarioAtual.id(), origem.motivo(), loja);
+        if (linhas > 0) {
+            somarNaLoja(produtoId, loja, quantidade);
+        }
+        return linhas;
     }
 
-    /** Quantidade atual, com o produto travado ate o fim da transacao. */
-    public int travarEstoque(int produtoId) {
-        return jdbcTemplate.queryForList("SELECT quantidade_estoque FROM produto WHERE id = ? FOR UPDATE",
+    /** O total do produto nao muda. Falso, sem mudar nada, se a loja de origem nao tiver a quantidade. */
+    @Transactional
+    public boolean transferirEstoque(int produtoId, int quantidade, int origemId, int destinoId, int transferenciaId) {
+        if (travarNaLoja(produtoId, origemId) < quantidade) {
+            return false;
+        }
+        somarNaLoja(produtoId, origemId, -quantidade);
+        somarNaLoja(produtoId, destinoId, quantidade);
+        String sql = "INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario, "
+                + "transferencia_id, usuario_id, loja_id) SELECT id, 'TRANSFERENCIA', ?, quantidade_estoque, custo, ?, "
+                + "CAST(? AS INT), ? FROM produto WHERE id = ?";
+        jdbcTemplate.update(sql, -quantidade, transferenciaId, UsuarioAtual.id(), origemId, produtoId);
+        jdbcTemplate.update(sql, quantidade, transferenciaId, UsuarioAtual.id(), destinoId, produtoId);
+        return true;
+    }
+
+    /**
+     * Trava o produto ate o fim da transacao e so depois le a quantidade da loja, num comando novo, para enxergar o que
+     * outra venda ou transferencia acabou de gravar.
+     */
+    private int travarNaLoja(int produtoId, int loja) {
+        jdbcTemplate.queryForList("SELECT id FROM produto WHERE id = ? FOR UPDATE", Integer.class, produtoId);
+        return jdbcTemplate.queryForList("SELECT " + EstoqueSql.naLoja("p", loja) + " FROM produto p WHERE p.id = ?",
                 Integer.class, produtoId).stream().findFirst().orElse(0);
+    }
+
+    /** A loja principal nao tem linha propria: fica com o que sobra do total. */
+    private void somarNaLoja(int produtoId, int loja, int quantidade) {
+        if (loja == Contexto.LOJA_PRINCIPAL) {
+            return;
+        }
+        // Em dois comandos: num upsert, o CHECK recusaria a linha negativa antes de olhar o conflito.
+        jdbcTemplate.update("INSERT INTO estoque_loja (produto_id, loja_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                produtoId, loja);
+        jdbcTemplate.update("UPDATE estoque_loja SET quantidade = quantidade + ? WHERE produto_id = ? AND loja_id = ?",
+                quantidade, produtoId, loja);
+    }
+
+    /** Quantidade na loja atual, com o produto travado ate o fim da transacao. */
+    public int travarEstoque(int produtoId) {
+        return travarNaLoja(produtoId, Contexto.loja());
     }
 
     public void atualizarCusto(int produtoId, BigDecimal custo) {
@@ -154,13 +202,13 @@ public class ProdutoRepository {
 
     /** Traz tambem o produto inativo: vendas antigas e a reativacao dependem disso. */
     public Optional<Produto> buscarPorId(int id) {
-        String sql = "SELECT * FROM produto WHERE id=?";
+        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE id=?";
         return jdbcTemplate.query(sql, MAPPER, id).stream().findFirst();
     }
 
     public List<Produto> listarTodos() {
         // Filtro ativo = true
-        return jdbcTemplate.query("SELECT * FROM produto WHERE ativo = true ORDER BY nome", MAPPER);
+        return jdbcTemplate.query("SELECT * FROM " + EstoqueSql.produtos() + " WHERE ativo = true ORDER BY nome", MAPPER);
     }
 
     /** Procura no nome, na referencia, na categoria, na marca, no codigo automatico e no codigo de barras inteiro. */
@@ -173,34 +221,34 @@ public class ProdutoRepository {
             String termo = BuscaSql.contem(search);
             parametros.addAll(List.of(termo, termo, termo, termo, BuscaSql.codigo(search), search.trim()));
         }
-        return Paginador.consultar(jdbcTemplate, MAPPER, "produto", filtro, parametros, page, size);
+        return Paginador.consultar(jdbcTemplate, MAPPER, EstoqueSql.produtos(), filtro, parametros, page, size);
     }
 
     public List<Produto> listarInativos() {
-        return jdbcTemplate.query("SELECT * FROM produto WHERE ativo = false ORDER BY nome", MAPPER);
+        return jdbcTemplate.query("SELECT * FROM " + EstoqueSql.produtos() + " WHERE ativo = false ORDER BY nome", MAPPER);
     }
 
     public List<Produto> buscarPorNome(String nome) {
         // Filtro ativo = true
-        String sql = "SELECT * FROM produto WHERE nome ILIKE ? AND ativo = true ORDER BY nome";
+        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE nome ILIKE ? AND ativo = true ORDER BY nome";
         return jdbcTemplate.query(sql, MAPPER, "%" + nome + "%");
     }
 
     /** Traz tambem o produto inativo, porque o codigo dele continua ocupado no banco. */
     public Optional<Produto> buscarPorCodigo(String codigo) {
-        String sql = "SELECT * FROM produto WHERE codigo=?";
+        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE codigo=?";
         return jdbcTemplate.query(sql, MAPPER, codigo).stream().findFirst();
     }
 
     /** Traz tambem o produto inativo, porque o codigo de barras dele continua ocupado no banco. */
     public Optional<Produto> buscarPorCodigoBarras(String codigoBarras) {
-        String sql = "SELECT * FROM produto WHERE codigo_barras=?";
+        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE codigo_barras=?";
         return jdbcTemplate.query(sql, MAPPER, codigoBarras).stream().findFirst();
     }
 
     public List<Produto> listarEstoqueBaixo(int limite) {
         // Filtro ativo = true
-        String sql = "SELECT * FROM produto WHERE quantidade_estoque <= ? AND ativo = true ORDER BY quantidade_estoque ASC";
+        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE estoque_na_loja <= ? AND ativo = true ORDER BY estoque_na_loja ASC";
         return jdbcTemplate.query(sql, MAPPER, limite);
     }
 }
