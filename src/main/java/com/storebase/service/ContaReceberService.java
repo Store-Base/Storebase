@@ -1,0 +1,162 @@
+package com.storebase.service;
+
+import com.storebase.model.Baixa;
+import com.storebase.model.Caixa;
+import com.storebase.model.ContaReceber;
+import com.storebase.model.FormaPagamento;
+import com.storebase.model.RegistroAuditoria.Entidade;
+import com.storebase.repository.ContaReceberRepository;
+import com.storebase.util.Dinheiro;
+import com.storebase.util.Parcelas;
+import com.storebase.util.TextoUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+public class ContaReceberService {
+
+    @Autowired
+    private ContaReceberRepository contaRepository;
+
+    @Autowired
+    private ClienteService clienteService;
+
+    @Autowired
+    private FormaPagamentoService formaPagamentoService;
+
+    @Autowired
+    private CaixaService caixaService;
+
+    @Autowired
+    private AuditoriaService auditoria;
+
+    public List<ContaReceber> listar() {
+        return contaRepository.listar();
+    }
+
+    public List<Baixa> listarBaixas(int contaId) {
+        buscar(contaId);
+        return contaRepository.listarBaixas(contaId);
+    }
+
+    @Transactional
+    public void lancarDebito(ContaReceber.Debito debito, int funcionarioId) {
+        if (debito.clienteId() == null) {
+            throw new IllegalArgumentException("Escolha o cliente.");
+        }
+        clienteService.buscarPorId(debito.clienteId());
+        String descricao = TextoUtil.limitar(debito.descricao(), 160);
+        if (descricao == null) {
+            throw new IllegalArgumentException("Descreva o débito.");
+        }
+        Plano plano = Plano.de(debito.valor(), debito.parcelas(), debito.primeiroVencimento(), debito.intervaloDias());
+        for (int i = 0; i < plano.valores().size(); i++) {
+            contaRepository.inserir(debito.clienteId(), null, descricao, i + 1, plano.valores().size(),
+                    plano.valores().get(i), plano.vencimento(i), funcionarioId);
+        }
+    }
+
+    /** Contas de uma venda a prazo. Roda na transacao da venda. */
+    public void gerarDaVenda(int vendaId, int clienteId, BigDecimal valor, int parcelas, FormaPagamento forma,
+                             int funcionarioId) {
+        if (valor.signum() == 0) {
+            return;
+        }
+        List<BigDecimal> valores = Parcelas.dividir(valor, parcelas);
+        for (int i = 0; i < valores.size(); i++) {
+            contaRepository.inserir(clienteId, vendaId, "Venda " + String.format("%06d", vendaId) + ", "
+                    + forma.nome(), i + 1, valores.size(), valores.get(i),
+                    LocalDate.now().plusDays((long) forma.diasPrazo() * (i + 1)), funcionarioId);
+        }
+    }
+
+    @Transactional
+    public void baixar(Baixa.Pedido pedido, int funcionarioId) {
+        formaPagamentoService.validarBaixa(pedido.formaPagamento());
+        for (Baixa.Item item : Plano.conferirItens(pedido)) {
+            ContaReceber conta = buscar(item.contaId());
+            Baixa.Item baixa = Plano.completar(item, conta.saldo(), conta.descricao());
+            if (contaRepository.pagar(conta.id(), baixa.valor()) == 0) {
+                throw new IllegalArgumentException("A conta \"" + conta.descricao() + "\" mudou. Atualize a lista.");
+            }
+            contaRepository.inserirBaixa(conta.id(), baixa, pedido.formaPagamento(), funcionarioId);
+            caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, pedido.formaPagamento(),
+                    baixa.valor().add(baixa.juros()).subtract(baixa.desconto()), funcionarioId,
+                    conta.cliente() + ": " + conta.descricao());
+        }
+    }
+
+    /** Desfaz uma baixa lancada por engano: a conta volta a dever e o caixa devolve o valor. */
+    @Transactional
+    public void estornar(long baixaId, int funcionarioId) {
+        Baixa baixa = contaRepository.buscarBaixa(baixaId)
+                .orElseThrow(() -> new IllegalArgumentException("Baixa não encontrada."));
+        ContaReceber conta = buscar(baixa.contaId());
+        if (conta.cancelada()) {
+            throw new IllegalArgumentException("A conta foi cancelada.");
+        }
+        if (!contaRepository.estornarBaixa(baixaId)) {
+            throw new IllegalArgumentException("Esta baixa já foi estornada.");
+        }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONTA_RECEBER, conta.id());
+        contaRepository.desfazerPagamento(conta.id(), baixa.valor());
+        auditoria.registrar(antes);
+        caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, baixa.formaPagamento(), baixa.dinheiro().negate(),
+                funcionarioId, "Estorno: " + conta.cliente() + ", " + conta.descricao());
+    }
+
+    /** So o debito lancado a mao e sem nada recebido. */
+    @Transactional
+    public void cancelar(int id) {
+        ContaReceber conta = buscar(id);
+        if (conta.vendaId() != null) {
+            throw new IllegalArgumentException("Esta conta é de uma venda. Cancele ou devolva a venda.");
+        }
+        if (conta.valorPago().signum() > 0) {
+            throw new IllegalArgumentException("Esta conta já tem recebimento. Estorne as baixas antes.");
+        }
+        if (conta.faturaId() != null) {
+            throw new IllegalArgumentException("Esta conta está numa fatura. Cancele a fatura antes.");
+        }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONTA_RECEBER, id);
+        contaRepository.cancelar(id);
+        auditoria.registrar(antes);
+    }
+
+    public List<ContaReceber> listarDaVenda(int vendaId) {
+        return contaRepository.listarDaVenda(vendaId);
+    }
+
+    /** Venda cancelada: as contas dela deixam de valer. Devolve o dinheiro que ja tinha entrado. */
+    public BigDecimal cancelarDaVenda(List<ContaReceber> contas) {
+        BigDecimal recebido = Dinheiro.ZERO;
+        for (ContaReceber conta : contas) {
+            recebido = recebido.add(Dinheiro.somar(contaRepository.listarBaixas(conta.id()).stream()
+                    .filter(baixa -> !baixa.estornada()).toList(), Baixa::dinheiro));
+            contaRepository.cancelar(conta.id());
+        }
+        return recebido;
+    }
+
+    /** Devolucao de venda a prazo: abate o que falta pagar, da ultima parcela para a primeira. */
+    public void abater(List<ContaReceber> contas, BigDecimal valor) {
+        BigDecimal restante = valor;
+        for (int i = contas.size() - 1; i >= 0 && restante.signum() > 0; i--) {
+            BigDecimal parte = restante.min(contas.get(i).saldo());
+            if (parte.signum() > 0) {
+                contaRepository.abater(contas.get(i).id(), parte);
+                restante = restante.subtract(parte);
+            }
+        }
+    }
+
+    private ContaReceber buscar(int id) {
+        return contaRepository.buscarPorId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Conta a receber não encontrada com id: " + id));
+    }
+}

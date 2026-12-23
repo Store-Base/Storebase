@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.RelatorioRepository;
@@ -25,7 +26,7 @@ public class RelatorioService {
         return relatorioRepository.listarEstoque();
     }
 
-    public Map<String, Double> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {
+    public Map<String, BigDecimal> calcularFaturamento(LocalDate dataInicio, LocalDate dataFim) {
         conferirPeriodo(dataInicio, dataFim);
         return relatorioRepository.calcularFaturamento(dataInicio, dataFim);
     }

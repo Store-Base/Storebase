@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDate;
@@ -11,17 +13,17 @@ public class Produto {
     private int id;
     private String nome;
     private String codigo;
-    private double precoVenda;
-    private double custo;
+    private BigDecimal precoVenda = Dinheiro.ZERO;
+    private BigDecimal custo = Dinheiro.ZERO;
     private String categoria;
     private String marca;
     private Promocao promocao; // nula quando o produto nao tem, mesmo que ja encerrada
     private int quantidadeEstoque;
 
-    private double icms;      // percentual, ex: 18.0
-    private double ipi;       // percentual
-    private double pis;       // percentual
-    private double cofins;    // percentual
+    private BigDecimal icms = Dinheiro.ZERO;      // percentual, ex: 18.0
+    private BigDecimal ipi = Dinheiro.ZERO;       // percentual
+    private BigDecimal pis = Dinheiro.ZERO;       // percentual
+    private BigDecimal cofins = Dinheiro.ZERO;    // percentual
     private String ncm;       // 8 digitos, sem pontos
     private String cfop;      // código, ex: "5.101"
     private String cst;       // código, ex: "00"
@@ -52,7 +54,7 @@ public class Produto {
 
     public Produto() {}
 
-    public Produto(String nome, String codigo, double precoVenda, double custo,
+    public Produto(String nome, String codigo, BigDecimal precoVenda, BigDecimal custo,
                    String categoria, int quantidadeEstoque) {
         this.nome = nome;
         this.codigo = codigo;
@@ -71,20 +73,20 @@ public class Produto {
     public String getCodigo() { return codigo; }
     public void setCodigo(String codigo) { this.codigo = codigo; }
 
-    public double getPrecoVenda() { return precoVenda; }
-    public void setPrecoVenda(double precoVenda) { this.precoVenda = precoVenda; }
+    public BigDecimal getPrecoVenda() { return precoVenda; }
+    public void setPrecoVenda(BigDecimal precoVenda) { this.precoVenda = Dinheiro.aceitar(precoVenda); }
 
     public Promocao getPromocao() { return promocao; }
     public void setPromocao(Promocao promocao) { this.promocao = promocao; }
 
     /** O preco de hoje: o da promocao enquanto ela vale, e o de venda no resto do tempo. */
-    public double getPrecoVigente() {
+    public BigDecimal getPrecoVigente() {
         return promocao != null && !promocao.incompleta() && promocao.vigenteEm(LocalDate.now())
                 ? promocao.preco() : precoVenda;
     }
 
-    public double getCusto() { return custo; }
-    public void setCusto(double custo) { this.custo = custo; }
+    public BigDecimal getCusto() { return custo; }
+    public void setCusto(BigDecimal custo) { this.custo = Dinheiro.aceitar(custo); }
 
     public String getCategoria() { return categoria; }
     public void setCategoria(String categoria) { this.categoria = categoria; }
@@ -97,17 +99,17 @@ public class Produto {
         this.quantidadeEstoque = quantidadeEstoque;
     }
 
-    public double getIcms() { return icms; }
-    public void setIcms(double icms) { this.icms = icms; }
+    public BigDecimal getIcms() { return icms; }
+    public void setIcms(BigDecimal icms) { this.icms = Dinheiro.aceitar(icms); }
 
-    public double getIpi() { return ipi; }
-    public void setIpi(double ipi) { this.ipi = ipi; }
+    public BigDecimal getIpi() { return ipi; }
+    public void setIpi(BigDecimal ipi) { this.ipi = Dinheiro.aceitar(ipi); }
 
-    public double getPis() { return pis; }
-    public void setPis(double pis) { this.pis = pis; }
+    public BigDecimal getPis() { return pis; }
+    public void setPis(BigDecimal pis) { this.pis = Dinheiro.aceitar(pis); }
 
-    public double getCofins() { return cofins; }
-    public void setCofins(double cofins) { this.cofins = cofins; }
+    public BigDecimal getCofins() { return cofins; }
+    public void setCofins(BigDecimal cofins) { this.cofins = Dinheiro.aceitar(cofins); }
 
     public String getNcm() { return ncm; }
     public void setNcm(String ncm) { this.ncm = ncm; }

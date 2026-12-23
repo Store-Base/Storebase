@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
@@ -27,17 +29,17 @@ public class VendaRepository {
     private static final RowMapper<Venda> MAPPER = (rs, rowNum) -> {
         Venda v = new Venda();
         v.setId(rs.getInt("id"));
-        v.setValorTotal(rs.getDouble("valor_total"));
-        v.setDesconto(rs.getDouble("desconto"));
+        v.setValorTotal(Dinheiro.ler(rs, "valor_total"));
+        v.setDesconto(Dinheiro.ler(rs, "desconto"));
         v.setFormaPagamento(rs.getString("forma_pagamento"));
         v.setStatus(rs.getString("status"));
         v.setData(rs.getDate("data").toLocalDate());
         v.setParcelas(rs.getInt("parcelas"));
-        v.setTaxaJuros(rs.getDouble("taxa_juros"));
+        v.setTaxaJuros(Dinheiro.ler(rs, "taxa_juros"));
         v.setObservacoes(rs.getString("observacoes"));
-        v.setCreditoUsado(rs.getDouble("credito_usado"));
-        v.setImpostosSomados(rs.getDouble("impostos_somados"));
-        v.setValorDevolvido(rs.getDouble("valor_devolvido"));
+        v.setCreditoUsado(Dinheiro.ler(rs, "credito_usado"));
+        v.setImpostosSomados(Dinheiro.ler(rs, "impostos_somados"));
+        v.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
         v.setCanceladaEm(rs.getObject("cancelada_em", LocalDateTime.class));
         v.setCanceladaPor(rs.getString("cancelada_por"));
         v.setMotivoCancelamento(rs.getString("motivo_cancelamento"));
@@ -65,18 +67,18 @@ public class VendaRepository {
         p.setId(rs.getInt("p_id"));
         p.setNome(rs.getString("p_nome"));
         p.setCodigo(rs.getString("codigo"));
-        p.setPrecoVenda(rs.getDouble("preco_venda"));
-        p.setCusto(rs.getDouble("custo"));
+        p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
+        p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
         ItemVenda item = new ItemVenda(p, rs.getInt("quantidade"));
         // O preco da venda, e nao o atual do produto, que pode ter mudado depois.
-        item.setSubtotal(rs.getDouble("preco_unitario") * item.getQuantidade());
-        item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
+        item.setSubtotal(Dinheiro.vezes(Dinheiro.ler(rs, "preco_unitario"), item.getQuantidade()));
+        item.setDescontoUnitario(Dinheiro.ler(rs, "desconto_unitario"));
         item.setQuantidadeDevolvida(rs.getInt("quantidade_devolvida"));
-        item.setValorDevolvido(rs.getDouble("valor_devolvido"));
+        item.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
         item.setCfop(rs.getString("cfop"));
         item.setCst(rs.getString("cst"));
-        item.setImpostosSomados(rs.getDouble("impostos_somados"));
+        item.setImpostosSomados(Dinheiro.ler(rs, "impostos_somados"));
         return item;
     };
 
@@ -97,8 +99,8 @@ public class VendaRepository {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
-            stmt.setDouble(1, venda.getValorTotal());
-            stmt.setDouble(2, venda.getDesconto());
+            stmt.setBigDecimal(1, venda.getValorTotal());
+            stmt.setBigDecimal(2, venda.getDesconto());
             stmt.setString(3, venda.getFormaPagamento());
             stmt.setString(4, venda.getStatus());
             if (venda.getCliente() != null) {
@@ -108,10 +110,10 @@ public class VendaRepository {
             }
             stmt.setInt(6, venda.getFuncionario().getId());
             stmt.setInt(7, venda.getParcelas());
-            stmt.setDouble(8, venda.getTaxaJuros());
+            stmt.setBigDecimal(8, venda.getTaxaJuros());
             stmt.setString(9, venda.getObservacoes());
-            stmt.setDouble(10, venda.getCreditoUsado());
-            stmt.setDouble(11, venda.getImpostosSomados());
+            stmt.setBigDecimal(10, venda.getCreditoUsado());
+            stmt.setBigDecimal(11, venda.getImpostosSomados());
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
@@ -121,7 +123,7 @@ public class VendaRepository {
         String sql = "INSERT INTO item_pedido (pedido_id, produto_id, quantidade, preco_unitario, desconto_unitario, "
                 + "cfop, cst, impostos_somados) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         jdbcTemplate.update(sql, vendaId, item.getProduto().getId(), item.getQuantidade(),
-                item.getSubtotal() / item.getQuantidade(), item.getDescontoUnitario(),
+                Dinheiro.dividir(item.getSubtotal(), item.getQuantidade()), item.getDescontoUnitario(),
                 item.getCfop(), item.getCst(), item.getImpostosSomados());
     }
 

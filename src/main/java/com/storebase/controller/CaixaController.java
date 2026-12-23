@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import java.math.BigDecimal;
 import com.storebase.model.Caixa;
 import com.storebase.security.Acesso;
 import com.storebase.service.CaixaService;
@@ -22,13 +23,13 @@ public class CaixaController {
     @Autowired
     private CaixaService caixaService;
 
-    public record Abertura(Double valor) {
+    public record Abertura(BigDecimal valor) {
     }
 
-    public record Lancamento(Caixa.Tipo tipo, double valor, String motivo) {
+    public record Lancamento(Caixa.Tipo tipo, BigDecimal valor, String motivo) {
     }
 
-    public record Fechamento(Double valorContado, String observacao) {
+    public record Fechamento(BigDecimal valorContado, String observacao) {
     }
 
     @Operation(summary = "O caixa aberto, ou caixa nulo quando nao ha nenhum")
@@ -77,7 +78,7 @@ public class CaixaController {
     }
 
     /** Nulo viraria zero, e um caixa seria fechado sem ninguem contar. */
-    private static double exigir(Double valor, String mensagem) {
+    private static BigDecimal exigir(BigDecimal valor, String mensagem) {
         if (valor == null) {
             throw new IllegalArgumentException(mensagem);
         }

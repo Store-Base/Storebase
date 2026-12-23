@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Cliente;
 import com.storebase.model.Devolucao;
@@ -45,20 +46,20 @@ class DevolucaoTest extends ApiTestBase {
         vendedor.setId(1);
         venda = new Venda(cliente, vendedor);
         venda.setId(30);
-        venda.setDesconto(0.01);
-        venda.setValorTotal(99.99);
+        venda.setDesconto(dec("0.01"));
+        venda.setValorTotal(dec("99.99"));
         venda.getItens().add(item(1, "Mouse", 10, 3));
         venda.getItens().add(item(2, "Monitor", 70, 1));
         when(vendaRepository.buscarPorId(30)).thenReturn(Optional.of(venda));
-        when(devolucaoRepository.inserir(anyInt(), any(), anyInt(), anyDouble(), anyDouble(), any())).thenReturn(5);
+        when(devolucaoRepository.inserir(anyInt(), any(), anyInt(), any(), any(), any(), any())).thenReturn(5);
         when(devolucaoRepository.buscarPorId(5)).thenReturn(Optional.of(
-                new Devolucao(5, 30, null, "Ana", "1", "Leo", 0, 0, null, List.of())));
-        when(creditoRepository.somar(anyInt(), anyDouble(), anyBoolean())).thenReturn(1);
+                new Devolucao(5, 30, null, "Ana", "1", "Leo", dec("0"), dec("0"), dec("0"), null, List.of())));
+        when(creditoRepository.somar(anyInt(), any(), anyBoolean())).thenReturn(1);
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
     }
 
     private static ItemVenda item(int id, String nome, double preco, int quantidade) {
-        Produto produto = new Produto(nome, "C-" + id, preco, 0, "Informática", 5);
+        Produto produto = new Produto(nome, "C-" + id, dec(preco), dec("0"), "Informática", 5);
         produto.setId(id);
         return new ItemVenda(produto, quantidade);
     }
@@ -78,41 +79,41 @@ class DevolucaoTest extends ApiTestBase {
         devolver(false, pedido(1, 2, true) + "," + pedido(2, 1, false)).andExpect(status().isCreated());
 
         verify(devolucaoRepository).travarVenda(30);
-        verify(devolucaoRepository).inserir(30, 7, 1, 89.99, 0, null);
+        verify(devolucaoRepository).inserir(30, 7, 1, dec("89.99"), dec("0"), dec("0"), null);
         verify(produtoRepository).movimentarEstoque(eq(1), eq(2), any());
         verify(produtoRepository, never()).movimentarEstoque(eq(2), anyInt(), any()); // com defeito
-        verify(creditoRepository, never()).somar(anyInt(), anyDouble(), anyBoolean());
+        verify(creditoRepository, never()).somar(anyInt(), any(), anyBoolean());
     }
 
     @Test
     void ultimaParteFechaOTotalDaVenda() throws Exception {
         venda.getItens().get(0).setQuantidadeDevolvida(2);
-        venda.getItens().get(0).setValorDevolvido(20);
+        venda.getItens().get(0).setValorDevolvido(dec("20"));
         venda.getItens().get(1).setQuantidadeDevolvida(1);
-        venda.getItens().get(1).setValorDevolvido(69.99);
-        when(devolucaoRepository.somarDinheiro(30)).thenReturn(89.99);
+        venda.getItens().get(1).setValorDevolvido(dec("69.99"));
+        when(devolucaoRepository.somarDinheiro(30)).thenReturn(dec("89.99"));
 
         devolver(false, pedido(1, 1, true)).andExpect(status().isCreated());
-        verify(devolucaoRepository).inserir(30, 7, 1, 10, 0, null);
+        verify(devolucaoRepository).inserir(30, 7, 1, dec("10"), dec("0"), dec("0"), null);
     }
 
     @Test
     void geraCreditoDentroDoLimite() throws Exception {
         devolver(true, pedido(1, 1, true)).andExpect(status().isCreated());
-        verify(devolucaoRepository).inserir(30, 7, 1, 0, 10, null);
-        verify(creditoRepository).somar(7, 10, true);
+        verify(devolucaoRepository).inserir(30, 7, 1, dec("0"), dec("10"), dec("0"), null);
+        verify(creditoRepository).somar(7, dec("10"), true);
 
-        when(creditoRepository.somar(7, 10, true)).thenReturn(0);
+        when(creditoRepository.somar(7, dec("10"), true)).thenReturn(0);
         devolver(true, pedido(1, 1, true)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("limite")));
     }
 
     @Test
     void oQueFoiPagoComCreditoNaoViraDinheiro() throws Exception {
-        venda.setCreditoUsado(60);
+        venda.setCreditoUsado(dec("60"));
         devolver(false, pedido(2, 1, true)).andExpect(status().isCreated());
-        verify(devolucaoRepository).inserir(30, 7, 1, 39.99, 30, null);
-        verify(creditoRepository).somar(7, 30, false);
+        verify(devolucaoRepository).inserir(30, 7, 1, dec("39.99"), dec("30"), dec("0"), null);
+        verify(creditoRepository).somar(7, dec("30"), false);
     }
 
     @Test
@@ -132,7 +133,7 @@ class DevolucaoTest extends ApiTestBase {
         devolver(false, pedido(1, 0, true)).andExpect(status().isBadRequest());
         devolver(false, pedido(2, 1, true) + "," + pedido(2, 1, true)).andExpect(status().isBadRequest());
         devolver(false, "").andExpect(status().isBadRequest());
-        verify(devolucaoRepository, never()).inserir(anyInt(), any(), anyInt(), anyDouble(), anyDouble(), any());
+        verify(devolucaoRepository, never()).inserir(anyInt(), any(), anyInt(), any(), any(), any(), any());
         mvc.perform(get("/devolucoes").header(AUTHORIZATION, token("GERENTE_ESTOQUE")))
                 .andExpect(status().isForbidden());
     }
@@ -140,8 +141,8 @@ class DevolucaoTest extends ApiTestBase {
     @Test
     void relatorioSaiLiquidoDasDevolucoes() throws Exception {
         venda.setFormaPagamento("PIX");
-        venda.setCreditoUsado(40);
-        venda.setValorDevolvido(69.99);
+        venda.setCreditoUsado(dec("40"));
+        venda.setValorDevolvido(dec("69.99"));
         venda.getItens().get(1).setQuantidadeDevolvida(1);
         when(relatorioRepository.listarVendasPorPeriodo(any(), any())).thenReturn(List.of(venda));
 

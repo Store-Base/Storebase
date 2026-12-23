@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.CreditoCliente;
 import com.storebase.model.MovimentoCredito.Tipo;
@@ -15,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CreditoService {
 
-    private static final double VALOR_MAXIMO = 9_999_999.99;
+    private static final BigDecimal VALOR_MAXIMO = new BigDecimal("9999999.99");
 
     @Autowired
     private AuditoriaService auditoria;
@@ -34,25 +35,25 @@ public class CreditoService {
 
     /** Valor positivo gera credito; negativo retira, para corrigir um lancamento. */
     @Transactional
-    public void lancar(int clienteId, double valor, String observacao, int funcionarioId) {
-        double arredondado = Dinheiro.arredondar(valor);
-        if (arredondado == 0 || Math.abs(arredondado) > VALOR_MAXIMO) {
+    public void lancar(int clienteId, BigDecimal valor, String observacao, int funcionarioId) {
+        BigDecimal arredondado = Dinheiro.arredondar(valor);
+        if (arredondado.signum() == 0 || arredondado.abs().compareTo(VALOR_MAXIMO) > 0) {
             throw new IllegalArgumentException("Informe um valor de crédito maior que zero.");
         }
         clienteService.buscarPorId(clienteId);
         String motivo = TextoUtil.limitar(observacao, 255);
-        if (arredondado > 0) {
+        if (arredondado.signum() > 0) {
             somar(clienteId, arredondado, true);
         } else {
-            baixar(clienteId, -arredondado);
+            baixar(clienteId, arredondado.negate());
         }
         creditoRepository.registrar(clienteId, Tipo.MANUAL, arredondado, null, null, funcionarioId, motivo);
     }
 
     /** Limite menor que o saldo e aceito: o cliente gasta o que tem, mas nao junta mais. */
     @Transactional
-    public void definirLimite(int clienteId, Double limite) {
-        if (limite != null && (limite < 0 || limite > VALOR_MAXIMO)) {
+    public void definirLimite(int clienteId, BigDecimal limite) {
+        if (limite != null && (limite.signum() < 0 || limite.compareTo(VALOR_MAXIMO) > 0)) {
             throw new IllegalArgumentException("Informe um limite de crédito válido.");
         }
         clienteService.buscarPorId(clienteId);
@@ -62,34 +63,34 @@ public class CreditoService {
     }
 
     /** Paga uma venda. Roda na transacao dela. */
-    public void usar(int clienteId, double valor, int vendaId, int funcionarioId) {
+    public void usar(int clienteId, BigDecimal valor, int vendaId, int funcionarioId) {
         baixar(clienteId, valor);
-        creditoRepository.registrar(clienteId, Tipo.VENDA, -valor, vendaId, null, funcionarioId, null);
+        creditoRepository.registrar(clienteId, Tipo.VENDA, valor.negate(), vendaId, null, funcionarioId, null);
     }
 
     /** Credito de uma devolucao. Roda na transacao dela. */
-    public void devolver(int clienteId, double valor, boolean conferirLimite, int vendaId, int devolucaoId,
+    public void devolver(int clienteId, BigDecimal valor, boolean conferirLimite, int vendaId, int devolucaoId,
                          int funcionarioId) {
         somar(clienteId, valor, conferirLimite);
         creditoRepository.registrar(clienteId, Tipo.DEVOLUCAO, valor, vendaId, devolucaoId, funcionarioId, null);
     }
 
     /** Venda cancelada: o credito gasto nela volta, mesmo que passe do limite. Roda na transacao do cancelamento. */
-    public void estornar(int clienteId, double valor, int vendaId, int funcionarioId) {
+    public void estornar(int clienteId, BigDecimal valor, int vendaId, int funcionarioId) {
         somar(clienteId, valor, false);
         creditoRepository.registrar(clienteId, Tipo.CANCELAMENTO, valor, vendaId, null, funcionarioId, null);
     }
 
-    private void somar(int clienteId, double valor, boolean conferirLimite) {
+    private void somar(int clienteId, BigDecimal valor, boolean conferirLimite) {
         if (creditoRepository.somar(clienteId, valor, conferirLimite) == 0) {
             Cliente cliente = clienteService.buscarPorId(clienteId);
             throw new IllegalArgumentException("O crédito passaria do limite de " + cliente.getNome() + ": "
-                    + Dinheiro.formatar(cliente.getLimiteCredito() == null ? 0 : cliente.getLimiteCredito())
+                    + Dinheiro.formatar(cliente.getLimiteCredito() == null ? Dinheiro.ZERO : cliente.getLimiteCredito())
                     + ". Saldo atual: " + Dinheiro.formatar(cliente.getSaldoCredito()) + ".");
         }
     }
 
-    private void baixar(int clienteId, double valor) {
+    private void baixar(int clienteId, BigDecimal valor) {
         if (creditoRepository.baixar(clienteId, valor) == 0) {
             Cliente cliente = clienteService.buscarPorId(clienteId);
             throw new IllegalArgumentException("Crédito insuficiente de " + cliente.getNome() + ". Saldo atual: "

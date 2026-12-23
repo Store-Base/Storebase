@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Cliente;
 import com.storebase.model.Funcionario;
@@ -25,7 +26,7 @@ class RelatorioVendasTest extends ApiTestBase {
     private static final Produto MONITOR = produto(2, "Monitor", 900);
 
     private static Produto produto(int id, String nome, double preco) {
-        Produto produto = new Produto(nome, "C-" + id, preco, 0, "Informática", 5);
+        Produto produto = new Produto(nome, "C-" + id, dec(preco), dec("0"), "Informática", 5);
         produto.setId(id);
         return produto;
     }
@@ -46,21 +47,21 @@ class RelatorioVendasTest extends ApiTestBase {
         venda.setId(id);
         venda.setData(LocalDate.of(2026, 12, dia));
         venda.setFormaPagamento(forma);
-        venda.setDesconto(desconto);
-        venda.setValorTotal(total);
+        venda.setDesconto(dec(desconto));
+        venda.setValorTotal(dec(total));
         venda.getItens().addAll(List.of(itens));
         return venda;
     }
 
     private static ItemVenda comDesconto(Produto produto, int quantidade, double desconto) {
         ItemVenda item = new ItemVenda(produto, quantidade);
-        item.setDescontoUnitario(desconto);
+        item.setDescontoUnitario(dec(desconto));
         return item;
     }
 
     private static Venda parcelada(Venda venda, int parcelas, double taxaJuros) {
         venda.setParcelas(parcelas);
-        venda.setTaxaJuros(taxaJuros);
+        venda.setTaxaJuros(dec(taxaJuros));
         return venda;
     }
 

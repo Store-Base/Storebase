@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
@@ -22,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CurvaAbcTest extends ApiTestBase {
 
     private static ItemVenda item(int produtoId, double preco, int quantidade) {
-        Produto produto = new Produto("Produto " + produtoId, "C-" + produtoId, preco, 0, "Informática", 5);
+        Produto produto = new Produto("Produto " + produtoId, "C-" + produtoId, dec(preco), dec("0"), "Informática", 5);
         produto.setId(produtoId);
         return new ItemVenda(produto, quantidade);
     }
@@ -32,7 +33,7 @@ class CurvaAbcTest extends ApiTestBase {
         vendedor.setId(1);
         Venda venda = new Venda(null, vendedor);
         venda.setData(LocalDate.of(2026, 12, 20));
-        venda.setDesconto(desconto);
+        venda.setDesconto(dec(desconto));
         venda.getItens().addAll(List.of(itens));
         return venda;
     }

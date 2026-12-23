@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -18,7 +19,7 @@ public record Kardex(int produtoId, String produto, String codigo, LocalDateTime
      * @param funcionario nulo quando foi o proprio sistema
      */
     public record Movimento(long id, LocalDateTime data, OrigemEstoque.Tipo tipo, int quantidade, int saldo,
-                            double custoUnitario, Integer vendaId, Integer devolucaoId, Integer entradaId,
+                            BigDecimal custoUnitario, Integer vendaId, Integer devolucaoId, Integer entradaId,
                             String documento, String funcionario, String motivo) {
     }
 

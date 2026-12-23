@@ -12,14 +12,19 @@ export function EscolhaFormaDevolucao({
   aoMudar: (forma: string) => void
 }) {
   const { formas, nomeForma } = useFormasPagamento()
+  // O que veio de uma venda a prazo volta em dinheiro, se nada for escolhido.
+  const aPrazo = formas.some(({ codigo, aPrazo }) => codigo === formaDaVenda && aPrazo)
   return (
     <Selecao
       rotulo="Como o valor volta para o cliente"
       dica="Sai do caixa que está aberto agora."
       opcoes={[
-        { valor: '', texto: `Como foi pago (${nomeForma(formaDaVenda)})` },
+        {
+          valor: '',
+          texto: aPrazo ? 'Em dinheiro' : `Como foi pago (${nomeForma(formaDaVenda)})`,
+        },
         ...formas
-          .filter(({ ativo, codigo }) => ativo && codigo !== formaDaVenda)
+          .filter(({ ativo, codigo, aPrazo }) => ativo && !aPrazo && codigo !== formaDaVenda)
           .map(({ codigo, nome }) => ({ valor: codigo, texto: nome })),
       ]}
       value={valor}

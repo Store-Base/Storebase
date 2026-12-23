@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Cliente;
 import com.storebase.model.ItemVenda;
@@ -41,14 +42,14 @@ class CancelamentoVendaTest extends ApiTestBase {
         cliente.setId(7);
         venda = new Venda(cliente, funcionario("VENDEDOR"));
         venda.setId(30);
-        venda.setValorTotal(100);
-        venda.setCreditoUsado(40);
+        venda.setValorTotal(dec("100"));
+        venda.setCreditoUsado(dec("40"));
         venda.setFormaPagamento("DINHEIRO");
-        Produto produto = new Produto("Mouse", "MS-001", 50, 0, null, 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("50"), dec("0"), null, 5);
         produto.setId(1);
         venda.getItens().add(new ItemVenda(produto, 2));
         when(vendaRepository.buscarPorId(30)).thenReturn(Optional.of(venda));
-        when(creditoRepository.somar(7, 40, false)).thenReturn(1);
+        when(creditoRepository.somar(7, dec("40"), false)).thenReturn(1);
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
     }
 
@@ -66,7 +67,7 @@ class CancelamentoVendaTest extends ApiTestBase {
         ordem.verify(vendaRepository).buscarPorId(30);
         ordem.verify(vendaRepository).cancelar(30, 1, "cliente desistiu");
         verify(produtoRepository).movimentarEstoque(1, 2, OrigemEstoque.cancelamento(30, "cliente desistiu"));
-        verify(creditoRepository).registrar(7, Tipo.CANCELAMENTO, 40, 30, null, 1, null);
+        verify(creditoRepository).registrar(7, Tipo.CANCELAMENTO, dec("40"), 30, null, 1, null);
     }
 
     @Test

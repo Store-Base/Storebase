@@ -9,19 +9,26 @@ import com.storebase.repository.CategoriaRepository;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ConfiguracaoTributariaRepository;
 import com.storebase.repository.ConfiguracaoVendaRepository;
+import com.storebase.repository.ContaPagarRepository;
+import com.storebase.repository.ContaReceberRepository;
 import com.storebase.repository.CreditoRepository;
 import com.storebase.repository.DadosExemploRepository;
 import com.storebase.repository.DashboardRepository;
 import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.EmitenteRepository;
 import com.storebase.repository.EntradaNotaRepository;
+import com.storebase.repository.FaturaRepository;
 import com.storebase.repository.FormaPagamentoRepository;
+import com.storebase.repository.FornecedorRepository;
 import com.storebase.repository.FuncionarioRepository;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.MatrizTributariaRepository;
 import com.storebase.repository.MetaRepository;
+import com.storebase.repository.ModeloEtiquetaRepository;
+import com.storebase.repository.NfceRepository;
 import com.storebase.repository.MovimentacaoEstoqueRepository;
 import com.storebase.repository.OrcamentoRepository;
+import com.storebase.repository.PedidoCompraRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.RelatorioRepository;
 import com.storebase.repository.TributoVendaRepository;
@@ -89,6 +96,14 @@ public abstract class ApiTestBase {
     @MockitoBean
     protected FormaPagamentoRepository formaPagamentoRepository;
     @MockitoBean
+    protected ContaPagarRepository contaPagarRepository;
+    @MockitoBean
+    protected ContaReceberRepository contaReceberRepository;
+    @MockitoBean
+    protected FaturaRepository faturaRepository;
+    @MockitoBean
+    protected FornecedorRepository fornecedorRepository;
+    @MockitoBean
     protected FuncionarioRepository funcionarioRepository;
     @MockitoBean
     protected HistoricoPrecoRepository historicoPrecoRepository;
@@ -100,6 +115,12 @@ public abstract class ApiTestBase {
     protected MovimentacaoEstoqueRepository movimentacaoEstoqueRepository;
     @MockitoBean
     protected OrcamentoRepository orcamentoRepository;
+    @MockitoBean
+    protected ModeloEtiquetaRepository modeloEtiquetaRepository;
+    @MockitoBean
+    protected NfceRepository nfceRepository;
+    @MockitoBean
+    protected PedidoCompraRepository pedidoCompraRepository;
     @MockitoBean
     protected ProdutoRepository produtoRepository;
     @MockitoBean

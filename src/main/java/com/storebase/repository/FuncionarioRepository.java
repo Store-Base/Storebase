@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.Funcionario;
 import com.storebase.security.Tela;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +32,7 @@ public class FuncionarioRepository {
         f.setCargo(rs.getString("cargo"));
         f.setLogin(rs.getString("login"));
         f.setSenha(rs.getString("senha"));
-        f.setSalario(rs.getDouble("salario"));
+        f.setSalario(Dinheiro.ler(rs, "salario"));
         f.setAtivo(rs.getBoolean("ativo")); // Lendo o dado do banco e setando no objeto
         f.setTrocarSenha(rs.getBoolean("trocar_senha"));
         f.setVersaoSessao(rs.getInt("versao_sessao"));
@@ -59,7 +61,7 @@ public class FuncionarioRepository {
             stmt.setString(2, funcionario.getCargo());
             stmt.setString(3, funcionario.getLogin());
             stmt.setString(4, funcionario.getSenha());
-            stmt.setDouble(5, funcionario.getSalario());
+            stmt.setBigDecimal(5, funcionario.getSalario());
             stmt.setString(6, gravarTelas(funcionario));
             return stmt;
         }, keyHolder);

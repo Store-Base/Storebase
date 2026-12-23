@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,8 +15,8 @@ public class Cliente {
     private List<Venda> historicoCompras;
 
     // So leitura: o cadastro do cliente nao muda o credito, que tem rota propria.
-    private double saldoCredito;
-    private Double limiteCredito;
+    private BigDecimal saldoCredito = Dinheiro.ZERO;
+    private BigDecimal limiteCredito;
 
     private boolean ativo = true;
 
@@ -26,12 +28,12 @@ public class Cliente {
         this.ativo = ativo;
     }
 
-    public double getSaldoCredito() { return saldoCredito; }
-    public void setSaldoCredito(double saldoCredito) { this.saldoCredito = saldoCredito; }
+    public BigDecimal getSaldoCredito() { return saldoCredito; }
+    public void setSaldoCredito(BigDecimal saldoCredito) { this.saldoCredito = Dinheiro.aceitar(saldoCredito); }
 
     /** Saldo maximo que o cliente pode juntar. Nulo quando nao ha limite. */
-    public Double getLimiteCredito() { return limiteCredito; }
-    public void setLimiteCredito(Double limiteCredito) { this.limiteCredito = limiteCredito; }
+    public BigDecimal getLimiteCredito() { return limiteCredito; }
+    public void setLimiteCredito(BigDecimal limiteCredito) { this.limiteCredito = limiteCredito; }
 
     public Cliente() {
         this.historicoCompras = new ArrayList<>();

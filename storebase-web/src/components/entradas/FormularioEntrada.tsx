@@ -4,23 +4,29 @@ import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarCategorias } from '../../services/categorias'
 import { registrarEntradaNota } from '../../services/entradas'
-import type { NotaLida } from '../../types'
-import { documentoValido, formatarDocumento } from '../../utils/documento'
+import { listarPedidosCompra } from '../../services/pedidosCompra'
+import type { NotaLida, PedidoCompra } from '../../types'
+import { documentoValido, formatarDocumento, limparDocumento } from '../../utils/documento'
 import {
   custoUnitario,
   errosDoItem,
   type ItemEntrada,
   itemDaNota,
+  itemDoPedido,
   itemParaGravar,
   precoComMargem,
 } from '../../utils/entrada'
+import { type ParcelaDigitada, parcelaValida } from '../../utils/financeiro'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { Botao, CaixaMarcar, Campo, Cartao, Confirmacao, Selecao } from '../ui'
+import { ContaAPagarDaNota } from './ContaAPagarDaNota'
 import { ItemDaEntrada } from './ItemDaEntrada'
 
 interface FormularioEntradaProps {
   /** Sem nota lida, a pessoa digita tudo. */
   nota: NotaLida | null
+  /** O pedido de compra que está sendo recebido: já preenche fornecedor e itens. */
+  pedido?: PedidoCompra
   aoVoltar: () => void
   aoRegistrar: () => void
 }
@@ -38,22 +44,37 @@ function itemVazio(indice: number): ItemEntrada {
   }
 }
 
-export function FormularioEntrada({ nota, aoVoltar, aoRegistrar }: FormularioEntradaProps) {
+export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: FormularioEntradaProps) {
   const [cabecalho, setCabecalho] = useState({
     numero: nota?.numero ?? '',
     serie: nota?.serie ?? '',
     chaveAcesso: nota?.chaveAcesso ?? '',
-    fornecedor: nota?.fornecedor ?? '',
-    documentoFornecedor: formatarDocumento(nota?.documentoFornecedor ?? ''),
+    fornecedor: nota?.fornecedor ?? pedido?.fornecedor ?? '',
+    documentoFornecedor: formatarDocumento(
+      nota?.documentoFornecedor ?? pedido?.documentoFornecedor ?? '',
+    ),
     dataEmissao: nota?.dataEmissao ?? '',
   })
-  const [itens, setItens] = useState<ItemEntrada[]>(() => nota?.itens.map(itemDaNota) ?? [itemVazio(0)])
+  const [itens, setItens] = useState<ItemEntrada[]>(
+    () => nota?.itens.map(itemDaNota) ?? pedido?.itens.map(itemDoPedido) ?? [itemVazio(0)],
+  )
   const proximo = useRef(1)
+  // As duplicatas do XML já vêm como parcelas a pagar.
+  const [parcelas, setParcelas] = useState<ParcelaDigitada[]>(
+    () =>
+      nota?.duplicatas.map(({ vencimento, valor }, chave) => ({
+        chave,
+        vencimento,
+        valor: valor.toFixed(2),
+      })) ?? [],
+  )
   const [atualizarCusto, setAtualizarCusto] = useState(true)
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const { dados: categorias } = useConsulta(listarCategorias)
+  const [pedidoId, setPedidoId] = useState(pedido ? String(pedido.id) : '')
+  const { dados: pedidos } = useConsulta(listarPedidosCompra)
 
   const documento = cabecalho.documentoFornecedor.trim()
   const errosNota = {
@@ -63,6 +84,12 @@ export function FormularioEntrada({ nota, aoVoltar, aoRegistrar }: FormularioEnt
       documento && !documentoValido(documento) ? 'CPF ou CNPJ inválido.' : undefined,
   }
   const novos = itens.filter((item) => item.novo).length
+  // Só os pedidos em aberto do mesmo fornecedor, quando a nota e o pedido têm o documento.
+  const atendiveis = (pedidos ?? []).filter(
+    ({ status, documentoFornecedor }) =>
+      status === 'ABERTO' &&
+      (!documento || !documentoFornecedor || documentoFornecedor === limparDocumento(documento)),
+  )
   const total = itens.reduce((soma, item) => soma + Number(item.valorTotal), 0)
 
   function campo(
@@ -88,6 +115,7 @@ export function FormularioEntrada({ nota, aoVoltar, aoRegistrar }: FormularioEnt
     setTentou(true)
     if (itens.length === 0 || Object.values(errosNota).some(Boolean)) return
     if (itens.some((item) => Object.keys(errosDoItem(item)).length > 0)) return
+    if (!parcelas.every(parcelaValida)) return
     setConfirmando(true)
   }
 
@@ -102,6 +130,8 @@ export function FormularioEntrada({ nota, aoVoltar, aoRegistrar }: FormularioEnt
         documentoFornecedor: documento || null,
         dataEmissao: cabecalho.dataEmissao || null,
         atualizarCusto,
+        pedidoCompraId: atendiveis.find(({ id }) => String(id) === pedidoId)?.id ?? null,
+        parcelas: parcelas.map(({ vencimento, valor }) => ({ vencimento, valor: Number(valor) })),
         itens: itens.map(itemParaGravar),
       })
       toast.success(`Entrada ${formatarCodigo(id)} registrada. O estoque foi atualizado.`)
@@ -148,6 +178,21 @@ export function FormularioEntrada({ nota, aoVoltar, aoRegistrar }: FormularioEnt
           <div className="sm:col-span-2 lg:col-span-3">
             {campo('chaveAcesso', 'Chave de acesso', { maxLength: 60, placeholder: '44 caracteres' })}
           </div>
+          {atendiveis.length > 0 && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <Selecao
+                rotulo="Pedido de compra atendido"
+                textoVazio="Nenhum"
+                dica="O pedido escolhido passa para recebido."
+                opcoes={atendiveis.map(({ id, fornecedor, valorTotal }) => ({
+                  valor: String(id),
+                  texto: `${formatarCodigo(id)}, ${fornecedor}, ${formatarMoeda(valorTotal)}`,
+                }))}
+                value={pedidoId}
+                onChange={(evento) => setPedidoId(evento.target.value)}
+              />
+            </div>
+          )}
         </div>
       </Cartao>
 
@@ -210,6 +255,8 @@ export function FormularioEntrada({ nota, aoVoltar, aoRegistrar }: FormularioEnt
           <Plus aria-hidden className="size-4" /> Adicionar item
         </Botao>
       </Cartao>
+
+      <ContaAPagarDaNota parcelas={parcelas} total={total} tentou={tentou} aoMudar={setParcelas} />
 
       <Cartao>
         <CaixaMarcar

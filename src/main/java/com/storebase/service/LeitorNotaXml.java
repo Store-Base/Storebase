@@ -1,7 +1,9 @@
 package com.storebase.service;
 
+import com.storebase.model.ContaPagar;
 import com.storebase.model.EntradaNota.ItemLido;
 import com.storebase.model.EntradaNota.Lida;
+import com.storebase.util.Dinheiro;
 import com.storebase.util.DocumentoUtil;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
@@ -50,7 +52,20 @@ public class LeitorNotaXml {
         return new Lida(texto(ide, "nNF"), texto(ide, "serie"), chave.isBlank() ? null : chave,
                 texto(emitente, "xNome"), documento(emitente), lerData(ide),
                 numero(filho(filho(nota, "total"), "ICMSTot"), "vNF"),
-                avisos(raiz, nota, ide, documentoLoja), null, itens);
+                avisos(raiz, nota, ide, documentoLoja), null, itens, lerDuplicatas(filho(nota, "cobr")));
+    }
+
+    /** As parcelas de cobranca (cobr/dup). A que vem sem vencimento ou sem valor fica para ser digitada. */
+    private static List<ContaPagar.Parcela> lerDuplicatas(Element cobranca) {
+        List<ContaPagar.Parcela> parcelas = new ArrayList<>();
+        for (Element duplicata : filhos(cobranca, "dup")) {
+            String vencimento = texto(duplicata, "dVenc");
+            BigDecimal valor = numero(duplicata, "vDup");
+            if (vencimento != null && vencimento.matches("\\d{4}-\\d{2}-\\d{2}") && valor.signum() > 0) {
+                parcelas.add(new ContaPagar.Parcela(LocalDate.parse(vencimento), Dinheiro.arredondar(valor)));
+            }
+        }
+        return parcelas;
     }
 
     /** Sem DOCTYPE nem entidade externa: um arquivo malicioso nao le nada do servidor. */

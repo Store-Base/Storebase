@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -42,7 +43,7 @@ public class ProdutoService {
 
     @Transactional
     public void cadastrar(Produto produto) {
-        if (produto.getPrecoVenda() <= 0) {
+        if (produto.getPrecoVenda().signum() <= 0) {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
         }
         if (produto.getCodigo() == null || produto.getCodigo().isBlank()) {
@@ -70,7 +71,7 @@ public class ProdutoService {
 
     @Transactional
     public void atualizar(Produto produto) {
-        if (produto.getPrecoVenda() <= 0) {
+        if (produto.getPrecoVenda().signum() <= 0) {
             throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
         }
         Produto existente = buscarPorId(produto.getId());
@@ -93,8 +94,8 @@ public class ProdutoService {
         // Inativar e reativar tem rotas proprias; editar nao muda isso.
         produto.setAtivo(existente.isAtivo());
 
-        if (existente.getPrecoVenda() != produto.getPrecoVenda()
-                || existente.getCusto() != produto.getCusto()) {
+        if (existente.getPrecoVenda().compareTo(produto.getPrecoVenda()) != 0
+                || existente.getCusto().compareTo(produto.getCusto()) != 0) {
             historicoPrecoRepository.registrar(
                 produto.getId(),
                 existente.getPrecoVenda(), produto.getPrecoVenda(),
@@ -124,8 +125,8 @@ public class ProdutoService {
 
     /** Grava o custo novo e guarda a mudanca no historico de precos. */
     @Transactional
-    public void atualizarCusto(Produto produto, double custo) {
-        if (produto.getCusto() != custo) {
+    public void atualizarCusto(Produto produto, BigDecimal custo) {
+        if (produto.getCusto().compareTo(custo) != 0) {
             historicoPrecoRepository.registrar(produto.getId(), produto.getPrecoVenda(), produto.getPrecoVenda(),
                     produto.getCusto(), custo);
             AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
@@ -260,7 +261,7 @@ public class ProdutoService {
         if (promocao.equals(gravada) && promocao.encerradaEm(hoje)) {
             return;
         }
-        if (promocao.preco() <= 0 || promocao.preco() >= produto.getPrecoVenda()) {
+        if (promocao.preco().signum() <= 0 || promocao.preco().compareTo(produto.getPrecoVenda()) >= 0) {
             throw new IllegalArgumentException("O preço promocional deve ser maior que zero e menor que o de venda.");
         }
         if (promocao.fim().isBefore(promocao.inicio())) {

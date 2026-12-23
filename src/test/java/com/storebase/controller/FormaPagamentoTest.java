@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Produto;
@@ -39,7 +40,7 @@ class FormaPagamentoTest extends ApiTestBase {
     }
 
     private ResultActions vender(String forma, int parcelas) throws Exception {
-        Produto produto = new Produto("Mouse", "MS-001", 100, 55, null, 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 5);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);

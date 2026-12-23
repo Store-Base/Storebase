@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Caixa.Tipo;
 import com.storebase.repository.CaixaRepository.Dados;
@@ -31,14 +32,14 @@ class CaixaTest extends ApiTestBase {
 
     @BeforeEach
     void caixaAberto() {
-        Dados aberto = new Dados(5, LocalDateTime.now(), "Ana", 100, null, null, null, null, null);
+        Dados aberto = new Dados(5, LocalDateTime.now(), "Ana", dec("100"), null, null, null, null, null);
         when(configuracaoVendaRepository.regimeCaixa()).thenReturn(true);
         when(caixaRepository.buscarAberto()).thenReturn(Optional.of(aberto));
         when(caixaRepository.buscar(5)).thenReturn(Optional.of(aberto));
         when(caixaRepository.travarAberto(false)).thenReturn(Optional.of(5));
         when(caixaRepository.somar(List.of(5))).thenReturn(List.of(
-                new Soma(5, Tipo.VENDA, "DINHEIRO", 80), new Soma(5, Tipo.VENDA, "PIX", 300),
-                new Soma(5, Tipo.DEVOLUCAO, "DINHEIRO", -30), new Soma(5, Tipo.RETIRADA, "DINHEIRO", -20)));
+                new Soma(5, Tipo.VENDA, "DINHEIRO", dec("80")), new Soma(5, Tipo.VENDA, "PIX", dec("300")),
+                new Soma(5, Tipo.DEVOLUCAO, "DINHEIRO", dec("-30")), new Soma(5, Tipo.RETIRADA, "DINHEIRO", dec("-20"))));
     }
 
     private ResultActions enviar(String rota, String corpo) throws Exception {
@@ -62,7 +63,7 @@ class CaixaTest extends ApiTestBase {
     void fecharGravaOEsperadoEExigeAContagem() throws Exception {
         enviar("/caixa/fechar", "{}").andExpect(status().isBadRequest());
         enviar("/caixa/fechar", "{\"valorContado\":125.5}").andExpect(status().isOk());
-        verify(caixaRepository).fechar(5, 130, 125.5, null, 1);
+        verify(caixaRepository).fechar(5, dec("130"), dec("125.5"), null, 1);
     }
 
     @Test
@@ -71,9 +72,9 @@ class CaixaTest extends ApiTestBase {
         enviar("/caixa/movimentos", "{\"tipo\":\"RETIRADA\",\"valor\":130.01,\"motivo\":\"banco\"}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message", containsString("130,00")));
         enviar("/caixa/movimentos", "{\"tipo\":\"VENDA\",\"valor\":10,\"motivo\":\"x\"}").andExpect(status().isBadRequest());
-        verify(caixaRepository, never()).movimentar(anyInt(), any(), any(), anyDouble(), any(), any(), anyInt(), any());
+        verify(caixaRepository, never()).movimentar(anyInt(), any(), any(), any(), any(), any(), anyInt(), any());
         enviar("/caixa/movimentos", "{\"tipo\":\"RETIRADA\",\"valor\":130,\"motivo\":\"banco\"}").andExpect(status().isOk());
-        verify(caixaRepository).movimentar(5, Tipo.RETIRADA, "DINHEIRO", -130, null, null, 1, "banco");
+        verify(caixaRepository).movimentar(5, Tipo.RETIRADA, "DINHEIRO", dec("-130"), null, null, 1, "banco");
     }
 
     @Test
@@ -81,7 +82,7 @@ class CaixaTest extends ApiTestBase {
         when(configuracaoVendaRepository.regimeCaixa()).thenReturn(false);
         enviar("/caixa/abrir", "{\"valor\":10}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("desligado")));
-        verify(caixaRepository, never()).abrir(anyDouble(), anyInt());
+        verify(caixaRepository, never()).abrir(any(), anyInt());
     }
 
     @Test

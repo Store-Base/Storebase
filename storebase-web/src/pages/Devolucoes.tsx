@@ -102,6 +102,11 @@ function Lista({
       celula: ({ cliente }) => <span className="font-medium">{cliente ?? 'Avulso'}</span>,
     },
     {
+      titulo: 'Abatido',
+      numerica: true,
+      celula: ({ valorAbatido }) => formatarMoeda(valorAbatido),
+    },
+    {
       titulo: 'Em dinheiro',
       numerica: true,
       celula: ({ valorDinheiro }) => formatarMoeda(valorDinheiro),

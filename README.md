@@ -1,10 +1,10 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.8.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.9.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
-O StoreBase centraliza o controle de uma loja em uma API REST com interface web, cobrindo cadastro de produtos e clientes, controle de estoque, fechamento de vendas, orçamentos (com conversão em venda) e relatórios gerenciais — com acesso escolhido tela a tela para cada funcionário.
+O StoreBase centraliza o controle de uma loja em uma API REST com interface web, cobrindo cadastro de produtos, clientes e fornecedores, controle de estoque, pedidos de compra, contas a pagar e a receber, fechamento de vendas, orçamentos (com conversão em venda) e relatórios gerenciais — com acesso escolhido tela a tela para cada funcionário.
 
 ---
 
@@ -163,6 +163,14 @@ verificação em duas etapas ligada, e não a senha da conta. Em outro provedor,
 
 O aviso só sai com o servidor ligado. Se ele ligar depois da hora escolhida, o e-mail sai em seguida, no mesmo dia.
 
+**2.7.** Opcional: a NFC-e simulada assina com um certificado de teste criado na hora. Para assinar com um
+certificado A1 seu (arquivo `.pfx`), informe o caminho e a senha. Mesmo assim, nada é enviado à SEFAZ:
+
+```powershell
+$env:NFCE_CERTIFICADO="C:\certificados\loja.pfx"
+$env:NFCE_CERTIFICADO_SENHA="a-senha-do-arquivo"
+```
+
 > O `schema.sql` cria as tabelas na primeira execução e aplica as migrações nas seguintes.
 
 ### 3. Suba o backend
@@ -228,7 +236,10 @@ O administrador abre tudo e, em **Funcionários**, marca as telas que cada pesso
 Dashboard e as telas já marcadas em um cadastro novo:
 
 - **Vendedor** — vendas, orçamentos, devolução, caixa e clientes.
-- **Gerente de Estoque** — produtos, categorias, estoque, entrada por nota, kardex e movimentação do estoque.
+- **Gerente de Estoque** — produtos, categorias, etiquetas, estoque, entrada por nota, fornecedores, pedidos de compra, kardex e movimentação do estoque.
+
+As telas de Pagar/Receber começam só com o administrador. Depois de atualizar da v2.8, marque as telas novas
+de quem precisar delas: nenhum funcionário as recebe sozinho.
 
 Mudar as telas encerra a sessão da pessoa, que entra de novo já com o acesso novo. A tela Funcionários é só do
 administrador, porque quem a abrisse poderia liberar o resto para si.
@@ -255,19 +266,27 @@ A autorização é por tela, e não por cargo (via `@PreAuthorize` em cada contr
 
 | Recurso | Telas que dão acesso |
 |---|---|
-| `GET /produtos`, `/produtos/{id}`, `/produtos/buscar`, `/produtos/codigo/{codigo}` e `/produtos/codigo-barras/{codigo}` | PRODUTOS, VENDAS, ORCAMENTOS, ESTOQUE, ENTRADAS ou RELATORIO_KARDEX |
+| `GET /produtos`, `/produtos/{id}`, `/produtos/buscar`, `/produtos/codigo/{codigo}` e `/produtos/codigo-barras/{codigo}` | PRODUTOS, VENDAS, ORCAMENTOS, ESTOQUE, ENTRADAS, PEDIDOS_COMPRA, RELATORIO_KARDEX ou ETIQUETAS |
 | `/produtos/{id}/estoque` e `/produtos/estoque-baixo` | PRODUTOS ou ESTOQUE |
 | demais rotas de `/produtos` | PRODUTOS |
 | `GET /categorias` | CATEGORIAS, PRODUTOS, VENDAS, ORCAMENTOS ou ENTRADAS |
 | demais rotas de `/categorias` | CATEGORIAS |
 | `/estoque` e `/entradas` | ESTOQUE e ENTRADAS, cada uma a sua |
-| `GET /clientes`, `/clientes/{id}`, `/clientes/buscar` e `/clientes/cpf/{cpf}` | CLIENTES, VENDAS, ORCAMENTOS ou DEVOLUCOES |
+| `GET /clientes`, `/clientes/{id}`, `/clientes/buscar` e `/clientes/cpf/{cpf}` | CLIENTES, VENDAS, ORCAMENTOS, DEVOLUCOES, CONTAS_RECEBER, DEBITO_CLIENTE ou FATURAS |
 | demais rotas de `/clientes` | CLIENTES |
 | `/orcamentos` | ORCAMENTOS; para converter, também VENDAS |
 | `GET /vendas` | VENDAS ou DEVOLUCOES |
 | `GET /vendas/{id}`, com `/tributos` e `/comprovante` | VENDAS, DEVOLUCOES, CLIENTES ou RELATORIO_VENDAS |
 | demais rotas de `/vendas` | VENDAS |
 | `/devolucoes` | DEVOLUCOES |
+| `GET /fornecedores` | FORNECEDORES, PEDIDOS_COMPRA, ENTRADAS ou CONTAS_PAGAR; as mudanças, só FORNECEDORES |
+| `/pedidos-compra` | PEDIDOS_COMPRA; a lista também abre com ENTRADAS |
+| `/contas-receber` | a lista, com CONTAS_RECEBER, DEBITO_CLIENTE ou FATURAS; lançar débito, DEBITO_CLIENTE; baixar e estornar, CONTAS_RECEBER |
+| `/contas-pagar` | CONTAS_PAGAR |
+| `/faturas` | FATURAS; a lista também abre com CONTAS_RECEBER |
+| `/etiquetas/modelos` | ETIQUETAS |
+| `POST /vendas/{id}/nfce` | VENDAS; a consulta e o XML seguem a regra de ver a venda |
+| `/nfce/configuracao` | VENDAS ou CONFIGURACOES para ver, CONFIGURACOES para mudar |
 | `/caixa` | CAIXA; `GET /caixa/{id}` usa RELATORIO_CAIXA |
 | `/relatorios/*` | a do próprio relatório, como RELATORIO_KARDEX |
 | `/tributos/matriz` | MATRIZ_TRIBUTARIA |
@@ -499,6 +518,62 @@ Orçamento vencido não converte, e orçamento convertido não pode mais ser edi
 O custo por unidade é o valor que a nota cobra pelo item, com frete, IPI e substituição tributária e sem o
 desconto, dividido pela quantidade. A mesma chave de acesso não entra duas vezes. A assinatura do XML não
 é conferida.
+
+### Fornecedores e pedidos de compra — `/fornecedores` e `/pedidos-compra`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, POST, PUT, DELETE | `/fornecedores` | Cadastro. Fornecedor com entrada, pedido ou conta não é excluído, só inativado |
+| GET | `/pedidos-compra` | Pedidos, com os itens e a situação |
+| GET | `/pedidos-compra/sugestoes` | Produtos abaixo do estoque mínimo, com o último fornecedor e o que já foi pedido |
+| POST | `/pedidos-compra` | Registra com `fornecedorId`, `previsao`, `observacao` e `itens` |
+| POST | `/pedidos-compra/{id}/cancelar` | Cancela um pedido em aberto |
+
+O pedido não mexe no estoque. Quem dá a entrada é a nota: `POST /entradas` aceita `pedidoCompraId`, que marca o
+pedido como recebido por inteiro, e `parcelas`, com `vencimento` e `valor`, que viram contas a pagar.
+
+### Contas a receber, contas a pagar e faturas
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/contas-receber` e `/contas-pagar` | Todas as parcelas, com o saldo |
+| GET | `/contas-receber/{id}/baixas` e `/contas-pagar/{id}/baixas` | Histórico de baixas da conta |
+| POST | `/contas-receber` | Débito lançado à mão para um cliente, inteiro ou parcelado |
+| POST | `/contas-pagar` | Conta a pagar, com ou sem fornecedor |
+| POST | `/contas-receber/baixas` e `/contas-pagar/baixas` | Baixa uma ou várias contas, com juros e desconto; sem `valor`, paga o saldo |
+| POST | `/contas-receber/baixas/{id}/estornar` e `/contas-pagar/baixas/{id}/estornar` | Desfaz uma baixa |
+| POST | `/contas-receber/{id}/cancelar` e `/contas-pagar/{id}/cancelar` | Cancela conta sem baixa; a de venda muda pela própria venda |
+| GET e POST | `/faturas` | Junta as contas em aberto de um cliente com um vencimento só |
+| POST | `/faturas/lote` | Uma fatura por cliente com o que vence até a data |
+| POST | `/faturas/{id}/cancelar` | Solta as contas, que voltam aos vencimentos delas |
+
+A venda a prazo exige o cliente. Para criar uma, marque **Venda a prazo (fiado)** na forma de pagamento, em
+**Configurações**, e informe os dias de cada parcela. A devolução de uma venda a prazo abate primeiro o que o
+cliente ainda deve.
+
+### Etiquetas — `/etiquetas/modelos`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, POST, PUT, DELETE | `/etiquetas/modelos` | Modelos de etiqueta, em milímetros, para folha A4 ou rolo |
+
+A tela monta o PDF no navegador. Na impressão, escolha **tamanho real**, ou 100%, para as medidas baterem.
+
+### NFC-e simulada — `/vendas/{id}/nfce`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET e PUT | `/nfce/configuracao` | `ativa` (começa em `false`), série, próximo número e endereço de teste |
+| POST | `/vendas/{id}/nfce` | Emite, uma por venda |
+| GET | `/vendas/{id}/nfce` | A nota da venda; `204` se não houver |
+| GET | `/vendas/{id}/nfce/xml` | O XML com a assinatura e o protocolo simulado |
+
+**É uma simulação para estudo: nada vai à SEFAZ e a nota não tem valor fiscal.** O XML é montado no layout 4.00
+(modelo 65, ambiente de homologação), assinado e validado pelos esquemas em `src/main/resources/nfce/xsd`, cuja
+origem está no `ORIGEM.md` de lá. Sem os dados fiscais da loja, sai com uma loja fictícia. Limites:
+
+- IPI e ICMS-ST somados à venda entram como "outras despesas". PIS e Cofins saem zerados, com CST 49.
+- O Imposto Seletivo não vai no XML. Produto sem NCM de 8 dígitos sai com `00000000`, com aviso.
+- O endereço do QR Code é fictício. Devolução parcial não altera a nota.
+- Para homologar de verdade são necessários CNPJ, inscrição estadual, certificado, credenciamento na SEFAZ do
+  estado, o endereço oficial do QR Code e uma implementação de `AutorizadorNfce` que envie a nota.
+- O layout muda por notas técnicas. Confira a versão vigente no Portal da NF-e.
 
 ### Emitente — `/emitente`
 | Método | Rota | Descrição |

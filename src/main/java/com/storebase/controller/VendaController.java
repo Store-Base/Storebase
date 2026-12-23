@@ -1,5 +1,7 @@
 package com.storebase.controller;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.Comprovante;
 import com.storebase.model.Funcionario;
@@ -48,8 +50,7 @@ public class VendaController {
             filtradas.add(v);
         }
 
-        double receita = 0;
-        for (Venda v : filtradas) receita += v.getValorLiquido();
+        BigDecimal receita = Dinheiro.somar(filtradas, Venda::getValorLiquido);
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("vendas", filtradas);
@@ -95,15 +96,12 @@ public class VendaController {
         venda.setFuncionario(funcionario);
 
         venda.setFormaPagamento((String) body.get("formaPagamento"));
-        Object desc = body.get("desconto");
-        venda.setDesconto(desc != null ? ((Number) desc).doubleValue() : 0);
+        venda.setDesconto(Dinheiro.ler(body.get("desconto")));
 
         Object parc = body.get("parcelas");
         venda.setParcelas(parc != null ? ((Number) parc).intValue() : 1);
-        Object taxa = body.get("taxaJuros");
-        venda.setTaxaJuros(taxa != null ? ((Number) taxa).doubleValue() : 0);
-        Object credito = body.get("creditoUsado");
-        venda.setCreditoUsado(credito != null ? ((Number) credito).doubleValue() : 0);
+        venda.setTaxaJuros(Dinheiro.ler(body.get("taxaJuros")));
+        venda.setCreditoUsado(Dinheiro.ler(body.get("creditoUsado")));
         venda.setObservacoes((String) body.get("observacoes"));
 
         @SuppressWarnings("unchecked")
@@ -114,17 +112,15 @@ public class VendaController {
             produto.setId(((Number) itemJson.get("produtoId")).intValue());
             int qtd = ((Number) itemJson.get("quantidade")).intValue();
             ItemVenda item = new ItemVenda(produto, qtd);
-            Object descontoItem = itemJson.get("descontoUnitario");
-            item.setDescontoUnitario(descontoItem != null ? ((Number) descontoItem).doubleValue() : 0);
+            item.setDescontoUnitario(Dinheiro.ler(itemJson.get("descontoUnitario")));
             item.setCfop((String) itemJson.get("cfop"));
             item.setCst((String) itemJson.get("cst"));
             itens.add(item);
         }
         venda.setItens(itens);
 
-        Object impostos = body.get("impostosSomados");
         vendaService.registrarVenda(venda, Boolean.TRUE.equals(body.get("entrega")),
-                impostos != null ? ((Number) impostos).doubleValue() : null);
+                Dinheiro.ler(body.get("impostosSomados")));
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id",    venda.getId());

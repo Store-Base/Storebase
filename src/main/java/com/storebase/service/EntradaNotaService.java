@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.Emitente;
 import com.storebase.model.EntradaNota;
 import com.storebase.model.EntradaNota.ItemLido;
@@ -39,6 +40,15 @@ public class EntradaNotaService {
     @Autowired
     private LeitorNotaXml leitor;
 
+    @Autowired
+    private FornecedorService fornecedorService;
+
+    @Autowired
+    private PedidoCompraService pedidoCompraService;
+
+    @Autowired
+    private ContaPagarService contaPagarService;
+
     public List<EntradaNota> listar() {
         return entradaRepository.listar();
     }
@@ -52,7 +62,7 @@ public class EntradaNotaService {
         return new Lida(nota.numero(), nota.serie(), nota.chaveAcesso(), nota.fornecedor(),
                 nota.documentoFornecedor(), nota.dataEmissao(), nota.valorTotal(), nota.avisos(),
                 entradaRepository.buscarDuplicada(nota.chaveAcesso(), nota.documentoFornecedor(), nota.numero(),
-                        nota.serie()).orElse(null), itens);
+                        nota.serie()).orElse(null), itens, nota.duplicatas());
     }
 
     private ProdutoReconhecido reconhecer(ItemLido item, String documentoFornecedor) {
@@ -71,19 +81,27 @@ public class EntradaNotaService {
                     throw new IllegalArgumentException("A nota " + nota.numero() + " já entrou no estoque, na entrada "
                             + id + ".");
                 });
-        double total = Dinheiro.arredondar(nota.itens().stream().mapToDouble(ItemPedido::valorTotal).sum());
-        int id = entradaRepository.inserir(nota, total, funcionarioId);
+        BigDecimal total = Dinheiro.somar(nota.itens(), ItemPedido::valorTotal);
+        // O fornecedor do pedido vale para a nota dele; sem pedido, a nota acha ou cria o cadastro.
+        int fornecedorId = nota.pedidoCompraId() == null
+                ? fornecedorService.identificar(nota.fornecedor(), nota.documentoFornecedor())
+                : pedidoCompraService.conferirRecebimento(nota.pedidoCompraId(), nota.documentoFornecedor());
+        int id = entradaRepository.inserir(nota, total, fornecedorId, funcionarioId);
         for (ItemPedido item : nota.itens()) {
-            double custo = Dinheiro.arredondar(item.valorTotal() / item.quantidade());
+            BigDecimal custo = Dinheiro.dividir(item.valorTotal(), item.quantidade());
             int produtoId = item.novoProduto() != null ? cadastrar(item.novoProduto(), custo)
                     : conferirExistente(item.produtoId(), custo, nota.atualizarCusto());
             produtoService.registrarEntrada(produtoId, item.quantidade(), OrigemEstoque.nota(id, custo));
             entradaRepository.inserirItem(id, produtoId, item);
         }
+        if (nota.pedidoCompraId() != null) {
+            pedidoCompraService.receber(nota.pedidoCompraId(), id);
+        }
+        contaPagarService.gerarDaEntrada(id, fornecedorId, nota.numero(), nota.parcelas(), funcionarioId);
         return id;
     }
 
-    private int cadastrar(Produto produto, double custo) {
+    private int cadastrar(Produto produto, BigDecimal custo) {
         produto.setId(0);
         produto.setCusto(custo);
         produto.setQuantidadeEstoque(0); // a quantidade da nota entra em seguida
@@ -94,7 +112,7 @@ public class EntradaNotaService {
         return produto.getId();
     }
 
-    private int conferirExistente(int produtoId, double custo, boolean atualizarCusto) {
+    private int conferirExistente(int produtoId, BigDecimal custo, boolean atualizarCusto) {
         Produto produto = produtoService.buscarAtivoPorId(produtoId);
         if (atualizarCusto) {
             produtoService.atualizarCusto(produto, custo);
@@ -131,7 +149,10 @@ public class EntradaNotaService {
             if (item.quantidade() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
             }
-            if (item.valorTotal() < 0) {
+            if (item.valorTotal() == null) {
+                throw new IllegalArgumentException("Informe o valor de cada item.");
+            }
+            if (item.valorTotal().signum() < 0) {
                 throw new IllegalArgumentException("O valor do item não pode ser negativo.");
             }
             itens.add(new ItemPedido(item.produtoId(), item.novoProduto(),
@@ -140,7 +161,7 @@ public class EntradaNotaService {
         }
         return new Pedido(numero.replaceFirst("^0+(?=\\d)", ""), TextoUtil.limitar(nota.serie(), 5),
                 chave.isEmpty() ? null : chave, fornecedor, documento.isEmpty() ? null : documento,
-                nota.dataEmissao(), nota.atualizarCusto(), itens);
+                nota.dataEmissao(), nota.atualizarCusto(), itens, nota.pedidoCompraId(), nota.parcelas());
     }
 
     private String documentoDaLoja() {

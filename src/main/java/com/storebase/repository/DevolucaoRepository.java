@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.Devolucao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,31 +23,32 @@ public class DevolucaoRepository {
 
     private final RowMapper<Devolucao> mapper = (rs, rowNum) -> new Devolucao(rs.getInt("id"),
             rs.getInt("pedido_id"), rs.getTimestamp("data").toLocalDateTime(), rs.getString("cliente"),
-            rs.getString("documento"), rs.getString("funcionario"), rs.getDouble("valor_dinheiro"),
-            rs.getDouble("valor_credito"), rs.getString("motivo"), listarItens(rs.getInt("id")));
+            rs.getString("documento"), rs.getString("funcionario"), Dinheiro.ler(rs, "valor_dinheiro"),
+            Dinheiro.ler(rs, "valor_credito"), Dinheiro.ler(rs, "valor_abatido"), rs.getString("motivo"),
+            listarItens(rs.getInt("id")));
 
     /** Segura a venda ate o fim da transacao: duas devolucoes dela nao correm juntas. */
     public void travarVenda(int vendaId) {
         jdbcTemplate.queryForList("SELECT id FROM pedido WHERE id = ? FOR UPDATE", vendaId);
     }
 
-    public double somarDinheiro(int vendaId) {
-        Double total = jdbcTemplate.queryForObject(
-                "SELECT COALESCE(SUM(valor_dinheiro), 0) FROM devolucao WHERE pedido_id = ?", Double.class, vendaId);
-        return total == null ? 0 : total;
+    public BigDecimal somarDinheiro(int vendaId) {
+        BigDecimal total = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(SUM(valor_dinheiro), 0) FROM devolucao WHERE pedido_id = ?", BigDecimal.class, vendaId);
+        return total == null ? Dinheiro.ZERO : total;
     }
 
-    public int inserir(int vendaId, Integer clienteId, int funcionarioId, double dinheiro, double credito,
-                       String motivo) {
+    public int inserir(int vendaId, Integer clienteId, int funcionarioId, BigDecimal dinheiro, BigDecimal credito,
+                       BigDecimal abatido, String motivo) {
         Integer id = jdbcTemplate.queryForObject("INSERT INTO devolucao (pedido_id, cliente_id, usuario_id, "
-                + "valor_dinheiro, valor_credito, motivo) VALUES (?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
-                vendaId, clienteId, funcionarioId, dinheiro, credito, motivo);
+                + "valor_dinheiro, valor_credito, valor_abatido, motivo) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                Integer.class, vendaId, clienteId, funcionarioId, dinheiro, credito, abatido, motivo);
         jdbcTemplate.update("UPDATE pedido SET valor_devolvido = valor_devolvido + ? WHERE id = ?",
-                dinheiro + credito, vendaId);
+                dinheiro.add(credito).add(abatido), vendaId);
         return id == null ? 0 : id;
     }
 
-    public void inserirItem(int devolucaoId, int vendaId, Devolucao.ItemPedido item, double valor) {
+    public void inserirItem(int devolucaoId, int vendaId, Devolucao.ItemPedido item, BigDecimal valor) {
         jdbcTemplate.update("INSERT INTO item_devolucao (devolucao_id, produto_id, quantidade, valor, voltou_estoque) "
                 + "VALUES (?, ?, ?, ?, ?)", devolucaoId, item.produtoId(), item.quantidade(), valor,
                 item.voltaEstoque());
@@ -66,7 +69,7 @@ public class DevolucaoRepository {
         return jdbcTemplate.query("SELECT i.*, p.nome, p.codigo FROM item_devolucao i "
                 + "JOIN produto p ON i.produto_id = p.id WHERE i.devolucao_id = ? ORDER BY p.nome",
                 (rs, rowNum) -> new Devolucao.Item(rs.getInt("produto_id"), rs.getString("nome"),
-                        rs.getString("codigo"), rs.getInt("quantidade"), rs.getDouble("valor"),
+                        rs.getString("codigo"), rs.getInt("quantidade"), Dinheiro.ler(rs, "valor"),
                         rs.getBoolean("voltou_estoque")), devolucaoId);
     }
 }

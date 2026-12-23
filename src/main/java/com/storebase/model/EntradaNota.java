@@ -8,16 +8,20 @@ import java.util.List;
 /** Entrada de mercadoria pela nota do fornecedor. */
 public record EntradaNota(int id, String numero, String serie, String chaveAcesso, String fornecedor,
                           String documentoFornecedor, LocalDate dataEmissao, LocalDateTime dataEntrada,
-                          double valorTotal, String funcionario, List<Item> itens) {
+                          BigDecimal valorTotal, String funcionario, List<Item> itens) {
 
     public record Item(int produtoId, String nome, String codigo, String codigoFornecedor, String descricao,
-                       int quantidade, double valorTotal) {
+                       int quantidade, BigDecimal valorTotal) {
     }
 
-    /** @param atualizarCusto troca o custo de cada produto pelo da nota */
+    /**
+     * @param atualizarCusto troca o custo de cada produto pelo da nota
+     * @param pedidoCompraId pedido de compra que esta nota atende, ou nulo
+     * @param parcelas       contas a pagar desta nota; nulo ou vazio, nenhuma
+     */
     public record Pedido(String numero, String serie, String chaveAcesso, String fornecedor,
                          String documentoFornecedor, LocalDate dataEmissao, boolean atualizarCusto,
-                         List<ItemPedido> itens) {
+                         List<ItemPedido> itens, Integer pedidoCompraId, List<ContaPagar.Parcela> parcelas) {
     }
 
     /**
@@ -27,7 +31,7 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
      * @param valorTotal quanto a nota cobra pelo item inteiro
      */
     public record ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
-                             int quantidade, double valorTotal) {
+                             int quantidade, BigDecimal valorTotal) {
     }
 
     /**
@@ -35,10 +39,12 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
      *
      * @param avisos         o que merece atencao, mas nao impede a entrada
      * @param entradaAnterior numero da entrada em que esta nota ja foi lancada, ou nulo
+     * @param duplicatas      parcelas de cobranca que vieram na nota
      */
     public record Lida(String numero, String serie, String chaveAcesso, String fornecedor,
                        String documentoFornecedor, LocalDate dataEmissao, BigDecimal valorTotal,
-                       List<String> avisos, Integer entradaAnterior, List<ItemLido> itens) {
+                       List<String> avisos, Integer entradaAnterior, List<ItemLido> itens,
+                       List<ContaPagar.Parcela> duplicatas) {
     }
 
     /**

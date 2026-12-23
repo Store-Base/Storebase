@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storebase.util.Dinheiro;
 
@@ -13,27 +14,30 @@ import java.util.List;
  * @param valorContado  nulo com o caixa aberto
  * @param reforcos      dinheiro colocado na gaveta fora das vendas
  * @param devolucoes    dinheiro que voltou para clientes, em devolucoes e cancelamentos
+ * @param recebimentos  dinheiro de baixas de contas a receber
+ * @param pagamentos    dinheiro de baixas de contas a pagar
  * @param movimentos    nulo nas listas
  */
-public record Caixa(int id, LocalDateTime abertoEm, String abertoPor, double valorAbertura, LocalDateTime fechadoEm,
-                    String fechadoPor, double valorEsperado, Double valorContado, String observacao,
-                    double vendasDinheiro, double reforcos, double retiradas, double devolucoes, List<Forma> formas,
-                    List<Movimento> movimentos) {
+public record Caixa(int id, LocalDateTime abertoEm, String abertoPor, BigDecimal valorAbertura, LocalDateTime fechadoEm,
+                    String fechadoPor, BigDecimal valorEsperado, BigDecimal valorContado, String observacao,
+                    BigDecimal vendasDinheiro, BigDecimal reforcos, BigDecimal retiradas, BigDecimal devolucoes,
+                    BigDecimal recebimentos, BigDecimal pagamentos, List<Forma> formas, List<Movimento> movimentos) {
 
-    public enum Tipo { VENDA, CANCELAMENTO, DEVOLUCAO, REFORCO, RETIRADA }
+    public enum Tipo { VENDA, CANCELAMENTO, DEVOLUCAO, REFORCO, RETIRADA, RECEBIMENTO, PAGAMENTO }
 
     /** Negativa quando faltou dinheiro. Nula com o caixa aberto. */
     @JsonProperty
-    public Double diferenca() {
-        return valorContado == null ? null : Double.valueOf(Dinheiro.arredondar(valorContado - valorEsperado));
+    public BigDecimal diferenca() {
+        return valorContado == null ? null : Dinheiro.arredondar(valorContado.subtract(valorEsperado));
     }
 
     /** Vendas e devolucoes de uma forma de pagamento. Reforco e retirada ficam de fora. */
-    public record Forma(String forma, double vendas, double devolucoes, double total) {
+    public record Forma(String forma, BigDecimal vendas, BigDecimal devolucoes, BigDecimal recebimentos,
+                        BigDecimal pagamentos, BigDecimal total) {
     }
 
     /** @param valor positivo quando entra e negativo quando sai */
-    public record Movimento(long id, LocalDateTime data, Tipo tipo, String formaPagamento, double valor,
+    public record Movimento(long id, LocalDateTime data, Tipo tipo, String formaPagamento, BigDecimal valor,
                             Integer vendaId, Integer devolucaoId, String funcionario, String motivo) {
     }
 
@@ -41,7 +45,7 @@ public record Caixa(int id, LocalDateTime abertoEm, String abertoPor, double val
     public record Relatorio(List<Caixa> caixas, Totais totais) {
     }
 
-    public record Totais(double vendasDinheiro, double reforcos, double retiradas, double devolucoes,
-                         double diferenca, List<Forma> formas) {
+    public record Totais(BigDecimal vendasDinheiro, BigDecimal reforcos, BigDecimal retiradas, BigDecimal devolucoes,
+                         BigDecimal recebimentos, BigDecimal pagamentos, BigDecimal diferenca, List<Forma> formas) {
     }
 }

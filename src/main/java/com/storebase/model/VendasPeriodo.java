@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
 import com.storebase.util.Dinheiro;
 
 import java.time.LocalDate;
@@ -10,14 +11,14 @@ import java.util.List;
  *
  * @param porDia so os dias com venda, em ordem
  */
-public record VendasPeriodo(int quantidade, double total, double ticketMedio, List<Dia> porDia) {
+public record VendasPeriodo(int quantidade, BigDecimal total, BigDecimal ticketMedio, List<Dia> porDia) {
 
-    public record Dia(LocalDate data, int quantidade, double total) {
+    public record Dia(LocalDate data, int quantidade, BigDecimal total) {
     }
 
     public static VendasPeriodo de(List<Dia> porDia) {
         int quantidade = porDia.stream().mapToInt(Dia::quantidade).sum();
-        double total = Dinheiro.arredondar(porDia.stream().mapToDouble(Dia::total).sum());
-        return new VendasPeriodo(quantidade, total, quantidade == 0 ? 0 : Dinheiro.arredondar(total / quantidade), porDia);
+        BigDecimal total = Dinheiro.somar(porDia, Dia::total);
+        return new VendasPeriodo(quantidade, total, quantidade == 0 ? Dinheiro.ZERO : Dinheiro.dividir(total, quantidade), porDia);
     }
 }

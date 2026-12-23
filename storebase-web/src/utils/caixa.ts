@@ -7,6 +7,8 @@ export const NOME_MOVIMENTO_CAIXA: Record<TipoMovimentoCaixa, string> = {
   DEVOLUCAO: 'Devolução',
   REFORCO: 'Reforço',
   RETIRADA: 'Retirada',
+  RECEBIMENTO: 'Recebimento',
+  PAGAMENTO: 'Pagamento',
 }
 
 /** "Devolução 000004", "Retirada: depósito no banco". */
@@ -24,6 +26,8 @@ export function linhasDaGaveta(caixa: Caixa): { nome: string; valor: number }[] 
   return [
     { nome: 'Abertura', valor: caixa.valorAbertura },
     { nome: 'Vendas em dinheiro', valor: caixa.vendasDinheiro },
+    { nome: 'Contas recebidas em dinheiro', valor: caixa.recebimentos },
+    { nome: 'Contas pagas em dinheiro', valor: 0 - caixa.pagamentos },
     { nome: 'Reforços', valor: caixa.reforcos },
     { nome: 'Retiradas', valor: 0 - caixa.retiradas },
     { nome: 'Devoluções e cancelamentos em dinheiro', valor: 0 - caixa.devolucoes },

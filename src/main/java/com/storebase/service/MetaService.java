@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.math.BigDecimal;
 import com.storebase.model.MetasDoMes;
 import com.storebase.model.MetasDoMes.Andamento;
 import com.storebase.model.MetasDoMes.DoFuncionario;
@@ -21,7 +22,7 @@ import java.util.stream.Collectors;
 public class MetaService {
 
     /** O que cabe na coluna. */
-    private static final double MAXIMO = 9_999_999_999.99;
+    private static final BigDecimal MAXIMO = new BigDecimal("9999999999.99");
 
     @Autowired
     private MetaRepository metaRepository;
@@ -55,14 +56,14 @@ public class MetaService {
         }
     }
 
-    private void gravar(YearMonth mes, Integer funcionarioId, String dono, Double informado) {
-        double valor = informado == null ? 0 : Dinheiro.arredondar(informado);
-        if (valor < 0 || valor > MAXIMO) {
+    private void gravar(YearMonth mes, Integer funcionarioId, String dono, BigDecimal informado) {
+        BigDecimal valor = Dinheiro.arredondar(informado);
+        if (valor.signum() < 0 || valor.compareTo(MAXIMO) > 0) {
             throw new IllegalArgumentException("Meta inválida para " + dono + ".");
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.META,
                 mes + "-" + (funcionarioId == null ? "loja" : funcionarioId));
-        if (valor == 0) {
+        if (valor.signum() == 0) {
             metaRepository.excluir(mes, funcionarioId);
         } else {
             metaRepository.salvar(mes, funcionarioId, valor);

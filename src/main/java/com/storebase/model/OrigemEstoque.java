@@ -1,11 +1,13 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
+
 /**
  * Por que o estoque mudou.
  *
  * @param custo custo unitario do movimento; nulo usa o custo do cadastro do produto
  */
-public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Integer entradaId, Double custo,
+public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Integer entradaId, BigDecimal custo,
                             String motivo) {
 
     /** INICIAL e o que ja estava no estoque quando o historico comecou (M28). */
@@ -33,7 +35,7 @@ public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Int
         return new OrigemEstoque(Tipo.DEVOLUCAO, vendaId, devolucaoId, null, null, motivo);
     }
 
-    public static OrigemEstoque nota(int entradaId, double custo) {
+    public static OrigemEstoque nota(int entradaId, BigDecimal custo) {
         return new OrigemEstoque(Tipo.ENTRADA_NOTA, null, null, entradaId, custo, null);
     }
 }

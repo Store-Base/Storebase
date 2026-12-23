@@ -7,9 +7,14 @@ import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
 import { Clientes } from '../pages/Clientes'
 import { Configuracoes } from '../pages/Configuracoes'
+import { ContasPagar } from '../pages/ContasPagar'
+import { ContasReceber } from '../pages/ContasReceber'
+import { Debitos } from '../pages/Debitos'
 import { Devolucoes } from '../pages/Devolucoes'
 import { Entradas } from '../pages/Entradas'
 import { Estoque } from '../pages/Estoque'
+import { Faturas } from '../pages/Faturas'
+import { Fornecedores } from '../pages/Fornecedores'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
 import { MatrizTributaria } from '../pages/MatrizTributaria'
@@ -17,6 +22,7 @@ import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
+import { PedidosCompra } from '../pages/PedidosCompra'
 import { Produtos } from '../pages/Produtos'
 import { Vendas } from '../pages/Vendas'
 import { PrimeiroRelatorio } from './PrimeiroRelatorio'
@@ -30,21 +36,30 @@ const Componentes = import.meta.env.DEV ? lazy(() => import('../pages/Componente
 // Em pacotes à parte, por causa da biblioteca de gráficos.
 const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
+// Em pacote à parte, por causa da biblioteca de código de barras.
+const Etiquetas = lazy(() => import('../pages/Etiquetas'))
 
 /** Uma página para cada caminho de TELAS. */
 const PAGINAS: Record<string, ComponentType> = {
   '/dashboard': Dashboard,
   '/produtos': Produtos,
   '/categorias': Categorias,
+  '/etiquetas': Etiquetas,
   '/clientes': Clientes,
+  '/fornecedores': Fornecedores,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
   '/devolucoes': Devolucoes,
   '/caixa': Caixa,
+  '/receber': ContasReceber,
+  '/debitos': Debitos,
+  '/pagar': ContasPagar,
+  '/faturas': Faturas,
   '/estoque': Estoque,
   '/entradas': Entradas,
+  '/pedidos-compra': PedidosCompra,
   // A mesma página em todos: o período escolhido continua ao trocar de relatório.
   '/relatorios/vendas': Relatorios,
   '/relatorios/faturamento': Relatorios,

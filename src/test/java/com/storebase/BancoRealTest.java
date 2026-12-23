@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -335,6 +336,11 @@ class BancoRealTest {
         for (String rota : List.of("/stats", "/vendas-periodo?" + PERIODO, "/ultimas-vendas", "/tributos?" + PERIODO)) {
             ler("/dashboard" + rota);
         }
+        // O orcamento vencido segue gravado como aberto, mas nao conta.
+        int abertos = JsonPath.read(ler("/dashboard/stats"), "$.orcamentosAbertos");
+        jdbc.update("INSERT INTO orcamento (data, valor_total, status, cliente_id, usuario_id, nome_comprador, "
+                + "cpf_cnpj, validade_dias) VALUES (CURRENT_DATE - 30, 1, 'aberto', ?, 1, 'Vencido', 'N/A', 7)", cliente);
+        assertEquals(abertos, JsonPath.<Integer>read(ler("/dashboard/stats"), "$.orcamentosAbertos"));
         alterar("/configuracoes/venda", "{\"descontoPorItem\":true}");
 
 
@@ -403,7 +409,7 @@ class BancoRealTest {
         assertTrue(daEquipe.contains("\"campo\":\"senha\",\"antes\":null,\"depois\":null"));
         assertTrue(daEquipe.contains("\"campo\":\"telas\""));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE alteracoes::text LIKE '%$2%'", Integer.class));
-        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_AVISO", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO",
+        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_AVISO", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO", "FORNECEDOR",
                 "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "META", "PRODUTO"),
                 jdbc.queryForList("SELECT DISTINCT entidade FROM auditoria ORDER BY 1", String.class));
         ler("/auditoria?funcionarioId=" + vera);
@@ -417,8 +423,196 @@ class BancoRealTest {
         criar("/categorias", "{\"nome\":\"Vazia\"}");
         chamar(HttpMethod.DELETE, "/categorias/" + ultimo("categoria"), null, 2);
         chamar(HttpMethod.DELETE, "/funcionarios/" + vera, null, 2);
+
+        conferirCompras();
+        conferirFinanceiro();
+        conferirEtiquetas();
+        conferirNfce();
+
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
+    }
+
+    /** Fornecedores, sugestao pelo estoque baixo, pedido de compra e recebimento pela entrada por nota. */
+    private void conferirCompras() throws Exception {
+        // As entradas antigas, sem fornecedor ligado, geram o cadastro na subida.
+        jdbc.update("UPDATE entrada_nota SET fornecedor_id = NULL");
+        jdbc.update("DELETE FROM fornecedor");
+        subirDeNovo();
+        subirDeNovo();
+        assertEquals(1, contar("fornecedor"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM entrada_nota WHERE fornecedor_id IS NULL", Integer.class));
+
+        int fornecedor = ultimo("fornecedor");
+        alterar("/fornecedores/" + fornecedor,
+                "{\"nome\":\"Fornecedor Teste\",\"documento\":\"11222333000181\",\"email\":\"c@f.com\"}");
+        criar("/fornecedores", "{\"nome\":\"Sem uso\"}");
+        chamar(HttpMethod.DELETE, "/fornecedores/" + ultimo("fornecedor"), null, 2);
+        chamar(HttpMethod.DELETE, "/fornecedores/" + fornecedor, null, 400);
+
+        criar("/produtos", "{\"nome\":\"Em falta\",\"codigo\":\"FALTA-1\",\"precoVenda\":10,\"custo\":4,"
+                + "\"quantidadeEstoque\":1,\"estoqueMinimo\":10}");
+        int produto = ultimo("produto");
+        String corpo = "{\"fornecedorId\":" + fornecedor + ",\"previsao\":\"" + HOJE + "\",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":19,\"custoUnitario\":4.5}]}";
+        criar("/pedidos-compra", corpo);
+        int pedido = ultimo("pedido_compra");
+        String sugestoes = ler("/pedidos-compra/sugestoes");
+        assertEquals(List.of(19), JsonPath.read(sugestoes, "$[?(@.produtoId==" + produto + ")].jaPedido"));
+        assertEquals(List.of(fornecedor), JsonPath.read(sugestoes, "$[?(@.produtoId==" + produto + ")].fornecedorId"));
+        assertEquals(85.5, JsonPath.<Double>read(ler("/pedidos-compra"), "$[0].valorTotal"));
+
+        criar("/entradas", "{\"numero\":\"77\",\"fornecedor\":\"Fornecedor Teste\",\"pedidoCompraId\":" + pedido
+                + ",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":19,\"valorTotal\":85.5}]}");
+        assertEquals("RECEBIDO", JsonPath.read(ler("/pedidos-compra"), "$[0].status"));
+        assertEquals(ultimo("entrada_nota"), JsonPath.<Integer>read(ler("/pedidos-compra"), "$[0].entradaId"));
+        assertEquals(List.of(), JsonPath.read(ler("/pedidos-compra/sugestoes"), "$[?(@.produtoId==" + produto + ")]"));
+        chamar(HttpMethod.POST, "/pedidos-compra/" + pedido + "/cancelar", null, 400);
+        criar("/pedidos-compra", corpo);
+        chamar(HttpMethod.POST, "/pedidos-compra/" + ultimo("pedido_compra") + "/cancelar", null, 2);
+        ler("/auditoria?entidade=FORNECEDOR");
+        conferirMovimentacoes();
+    }
+
+    /** Venda a prazo, debito, baixas com estorno, faturas, devolucao que abate e contas a pagar. */
+    private void conferirFinanceiro() throws Exception {
+        criar("/formas-pagamento", "{\"nome\":\"Fiado\",\"aPrazo\":true,\"maximoParcelas\":3,\"diasPrazo\":30}");
+        criar("/clientes", "{\"nome\":\"Devedor\",\"cpf\":\"11144477735\",\"email\":\"d@teste.com\"}");
+        int cliente = ultimo("cliente");
+        criar("/produtos", produto("FIN-1", 100, "7891000100202"));
+        int produto = ultimo("produto");
+        criar("/caixa/abrir", "{\"valor\":100}");
+
+        String itens = "\"formaPagamento\":\"FIADO\",\"parcelas\":3,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":3}]}";
+        chamar(HttpMethod.POST, "/vendas", "{" + itens, 400); // a prazo pede cliente
+        int venda = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + "," + itens), "$.id");
+        double total = valor("SELECT valor_total FROM pedido WHERE id = " + venda);
+        assertEquals(total, valor("SELECT SUM(valor) FROM conta_receber WHERE pedido_id = " + venda), 0.001);
+        assertEquals(100, noCaixa(), 0.001);
+        chamar(HttpMethod.DELETE, "/clientes/" + cliente, null, 400);
+
+        int primeira = jdbc.queryForObject("SELECT MIN(id) FROM conta_receber WHERE pedido_id = ?", Integer.class, venda);
+        double parcela = valor("SELECT valor FROM conta_receber WHERE id = " + primeira);
+        String baixa = "{\"formaPagamento\":\"DINHEIRO\",\"itens\":[{\"contaId\":" + primeira + "}]}";
+        criar("/contas-receber/baixas", baixa);
+        chamar(HttpMethod.POST, "/contas-receber/baixas", baixa, 400); // ja paga
+        assertEquals(100 + parcela, noCaixa(), 0.001);
+        int baixada = JsonPath.read(ler("/contas-receber/" + primeira + "/baixas"), "$[0].id");
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + baixada + "/estornar", null, 2);
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + baixada + "/estornar", null, 400);
+        assertEquals(100, noCaixa(), 0.001);
+        criar("/contas-receber/baixas", baixa);
+
+        // A devolucao abate o que falta pagar antes de devolver dinheiro.
+        String disponivel = ler("/devolucoes/venda/" + venda);
+        assertEquals(total - parcela, JsonPath.<Number>read(disponivel, "$.aReceber").doubleValue(), 0.001);
+        criar("/devolucoes", "{\"vendaId\":" + venda + ",\"gerarCredito\":false,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"voltaEstoque\":true}]}");
+        assertEquals(total / 3, valor("SELECT valor_abatido FROM devolucao WHERE pedido_id = " + venda), 0.02);
+        assertEquals(0, valor("SELECT valor_dinheiro FROM devolucao WHERE pedido_id = " + venda), 0.001);
+        assertEquals(100 + parcela, noCaixa(), 0.001);
+
+        // Debito lancado, faturas e cancelamentos
+        criar("/contas-receber", "{\"clienteId\":" + cliente + ",\"descricao\":\"Conserto\",\"valor\":90,"
+                + "\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int debito = ultimo("conta_receber");
+        String vence = LocalDate.now().plusDays(10).toString();
+        int fatura = JsonPath.read(criar("/faturas", "{\"clienteId\":" + cliente + ",\"vencimento\":\"" + vence
+                + "\"}"), "$.id");
+        assertEquals(List.of(vence), JsonPath.read(ler("/contas-receber"), "$[?(@.id==" + debito + ")].vencimento"));
+        assertEquals(cliente, JsonPath.<Integer>read(ler("/faturas"), "$[0].clienteId"));
+        chamar(HttpMethod.POST, "/contas-receber/" + debito + "/cancelar", null, 400); // esta na fatura
+        chamar(HttpMethod.POST, "/faturas/" + fatura + "/cancelar", null, 2);
+        String lote = "{\"ate\":\"" + LocalDate.now().plusDays(200) + "\",\"vencimento\":\"" + vence + "\"}";
+        assertEquals(1, JsonPath.<Integer>read(criar("/faturas/lote", lote), "$.faturas"));
+        chamar(HttpMethod.POST, "/faturas/" + ultimo("fatura") + "/cancelar", null, 2);
+        chamar(HttpMethod.POST, "/contas-receber/" + debito + "/cancelar", null, 2);
+
+        // A venda com devolucao nao cancela; outra, com uma parcela paga, devolve so ela.
+        int outra = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + "," + itens), "$.id");
+        int conta = jdbc.queryForObject("SELECT MIN(id) FROM conta_receber WHERE pedido_id = ?", Integer.class, outra);
+        criar("/contas-receber/baixas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"contaId\":" + conta
+                + ",\"valor\":10,\"juros\":1}]}");
+        chamar(HttpMethod.POST, "/vendas/" + outra + "/cancelar", "{\"motivo\":\"erro\"}", 200);
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM conta_receber WHERE pedido_id = ? AND cancelada_em IS NULL", Integer.class, outra));
+        assertEquals(100 + parcela - 11, noCaixa(), 0.001);
+
+        // Contas a pagar, a mao e pela nota
+        int fornecedor = ultimo("fornecedor");
+        criar("/contas-pagar", "{\"fornecedorId\":" + fornecedor + ",\"descricao\":\"Mercadoria\",\"valor\":10,"
+                + "\"parcelas\":3,\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int pagar = ultimo("conta_pagar");
+        criar("/contas-pagar/baixas", "{\"formaPagamento\":\"DINHEIRO\",\"itens\":[{\"contaId\":" + pagar + "}]}");
+        int paga = JsonPath.read(ler("/contas-pagar/" + pagar + "/baixas"), "$[0].id");
+        chamar(HttpMethod.POST, "/contas-pagar/" + pagar + "/cancelar", null, 400);
+        chamar(HttpMethod.POST, "/contas-pagar/baixas/" + paga + "/estornar", null, 2);
+        chamar(HttpMethod.POST, "/contas-pagar/" + pagar + "/cancelar", null, 2);
+        criar("/entradas", "{\"numero\":\"88\",\"fornecedor\":\"Fornecedor Teste\",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"valorTotal\":40}],\"parcelas\":[{\"vencimento\":\"" + HOJE + "\",\"valor\":40}]}");
+        assertEquals(List.of(ultimo("entrada_nota")),
+                JsonPath.read(ler("/contas-pagar"), "$[?(@.id==" + ultimo("conta_pagar") + ")].entradaId"));
+        ler("/caixa");
+        chamar(HttpMethod.POST, "/caixa/fechar", "{\"valorContado\":0}", 200);
+        ler("/relatorios/caixa?" + PERIODO);
+        for (String entidade : List.of("CONTA_RECEBER", "CONTA_PAGAR", "FATURA")) {
+            ler("/auditoria?entidade=" + entidade);
+        }
+        conferirMovimentacoes();
+    }
+
+    /** Os dois modelos padrao, e o cadastro, a edicao e a exclusao de um modelo. */
+    private void conferirEtiquetas() throws Exception {
+        assertEquals(2, contar("modelo_etiqueta"));
+        String modelo = "{\"nome\":\"Gondola\",\"folha\":\"A4\",\"largura\":99,\"altura\":38.1,\"colunas\":2,"
+                + "\"linhas\":7,\"fonte\":10,\"mostrarNome\":true,\"mostrarPreco\":true,\"texto\":\"Oferta\"}";
+        int id = JsonPath.read(criar("/etiquetas/modelos", modelo), "$.id");
+        alterar("/etiquetas/modelos/" + id, modelo.replace("Gondola", "Gondola grande"));
+        assertEquals(List.of("Gondola grande"), JsonPath.read(ler("/etiquetas/modelos"), "$[?(@.id==" + id + ")].nome"));
+        chamar(HttpMethod.DELETE, "/etiquetas/modelos/" + id, null, 2);
+        ler("/auditoria?entidade=MODELO_ETIQUETA");
+        subirDeNovo();
+        assertEquals(2, contar("modelo_etiqueta"));
+    }
+
+    /** NFC-e simulada: desligada por padrao, emitida uma vez por venda e cancelada junto com ela. */
+    private void conferirNfce() throws Exception {
+        criar("/produtos", produto("NFC-1", 50, "7891000100301"));
+        int produto = ultimo("produto");
+        String itens = "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":2}]}";
+        int venda = JsonPath.read(criar("/vendas", itens), "$.id");
+        String rota = "/vendas/" + venda + "/nfce";
+        chamar(HttpMethod.POST, rota, null, 400);
+        chamar(HttpMethod.GET, rota, null, 204);
+
+        String configuracao = ler("/nfce/configuracao").replace("\"ativa\":false", "\"ativa\":true");
+        alterar("/nfce/configuracao", configuracao);
+        chamar(HttpMethod.PUT, "/nfce/configuracao", configuracao.replace("\"00000000\"", "\"123\""), 400);
+        String nota = criar(rota, null);
+        assertEquals(1, JsonPath.<Integer>read(nota, "$.numero"));
+        assertEquals(44, JsonPath.<String>read(nota, "$.chave").length());
+        assertEquals(valor("SELECT valor_total FROM pedido WHERE id = " + venda),
+                JsonPath.<Number>read(nota, "$.cupom.valorTotal").doubleValue(), 0.001);
+        chamar(HttpMethod.POST, rota, null, 400); // ja tem
+        assertTrue(ler(rota + "/xml").contains("<cStat>100</cStat>"));
+        chamar(HttpMethod.PUT, "/nfce/configuracao", ler("/nfce/configuracao")
+                .replace("\"proximoNumero\":2", "\"proximoNumero\":1"), 400); // o 1 ja foi usado
+
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar", "{\"motivo\":\"erro\"}", 200);
+        assertNotNull(JsonPath.read(ler(rota), "$.canceladaEm"));
+        ler("/auditoria?entidade=CONFIGURACAO_NFCE");
+        subirDeNovo();
+        assertEquals(1, contar("configuracao_nfce"));
+        assertEquals(2, valor("SELECT proximo_numero FROM configuracao_nfce"), 0);
+    }
+
+    private double valor(String consulta) {
+        return jdbc.queryForObject(consulta, Double.class);
+    }
+
+    private double noCaixa() throws Exception {
+        return JsonPath.<Number>read(ler("/caixa"), "$.caixa.valorEsperado").doubleValue();
     }
 
     /** A promocao vale na venda e no orcamento novo; o orcamento feito antes e o produto fora das datas nao mudam. */

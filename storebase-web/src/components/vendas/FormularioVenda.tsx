@@ -65,12 +65,18 @@ export function FormularioVenda({
   )
   const { total, parcelas, formaPagamento } = pagamento.resumo
   const codigosErrados = tributos.codigos?.itens.some(({ erro }) => erro) ?? false
+  // A venda a prazo gera contas a receber, e precisa de quem vai pagar.
+  const semDevedor =
+    !cliente &&
+    !pagamento.soCredito &&
+    regras.formas.some(({ codigo, aPrazo }) => codigo === formaPagamento && aPrazo)
 
   const podeFinalizar =
     itens.length > 0 &&
     !semEstoque &&
     !codigosErrados &&
     !tributos.falhou &&
+    !semDevedor &&
     !Object.values(pagamento.erros).some(Boolean)
 
   if (esperando && !tributos.calculando) {
@@ -160,8 +166,14 @@ export function FormularioVenda({
                 pagamento.setCredito('')
               }}
             />
-            {!cliente && (
-              <p className="mt-1 text-sm text-texto-suave">Sem cliente, a venda é avulsa.</p>
+            {semDevedor ? (
+              <p role="alert" className="mt-1 text-sm font-medium text-erro-texto">
+                Escolha o cliente para vender a prazo.
+              </p>
+            ) : (
+              !cliente && (
+                <p className="mt-1 text-sm text-texto-suave">Sem cliente, a venda é avulsa.</p>
+              )
             )}
           </div>
           <CaixaMarcar

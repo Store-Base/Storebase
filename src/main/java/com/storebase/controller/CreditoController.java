@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import java.math.BigDecimal;
 import com.storebase.model.CreditoCliente;
 import com.storebase.security.Acesso;
 import com.storebase.service.CreditoService;
@@ -17,10 +18,10 @@ public class CreditoController {
     @Autowired
     private CreditoService creditoService;
 
-    public record Lancamento(double valor, String observacao) {
+    public record Lancamento(BigDecimal valor, String observacao) {
     }
 
-    public record Limite(Double limite) {
+    public record Limite(BigDecimal limite) {
     }
 
     @GetMapping

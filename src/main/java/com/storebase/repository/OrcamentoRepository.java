@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.ItemOrcamento;
 import com.storebase.model.Orcamento;
 import com.storebase.model.Produto;
@@ -26,18 +28,18 @@ public class OrcamentoRepository {
     private static final RowMapper<Orcamento> MAPPER = (rs, rowNum) -> {
         Orcamento o = new Orcamento();
         o.setId(rs.getInt("id"));
-        o.setValorTotal(rs.getDouble("valor_total"));
+        o.setValorTotal(Dinheiro.ler(rs, "valor_total"));
         o.setStatus(rs.getString("status"));
         o.setClienteId(rs.getInt("cliente_id"));
         o.setUsuarioId(rs.getInt("usuario_id"));
         o.setNomeComprador(rs.getString("nome_comprador"));
         o.setCpfCnpj(rs.getString("cpf_cnpj"));
         o.setValidadeDias(rs.getInt("validade_dias"));
-        o.setDesconto(rs.getDouble("desconto"));
-        o.setImpostosSomados(rs.getDouble("impostos_somados"));
+        o.setDesconto(Dinheiro.ler(rs, "desconto"));
+        o.setImpostosSomados(Dinheiro.ler(rs, "impostos_somados"));
         o.setFormaPagamento(rs.getString("forma_pagamento"));
         o.setParcelas(rs.getInt("parcelas"));
-        o.setTaxaJuros(rs.getDouble("taxa_juros"));
+        o.setTaxaJuros(Dinheiro.ler(rs, "taxa_juros"));
         Timestamp ts = rs.getTimestamp("data");
         if (ts != null) o.setData(ts.toLocalDateTime().toLocalDate().toString());
         return o;
@@ -48,16 +50,16 @@ public class OrcamentoRepository {
         p.setId(rs.getInt("p_id"));
         p.setNome(rs.getString("p_nome"));
         p.setCodigo(rs.getString("codigo"));
-        p.setPrecoVenda(rs.getDouble("preco_venda"));
-        p.setCusto(rs.getDouble("custo"));
+        p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
+        p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
         p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
         ItemOrcamento item = new ItemOrcamento(
                 rs.getInt("orcamento_id"),
                 p,
                 rs.getInt("quantidade"),
-                rs.getDouble("preco_unitario"));
-        item.setDescontoUnitario(rs.getDouble("desconto_unitario"));
+                Dinheiro.ler(rs, "preco_unitario"));
+        item.setDescontoUnitario(Dinheiro.ler(rs, "desconto_unitario"));
         return item;
     };
 
@@ -70,7 +72,7 @@ public class OrcamentoRepository {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
-            stmt.setDouble(1, orc.getValorTotal());
+            stmt.setBigDecimal(1, orc.getValorTotal());
             stmt.setString(2, orc.getStatus());
             if (orc.getClienteId() > 0) {
                 stmt.setInt(3, orc.getClienteId());
@@ -81,11 +83,11 @@ public class OrcamentoRepository {
             stmt.setString(5, orc.getNomeComprador());
             stmt.setString(6, orc.getCpfCnpj());
             stmt.setInt(7, orc.getValidadeDias());
-            stmt.setDouble(8, orc.getDesconto());
+            stmt.setBigDecimal(8, orc.getDesconto());
             stmt.setString(9, orc.getFormaPagamento());
             stmt.setInt(10, orc.getParcelas());
-            stmt.setDouble(11, orc.getTaxaJuros());
-            stmt.setDouble(12, orc.getImpostosSomados());
+            stmt.setBigDecimal(11, orc.getTaxaJuros());
+            stmt.setBigDecimal(12, orc.getImpostosSomados());
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
@@ -157,7 +159,7 @@ public class OrcamentoRepository {
         jdbcTemplate.update("UPDATE orcamento SET status = ? WHERE id = ?", status, id);
     }
 
-    public void atualizarTotais(int orcamentoId, double desconto, double impostosSomados, double valorTotal) {
+    public void atualizarTotais(int orcamentoId, BigDecimal desconto, BigDecimal impostosSomados, BigDecimal valorTotal) {
         jdbcTemplate.update("UPDATE orcamento SET desconto = ?, impostos_somados = ?, valor_total = ? WHERE id = ?",
                 desconto, impostosSomados, valorTotal, orcamentoId);
     }

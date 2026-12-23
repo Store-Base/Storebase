@@ -10,6 +10,16 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['DEVOLUCOES', 'Devolução de venda'],
       ['CAIXA', 'Caixa'],
       ['CLIENTES', 'Clientes'],
+      ['FORNECEDORES', 'Fornecedores'],
+    ],
+  },
+  {
+    titulo: 'Pagar/Receber',
+    telas: [
+      ['CONTAS_RECEBER', 'Baixa a receber'],
+      ['DEBITO_CLIENTE', 'Lançamento de débito'],
+      ['CONTAS_PAGAR', 'Baixa a pagar'],
+      ['FATURAS', 'Faturas'],
     ],
   },
   {
@@ -17,8 +27,10 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     telas: [
       ['PRODUTOS', 'Produtos'],
       ['CATEGORIAS', 'Categorias'],
+      ['ETIQUETAS', 'Etiquetas'],
       ['ESTOQUE', 'Estoque'],
       ['ENTRADAS', 'Entrada por nota'],
+      ['PEDIDOS_COMPRA', 'Pedidos de compra'],
     ],
   },
   {
@@ -54,8 +66,11 @@ export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
   GERENTE_ESTOQUE: [
     'PRODUTOS',
     'CATEGORIAS',
+    'ETIQUETAS',
     'ESTOQUE',
     'ENTRADAS',
+    'FORNECEDORES',
+    'PEDIDOS_COMPRA',
     'RELATORIO_MOVIMENTACAO',
     'RELATORIO_KARDEX',
   ],

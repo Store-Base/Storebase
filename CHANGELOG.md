@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.9] - 2026-12-23
+
+### Adicionado
+- Fornecedores, junto de Clientes no menu. As notas que já tinham dado entrada geram os cadastros na atualização.
+- Pedidos de compra ao fornecedor, a partir do estoque crítico, com PDF e atalho no Estoque. A entrada por nota recebe o pedido.
+- Contas a receber e a pagar no menu Pagar/Receber: venda a prazo, lançamento de débito, baixas com juros e desconto, estorno e faturas em PDF. A entrada por nota pode lançar as parcelas a pagar.
+- Venda a prazo (fiado), marcada em cada forma de pagamento. A conta só entra no caixa quando é baixada.
+- Etiquetas com código de barras, em Produtos, com modelos para folha A4 ou impressora de rolo que a loja ajusta.
+- NFC-e em homologação simulada, ligada em Configurações: XML assinado e validado pelos esquemas, DANFE em bobina e download do XML. Não é enviada à SEFAZ e não tem valor fiscal.
+- As telas novas entram no acesso por funcionário.
+
+### Alterado
+- Todos os valores em dinheiro passaram de `double` para `BigDecimal` no servidor. Item de orçamento sem `precoUnitario` agora devolve `400`.
+
+### Corrigido
+- O Dashboard não conta mais orçamento vencido como aberto, e o vendedor vê só os dele.
+
 ## [v2.8] - 2026-12-23
 
 ### Adicionado

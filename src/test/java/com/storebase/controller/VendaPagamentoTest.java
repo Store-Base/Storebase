@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import static com.storebase.Valores.dec;
 import com.storebase.ApiTestBase;
 import com.storebase.model.Funcionario;
 import com.storebase.model.Produto;
@@ -33,7 +34,7 @@ class VendaPagamentoTest extends ApiTestBase {
 
     @BeforeEach
     void produtoDeCemReais() {
-        Produto produto = new Produto("Mouse", "MS-001", 100, 55, "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), "Periféricos", 5);
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
         when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
@@ -55,8 +56,8 @@ class VendaPagamentoTest extends ApiTestBase {
         ArgumentCaptor<Venda> venda = ArgumentCaptor.forClass(Venda.class);
         verify(vendaRepository).inserirPedido(venda.capture());
         assertNull(venda.getValue().getCliente());
-        assertEquals(190.8, venda.getValue().getValorTotal());
-        assertEquals(63.6, venda.getValue().getValorParcela(), 0.001);
+        assertEquals(dec("190.80"), venda.getValue().getValorTotal());
+        assertEquals(dec("63.60"), venda.getValue().getValorParcela());
     }
 
     @Test

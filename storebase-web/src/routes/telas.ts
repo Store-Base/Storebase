@@ -2,6 +2,7 @@ import {
   Boxes,
   ChartColumn,
   FileText,
+  HandCoins,
   History,
   Landmark,
   type LucideIcon,
@@ -37,8 +38,10 @@ export interface GrupoMenu {
 }
 
 const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
+const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
+const FINANCEIRO: GrupoMenu = { titulo: 'Pagar/Receber', icone: HandCoins }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
 
 /**
@@ -66,10 +69,23 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Categoria',
   },
   {
+    caminho: '/etiquetas',
+    titulo: 'Etiquetas',
+    codigo: 'ETIQUETAS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Etiquetas',
+  },
+  {
     caminho: '/clientes',
     titulo: 'Clientes',
     codigo: 'CLIENTES',
-    icone: Users,
+    grupo: CLIENTES,
+  },
+  {
+    caminho: '/fornecedores',
+    titulo: 'Fornecedores',
+    codigo: 'FORNECEDORES',
+    grupo: CLIENTES,
   },
   {
     caminho: '/funcionarios',
@@ -109,6 +125,30 @@ export const TELAS: Tela[] = [
     icone: Wallet,
   },
   {
+    caminho: '/receber',
+    titulo: 'Baixa a receber',
+    codigo: 'CONTAS_RECEBER',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/debitos',
+    titulo: 'Lançamento de débito',
+    codigo: 'DEBITO_CLIENTE',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/pagar',
+    titulo: 'Baixa a pagar',
+    codigo: 'CONTAS_PAGAR',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/faturas',
+    titulo: 'Faturas',
+    codigo: 'FATURAS',
+    grupo: FINANCEIRO,
+  },
+  {
     caminho: '/estoque',
     titulo: 'Estoque',
     codigo: 'ESTOQUE',
@@ -120,6 +160,12 @@ export const TELAS: Tela[] = [
     codigo: 'ENTRADAS',
     grupo: ESTOQUE,
     nomeNoGrupo: 'Entrada',
+  },
+  {
+    caminho: '/pedidos-compra',
+    titulo: 'Pedidos de compra',
+    codigo: 'PEDIDOS_COMPRA',
+    grupo: ESTOQUE,
   },
   {
     caminho: '/relatorios/vendas',

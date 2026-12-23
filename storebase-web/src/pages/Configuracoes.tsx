@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
+import { ConfiguracaoNfce } from '../components/configuracoes/ConfiguracaoNfce'
 import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
@@ -9,6 +10,7 @@ import { Cartao, ResultadoConsulta } from '../components/ui'
 import { buscarAvisoEstoque } from '../services/avisoEstoque'
 import { buscarConfiguracaoVenda } from '../services/configuracaoVenda'
 import { buscarEmitente } from '../services/emitente'
+import { buscarConfiguracaoNfce } from '../services/nfce'
 import { buscarConfiguracaoTributaria } from '../services/tributos'
 
 // Loja ainda não cadastrada é uma resposta, e não uma falha da consulta.
@@ -47,6 +49,11 @@ export function Configuracoes() {
       <Cartao titulo="Dados fiscais e regime da loja">
         <ResultadoConsulta consultar={consultarEmitente}>
           {({ emitente }) => <FormularioEmitente emitente={emitente} />}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="NFC-e (homologação simulada)">
+        <ResultadoConsulta consultar={buscarConfiguracaoNfce}>
+          {(configuracao) => <ConfiguracaoNfce inicial={configuracao} />}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Impostos na venda">

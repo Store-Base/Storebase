@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Dinheiro;
+import java.math.BigDecimal;
 import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
@@ -31,14 +33,14 @@ public class ProdutoRepository {
         p.setId(rs.getInt("id"));
         p.setNome(rs.getString("nome"));
         p.setCodigo(rs.getString("codigo"));
-        p.setPrecoVenda(rs.getDouble("preco_venda"));
-        p.setCusto(rs.getDouble("custo"));
+        p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
+        p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
         p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
-        p.setIcms(rs.getDouble("icms"));
-        p.setIpi(rs.getDouble("ipi"));
-        p.setPis(rs.getDouble("pis"));
-        p.setCofins(rs.getDouble("cofins"));
+        p.setIcms(Dinheiro.ler(rs, "icms"));
+        p.setIpi(Dinheiro.ler(rs, "ipi"));
+        p.setPis(Dinheiro.ler(rs, "pis"));
+        p.setCofins(Dinheiro.ler(rs, "cofins"));
         p.setNcm(rs.getString("ncm"));
         p.setCfop(rs.getString("cfop"));
         p.setCst(rs.getString("cst"));
@@ -52,7 +54,7 @@ public class ProdutoRepository {
         p.setMarca(rs.getString("marca"));
         LocalDate inicio = rs.getObject("promocao_inicio", LocalDate.class);
         if (inicio != null) {
-            p.setPromocao(new Promocao(rs.getDouble("preco_promocional"), inicio,
+            p.setPromocao(new Promocao(Dinheiro.ler(rs, "preco_promocional"), inicio,
                     rs.getObject("promocao_fim", LocalDate.class)));
         }
         return p;
@@ -66,14 +68,14 @@ public class ProdutoRepository {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
             stmt.setString(1, produto.getNome());
             stmt.setString(2, produto.getCodigo());
-            stmt.setDouble(3, produto.getPrecoVenda());
-            stmt.setDouble(4, produto.getCusto());
+            stmt.setBigDecimal(3, produto.getPrecoVenda());
+            stmt.setBigDecimal(4, produto.getCusto());
             stmt.setString(5, produto.getCategoria());
             stmt.setInt(6, 0);
-            stmt.setDouble(7, produto.getIcms());
-            stmt.setDouble(8, produto.getIpi());
-            stmt.setDouble(9, produto.getPis());
-            stmt.setDouble(10, produto.getCofins());
+            stmt.setBigDecimal(7, produto.getIcms());
+            stmt.setBigDecimal(8, produto.getIpi());
+            stmt.setBigDecimal(9, produto.getPis());
+            stmt.setBigDecimal(10, produto.getCofins());
             stmt.setString(11, produto.getNcm());
             stmt.setString(12, produto.getCfop());
             stmt.setString(13, produto.getCst());
@@ -137,7 +139,7 @@ public class ProdutoRepository {
                 Integer.class, produtoId).stream().findFirst().orElse(0);
     }
 
-    public void atualizarCusto(int produtoId, double custo) {
+    public void atualizarCusto(int produtoId, BigDecimal custo) {
         jdbcTemplate.update("UPDATE produto SET custo = ? WHERE id = ?", custo, produtoId);
     }
 

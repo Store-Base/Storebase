@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -20,27 +21,27 @@ import java.util.Map;
  * @param produtos           do que mais faturou ao que menos faturou
  * @param vendas             da mais nova a mais antiga
  */
-public record RelatorioVendas(int quantidadeTotal, double totalGeral, Map<String, Double> porPagamento,
-                              double subtotal, double desconto, double impostos, double juros, double diferenca,
-                              double devolvido,
-                              double ticketMedio,
+public record RelatorioVendas(int quantidadeTotal, BigDecimal totalGeral, Map<String, BigDecimal> porPagamento,
+                              BigDecimal subtotal, BigDecimal desconto, BigDecimal impostos, BigDecimal juros, BigDecimal diferenca,
+                              BigDecimal devolvido,
+                              BigDecimal ticketMedio,
                               int itensVendidos, int clientesAtendidos, List<Dia> porDia,
                               List<Grupo> pagamentos, List<Grupo> vendedores, List<ClienteTotal> clientes,
                               List<ProdutoTotal> produtos, List<Linha> vendas) {
 
-    public record Dia(LocalDate data, int quantidade, double total) {
+    public record Dia(LocalDate data, int quantidade, BigDecimal total) {
     }
 
     /** @param chave codigo da forma de pagamento ou id do funcionario */
-    public record Grupo(String chave, String nome, int quantidade, double total) {
+    public record Grupo(String chave, String nome, int quantidade, BigDecimal total) {
     }
 
-    public record ClienteTotal(int id, String nome, String documento, int quantidade, double total,
+    public record ClienteTotal(int id, String nome, String documento, int quantidade, BigDecimal total,
                                LocalDate ultimaCompra) {
     }
 
     /** @param total com o desconto do item ou a parte dele no desconto da venda; sem os impostos, os juros e o devolvido */
-    public record ProdutoTotal(int id, String nome, String codigo, String categoria, int quantidade, double total) {
+    public record ProdutoTotal(int id, String nome, String codigo, String categoria, int quantidade, BigDecimal total) {
     }
 
     /**
@@ -49,13 +50,13 @@ public record RelatorioVendas(int quantidadeTotal, double totalGeral, Map<String
      * @param total         ja sem o devolvido, como quantidadeItens
      */
     public record Linha(int id, LocalDate data, String cliente, String documento, String vendedor,
-                        String formaPagamento, int parcelas, int quantidadeItens, double subtotal,
-                        double desconto, double impostos, double juros, double diferenca, double total,
-                        double creditoUsado, double devolvido, List<Item> itens) {
+                        String formaPagamento, int parcelas, int quantidadeItens, BigDecimal subtotal,
+                        BigDecimal desconto, BigDecimal impostos, BigDecimal juros, BigDecimal diferenca, BigDecimal total,
+                        BigDecimal creditoUsado, BigDecimal devolvido, List<Item> itens) {
     }
 
     /** @param total com o desconto do item, mas sem dividir o desconto dado no total da venda */
-    public record Item(String nome, String codigo, int quantidade, int quantidadeDevolvida, double precoUnitario,
-                       double descontoUnitario, double total) {
+    public record Item(String nome, String codigo, int quantidade, int quantidadeDevolvida, BigDecimal precoUnitario,
+                       BigDecimal descontoUnitario, BigDecimal total) {
     }
 }

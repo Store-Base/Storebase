@@ -23,7 +23,7 @@ export function ConteudoCaixa({ caixa }: { caixa: Caixa }) {
             </div>
           </dl>
         </Cartao>
-        <Cartao titulo="Vendas por forma de pagamento" className="min-w-0">
+        <Cartao titulo="Por forma de pagamento" className="min-w-0">
           <FormasDoCaixa formas={caixa.formas} />
         </Cartao>
       </div>
@@ -40,12 +40,23 @@ export function FormasDoCaixa({ formas }: { formas: FormaDoCaixa[] }) {
     { titulo: 'Forma', celula: ({ forma }) => nomeForma(forma) },
     { titulo: 'Vendas', numerica: true, celula: ({ vendas }) => formatarMoeda(vendas) },
     { titulo: 'Devolvido', numerica: true, celula: ({ devolucoes }) => formatarMoeda(devolucoes) },
+    // Só aparecem quando houve baixa de conta.
+    ...(formas.some(({ recebimentos, pagamentos }) => recebimentos !== 0 || pagamentos !== 0)
+      ? ([
+          {
+            titulo: 'Recebido',
+            numerica: true,
+            celula: ({ recebimentos }) => formatarMoeda(recebimentos),
+          },
+          { titulo: 'Pago', numerica: true, celula: ({ pagamentos }) => formatarMoeda(pagamentos) },
+        ] satisfies Coluna<FormaDoCaixa>[])
+      : []),
     { titulo: 'Total', numerica: true, celula: ({ total }) => formatarMoeda(total) },
   ]
   return (
     <>
       <Tabela
-        legenda="Vendas por forma de pagamento"
+        legenda="Por forma de pagamento"
         colunas={colunas}
         linhas={formas}
         chave={({ forma }) => forma}

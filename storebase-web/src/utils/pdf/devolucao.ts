@@ -54,6 +54,9 @@ export function gerarComprovanteDevolucao(devolucao: Devolucao): jsPDF {
     styles: { cellPadding: 1 },
     columnStyles: { 1: { halign: 'right' } },
     body: [
+      ...(devolucao.valorAbatido > 0
+        ? [['Abatido do que devia', formatarMoeda(devolucao.valorAbatido)]]
+        : []),
       ['Devolvido em dinheiro', formatarMoeda(devolucao.valorDinheiro)],
       ['Virou crédito na loja', formatarMoeda(devolucao.valorCredito)],
       ['Total devolvido', formatarMoeda(devolucao.valorTotal)].map((content) => ({

@@ -28,6 +28,10 @@ export interface FormaPagamento {
   /** De 1 a 12. Com 1, só à vista. */
   maximoParcelas: number
   ativo: boolean
+  /** A venda gera conta a receber, e o dinheiro entra na baixa. */
+  aPrazo: boolean
+  /** Dias até a primeira parcela, e entre uma e outra. */
+  diasPrazo: number
 }
 
 /** O código não muda depois do cadastro. */
