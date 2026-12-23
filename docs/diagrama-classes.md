@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-Classes do domínio na v2.8, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
+Classes do domínio na v2.9, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
 `Funcionario`, e não `Pedido` e `Usuario`, que são os nomes das tabelas.
 
 ```mermaid
@@ -250,6 +250,91 @@ classDiagram
     Caixa_Movimento "*" ..> "0..1" Venda
     Caixa_Movimento "*" ..> "0..1" Devolucao
     RegistroAuditoria "*" ..> "0..1" Funcionario
+```
+
+## Compras, financeiro, etiquetas e NFC-e
+
+`ContaReceber`, `ContaPagar` e `Baixa` guardam o financeiro. `Nfce` é a nota simulada de uma venda.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Fornecedor {
+        Integer id
+        String nome
+        String documento
+        Boolean ativo
+    }
+    class PedidoCompra {
+        int id
+        int fornecedorId
+        Status status
+        Integer entradaId
+        BigDecimal valorTotal
+        List itens
+    }
+    class ContaReceber {
+        int id
+        int clienteId
+        Integer vendaId
+        Integer faturaId
+        BigDecimal valor
+        BigDecimal valorPago
+        LocalDate vencimento
+        saldo() BigDecimal
+    }
+    class ContaPagar {
+        int id
+        Integer fornecedorId
+        Integer entradaId
+        BigDecimal valor
+        BigDecimal valorPago
+        LocalDate vencimento
+        saldo() BigDecimal
+    }
+    class Baixa {
+        long id
+        int contaId
+        BigDecimal valor
+        BigDecimal juros
+        BigDecimal desconto
+        boolean estornada
+    }
+    class Fatura {
+        int id
+        int clienteId
+        LocalDate vencimento
+        List contas
+        valor() BigDecimal
+    }
+    class ModeloEtiqueta {
+        Integer id
+        String nome
+        Folha folha
+        BigDecimal largura
+        BigDecimal altura
+    }
+    class ConfiguracaoNfce {
+        boolean ativa
+        Integer serie
+        Integer proximoNumero
+    }
+    class Nfce {
+        int vendaId
+        int numero
+        String chave
+        String protocolo
+        String xml
+    }
+
+    PedidoCompra "*" --> "1" Fornecedor
+    ContaPagar "*" --> "0..1" Fornecedor
+    ContaReceber "*" --> "0..1" Fatura
+    Baixa "*" --> "1" ContaReceber
+    Baixa "*" --> "1" ContaPagar
+    Nfce "0..1" --> "1" Venda
+    Nfce ..> ConfiguracaoNfce : série e número
 ```
 
 ## Tributos
