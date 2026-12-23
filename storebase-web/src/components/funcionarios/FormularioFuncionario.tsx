@@ -1,12 +1,13 @@
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { useLocal } from '../../hooks/useLocal'
 import { atualizarFuncionario, cadastrarFuncionario } from '../../services/funcionarios'
 import type { Cargo, Funcionario } from '../../types'
 import { NOME_CARGO } from '../../utils/cargo'
 import { formatarCodigo } from '../../utils/formatadores'
 import { DICA_SENHA, erroDaSenhaNova } from '../../utils/senha'
 import { TELAS_SUGERIDAS } from '../../utils/telas'
-import { Botao, Campo, Modal, Selecao } from '../ui'
+import { Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 import { TelasLiberadas } from './TelasLiberadas'
 
 interface FormularioFuncionarioProps {
@@ -29,6 +30,10 @@ export function FormularioFuncionario({
   const [salario, setSalario] = useState(funcionario ? String(funcionario.salario) : '')
   const [login, setLogin] = useState(funcionario?.login ?? '')
   const [telas, setTelas] = useState(funcionario?.telas ?? [])
+  // Esta tela é só do administrador, que entra em todas as empresas: a lista dele é a completa.
+  const todasEmpresas = useLocal().empresas
+  const [empresas, setEmpresas] = useState(funcionario?.empresas ?? [1])
+  const escolheEmpresas = todasEmpresas.length > 1 && cargo !== 'ADMINISTRADOR'
   // Começa sempre vazia: a API nunca devolve a senha.
   const [senha, setSenha] = useState('')
   const [tentou, setTentou] = useState(false)
@@ -40,6 +45,7 @@ export function FormularioFuncionario({
     salario: Number(salario) >= 0 ? undefined : 'O salário não pode ser negativo.',
     login: login.trim() ? undefined : 'Informe o login.',
     senha: funcionario && !senha.trim() ? undefined : erroDaSenhaNova(senha),
+    empresas: escolheEmpresas && empresas.length === 0 ? 'Escolha ao menos uma empresa.' : undefined,
   }
   const erro = (campo: keyof typeof erros) => (tentou ? erros[campo] : undefined)
 
@@ -54,6 +60,7 @@ export function FormularioFuncionario({
       salario: Number(salario),
       login: login.trim(),
       telas,
+      ...(escolheEmpresas && { empresas }),
       ...(senha.trim() && { senha }),
     }
     setSalvando(true)
@@ -139,10 +146,32 @@ export function FormularioFuncionario({
           erro={erro('senha')}
           dica={
             funcionario
-              ? 'Deixe em branco para manter a atual. Mudar a senha, o cargo ou as telas encerra a sessão da pessoa.'
+              ? 'Deixe em branco para manter a atual. Mudar a senha, o cargo, as telas ou as empresas encerra a sessão da pessoa.'
               : DICA_SENHA
           }
         />
+        {cargo && escolheEmpresas && (
+          <fieldset className="sm:col-span-2">
+            <legend className="font-semibold">Empresas em que entra</legend>
+            <div className="flex flex-wrap gap-x-6">
+              {todasEmpresas.map(({ id, nome }) => (
+                <CaixaMarcar
+                  key={id}
+                  rotulo={nome}
+                  checked={empresas.includes(id)}
+                  onChange={(evento) =>
+                    setEmpresas(
+                      evento.target.checked
+                        ? [...empresas, id]
+                        : empresas.filter((outra) => outra !== id),
+                    )
+                  }
+                />
+              ))}
+            </div>
+            {erro('empresas') && <p className="text-sm text-erro-texto">{erro('empresas')}</p>}
+          </fieldset>
+        )}
         {cargo && (
           <section aria-label="Telas liberadas" className="flex flex-col gap-3 sm:col-span-2">
             <div>

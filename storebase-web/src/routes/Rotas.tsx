@@ -11,12 +11,14 @@ import { ContasPagar } from '../pages/ContasPagar'
 import { ContasReceber } from '../pages/ContasReceber'
 import { Debitos } from '../pages/Debitos'
 import { Devolucoes } from '../pages/Devolucoes'
+import { Empresas } from '../pages/Empresas'
 import { Entradas } from '../pages/Entradas'
 import { Estoque } from '../pages/Estoque'
 import { Faturas } from '../pages/Faturas'
 import { Fornecedores } from '../pages/Fornecedores'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
+import { Lojas } from '../pages/Lojas'
 import { MatrizTributaria } from '../pages/MatrizTributaria'
 import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
@@ -24,6 +26,7 @@ import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
 import { PedidosCompra } from '../pages/PedidosCompra'
 import { Produtos } from '../pages/Produtos'
+import { Transferencias } from '../pages/Transferencias'
 import { Vendas } from '../pages/Vendas'
 import { PrimeiroRelatorio } from './PrimeiroRelatorio'
 import { RotaPorTela } from './RotaPorTela'
@@ -60,6 +63,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/estoque': Estoque,
   '/entradas': Entradas,
   '/pedidos-compra': PedidosCompra,
+  '/transferencias': Transferencias,
   // A mesma página em todos: o período escolhido continua ao trocar de relatório.
   '/relatorios/vendas': Relatorios,
   '/relatorios/faturamento': Relatorios,
@@ -73,6 +77,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/relatorios/caixa': Relatorios,
   '/metas': Metas,
   '/matriz-tributaria': MatrizTributaria,
+  '/empresas': Empresas,
+  '/lojas': Lojas,
   '/configuracoes': Configuracoes,
   '/auditoria': Auditoria,
 }

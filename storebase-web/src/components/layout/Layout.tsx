@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { FormasPagamentoProvider } from '../../contexts/FormasPagamentoProvider'
+import { LocalProvider } from '../../contexts/LocalProvider'
 import { RegimeCaixaProvider } from '../../contexts/RegimeCaixaProvider'
 import { TELAS } from '../../routes/telas'
 import { Cabecalho } from './Cabecalho'
@@ -26,6 +27,7 @@ export function Layout() {
   }, [menuAberto])
 
   return (
+    <LocalProvider>
     <RegimeCaixaProvider>
       <div className="flex min-h-dvh">
         <title>{`${titulo} | StoreBase`}</title>
@@ -61,5 +63,6 @@ export function Layout() {
         </div>
       </div>
     </RegimeCaixaProvider>
+    </LocalProvider>
   )
 }

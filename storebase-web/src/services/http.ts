@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { toast } from 'sonner'
 import type { ErroApi } from '../types'
+import { lerSelecao } from '../utils/selecao'
 import { apagarSessao, lerSessao } from '../utils/sessao'
 
 declare module 'axios' {
@@ -38,6 +39,12 @@ export const http = axios.create({
 http.interceptors.request.use((config) => {
   const sessao = lerSessao()
   if (sessao) config.headers.Authorization = `Bearer ${sessao.token}`
+  // As duas listas que conferem a escolha não podem depender dela.
+  const selecao = lerSelecao()
+  if (selecao && config.url !== '/empresas/minhas') {
+    config.headers['X-Empresa'] = selecao.empresaId
+    if (config.url !== '/lojas/ativas') config.headers['X-Loja'] = selecao.lojaId
+  }
   return config
 })
 

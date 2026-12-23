@@ -1,6 +1,7 @@
 import { Menu } from 'lucide-react'
 import type { Ref } from 'react'
 import { AlternarTema } from './AlternarTema'
+import { TrocaDeLocal } from './TrocaDeLocal'
 
 interface CabecalhoProps {
   titulo: string
@@ -31,6 +32,7 @@ export function Cabecalho({
         <Menu aria-hidden className="size-5" />
       </button>
       <h1 className="flex-1 truncate text-lg font-semibold">{titulo}</h1>
+      <TrocaDeLocal />
       <AlternarTema />
     </header>
   )

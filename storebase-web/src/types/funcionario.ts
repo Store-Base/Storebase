@@ -18,6 +18,9 @@ export type CodigoTela =
   | 'ENTRADAS'
   | 'FORNECEDORES'
   | 'PEDIDOS_COMPRA'
+  | 'TRANSFERENCIAS'
+  | 'EMPRESAS'
+  | 'LOJAS'
   | 'RELATORIO_VENDAS'
   | 'RELATORIO_FATURAMENTO'
   | 'RELATORIO_CLIENTES'
@@ -42,6 +45,8 @@ export interface Funcionario {
   salario: number
   ativo: boolean
   telas: CodigoTela[]
+  /** Ids das empresas em que entra. O administrador entra em todas. */
+  empresas: number[]
 }
 
 export interface FuncionarioEntrada {
@@ -51,6 +56,8 @@ export interface FuncionarioEntrada {
   salario: number
   /** O administrador tem sempre todas. */
   telas: CodigoTela[]
+  /** Sem este campo, o servidor mantém o que já estava. */
+  empresas?: number[]
   /** Obrigatória no cadastro. Na edição, sem ela o servidor mantém a senha atual. */
   senha?: string
 }

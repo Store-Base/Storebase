@@ -1,5 +1,6 @@
 import {
   Boxes,
+  Building2,
   ChartColumn,
   FileText,
   HandCoins,
@@ -9,6 +10,7 @@ import {
   Package,
   Settings,
   ShoppingCart,
+  Store,
   Target,
   UserCheck,
   Users,
@@ -168,6 +170,13 @@ export const TELAS: Tela[] = [
     grupo: ESTOQUE,
   },
   {
+    caminho: '/transferencias',
+    titulo: 'Transferência entre lojas',
+    codigo: 'TRANSFERENCIAS',
+    grupo: ESTOQUE,
+    nomeNoGrupo: 'Transferência',
+  },
+  {
     caminho: '/relatorios/vendas',
     titulo: 'Relatório de vendas',
     codigo: 'RELATORIO_VENDAS',
@@ -249,6 +258,18 @@ export const TELAS: Tela[] = [
     titulo: 'Matriz tributária',
     codigo: 'MATRIZ_TRIBUTARIA',
     icone: Landmark,
+  },
+  {
+    caminho: '/empresas',
+    titulo: 'Empresas',
+    codigo: 'EMPRESAS',
+    icone: Building2,
+  },
+  {
+    caminho: '/lojas',
+    titulo: 'Lojas',
+    codigo: 'LOJAS',
+    icone: Store,
   },
   {
     caminho: '/configuracoes',

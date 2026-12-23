@@ -17,6 +17,7 @@ const NOME_MOVIMENTO: Record<TipoMovimentoEstoque, string> = {
   VENDA: 'Venda',
   CANCELAMENTO: 'Cancelamento da venda',
   DEVOLUCAO: 'Devolução',
+  TRANSFERENCIA: 'Transferência entre lojas',
 }
 
 /** "Venda 000012", "Entrada por nota 1234", "Ajuste: quebra". */
