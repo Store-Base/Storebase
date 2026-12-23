@@ -4,6 +4,7 @@ export type Cargo = 'ADMINISTRADOR' | 'VENDEDOR' | 'GERENTE_ESTOQUE'
 export type CodigoTela =
   | 'PRODUTOS'
   | 'CATEGORIAS'
+  | 'ETIQUETAS'
   | 'CLIENTES'
   | 'ORCAMENTOS'
   | 'VENDAS'

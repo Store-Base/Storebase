@@ -425,6 +425,7 @@ class BancoRealTest {
 
         conferirCompras();
         conferirFinanceiro();
+        conferirEtiquetas();
 
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
@@ -557,6 +558,20 @@ class BancoRealTest {
             ler("/auditoria?entidade=" + entidade);
         }
         conferirMovimentacoes();
+    }
+
+    /** Os dois modelos padrao, e o cadastro, a edicao e a exclusao de um modelo. */
+    private void conferirEtiquetas() throws Exception {
+        assertEquals(2, contar("modelo_etiqueta"));
+        String modelo = "{\"nome\":\"Gondola\",\"folha\":\"A4\",\"largura\":99,\"altura\":38.1,\"colunas\":2,"
+                + "\"linhas\":7,\"fonte\":10,\"mostrarNome\":true,\"mostrarPreco\":true,\"texto\":\"Oferta\"}";
+        int id = JsonPath.read(criar("/etiquetas/modelos", modelo), "$.id");
+        alterar("/etiquetas/modelos/" + id, modelo.replace("Gondola", "Gondola grande"));
+        assertEquals(List.of("Gondola grande"), JsonPath.read(ler("/etiquetas/modelos"), "$[?(@.id==" + id + ")].nome"));
+        chamar(HttpMethod.DELETE, "/etiquetas/modelos/" + id, null, 2);
+        ler("/auditoria?entidade=MODELO_ETIQUETA");
+        subirDeNovo();
+        assertEquals(2, contar("modelo_etiqueta"));
     }
 
     private double valor(String consulta) {

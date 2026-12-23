@@ -36,12 +36,15 @@ const Componentes = import.meta.env.DEV ? lazy(() => import('../pages/Componente
 // Em pacotes à parte, por causa da biblioteca de gráficos.
 const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
+// Em pacote à parte, por causa da biblioteca de código de barras.
+const Etiquetas = lazy(() => import('../pages/Etiquetas'))
 
 /** Uma página para cada caminho de TELAS. */
 const PAGINAS: Record<string, ComponentType> = {
   '/dashboard': Dashboard,
   '/produtos': Produtos,
   '/categorias': Categorias,
+  '/etiquetas': Etiquetas,
   '/clientes': Clientes,
   '/fornecedores': Fornecedores,
   '/funcionarios': Funcionarios,

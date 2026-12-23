@@ -588,3 +588,31 @@ CREATE TABLE IF NOT EXISTS baixa (
     estornada_em TIMESTAMP,
     CHECK ((conta_receber_id IS NULL) <> (conta_pagar_id IS NULL))
 );
+
+-- M41 feature/etiquetas: os modelos de etiqueta, medidas em milimetros. Todos os funcionarios usam os mesmos.
+CREATE TABLE IF NOT EXISTS modelo_etiqueta (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    folha VARCHAR(4) NOT NULL CHECK (folha IN ('A4', 'ROLO')),
+    largura DECIMAL(5,1) NOT NULL,
+    altura DECIMAL(5,1) NOT NULL,
+    colunas INT NOT NULL,
+    linhas INT NOT NULL,
+    margem_superior DECIMAL(5,1) NOT NULL DEFAULT 0,
+    margem_esquerda DECIMAL(5,1) NOT NULL DEFAULT 0,
+    espaco_horizontal DECIMAL(5,1) NOT NULL DEFAULT 0,
+    espaco_vertical DECIMAL(5,1) NOT NULL DEFAULT 0,
+    fonte INT NOT NULL DEFAULT 8,
+    mostrar_loja BOOLEAN NOT NULL DEFAULT FALSE,
+    mostrar_nome BOOLEAN NOT NULL DEFAULT TRUE,
+    mostrar_marca BOOLEAN NOT NULL DEFAULT FALSE,
+    mostrar_preco BOOLEAN NOT NULL DEFAULT TRUE,
+    mostrar_barras BOOLEAN NOT NULL DEFAULT TRUE,
+    mostrar_codigo BOOLEAN NOT NULL DEFAULT TRUE,
+    texto VARCHAR(60)
+);
+INSERT INTO modelo_etiqueta (nome, folha, largura, altura, colunas, linhas, margem_superior, margem_esquerda,
+                             espaco_horizontal)
+SELECT * FROM (VALUES ('Folha A4, 3 colunas', 'A4', 63.5, 33.9, 3, 8, 13.0, 7.0, 2.5),
+                      ('Impressora de rolo, 50 x 30 mm', 'ROLO', 50.0, 30.0, 1, 1, 0.0, 0.0, 0.0)) AS padrao
+WHERE NOT EXISTS (SELECT 1 FROM modelo_etiqueta);

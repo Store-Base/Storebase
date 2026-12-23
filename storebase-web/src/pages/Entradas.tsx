@@ -1,6 +1,6 @@
-import { Eye, FileUp, PackagePlus, Pencil } from 'lucide-react'
+import { Eye, FileUp, PackagePlus, Pencil, Tags } from 'lucide-react'
 import { type ChangeEvent, useCallback, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { FormularioEntrada } from '../components/entradas/FormularioEntrada'
 import {
   Botao,
@@ -14,6 +14,7 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../components/ui'
+import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { lerXmlNota, listarEntradas } from '../services/entradas'
 import { listarPedidosCompra } from '../services/pedidosCompra'
@@ -191,6 +192,8 @@ const COLUNAS_ITEM: Coluna<EntradaNota['itens'][number]>[] = [
 ]
 
 function DetalheEntrada({ entrada, aoFechar }: { entrada: EntradaNota; aoFechar: () => void }) {
+  const { pode } = useAcesso()
+  const navegar = useNavigate()
   return (
     <Modal
       aberto
@@ -198,9 +201,16 @@ function DetalheEntrada({ entrada, aoFechar }: { entrada: EntradaNota; aoFechar:
       titulo={`Entrada ${formatarCodigo(entrada.id)}`}
       aoFechar={aoFechar}
       rodape={
-        <Botao variante="secundario" onClick={aoFechar}>
-          Fechar
-        </Botao>
+        <>
+          {pode('/etiquetas') && (
+            <Botao onClick={() => navegar(`/etiquetas?entrada=${entrada.id}`)}>
+              <Tags aria-hidden className="size-4" /> Fazer etiquetas destes produtos
+            </Botao>
+          )}
+          <Botao variante="secundario" onClick={aoFechar}>
+            Fechar
+          </Botao>
+        </>
       }
     >
       <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

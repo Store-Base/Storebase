@@ -69,6 +69,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Categoria',
   },
   {
+    caminho: '/etiquetas',
+    titulo: 'Etiquetas',
+    codigo: 'ETIQUETAS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Etiquetas',
+  },
+  {
     caminho: '/clientes',
     titulo: 'Clientes',
     codigo: 'CLIENTES',

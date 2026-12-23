@@ -12,6 +12,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONTA_RECEBER: 'Conta a receber',
   CONTA_PAGAR: 'Conta a pagar',
   FATURA: 'Fatura',
+  MODELO_ETIQUETA: 'Modelo de etiqueta',
   MATRIZ_TRIBUTARIA: 'Matriz tributária',
   FORMA_PAGAMENTO: 'Forma de pagamento',
   META: 'Meta de venda',

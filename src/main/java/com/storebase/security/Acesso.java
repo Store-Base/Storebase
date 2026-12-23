@@ -23,6 +23,7 @@ public final class Acesso {
     public static final String CONTAS_RECEBER = "hasAuthority('TELA_CONTAS_RECEBER')";
     public static final String CONTAS_PAGAR = "hasAuthority('TELA_CONTAS_PAGAR')";
     public static final String FATURAS = "hasAuthority('TELA_FATURAS')";
+    public static final String ETIQUETAS = "hasAuthority('TELA_ETIQUETAS')";
     public static final String FORNECEDORES = "hasAuthority('TELA_FORNECEDORES')";
     public static final String PEDIDOS_COMPRA = "hasAuthority('TELA_PEDIDOS_COMPRA')";
     public static final String METAS = "hasAuthority('TELA_METAS')";
@@ -45,7 +46,7 @@ public final class Acesso {
     public static final String CONVERTER_ORCAMENTO = ORCAMENTOS + " and " + VENDAS;
     /** Buscar e consultar produtos. */
     public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS + " or " + ESTOQUE
-            + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX;
+            + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS;
     public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
     /** O limite de desconto da categoria vale na venda e no orcamento. */
     public static final String LER_CATEGORIAS = CATEGORIAS + " or " + PRODUTOS + " or " + VENDAS + " or " + ORCAMENTOS

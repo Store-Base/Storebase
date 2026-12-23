@@ -1,5 +1,6 @@
-import { History, Package, Pencil, Plus, Power, RotateCcw } from 'lucide-react'
+import { History, Package, Pencil, Plus, Power, RotateCcw, Tag } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
 import { FormularioProduto } from '../components/produtos/FormularioProduto'
@@ -17,6 +18,7 @@ import {
   Tabela,
   Vazio,
 } from '../components/ui'
+import { useAcesso } from '../hooks/useAcesso'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import {
   buscarProduto,
@@ -35,6 +37,8 @@ export function Produtos() {
   const [historico, setHistorico] = useState<Produto>()
   const [aConfirmar, setAConfirmar] = useState<Produto>()
   const [ocupado, setOcupado] = useState(false)
+  const { pode } = useAcesso()
+  const navegar = useNavigate()
 
   const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
     useListaPaginada(inativos ? listarPaginaProdutosInativos : listarPaginaProdutos)
@@ -103,6 +107,14 @@ export function Produtos() {
               dica="Editar"
               alvo={produto.nome}
               onClick={() => editar(produto.id)}
+            />
+          )}
+          {produto.ativo && pode('/etiquetas') && (
+            <BotaoIcone
+              icone={Tag}
+              dica="Fazer etiqueta"
+              alvo={produto.nome}
+              onClick={() => navegar(`/etiquetas?produto=${produto.id}`)}
             />
           )}
           <BotaoIcone

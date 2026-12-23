@@ -27,6 +27,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     telas: [
       ['PRODUTOS', 'Produtos'],
       ['CATEGORIAS', 'Categorias'],
+      ['ETIQUETAS', 'Etiquetas'],
       ['ESTOQUE', 'Estoque'],
       ['ENTRADAS', 'Entrada por nota'],
       ['PEDIDOS_COMPRA', 'Pedidos de compra'],
@@ -65,6 +66,7 @@ export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
   GERENTE_ESTOQUE: [
     'PRODUTOS',
     'CATEGORIAS',
+    'ETIQUETAS',
     'ESTOQUE',
     'ENTRADAS',
     'FORNECEDORES',

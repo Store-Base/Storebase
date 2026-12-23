@@ -9,6 +9,7 @@ export type EntidadeAuditoria =
   | 'CONTA_RECEBER'
   | 'CONTA_PAGAR'
   | 'FATURA'
+  | 'MODELO_ETIQUETA'
   | 'MATRIZ_TRIBUTARIA'
   | 'FORMA_PAGAMENTO'
   | 'META'
