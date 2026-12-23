@@ -16,6 +16,7 @@ import {
   Tabela,
   Vazio,
 } from '../components/ui'
+import { useParametro } from '../hooks/useParametro'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { buscarCliente, excluirCliente, listarPaginaClientes } from '../services/clientes'
 import type { Cliente } from '../types'
@@ -30,7 +31,7 @@ export function Clientes() {
   const [aExcluir, setAExcluir] = useState<Cliente>()
   const [ocupado, setOcupado] = useState(false)
   const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
-    useListaPaginada(listarPaginaClientes)
+    useListaPaginada(listarPaginaClientes, useParametro('busca'))
 
   async function editar(id: number) {
     try {

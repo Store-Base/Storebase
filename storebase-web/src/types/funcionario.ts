@@ -11,6 +11,7 @@ export type CodigoTela =
   | 'INVENTARIO'
   | 'CLIENTES'
   | 'ORCAMENTOS'
+  | 'ORDENS_SERVICO'
   | 'VENDAS'
   | 'DEVOLUCOES'
   | 'CAIXA'

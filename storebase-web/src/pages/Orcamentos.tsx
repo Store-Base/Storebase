@@ -1,6 +1,7 @@
-import { FileText, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react'
+import { FileText, Pencil, Plus, Send, ShoppingCart, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { EnviarModal } from '../components/envio/EnviarModal'
 import { ConverterOrcamento, type OpcoesConversao } from '../components/orcamentos/ConverterOrcamento'
 import { FormularioOrcamento } from '../components/orcamentos/FormularioOrcamento'
 import {
@@ -17,6 +18,7 @@ import {
   Vazio,
 } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
+import { useParametro } from '../hooks/useParametro'
 import { useConsulta } from '../hooks/useConsulta'
 import { useFormasPagamento } from '../hooks/useFormasPagamento'
 import { buscarCliente } from '../services/clientes'
@@ -50,7 +52,7 @@ const ETIQUETAS = {
 const buscarTodos = () => listarOrcamentos()
 
 export function Orcamentos() {
-  const [busca, setBusca] = useState('')
+  const [busca, setBusca] = useState(useParametro('busca'))
   const [situacao, setSituacao] = useState<Situacao | ''>('')
   const [paginaPedida, setPaginaPedida] = useState(0)
   /** Sem orçamento, o formulário cria um novo. */
@@ -63,6 +65,7 @@ export function Orcamentos() {
   const [aConverter, setAConverter] = useState<Orcamento>()
   const [saldoCredito, setSaldoCredito] = useState(0)
   const [aExcluir, setAExcluir] = useState<Orcamento>()
+  const [aEnviar, setAEnviar] = useState<Orcamento>()
   const [ocupado, setOcupado] = useState(false)
   const { dados, carregando, falhou, recarregar } = useConsulta(buscarTodos)
 
@@ -155,10 +158,19 @@ export function Orcamentos() {
       titulo: 'Ações',
       celula: (orcamento) => {
         const atual = situacaoDe(orcamento)
-        if (atual === 'convertido') return null
         const alvo = `orçamento ${formatarCodigo(orcamento.id)}`
+        const enviar = (
+          <BotaoIcone
+            icone={Send}
+            dica="Imprimir ou enviar"
+            alvo={alvo}
+            onClick={() => setAEnviar(orcamento)}
+          />
+        )
+        if (atual === 'convertido') return enviar
         return (
           <div className="flex gap-1">
+            {enviar}
             {pode('/vendas') && (
               <BotaoIcone
                 icone={ShoppingCart}
@@ -277,6 +289,21 @@ export function Orcamentos() {
           carregando={ocupado}
           aoCancelar={() => setAConverter(undefined)}
           aoConverter={(opcoes) => converter(aConverter, opcoes)}
+        />
+      )}
+      {aEnviar && (
+        <EnviarModal
+          tipo="orcamentos"
+          id={aEnviar.id}
+          clienteId={aEnviar.clienteId || null}
+          total={aEnviar.total}
+          gerar={async () =>
+            (await import('../utils/pdf/documentos')).gerarPdfOrcamento(
+              aEnviar,
+              nomeForma(aEnviar.formaPagamento),
+            )
+          }
+          aoFechar={() => setAEnviar(undefined)}
         />
       )}
       <Confirmacao

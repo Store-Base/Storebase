@@ -8,9 +8,12 @@ const ESPERA_BUSCA_MS = 300
  * Lista com busca e página feitas no servidor. Passe uma função estável, do serviço.
  * A busca espera a pessoa parar de digitar, e a lista anterior fica na tela até a nova chegar.
  */
-export function useListaPaginada<T>(listar: (filtro: FiltroPagina) => Promise<Pagina<T>>) {
-  const [busca, setBusca] = useState('')
-  const [filtro, setFiltro] = useState<FiltroPagina>({ page: 0, search: '' })
+export function useListaPaginada<T>(
+  listar: (filtro: FiltroPagina) => Promise<Pagina<T>>,
+  buscaInicial = '',
+) {
+  const [busca, setBusca] = useState(buscaInicial)
+  const [filtro, setFiltro] = useState<FiltroPagina>({ page: 0, search: buscaInicial })
 
   useEffect(() => {
     const espera = setTimeout(() => {

@@ -1,0 +1,80 @@
+/** O que cada tela faz, pelo caminho dela. Os passos aparecem na ajuda, no botão "?" do alto. */
+export const AJUDA: Record<string, string[]> = {
+  '/dashboard': [
+    'Resume o dia. O cartão de alertas mostra contas vencendo, estoque baixo, orçamentos perto de vencer e ordens de serviço, só das telas que você pode abrir.',
+    'Clique em um alerta para ir à tela que o resolve. Os prazos e os alertas ligados ficam em Configurações.',
+  ],
+  '/produtos': [
+    'Cadastra e edita os produtos, com preço, promoção, estoque mínimo e dados fiscais.',
+    'As variações de tamanho e cor saem do botão da própria linha. Produto inativo sai das buscas, mas continua nas vendas antigas.',
+  ],
+  '/categorias': ['Agrupa os produtos e define o desconto máximo de cada grupo na venda e no orçamento.'],
+  '/etiquetas': ['Escolha os produtos, a quantidade de etiquetas e o modelo, e baixe o PDF para imprimir.'],
+  '/kits': [
+    'Um kit junta vários produtos com um preço próprio. Ele não tem estoque: a venda baixa o de cada item.',
+  ],
+  '/importar-produtos': [
+    'Baixe a planilha modelo, preencha e envie. Confira a prévia antes de gravar.',
+    'Dá para atualizar os produtos já cadastrados pela referência, sem mexer no estoque.',
+  ],
+  '/reajuste-precos': [
+    'Escolha os produtos e o percentual ou o valor, confira a prévia e só então aplique.',
+  ],
+  '/clientes': [
+    'Cadastra os clientes. O CPF ou CNPJ, o e-mail e o celular são usados na venda e no envio de documentos.',
+    'Na linha do cliente ficam o histórico de compras e o crédito a favor dele.',
+  ],
+  '/fornecedores': ['Cadastra quem vende para a loja. A entrada por nota também cria o cadastro.'],
+  '/funcionarios': [
+    'Cadastra quem usa o sistema, em quais empresas entra e quais telas abre.',
+    'Uma tela nova só aparece para quem já tinha telas escolhidas depois de marcada aqui.',
+  ],
+  '/orcamentos': [
+    'Monte o orçamento com cliente, produtos, validade e pagamento.',
+    'O botão de enviar baixa o PDF ou manda ao cliente. Aberto e dentro da validade, pode virar venda.',
+  ],
+  '/ordens-servico': [
+    'Abra a ordem com o cliente, o equipamento e o defeito. Acrescente peças e a mão de obra quando souber.',
+    'Mude a situação na própria lista. "Entregar e receber" cobra o cliente: as peças viram uma venda, que baixa o estoque, e a mão de obra vai para Baixa a receber, já recebida ou em aberto.',
+    'O estoque das peças só sai na entrega, e da loja em que a ordem foi aberta.',
+  ],
+  '/vendas': [
+    'Lista as vendas. No detalhe ficam o comprovante, o envio ao cliente, o cancelamento e a devolução.',
+  ],
+  '/vendas/nova': [
+    'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',
+    'F2 finaliza a venda.',
+  ],
+  '/devolucoes': ['Escolha a venda e o que voltou. O valor pode virar crédito ou dinheiro de volta.'],
+  '/caixa': ['Abra o caixa no começo do dia, registre reforços e retiradas e feche conferindo o dinheiro.'],
+  '/receber': [
+    'Mostra o que os clientes devem, de vendas a prazo, débitos e ordens de serviço. Marque as contas e dê a baixa.',
+  ],
+  '/debitos': ['Lança um valor que o cliente deve e que não veio de uma venda.'],
+  '/pagar': ['Mostra o que a loja deve. Lance as contas e dê a baixa quando pagar.'],
+  '/faturas': ['Junta várias contas de um cliente em um só documento, com um vencimento.'],
+  '/estoque': [
+    'Mostra a quantidade de cada produto na loja escolhida no alto, com entradas e ajustes.',
+  ],
+  '/entradas': ['Dá entrada na mercadoria pela nota, inclusive pelo XML, e pode gerar as contas a pagar.'],
+  '/inventario': [
+    'Conte as prateleiras com o leitor. Ao aplicar, só o que foi contado é ajustado.',
+  ],
+  '/pedidos-compra': ['Monta o pedido ao fornecedor a partir do estoque baixo e gera o PDF.'],
+  '/transferencias': ['Move mercadoria de uma loja para outra, sem mudar o total da empresa.'],
+  '/metas': ['Define a meta de venda do mês, da loja e de cada vendedor.'],
+  '/matriz-tributaria': [
+    'Guarda as alíquotas por produto (NCM) e estado. A venda usa a regra vigente no dia.',
+  ],
+  '/empresas': ['Cada empresa tem os próprios produtos, clientes, vendas e configurações.'],
+  '/lojas': ['Cada loja tem estoque e caixa separados. Troque de loja no alto da tela.'],
+  '/configuracoes': [
+    'Liga e ajusta o comportamento da loja: desconto, caixa, formas de pagamento, avisos, mensagens, dados fiscais e impostos.',
+  ],
+  '/auditoria': ['Mostra quem mudou cada cadastro, quando e o que mudou.'],
+}
+
+/** Os relatórios funcionam do mesmo jeito. */
+export const AJUDA_RELATORIOS = [
+  'Escolha o período e os filtros. Os botões no alto baixam o PDF e a planilha.',
+]

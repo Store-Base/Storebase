@@ -13,6 +13,7 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../components/ui'
+import { useParametro } from '../hooks/useParametro'
 import { useConsulta } from '../hooks/useConsulta'
 import { excluirFornecedor, listarFornecedores } from '../services/fornecedores'
 import type { Fornecedor } from '../types'
@@ -22,7 +23,7 @@ import { formatarCodigo } from '../utils/formatadores'
 
 export function Fornecedores() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarFornecedores)
-  const [busca, setBusca] = useState('')
+  const [busca, setBusca] = useState(useParametro('busca'))
   /** Fornecedor em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Fornecedor | 'novo'>()
   const [aExcluir, setAExcluir] = useState<Fornecedor>()
