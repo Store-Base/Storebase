@@ -56,7 +56,7 @@ public class MovimentacaoEstoqueRepository {
                 + "COALESCE(-SUM(m.quantidade) FILTER (WHERE NOT m.antes AND m.quantidade < 0), 0) AS saidas, "
                 + "COALESCE(SUM(m.quantidade), 0) AS saldo_final "
                 + "FROM produto p LEFT JOIN m ON m.produto_id = p.id GROUP BY p.id "
-                + "HAVING p.ativo OR COUNT(*) FILTER (WHERE NOT m.antes) > 0 ORDER BY p.nome, p.id";
+                + "HAVING (p.ativo AND NOT p.kit) OR COUNT(*) FILTER (WHERE NOT m.antes) > 0 ORDER BY p.nome, p.id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> new Kardex.Resumo(rs.getInt("id"), rs.getString("nome"),
                 rs.getString("codigo"), rs.getString("categoria"), rs.getInt("saldo_inicial"), rs.getInt("entradas"),
                 rs.getInt("saidas"), rs.getInt("saldo_final")), Date.valueOf(dataInicio), Date.valueOf(dataFim));

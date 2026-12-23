@@ -59,12 +59,17 @@ public class ProdutoRepository {
             p.setPromocao(new Promocao(Dinheiro.ler(rs, "preco_promocional"), inicio,
                     rs.getObject("promocao_fim", LocalDate.class)));
         }
+        p.setKit(rs.getBoolean("kit"));
+        p.setModeloId(rs.getObject("modelo_id", Integer.class));
+        p.setNomeModelo(rs.getString("nome_modelo"));
+        p.setTamanho(rs.getString("tamanho"));
+        p.setCor(rs.getString("cor"));
         return p;
     };
 
     /** Entra com estoque zero e soma a quantidade em seguida, para o cadastro tambem virar movimentacao. */
     public void salvar(Produto produto) {
-        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo, marca, preco_promocional, promocao_inicio, promocao_fim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo, marca, preco_promocional, promocao_inicio, promocao_fim, kit, modelo_id, nome_modelo, tamanho, cor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -92,6 +97,11 @@ public class ProdutoRepository {
             stmt.setObject(21, promocao.preco(), Types.NUMERIC);
             stmt.setObject(22, promocao.inicio(), Types.DATE);
             stmt.setObject(23, promocao.fim(), Types.DATE);
+            stmt.setBoolean(24, produto.isKit());
+            stmt.setObject(25, produto.getModeloId(), Types.INTEGER);
+            stmt.setString(26, produto.getNomeModelo());
+            stmt.setString(27, produto.getTamanho());
+            stmt.setString(28, produto.getCor());
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
@@ -126,6 +136,13 @@ public class ProdutoRepository {
      */
     @Transactional
     public int movimentarEstoque(int produtoId, int quantidade, OrigemEstoque origem) {
+        if (ehKit(produtoId)) {
+            return movimentarKit(produtoId, quantidade, origem);
+        }
+        return movimentarProduto(produtoId, quantidade, origem);
+    }
+
+    private int movimentarProduto(int produtoId, int quantidade, OrigemEstoque origem) {
         int loja = origem.lojaId() == null ? Contexto.loja() : origem.lojaId();
         if (travarNaLoja(produtoId, loja) + quantidade < 0 && quantidade < 0) {
             return 0;
@@ -144,9 +161,80 @@ public class ProdutoRepository {
         return linhas;
     }
 
+    private boolean ehKit(int produtoId) {
+        return jdbcTemplate.queryForList("SELECT kit FROM produto WHERE id = ?", Boolean.class, produtoId)
+                .stream().findFirst().orElse(false);
+    }
+
+    /**
+     * O kit nao tem estoque: a venda, o cancelamento e a devolucao movem os componentes. Devolve 0 se faltar algum, e
+     * quem chama desfaz a transacao.
+     */
+    private int movimentarKit(int kitId, int quantidade, OrigemEstoque origem) {
+        String nome = jdbcTemplate.queryForObject("SELECT nome FROM produto WHERE id = ?", String.class, kitId);
+        if (origem.vendaId() == null) {
+            throw new IllegalArgumentException(nome + " é um kit e não tem estoque próprio. "
+                    + "Movimente os produtos que o formam.");
+        }
+        if (origem.tipo() == OrigemEstoque.Tipo.VENDA) {
+            jdbcTemplate.update("INSERT INTO item_pedido_componente (pedido_id, kit_id, produto_id, quantidade) "
+                    + "SELECT ?, kit_id, produto_id, quantidade FROM componente_kit WHERE kit_id = ? "
+                    + "ON CONFLICT DO NOTHING", origem.vendaId(), kitId);
+        }
+        OrigemEstoque doKit = origem.motivo() != null ? origem : new OrigemEstoque(origem.tipo(), origem.vendaId(),
+                origem.devolucaoId(), origem.entradaId(), origem.custo(), "Kit " + nome, origem.lojaId());
+        List<int[]> componentes = jdbcTemplate.query("SELECT produto_id, quantidade FROM item_pedido_componente "
+                        + "WHERE pedido_id = ? AND kit_id = ? ORDER BY produto_id",
+                (rs, rowNum) -> new int[]{rs.getInt(1), rs.getInt(2)}, origem.vendaId(), kitId);
+        for (int[] componente : componentes) {
+            if (movimentarProduto(componente[0], quantidade * componente[1], doKit) == 0) {
+                return 0;
+            }
+        }
+        return componentes.isEmpty() ? 0 : 1;
+    }
+
+    /** Variacao de um modelo: liga o produto ja cadastrado ao modelo. */
+    public void marcarVariacao(int id, int modeloId, String nomeModelo, String nome, String tamanho, String cor) {
+        jdbcTemplate.update("UPDATE produto SET modelo_id = ?, nome_modelo = ?, nome = ?, tamanho = ?, cor = ? "
+                + "WHERE id = ?", modeloId, nomeModelo, nome, tamanho, cor, id);
+    }
+
+    public List<Produto> listarVariacoes(int modeloId) {
+        return jdbcTemplate.query("SELECT * FROM " + EstoqueSql.produtos() + " WHERE modelo_id = ? ORDER BY cor, id",
+                MAPPER, modeloId);
+    }
+
+    public Optional<Integer> buscarModeloPorNome(String nomeModelo) {
+        return jdbcTemplate.queryForList("SELECT modelo_id FROM produto WHERE modelo_id IS NOT NULL "
+                + "AND LOWER(nome_modelo) = LOWER(?) ORDER BY id LIMIT 1", Integer.class, nomeModelo)
+                .stream().findFirst();
+    }
+
+    public void atualizarPrecos(int id, BigDecimal precoVenda, BigDecimal custo) {
+        jdbcTemplate.update("UPDATE produto SET preco_venda = ?, custo = ? WHERE id = ?", precoVenda, custo, id);
+    }
+
+    /** O custo do kit e a soma do custo dos componentes. */
+    public void recalcularCustoDosKits(int componenteId) {
+        jdbcTemplate.update("UPDATE produto k SET custo = (SELECT SUM(c.custo * ck.quantidade) FROM componente_kit ck "
+                + "JOIN produto c ON c.id = ck.produto_id WHERE ck.kit_id = k.id) "
+                + "WHERE k.id IN (SELECT kit_id FROM componente_kit WHERE produto_id = ?)", componenteId);
+    }
+
+    /** Nome de um kit ativo que usa o produto. */
+    public Optional<String> buscarKitAtivoCom(int produtoId) {
+        return jdbcTemplate.queryForList("SELECT k.nome FROM componente_kit ck JOIN produto k ON k.id = ck.kit_id "
+                + "WHERE ck.produto_id = ? AND k.ativo ORDER BY k.nome LIMIT 1", String.class, produtoId)
+                .stream().findFirst();
+    }
+
     /** O total do produto nao muda. Falso, sem mudar nada, se a loja de origem nao tiver a quantidade. */
     @Transactional
     public boolean transferirEstoque(int produtoId, int quantidade, int origemId, int destinoId, int transferenciaId) {
+        if (ehKit(produtoId)) {
+            throw new IllegalArgumentException("Kit não tem estoque próprio: transfira os produtos que o formam.");
+        }
         if (travarNaLoja(produtoId, origemId) < quantidade) {
             return false;
         }
@@ -248,7 +336,7 @@ public class ProdutoRepository {
 
     public List<Produto> listarEstoqueBaixo(int limite) {
         // Filtro ativo = true
-        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE estoque_na_loja <= ? AND ativo = true ORDER BY estoque_na_loja ASC";
+        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE estoque_na_loja <= ? AND ativo = true AND NOT kit ORDER BY estoque_na_loja ASC";
         return jdbcTemplate.query(sql, MAPPER, limite);
     }
 }

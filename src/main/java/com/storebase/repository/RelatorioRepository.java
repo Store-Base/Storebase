@@ -115,7 +115,7 @@ public class RelatorioRepository {
 
     public List<Produto> listarEstoque() {
         String sql = "SELECT * FROM " + EstoqueSql.produtos()
-                + " WHERE ativo = true ORDER BY estoque_na_loja ASC, nome ASC";
+                + " WHERE ativo = true AND NOT kit ORDER BY estoque_na_loja ASC, nome ASC";
         return jdbcTemplate.query(sql, PRODUTO_MAPPER);
     }
 

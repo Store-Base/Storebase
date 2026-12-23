@@ -2,6 +2,7 @@ package com.storebase.service;
 
 import com.storebase.model.Fornecedor;
 import com.storebase.model.PedidoCompra;
+import com.storebase.model.Produto;
 import com.storebase.repository.PedidoCompraRepository;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.TextoUtil;
@@ -59,7 +60,11 @@ public class PedidoCompraService {
         Set<Integer> produtos = new HashSet<>();
         List<PedidoCompra.ItemEntrada> itens = new ArrayList<>();
         for (PedidoCompra.ItemEntrada item : pedido.itens()) {
-            produtoService.buscarAtivoPorId(item.produtoId());
+            Produto produto = produtoService.buscarAtivoPorId(item.produtoId());
+            if (produto.isKit()) {
+                throw new IllegalArgumentException(produto.getNome()
+                        + " é um kit: peça ao fornecedor os produtos que o formam.");
+            }
             if (!produtos.add(item.produtoId())) {
                 throw new IllegalArgumentException("O mesmo produto está duas vezes no pedido.");
             }

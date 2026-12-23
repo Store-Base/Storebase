@@ -70,6 +70,12 @@ public class ProdutoController {
 
     @PostMapping
     public ResponseEntity<Void> cadastrar(@RequestBody Produto produto) {
+        // Kit e variacao tem rotas proprias.
+        produto.setKit(false);
+        produto.setModeloId(null);
+        produto.setNomeModelo(null);
+        produto.setTamanho(null);
+        produto.setCor(null);
         produtoService.cadastrar(produto);
         return ResponseEntity.status(201).build();
     }
