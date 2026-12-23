@@ -74,6 +74,8 @@ class BancoRealTest {
     private PreparacaoInicial preparacao;
 
     private String token;
+    private Integer empresa; // nulos: sem os cabecalhos, como antes da v3.0
+    private Integer loja;
 
     @DynamicPropertySource
     static void banco(DynamicPropertyRegistry propriedades) throws SQLException {
@@ -87,6 +89,8 @@ class BancoRealTest {
 
     @AfterAll
     static void apagarSchema() throws SQLException {
+        // O da empresa 2 comeca pelo mesmo nome.
+        executar("DROP SCHEMA IF EXISTS " + SCHEMA + "_empresa_2 CASCADE");
         executar("DROP SCHEMA " + SCHEMA + " CASCADE");
     }
 
@@ -663,6 +667,146 @@ class BancoRealTest {
                 .append(JsonPath.<Object>read(ler("/vendas"), "$['totalVendas','receitaPeriodo']")).toString();
     }
 
+    @Test
+    @Order(4)
+    void lojasSeparamOEstoqueEEmpresasSeparamOsDados() throws Exception {
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        assertEquals(List.of("Empresa 1"), JsonPath.read(ler("/empresas/minhas"), "$[*].nome"));
+        assertEquals(List.of("Loja principal"), JsonPath.read(ler("/lojas/ativas"), "$[*].nome"));
+        alterar("/configuracoes/venda", "{\"descontoPorItem\":false,\"regimeCaixa\":true}");
+
+        // Loja nova nasce sem estoque
+        criar("/lojas", "{\"nome\":\"Filial\",\"endereco\":\"Rua B, 2\"}");
+        chamar(HttpMethod.POST, "/lojas", "{\"nome\":\"filial\"}", 400);
+        criar("/produtos", produto("L-1", 100, ""));
+        int produto = ultimo("produto");
+        loja = 2;
+        assertEquals(0, estoque(produto));
+        loja = null;
+        assertEquals(10, estoque(produto));
+
+        // Transferencia: sai de uma, entra na outra, o total nao muda
+        String transferencia = "{\"origemId\":1,\"destinoId\":2,\"observacao\":\"reposicao\",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":";
+        chamar(HttpMethod.POST, "/transferencias", transferencia + "11}]}", 400); // mais do que tem
+        chamar(HttpMethod.POST, "/transferencias", transferencia.replace("\"destinoId\":2", "\"destinoId\":1") + "1}]}", 400);
+        assertEquals(0, contar("transferencia_estoque"));
+        criar("/transferencias", transferencia + "4}]}");
+        assertEquals(6, estoque(produto));
+        assertEquals(List.of(6, 4), JsonPath.read(ler("/transferencias/estoque?produtoId=" + produto), "$[*].quantidade"));
+        assertEquals("Filial", JsonPath.read(ler("/transferencias"), "$[0].destino"));
+        assertEquals(10, total(produto));
+        conferirMovimentacoes();
+
+        // Vender e ajustar valem para a loja escolhida
+        String itens = "{\"formaPagamento\":\"DINHEIRO\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":";
+        loja = 2;
+        assertEquals(4, estoque(produto));
+        chamar(HttpMethod.POST, "/vendas", itens + "5}]}", 400); // a filial so tem 4
+        assertEquals("{\"caixa\":null}", ler("/caixa"));
+        criar("/caixa/abrir", "{\"valor\":50}");
+        loja = null;
+        criar("/caixa/abrir", "{\"valor\":80}"); // cada loja com o seu caixa
+        loja = 2;
+        assertEquals(50.0, JsonPath.<Double>read(ler("/caixa"), "$.caixa.valorEsperado"));
+        int venda = JsonPath.read(criar("/vendas", itens + "3}]}"), "$.id");
+        assertEquals("Filial", JsonPath.read(ler("/vendas/" + venda), "$.loja"));
+        assertEquals(1, estoque(produto));
+        chamar(HttpMethod.POST, "/estoque/ajuste", "{\"produtoId\":" + produto + ",\"quantidade\":8,\"motivo\":\"contagem\"}", 2);
+        assertEquals(8, estoque(produto));
+        assertEquals(14, total(produto));
+        for (String rota : List.of("/estoque", "/dashboard/stats", "/relatorios/estoque",
+                "/pedidos-compra/sugestoes", "/produtos?page=0", "/produtos/estoque-baixo?limite=3")) {
+            ler(rota);
+        }
+
+        // Cancelada em outra loja, a mercadoria volta para a que vendeu
+        loja = null;
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar", "{\"motivo\":\"erro\",\"formaDevolucao\":\"PIX\"}", 200);
+        assertEquals(6, estoque(produto));
+        loja = 2;
+        assertEquals(11, estoque(produto));
+        conferirMovimentacoes();
+        assertEquals(List.of("CADASTRO", "TRANSFERENCIA", "TRANSFERENCIA", "VENDA", "AJUSTE", "CANCELAMENTO"),
+                JsonPath.read(ler("/relatorios/kardex?produtoId=" + produto + "&" + PERIODO), "$.movimentos[*].tipo"));
+
+        // Loja com mercadoria nao sai; a principal nunca
+        loja = null;
+        chamar(HttpMethod.PUT, "/lojas/2", "{\"nome\":\"Filial\",\"ativa\":false}", 400);
+        chamar(HttpMethod.PUT, "/lojas/1", "{\"nome\":\"Matriz\",\"ativa\":false}", 400);
+        alterar("/lojas/1", "{\"nome\":\"Matriz\",\"ativa\":true}");
+        loja = 9;
+        chamar(HttpMethod.GET, "/produtos", null, 403);
+        loja = null;
+
+        // Empresa 2 nasce vazia e nao mexe na primeira
+        int produtos = contar("produto");
+        int vendas = contar("pedido");
+        criar("/empresas", "{\"nome\":\"Empresa 2\"}");
+        chamar(HttpMethod.POST, "/empresas", "{\"nome\":\"empresa 2\"}", 400);
+        chamar(HttpMethod.PUT, "/empresas/1", "{\"nome\":\"Empresa 1\",\"ativa\":false}", 400);
+        empresa = 2;
+        assertEquals("[]", ler("/produtos"));
+        assertEquals("[]", ler("/clientes"));
+        assertEquals(0, JsonPath.<Integer>read(ler("/vendas"), "$.totalVendas"));
+        assertEquals(List.of("Loja principal"), JsonPath.read(ler("/lojas/ativas"), "$[*].nome"));
+        chamar(HttpMethod.POST, "/produtos", produto("L-1", 70, ""), 400); // a categoria e da empresa 1
+        criar("/categorias", "{\"nome\":\"Testes\",\"limiteDesconto\":10}");
+        criar("/produtos", produto("L-1", 70, "")); // o mesmo codigo da empresa 1
+        int outro = JsonPath.read(ler("/produtos"), "$[0].id");
+        criar("/clientes", "{\"nome\":\"Cliente da 2\",\"cpf\":\"52998224725\",\"email\":\"d@teste.com\"}");
+        criar("/vendas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + outro + ",\"quantidade\":2}]}");
+        assertEquals(8, estoque(outro));
+        for (String rota : List.of("/estoque", "/dashboard/stats", "/dashboard/ultimas-vendas",
+                "/dashboard/tributos?" + PERIODO, "/relatorios/vendas?" + PERIODO, "/relatorios/estoque",
+                "/relatorios/kardex?produtoId=" + outro + "&" + PERIODO, "/relatorios/caixa?" + PERIODO,
+                "/relatorios/movimentacao-estoque?" + PERIODO, "/metas/" + YearMonth.now(), "/metas/minha", "/clientes",
+                "/tributos/configuracao", "/tributos/matriz", "/configuracoes/venda", "/configuracoes/aviso-estoque",
+                "/formas-pagamento", "/categorias", "/fornecedores", "/pedidos-compra", "/pedidos-compra/sugestoes",
+                "/entradas", "/devolucoes", "/orcamentos", "/transferencias", "/funcionarios")) {
+            ler(rota);
+        }
+        assertEquals(produtos, contar("produto"));
+        assertEquals(vendas, contar("pedido"));
+        assertEquals(1, contar(SCHEMA + "_empresa_2.produto"));
+        assertEquals(1, contar(SCHEMA + "_empresa_2.pedido"));
+        empresa = null;
+        assertEquals(vendas, contar("pedido"));
+        assertTrue(ler("/produtos").contains("L-1"));
+
+        // Cada funcionario entra so nas empresas marcadas
+        criar("/funcionarios", "{\"nome\":\"Bia\",\"cargo\":\"VENDEDOR\",\"login\":\"bia\",\"senha\":\"senha-da-bia\",\"empresas\":[2]}");
+        criar("/funcionarios", "{\"nome\":\"Caio\",\"cargo\":\"VENDEDOR\",\"login\":\"caio\",\"senha\":\"senha-do-caio\"}");
+        chamar(HttpMethod.POST, "/funcionarios", "{\"nome\":\"D\",\"cargo\":\"VENDEDOR\",\"login\":\"d\",\"senha\":\"senha-do-dito\",\"empresas\":[7]}", 400);
+        token = JsonPath.read(entrar("bia", "senha-da-bia"), "$.token");
+        assertEquals(List.of("Empresa 2"), JsonPath.read(ler("/empresas/minhas"), "$[*].nome"));
+        assertEquals(List.of(70.0), JsonPath.read(ler("/produtos"), "$[*].precoVenda")); // sem cabecalho, a dela
+        empresa = 1;
+        chamar(HttpMethod.GET, "/produtos", null, 403);
+        chamar(HttpMethod.GET, "/empresas", null, 403);
+        empresa = null;
+        token = JsonPath.read(entrar("caio", "senha-do-caio"), "$.token");
+        empresa = 2;
+        chamar(HttpMethod.GET, "/produtos", null, 403);
+        empresa = null;
+
+        // Reiniciar aplica o schema.sql nas duas e nao repete nada
+        subirDeNovo();
+        assertEquals(2, contar("empresa"));
+        assertEquals(1, contar(SCHEMA + "_empresa_2.produto"));
+        assertEquals(1, contar(SCHEMA + "_empresa_2.loja"));
+        assertEquals(2, contar("loja"));
+        conferirMovimentacoes();
+    }
+
+    private int estoque(int produto) throws Exception {
+        return JsonPath.read(ler("/produtos/" + produto), "$.quantidadeEstoque");
+    }
+
+    private int total(int produto) {
+        return jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id = ?", Integer.class, produto);
+    }
+
     /** O estoque de cada produto e a soma das movimentacoes dele e o saldo da ultima. */
     private void conferirMovimentacoes() {
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM produto p WHERE p.quantidade_estoque <> "
@@ -683,9 +827,10 @@ class BancoRealTest {
                 + ",\"precoUnitario\":90}]}";
     }
 
-    /** O mesmo que reiniciar o servidor: schema.sql e preparacao inicial outra vez. */
+    /** O mesmo que reiniciar o servidor: os dois scripts e a preparacao inicial outra vez. */
     private void subirDeNovo() {
-        var script = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
+        var script = new ResourceDatabasePopulator(new ClassPathResource("global.sql"),
+                new ClassPathResource("schema.sql"));
         script.setSqlScriptEncoding("UTF-8");
         DatabasePopulatorUtils.execute(script, dataSource);
         preparacao.run(null);
@@ -728,6 +873,8 @@ class BancoRealTest {
     private String chamar(HttpMethod metodo, String rota, String corpo, int esperado) throws Exception {
         var chamada = request(metodo, rota);
         if (token != null) chamada.header(AUTHORIZATION, "Bearer " + token);
+        if (empresa != null) chamada.header("X-Empresa", empresa);
+        if (loja != null) chamada.header("X-Loja", loja);
         if (corpo != null) chamada.contentType(MediaType.APPLICATION_JSON).content(corpo);
         var resposta = mvc.perform(chamada).andReturn().getResponse();
         int status = esperado == 2 ? resposta.getStatus() / 100 : resposta.getStatus();

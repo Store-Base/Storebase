@@ -22,7 +22,8 @@ public class MovimentacaoEstoqueRepository {
     private JdbcTemplate jdbcTemplate;
 
     public List<Kardex.Movimento> listar(int produtoId, LocalDate dataInicio, LocalDate dataFim) {
-        String sql = "SELECT m.*, u.nome AS funcionario, e.numero AS documento FROM movimentacao_estoque m "
+        String sql = "SELECT m.*, u.nome AS funcionario, e.numero AS documento, l.nome AS loja "
+                + "FROM movimentacao_estoque m LEFT JOIN loja l ON l.id = m.loja_id "
                 + "LEFT JOIN usuario u ON u.id = m.usuario_id LEFT JOIN entrada_nota e ON e.id = m.entrada_id "
                 + "WHERE m.produto_id = ? AND DATE(m.data) BETWEEN ? AND ? ORDER BY m.id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> new Kardex.Movimento(rs.getLong("id"),
@@ -30,7 +31,7 @@ public class MovimentacaoEstoqueRepository {
                 rs.getInt("quantidade"), rs.getInt("saldo"), Dinheiro.ler(rs, "custo_unitario"),
                 rs.getObject("pedido_id", Integer.class), rs.getObject("devolucao_id", Integer.class),
                 rs.getObject("entrada_id", Integer.class), rs.getString("documento"), rs.getString("funcionario"),
-                rs.getString("motivo")), produtoId, Date.valueOf(dataInicio), Date.valueOf(dataFim));
+                rs.getString("motivo"), rs.getString("loja")), produtoId, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 
     /** Estoque no fim do dia anterior. Zero quando o historico ainda nao tinha comecado. */
@@ -48,7 +49,7 @@ public class MovimentacaoEstoqueRepository {
     /** O que ja estava no estoque quando o historico comecou (INICIAL) e saldo inicial, e nao entrada. */
     public List<Kardex.Resumo> resumir(LocalDate dataInicio, LocalDate dataFim) {
         String sql = "WITH m AS (SELECT produto_id, quantidade, DATE(data) < ? OR tipo = 'INICIAL' AS antes "
-                + "FROM movimentacao_estoque WHERE DATE(data) <= ?) "
+                + "FROM movimentacao_estoque WHERE DATE(data) <= ? AND tipo <> 'TRANSFERENCIA') " // nao muda o total
                 + "SELECT p.id, p.nome, p.codigo, p.categoria, "
                 + "COALESCE(SUM(m.quantidade) FILTER (WHERE m.antes), 0) AS saldo_inicial, "
                 + "COALESCE(SUM(m.quantidade) FILTER (WHERE NOT m.antes AND m.quantidade > 0), 0) AS entradas, "

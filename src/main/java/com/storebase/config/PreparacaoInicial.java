@@ -2,6 +2,7 @@ package com.storebase.config;
 
 import com.storebase.model.Funcionario;
 import com.storebase.repository.DadosExemploRepository;
+import com.storebase.service.EmpresaService;
 import com.storebase.service.FuncionarioService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,9 @@ public class PreparacaoInicial implements ApplicationRunner {
     private FuncionarioService funcionarioService;
 
     @Autowired
+    private EmpresaService empresaService;
+
+    @Autowired
     private DadosExemploRepository dadosExemploRepository;
 
     @Value("${storebase.admin.nome}")
@@ -41,6 +45,7 @@ public class PreparacaoInicial implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        empresaService.atualizarEsquemas(); // antes de qualquer outra coisa que leia os dados delas
         funcionarioService.protegerSenhasEmTextoPuro();
         criarPrimeiroAdministrador();
         if (dadosExemplo) {

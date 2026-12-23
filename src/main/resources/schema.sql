@@ -1,18 +1,11 @@
+-- Tabelas de cada empresa. A principal usa o esquema padrão do banco; cada uma das outras tem o seu, onde este mesmo
+-- arquivo roda de novo. Funcionários e empresas são de todas e ficam no global.sql, que roda antes.
 CREATE TABLE IF NOT EXISTS cliente (
     id SERIAL PRIMARY KEY,
     nome VARCHAR(255) NOT NULL,
     cpf VARCHAR(14) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL,
     endereco VARCHAR(255)
-);
-
-CREATE TABLE IF NOT EXISTS usuario (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR(255) NOT NULL,
-    cargo VARCHAR(100) NOT NULL,
-    login VARCHAR(100) NOT NULL UNIQUE,
-    senha VARCHAR(255) NOT NULL,
-    salario DECIMAL(10, 2) NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS produto (
@@ -76,9 +69,7 @@ CREATE TABLE IF NOT EXISTS item_orcamento (
 ALTER TABLE cliente ADD COLUMN IF NOT EXISTS telefone VARCHAR(20);
 ALTER TABLE cliente ADD COLUMN IF NOT EXISTS observacoes TEXT;
 ALTER TABLE cliente ADD COLUMN IF NOT EXISTS ativo BOOLEAN DEFAULT TRUE;
-ALTER TABLE usuario ADD COLUMN IF NOT EXISTS ativo BOOLEAN DEFAULT TRUE;
 ALTER TABLE produto ADD COLUMN IF NOT EXISTS ativo BOOLEAN DEFAULT TRUE;
-ALTER TABLE usuario ADD COLUMN IF NOT EXISTS salario DECIMAL(10,2) NOT NULL DEFAULT 0;
 ALTER TABLE pedido ALTER COLUMN cliente_id DROP NOT NULL;
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS desconto DECIMAL(10,2) NOT NULL DEFAULT 0;
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50);
@@ -372,16 +363,6 @@ CREATE TABLE IF NOT EXISTS historico_preco_produto (
     CONSTRAINT fk_historico_produto FOREIGN KEY (produto_id) REFERENCES produto(id)
 );
 
--- M27 feature/seguranca-login (nenhum usuário é criado aqui: o primeiro administrador vem das variáveis ADMIN_LOGIN e ADMIN_SENHA)
-ALTER TABLE usuario ADD COLUMN IF NOT EXISTS versao_sessao INT NOT NULL DEFAULT 0;
-ALTER TABLE usuario ADD COLUMN IF NOT EXISTS trocar_senha BOOLEAN NOT NULL DEFAULT FALSE;
--- Até a v2.4 todo banco nascia com três usuários de senha pública. Quem ainda usa uma delas troca antes de continuar.
-UPDATE usuario SET trocar_senha = TRUE WHERE senha IN (
-    '$2b$10$7n/ZnYi5jAIxGzZ70XHFPud7JEtnOHEesGobEVe/jCW4JeW97qZrq',
-    '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe',
-    '$2b$10$FGy7pLtlvhgmV.58jmNSFebOCu6h1mwXpQ/1UIg7c1ucL0rJ0DVEm'
-);
-
 -- M28 feature/movimentacao-estoque (quantidade com sinal; saldo é o estoque depois do movimento)
 CREATE TABLE IF NOT EXISTS movimentacao_estoque (
     id BIGSERIAL PRIMARY KEY,
@@ -409,7 +390,7 @@ ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_em TIMESTAMP;
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_por INT REFERENCES usuario(id);
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS motivo_cancelamento VARCHAR(255);
 
--- M30 feature/caixa (só um caixa aberto por vez; em caixa_movimento, valor positivo entra e negativo sai)
+-- M30 feature/caixa (um caixa aberto por loja, veja a M45; em caixa_movimento, valor positivo entra e negativo sai)
 ALTER TABLE configuracao_venda ADD COLUMN IF NOT EXISTS regime_caixa BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE TABLE IF NOT EXISTS caixa (
     id SERIAL PRIMARY KEY,
@@ -422,7 +403,6 @@ CREATE TABLE IF NOT EXISTS caixa (
     valor_contado DECIMAL(10,2),
     observacao VARCHAR(255)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS uk_caixa_aberto ON caixa ((TRUE)) WHERE fechado_em IS NULL;
 CREATE TABLE IF NOT EXISTS caixa_movimento (
     id BIGSERIAL PRIMARY KEY,
     caixa_id INT NOT NULL REFERENCES caixa(id),
@@ -436,9 +416,6 @@ CREATE TABLE IF NOT EXISTS caixa_movimento (
     motivo VARCHAR(255)
 );
 CREATE INDEX IF NOT EXISTS ix_caixa_movimento_caixa ON caixa_movimento (caixa_id, id);
-
--- M31 feature/acesso-por-funcionario (nomes das telas separados por vírgula; nulo, as sugeridas do cargo; vazio, nenhuma)
-ALTER TABLE usuario ADD COLUMN IF NOT EXISTS telas VARCHAR(1000);
 
 -- M32 feature/auditoria (quem mudou cada cadastro; a senha nunca entra aqui, só o fato de ter mudado)
 CREATE TABLE IF NOT EXISTS auditoria (
@@ -647,3 +624,42 @@ CREATE TABLE IF NOT EXISTS nfce (
     cancelada_em TIMESTAMP,
     UNIQUE (serie, numero)
 );
+
+-- M44 feature/lojas. A loja 1 é a principal: o estoque dela é o total do produto menos o que está nas outras.
+CREATE TABLE IF NOT EXISTS loja (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    endereco VARCHAR(255),
+    ativa BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_loja_nome ON loja (LOWER(nome));
+INSERT INTO loja (nome) SELECT 'Loja principal' WHERE NOT EXISTS (SELECT 1 FROM loja);
+CREATE TABLE IF NOT EXISTS estoque_loja (
+    produto_id INT NOT NULL REFERENCES produto(id),
+    loja_id INT NOT NULL REFERENCES loja(id) CHECK (loja_id <> 1),
+    quantidade INT NOT NULL DEFAULT 0 CHECK (quantidade >= 0),
+    PRIMARY KEY (produto_id, loja_id)
+);
+
+-- M45 feature/transferencia-entre-lojas (o total do produto não muda; no histórico entram a saída e a entrada)
+CREATE TABLE IF NOT EXISTS transferencia_estoque (
+    id SERIAL PRIMARY KEY,
+    data TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    origem_id INT NOT NULL REFERENCES loja(id),
+    destino_id INT NOT NULL REFERENCES loja(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    observacao VARCHAR(255),
+    CHECK (origem_id <> destino_id)
+);
+CREATE TABLE IF NOT EXISTS item_transferencia (
+    transferencia_id INT NOT NULL REFERENCES transferencia_estoque(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (transferencia_id, produto_id)
+);
+ALTER TABLE movimentacao_estoque ADD COLUMN IF NOT EXISTS loja_id INT NOT NULL DEFAULT 1 REFERENCES loja(id);
+ALTER TABLE movimentacao_estoque ADD COLUMN IF NOT EXISTS transferencia_id INT REFERENCES transferencia_estoque(id);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS loja_id INT NOT NULL DEFAULT 1 REFERENCES loja(id);
+ALTER TABLE caixa ADD COLUMN IF NOT EXISTS loja_id INT NOT NULL DEFAULT 1 REFERENCES loja(id);
+DROP INDEX IF EXISTS uk_caixa_aberto;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_caixa_aberto_loja ON caixa (loja_id) WHERE fechado_em IS NULL;

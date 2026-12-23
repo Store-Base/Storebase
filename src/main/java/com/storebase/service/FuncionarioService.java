@@ -1,7 +1,9 @@
 package com.storebase.service;
 
+import com.storebase.model.Empresa;
 import com.storebase.model.Funcionario;
 import com.storebase.model.RegistroAuditoria.Entidade;
+import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.FuncionarioRepository;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,9 @@ public class FuncionarioService {
     private FuncionarioRepository funcionarioRepository;
 
     @Autowired
+    private EmpresaRepository empresaRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -53,6 +58,7 @@ public class FuncionarioService {
         funcionarioRepository.buscarPorLogin(funcionario.getLogin()).ifPresent(f -> {
             throw new IllegalArgumentException("Já existe um funcionário com o login: " + funcionario.getLogin());
         });
+        conferirEmpresas(funcionario);
         funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
         funcionarioRepository.salvar(funcionario);
         auditoria.registrarCadastro(Entidade.FUNCIONARIO, funcionario.getId());
@@ -77,8 +83,14 @@ public class FuncionarioService {
         if (!trocouTelas && existente.semTelasInformadas()) {
             funcionario.setTelas(null); // segue com as sugeridas, sem registrar uma mudanca que nao houve
         }
+        conferirEmpresas(funcionario);
+        if (funcionario.semEmpresasInformadas()) {
+            funcionario.setEmpresas(existente.semEmpresasInformadas() ? null : existente.getEmpresas());
+        }
+        boolean trocouEmpresas = !funcionario.getEmpresas().equals(existente.getEmpresas());
         funcionario.setTrocarSenha(existente.isTrocarSenha() && !trocouSenha);
-        funcionario.setVersaoSessao(existente.getVersaoSessao() + (trocouSenha || trocouCargo || trocouTelas ? 1 : 0));
+        funcionario.setVersaoSessao(existente.getVersaoSessao()
+                + (trocouSenha || trocouCargo || trocouTelas || trocouEmpresas ? 1 : 0));
         gravar(funcionario);
     }
 
@@ -139,6 +151,19 @@ public class FuncionarioService {
             funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
             funcionario.setTrocarSenha(true);
             gravar(funcionario);
+        }
+    }
+
+    private void conferirEmpresas(Funcionario funcionario) {
+        if (funcionario.semEmpresasInformadas()) {
+            return;
+        }
+        if (funcionario.getEmpresas().isEmpty() && !"ADMINISTRADOR".equals(funcionario.getCargo())) {
+            throw new IllegalArgumentException("Escolha ao menos uma empresa para o funcionário.");
+        }
+        List<Integer> existentes = empresaRepository.listar().stream().map(Empresa::id).toList();
+        if (!existentes.containsAll(funcionario.getEmpresas())) {
+            throw new IllegalArgumentException("Empresa não encontrada.");
         }
     }
 

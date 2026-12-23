@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storebase.security.Tela;
 
 import java.util.Set;
+import java.util.TreeSet;
 
 public class Funcionario {
 
@@ -20,6 +21,7 @@ public class Funcionario {
     private BigDecimal salario = Dinheiro.ZERO;
     private boolean ativo = true;
     private Set<Tela> telas; // nulo: as sugeridas do cargo
+    private Set<Integer> empresas; // nulo: so a primeira
     // Os dois sao controlados pelo servidor: nao entram nem saem pela API.
     @JsonIgnore
     private boolean trocarSenha;
@@ -68,6 +70,18 @@ public class Funcionario {
     public void setTelas(Set<Tela> telas) { this.telas = telas; }
 
     public boolean semTelasInformadas() { return telas == null; }
+
+    /** Em que empresas entra. O administrador entra em todas, marcadas ou nao. */
+    public Set<Integer> getEmpresas() {
+        return empresas == null ? Set.of(1) : empresas;
+    }
+    public void setEmpresas(Set<Integer> empresas) { this.empresas = empresas == null ? null : new TreeSet<>(empresas); }
+
+    public boolean semEmpresasInformadas() { return empresas == null; }
+
+    public boolean entraNa(int empresaId) {
+        return "ADMINISTRADOR".equals(cargo) || getEmpresas().contains(empresaId);
+    }
 
     /** Senha de demonstracao, publica: so entra no sistema depois de troca-la. */
     public boolean isTrocarSenha() { return trocarSenha; }

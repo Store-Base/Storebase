@@ -23,6 +23,7 @@ public enum Tela {
     CONTAS_RECEBER(null),
     CONTAS_PAGAR(null),
     FATURAS(null),
+    TRANSFERENCIAS("GERENTE_ESTOQUE"),
     ESTOQUE("GERENTE_ESTOQUE"),
     ENTRADAS("GERENTE_ESTOQUE"),
     FORNECEDORES("GERENTE_ESTOQUE"),
@@ -40,6 +41,8 @@ public enum Tela {
     METAS(null),
     MATRIZ_TRIBUTARIA(null),
     CONFIGURACOES(null),
+    EMPRESAS(null),
+    LOJAS(null),
     AUDITORIA(null);
 
     private final String cargoSugerido;

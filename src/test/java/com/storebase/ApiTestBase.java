@@ -2,6 +2,9 @@ package com.storebase;
 
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
+import com.storebase.repository.TransferenciaRepository;
+import com.storebase.repository.LojaRepository;
+import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.AuditoriaRepository;
 import com.storebase.repository.AvisoEstoqueRepository;
 import com.storebase.repository.CaixaRepository;
@@ -129,6 +132,12 @@ public abstract class ApiTestBase {
     protected TributoVendaRepository tributoVendaRepository;
     @MockitoBean
     protected VendaRepository vendaRepository;
+    @MockitoBean
+    protected EmpresaRepository empresaRepository;
+    @MockitoBean
+    protected LojaRepository lojaRepository;
+    @MockitoBean
+    protected TransferenciaRepository transferenciaRepository;
 
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach

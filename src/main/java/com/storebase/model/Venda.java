@@ -12,6 +12,8 @@ public class Venda {
 
     private int id;
     private Cliente cliente;
+    private int lojaId = 1; // onde a venda foi feita
+    private String loja;
     private Funcionario funcionario;
     private List<ItemVenda> itens;
     private BigDecimal valorTotal = Dinheiro.ZERO;
@@ -55,6 +57,12 @@ public class Venda {
         }
         this.valorTotal = soma;
     }
+
+    public int getLojaId() { return lojaId; }
+    public void setLojaId(int lojaId) { this.lojaId = lojaId; }
+
+    public String getLoja() { return loja; }
+    public void setLoja(String loja) { this.loja = loja; }
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }

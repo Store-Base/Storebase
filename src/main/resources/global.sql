@@ -1,0 +1,37 @@
+-- O que é de todas as empresas: quem entra no sistema e a lista de empresas. Roda antes do schema.sql.
+CREATE TABLE IF NOT EXISTS usuario (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(255) NOT NULL,
+    cargo VARCHAR(100) NOT NULL,
+    login VARCHAR(100) NOT NULL UNIQUE,
+    senha VARCHAR(255) NOT NULL,
+    salario DECIMAL(10, 2) NOT NULL DEFAULT 0
+);
+
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS ativo BOOLEAN DEFAULT TRUE;
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS salario DECIMAL(10,2) NOT NULL DEFAULT 0;
+
+-- M27 feature/seguranca-login (nenhum usuário é criado aqui: o primeiro administrador vem das variáveis ADMIN_LOGIN e ADMIN_SENHA)
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS versao_sessao INT NOT NULL DEFAULT 0;
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS trocar_senha BOOLEAN NOT NULL DEFAULT FALSE;
+-- Até a v2.4 todo banco nascia com três usuários de senha pública. Quem ainda usa uma delas troca antes de continuar.
+UPDATE usuario SET trocar_senha = TRUE WHERE senha IN (
+    '$2b$10$7n/ZnYi5jAIxGzZ70XHFPud7JEtnOHEesGobEVe/jCW4JeW97qZrq',
+    '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe',
+    '$2b$10$FGy7pLtlvhgmV.58jmNSFebOCu6h1mwXpQ/1UIg7c1ucL0rJ0DVEm'
+);
+
+-- M31 feature/acesso-por-funcionario (nomes das telas separados por vírgula; nulo, as sugeridas do cargo; vazio, nenhuma)
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS telas VARCHAR(1000);
+
+-- M43 feature/varias-empresas. Em empresas vão os ids separados por vírgula; nulo é só a empresa 1. O administrador
+-- entra em todas. A principal tem esquema nulo; cada uma das outras guarda o nome do seu.
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS empresas VARCHAR(500);
+CREATE TABLE IF NOT EXISTS empresa (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    ativa BOOLEAN NOT NULL DEFAULT TRUE,
+    esquema VARCHAR(63) UNIQUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_empresa_nome ON empresa (LOWER(nome));
+INSERT INTO empresa (nome) SELECT 'Empresa 1' WHERE NOT EXISTS (SELECT 1 FROM empresa);

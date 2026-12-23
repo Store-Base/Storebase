@@ -38,7 +38,8 @@ public class DashboardRepository {
                 });
 
         stats.put("totalClientes", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cliente", Integer.class));
-        stats.put("totalFuncionarios", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM usuario", Integer.class));
+        stats.put("totalFuncionarios", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM usuario u WHERE "
+                + MetaRepository.entraNaEmpresa("u"), Integer.class));
 
         Map<SituacaoEstoque, Integer> situacoes = contarPorSituacao();
         int criticos = situacoes.get(SituacaoEstoque.CRITICO);
@@ -110,8 +111,8 @@ public class DashboardRepository {
         Map<String, Object> stats = new HashMap<>();
 
         jdbcTemplate.query(
-                "SELECT COUNT(*) AS total, COALESCE(SUM(quantidade_estoque*custo),0) AS valor_total " +
-                "FROM produto WHERE ativo = true",
+                "SELECT COUNT(*) AS total, COALESCE(SUM(estoque_na_loja*custo),0) AS valor_total " +
+                "FROM " + EstoqueSql.produtos() + " WHERE ativo = true",
                 (RowCallbackHandler) rs -> {
                     stats.put("totalProdutos", rs.getInt("total"));
                     stats.put("valorTotalEstoque", Dinheiro.ler(rs, "valor_total"));
@@ -123,14 +124,14 @@ public class DashboardRepository {
         stats.put("produtosOK", situacoes.get(SituacaoEstoque.OK));
 
         List<Map<String, Object>> alertas = jdbcTemplate.query(
-                "SELECT id, nome, codigo, quantidade_estoque, estoque_minimo FROM produto " +
-                "WHERE ativo = true AND quantidade_estoque < estoque_minimo ORDER BY quantidade_estoque",
+                "SELECT id, nome, codigo, estoque_na_loja, estoque_minimo FROM " + EstoqueSql.produtos() + " " +
+                "WHERE ativo = true AND estoque_na_loja < estoque_minimo ORDER BY estoque_na_loja",
                 (rs, rowNum) -> {
                     Map<String, Object> a = new HashMap<>();
                     a.put("produtoId", rs.getInt("id"));
                     a.put("nomeProduto", rs.getString("nome"));
                     a.put("codigo", rs.getString("codigo"));
-                    int qty = rs.getInt("quantidade_estoque");
+                    int qty = rs.getInt("estoque_na_loja");
                     a.put("quantidade", qty);
                     a.put("status", SituacaoEstoque.de(qty, rs.getInt("estoque_minimo")));
                     return a;
@@ -144,9 +145,9 @@ public class DashboardRepository {
     private Map<SituacaoEstoque, Integer> contarPorSituacao() {
         Map<SituacaoEstoque, Integer> total = new EnumMap<>(SituacaoEstoque.class);
         for (SituacaoEstoque situacao : SituacaoEstoque.values()) total.put(situacao, 0);
-        jdbcTemplate.query("SELECT quantidade_estoque, estoque_minimo FROM produto WHERE ativo = true",
+        jdbcTemplate.query("SELECT estoque_na_loja, estoque_minimo FROM " + EstoqueSql.produtos() + " WHERE ativo = true",
                 (RowCallbackHandler) rs -> total.merge(
-                        SituacaoEstoque.de(rs.getInt("quantidade_estoque"), rs.getInt("estoque_minimo")),
+                        SituacaoEstoque.de(rs.getInt("estoque_na_loja"), rs.getInt("estoque_minimo")),
                         1, Integer::sum));
         return total;
     }

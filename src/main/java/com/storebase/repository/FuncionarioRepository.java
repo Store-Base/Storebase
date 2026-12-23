@@ -17,6 +17,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 @Repository
@@ -37,6 +38,7 @@ public class FuncionarioRepository {
         f.setTrocarSenha(rs.getBoolean("trocar_senha"));
         f.setVersaoSessao(rs.getInt("versao_sessao"));
         f.setTelas(lerTelas(rs.getString("telas")));
+        f.setEmpresas(lerEmpresas(rs.getString("empresas")));
         return f;
     };
 
@@ -52,8 +54,25 @@ public class FuncionarioRepository {
                 : funcionario.getTelas().stream().map(Tela::name).collect(Collectors.joining(","));
     }
 
+    private static Set<Integer> lerEmpresas(String gravadas) {
+        return gravadas == null ? null : Arrays.stream(gravadas.split(","))
+                .filter(id -> !id.isBlank()).map(Integer::valueOf).collect(Collectors.toSet());
+    }
+
+    private static String gravarEmpresas(Funcionario funcionario) {
+        return funcionario.semEmpresasInformadas() ? null
+                : funcionario.getEmpresas().stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    public void liberarEmpresa(Funcionario funcionario, int empresaId) {
+        Set<Integer> empresas = new TreeSet<>(funcionario.getEmpresas());
+        empresas.add(empresaId);
+        jdbcTemplate.update("UPDATE usuario SET empresas = ? WHERE id = ?",
+                empresas.stream().map(String::valueOf).collect(Collectors.joining(",")), funcionario.getId());
+    }
+
     public void salvar(Funcionario funcionario) {
-        String sql = "INSERT INTO usuario (nome, cargo, login, senha, salario, telas) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO usuario (nome, cargo, login, senha, salario, telas, empresas) VALUES (?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -63,6 +82,7 @@ public class FuncionarioRepository {
             stmt.setString(4, funcionario.getSenha());
             stmt.setBigDecimal(5, funcionario.getSalario());
             stmt.setString(6, gravarTelas(funcionario));
+            stmt.setString(7, gravarEmpresas(funcionario));
             return stmt;
         }, keyHolder);
         funcionario.setId(keyHolder.getKey().intValue());
@@ -71,12 +91,12 @@ public class FuncionarioRepository {
     public void atualizar(Funcionario funcionario) {
         // SQL ajustado para incluir o 'ativo'
         String sql = "UPDATE usuario SET nome=?, cargo=?, login=?, senha=?, salario=?, ativo=?, "
-                + "trocar_senha=?, versao_sessao=?, telas=? WHERE id=?";
+                + "trocar_senha=?, versao_sessao=?, telas=?, empresas=? WHERE id=?";
         jdbcTemplate.update(sql,
                 funcionario.getNome(), funcionario.getCargo(), funcionario.getLogin(),
                 funcionario.getSenha(), funcionario.getSalario(), funcionario.isAtivo(),
                 funcionario.isTrocarSenha(), funcionario.getVersaoSessao(),
-                gravarTelas(funcionario), funcionario.getId());
+                gravarTelas(funcionario), gravarEmpresas(funcionario), funcionario.getId());
     }
 
     public void deletar(int id) {

@@ -33,6 +33,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                 "'Meta de ' || to_char(mes, 'MM/YYYY') || ', ' || COALESCE((SELECT u.nome FROM usuario u "
                         + "WHERE u.id = usuario_id), 'loja')"),
         LOJA("emitente", "id::text", "razao_social"),
+        EMPRESA("empresa", "id::text", "nome"),
+        FILIAL("loja", "id::text", "nome"),
         CONFIGURACAO_VENDA("configuracao_venda", "id::text", "'Venda e caixa'"),
         CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'"),
         CONFIGURACAO_AVISO("configuracao_aviso", "id::text", "'Aviso de estoque'");
