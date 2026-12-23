@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.6] - 2026-12-23
+
+### Adicionado
+- Curva ABC de produtos em `/relatorios/curva-abc` e, no menu, em Relatórios, com PDF. Classe A até 80% do faturamento, B até 95% e C no resto.
+- `storebase-web`: na Nova Venda, F2 finaliza e F2 de novo confirma. Dá para vender só com o teclado.
+- `storebase-web`: o orçamento mostra os impostos de cada item, os que somam ao total e os que não somam, como na venda.
+- `scripts/backup.ps1` gera o backup do banco com um comando. O README explica como restaurar.
+
+### Alterado
+- README com o passo a passo desde o clone, e o do `storebase-web` com o build e a variável `VITE_API_URL`.
+
+### Corrigido
+- `storebase-web`: se o cálculo dos impostos falhava no orçamento, o total aparecia sem eles e sem aviso.
+
 ## [v2.5] - 2026-12-23
 
 ### Adicionado

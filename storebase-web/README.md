@@ -2,6 +2,19 @@
 
 Frontend do StoreBase, em React com TypeScript, Vite e Tailwind CSS.
 
+## Como rodar
+
+Precisa do Node.js 22.12 ou superior e do backend no ar em `http://localhost:8080`, como explica o
+[README principal](../README.md).
+
+```bash
+cd storebase-web
+npm ci
+npm run dev
+```
+
+Abra `http://localhost:5173` e entre com o administrador criado em `ADMIN_LOGIN` e `ADMIN_SENHA`.
+
 ## Comandos
 
 | Comando | O que faz |
@@ -10,6 +23,20 @@ Frontend do StoreBase, em React com TypeScript, Vite e Tailwind CSS.
 | `npm run dev` | Sobe em `http://localhost:5173` e repassa `/api` ao backend na porta 8080 |
 | `npm run lint` | Roda o lint |
 | `npm run build` | Confere os tipos e gera `dist/` |
+| `npm run preview` | Mostra o `dist/` já gerado em `http://localhost:4173`, para conferir |
+
+## Variável e build
+
+`VITE_API_URL` é o endereço da API, e vale na hora do build. Sem ela, o front chama `/api` no próprio
+endereço, e o servidor web precisa repassar `/api` ao backend sem esse prefixo. Para chamar a API direto:
+
+```powershell
+$env:VITE_API_URL="https://api.loja.exemplo.com"
+npm run build
+```
+
+Nesse caso, o endereço do front precisa estar em `CORS_ORIGINS`, no backend. Publique o conteúdo de `dist/`
+num servidor que devolva o `index.html` para qualquer caminho, porque as rotas são do React.
 
 ## Pastas
 
@@ -52,6 +79,12 @@ veio da API, como o Dashboard e os Relatórios.
 Os gráficos ficam em `src/components/graficos`, com as cores de cada tema em `opcoes.ts`. O
 comprovante é montado no navegador, em `src/utils/pdf/comprovante.ts`. As duas bibliotecas só são
 baixadas quando a tela precisa delas.
+
+## Atalhos da Nova Venda
+
+A tela abre com o foco na busca, e o Enter adiciona o produto. F2 finaliza e, na janela de confirmação, F2
+de novo confirma. O Enter não confirma, porque o leitor de código de barras manda um Enter depois de cada
+código. Esc fecha a janela, e o foco volta à busca. `useAtalho` serve às outras telas.
 
 ## Busca de CEP
 

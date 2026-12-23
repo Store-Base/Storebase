@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.6.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -37,6 +37,7 @@ Storebase/
 │   ├── application.properties        # Configuração do banco
 │   ├── schema.sql                    # Criação e migração das tabelas
 │   └── dados-exemplo.sql             # Produtos e clientes de exemplo (opcional)
+├── scripts/backup.ps1                # Backup do banco
 └── storebase-web/                    # Frontend — React
     └── src/
         ├── pages/                    # Uma página por tela
@@ -56,12 +57,20 @@ Storebase/
 - Java 17 ou superior (JDK)
 - Maven 3.8+
 - PostgreSQL 14+ rodando em `localhost:5432`
+- Node.js 22.12 ou superior
 
 ---
 
 ## Configuração e Execução
 
-### 1. Crie o banco de dados
+### 1. Baixe o projeto e crie o banco de dados
+
+```bash
+git clone https://github.com/Store-Base/Storebase.git
+cd Storebase
+```
+
+No PostgreSQL (`psql` ou pgAdmin):
 
 ```sql
 CREATE DATABASE storebase;
@@ -143,7 +152,7 @@ A API ficará disponível em `http://localhost:8080`.
 
 ### 4. Suba o frontend
 
-Com o backend rodando, em outro terminal (precisa do Node.js 22):
+Com o backend rodando, em outro terminal:
 
 ```bash
 cd storebase-web
@@ -152,6 +161,32 @@ npm run dev
 ```
 
 Abra `http://localhost:5173`. Mais detalhes em [`storebase-web/README.md`](storebase-web/README.md).
+
+---
+
+## Backup do banco
+
+Com as variáveis do passo 2.1 definidas, na pasta do projeto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1
+```
+
+O arquivo sai em `backups/`, com a data e a hora no nome. Para gravar em outro lugar, como um HD externo,
+acrescente `-Pasta D:\Backups`. Não é preciso parar o servidor. Faça um antes de cada atualização.
+
+> O backup tem os dados dos clientes. A pasta `backups/` fica fora do Git: não a publique.
+
+Para restaurar, crie um banco vazio e aponte o `pg_restore` para ele. Assim o banco atual continua intacto
+até você conferir o restaurado:
+
+```powershell
+createdb -U postgres storebase_restaurado
+pg_restore -U postgres -d storebase_restaurado --no-owner backups\storebase-AAAA-MM-DD-HHMMSS.backup
+```
+
+Depois, troque o nome do banco em `DB_URL` e reinicie o servidor. Se o Windows não achar `createdb`, ponha no
+`PATH` a pasta `bin` do PostgreSQL.
 
 ---
 
@@ -455,6 +490,7 @@ tributos de cada item, com `valorSomado` e `somados`, os totais e a lista `aviso
 | GET | `/relatorios/vendas?dataInicio=&dataFim=` | Relatório completo: totais, evolução por dia, formas de pagamento, vendedores, clientes, produtos e todas as vendas com os itens. As devoluções são descontadas na data da venda. `juros` só conta venda parcelada com taxa; `diferenca` é o que o total gravado tem a mais ou a menos que a conta da venda |
 | GET | `/relatorios/produtos?dataInicio=&dataFim=` | Produtos vendidos no período |
 | GET | `/relatorios/produtos-mais-vendidos?limite=&dataInicio=&dataFim=` | Ranking de produtos; sem as datas, vale para todas as vendas |
+| GET | `/relatorios/curva-abc?dataInicio=&dataFim=` | Produtos por faturamento, com a participação, o acumulado e a classe: A até 80% do total, B até 95% e C no resto. Quem cruza o corte fica na classe de cima |
 | GET | `/relatorios/estoque` | Posição de estoque |
 | GET | `/relatorios/clientes?dataInicio=&dataFim=` | Clientes com total e quantidade de compras; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/faturamento?ano=` | Faturamento por mês: bruto antes do desconto, líquido com desconto e juros |
