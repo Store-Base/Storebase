@@ -69,6 +69,8 @@ export interface EntradaNotaPedido {
   documentoFornecedor: string | null
   dataEmissao: string | null
   atualizarCusto: boolean
+  /** O pedido de compra que a nota atende. */
+  pedidoCompraId: number | null
   /** Cada item tem um produto da loja ou um novo. */
   itens: {
     produtoId: number | null

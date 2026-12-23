@@ -37,6 +37,7 @@ export interface GrupoMenu {
 }
 
 const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
+const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
@@ -69,7 +70,13 @@ export const TELAS: Tela[] = [
     caminho: '/clientes',
     titulo: 'Clientes',
     codigo: 'CLIENTES',
-    icone: Users,
+    grupo: CLIENTES,
+  },
+  {
+    caminho: '/fornecedores',
+    titulo: 'Fornecedores',
+    codigo: 'FORNECEDORES',
+    grupo: CLIENTES,
   },
   {
     caminho: '/funcionarios',
@@ -120,6 +127,12 @@ export const TELAS: Tela[] = [
     codigo: 'ENTRADAS',
     grupo: ESTOQUE,
     nomeNoGrupo: 'Entrada',
+  },
+  {
+    caminho: '/pedidos-compra',
+    titulo: 'Pedidos de compra',
+    codigo: 'PEDIDOS_COMPRA',
+    grupo: ESTOQUE,
   },
   {
     caminho: '/relatorios/vendas',

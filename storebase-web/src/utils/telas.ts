@@ -10,6 +10,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['DEVOLUCOES', 'Devolução de venda'],
       ['CAIXA', 'Caixa'],
       ['CLIENTES', 'Clientes'],
+      ['FORNECEDORES', 'Fornecedores'],
     ],
   },
   {
@@ -19,6 +20,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['CATEGORIAS', 'Categorias'],
       ['ESTOQUE', 'Estoque'],
       ['ENTRADAS', 'Entrada por nota'],
+      ['PEDIDOS_COMPRA', 'Pedidos de compra'],
     ],
   },
   {
@@ -56,6 +58,8 @@ export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
     'CATEGORIAS',
     'ESTOQUE',
     'ENTRADAS',
+    'FORNECEDORES',
+    'PEDIDOS_COMPRA',
     'RELATORIO_MOVIMENTACAO',
     'RELATORIO_KARDEX',
   ],

@@ -5,6 +5,7 @@ export type EntidadeAuditoria =
   | 'CLIENTE'
   | 'FUNCIONARIO'
   | 'CATEGORIA'
+  | 'FORNECEDOR'
   | 'MATRIZ_TRIBUTARIA'
   | 'FORMA_PAGAMENTO'
   | 'META'

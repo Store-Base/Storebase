@@ -1,4 +1,11 @@
-import { Boxes, CirclePlus, History, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import {
+  Boxes,
+  CirclePlus,
+  History,
+  ShoppingBag,
+  SlidersHorizontal,
+  TriangleAlert,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
@@ -69,6 +76,14 @@ export function Estoque() {
           >
             <SlidersHorizontal aria-hidden className="size-4" /> Ajuste
           </Botao>
+          {item.status !== 'OK' && pode('/pedidos-compra') && (
+            <BotaoIcone
+              icone={ShoppingBag}
+              dica="Pedir ao fornecedor"
+              alvo={item.nomeProduto}
+              onClick={() => navegar(`/pedidos-compra?produto=${item.produtoId}`)}
+            />
+          )}
           {pode('/relatorios/kardex') && (
             <BotaoIcone
               icone={History}
@@ -86,6 +101,11 @@ export function Estoque() {
     <div className="flex flex-col gap-4">
       <Alerta itens={criticos} tom="bg-erro-fundo text-erro-texto" descricao="em estoque crítico" />
       <Alerta itens={baixos} tom="bg-aviso-fundo text-aviso-texto" descricao="com estoque baixo" />
+      {criticos.length + baixos.length > 0 && pode('/pedidos-compra') && (
+        <Botao className="self-start" onClick={() => navegar('/pedidos-compra?sugerir=1')}>
+          <ShoppingBag aria-hidden className="size-4" /> Pedir ao fornecedor
+        </Botao>
+      )}
 
       <Cartao>
         <div className="mb-4 flex flex-wrap items-end gap-4">

@@ -1,4 +1,4 @@
-import type { EntradaNotaPedido, ItemNotaLida } from '../types'
+import type { EntradaNotaPedido, ItemNotaLida, PedidoCompra } from '../types'
 
 /** Item da nota enquanto a pessoa confere. Os números ficam como texto durante a digitação. */
 export interface ItemEntrada {
@@ -65,6 +65,21 @@ export function itemDaNota(item: ItemNotaLida, indice: number): ItemEntrada {
           origem: item.origem,
           unidadeTributavel: (item.unidade ?? 'UN').slice(0, 6),
         },
+  }
+}
+
+/** O item pedido, para conferir com a nota que chegou. Sem custo combinado, o valor fica em branco. */
+export function itemDoPedido(item: PedidoCompra['itens'][number], indice: number): ItemEntrada {
+  const valor = item.quantidade * item.custoUnitario
+  return {
+    chave: `pedido-${indice}`,
+    descricao: null,
+    codigoFornecedor: null,
+    naNota: null,
+    quantidade: String(item.quantidade),
+    valorTotal: valor > 0 ? valor.toFixed(2) : '',
+    produto: { id: item.produtoId, nome: item.nome, codigo: item.codigo },
+    novo: null,
   }
 }
 

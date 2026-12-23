@@ -69,7 +69,7 @@ public class PedidoCompraRepository {
                 + "WHERE id = ? AND status = 'ABERTO'", status.name(), entradaId, id) == 1;
     }
 
-    /** Produtos ativos abaixo do minimo, com o fornecedor mais recente e o que ja esta pedido. */
+    /** Produtos ativos abaixo do minimo, os criticos primeiro, com o fornecedor mais recente e o que ja esta pedido. */
     public List<PedidoCompra.Sugestao> sugestoes() {
         String ultimoFornecedor = "(SELECT x.fornecedor_id FROM ("
                 + "SELECT e.fornecedor_id, e.data_entrada AS quando FROM item_entrada_nota i "
@@ -81,7 +81,8 @@ public class PedidoCompraRepository {
                 + ultimoFornecedor + " AS fornecedor_id, "
                 + "(SELECT COALESCE(SUM(i.quantidade), 0) FROM item_pedido_compra i JOIN pedido_compra c "
                 + "ON c.id = i.pedido_compra_id WHERE i.produto_id = p.id AND c.status = 'ABERTO') AS ja_pedido "
-                + "FROM produto p WHERE p.ativo AND p.quantidade_estoque < p.estoque_minimo ORDER BY p.nome, p.id",
+                + "FROM produto p WHERE p.ativo AND p.quantidade_estoque < p.estoque_minimo "
+                + "ORDER BY p.quantidade_estoque >= p.estoque_minimo / 2.0, p.nome, p.id",
                 (rs, rowNum) -> new PedidoCompra.Sugestao(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
                         rs.getInt("quantidade_estoque"), rs.getInt("estoque_minimo"),
                         SituacaoEstoque.de(rs.getInt("quantidade_estoque"), rs.getInt("estoque_minimo")),

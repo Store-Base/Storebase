@@ -10,6 +10,7 @@ import { Configuracoes } from '../pages/Configuracoes'
 import { Devolucoes } from '../pages/Devolucoes'
 import { Entradas } from '../pages/Entradas'
 import { Estoque } from '../pages/Estoque'
+import { Fornecedores } from '../pages/Fornecedores'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
 import { MatrizTributaria } from '../pages/MatrizTributaria'
@@ -17,6 +18,7 @@ import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
+import { PedidosCompra } from '../pages/PedidosCompra'
 import { Produtos } from '../pages/Produtos'
 import { Vendas } from '../pages/Vendas'
 import { PrimeiroRelatorio } from './PrimeiroRelatorio'
@@ -37,6 +39,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/produtos': Produtos,
   '/categorias': Categorias,
   '/clientes': Clientes,
+  '/fornecedores': Fornecedores,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,
   '/vendas': Vendas,
@@ -45,6 +48,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/caixa': Caixa,
   '/estoque': Estoque,
   '/entradas': Entradas,
+  '/pedidos-compra': PedidosCompra,
   // A mesma página em todos: o período escolhido continua ao trocar de relatório.
   '/relatorios/vendas': Relatorios,
   '/relatorios/faturamento': Relatorios,

@@ -1,10 +1,12 @@
 import { Eye, FileUp, PackagePlus, Pencil } from 'lucide-react'
-import { type ChangeEvent, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { FormularioEntrada } from '../components/entradas/FormularioEntrada'
 import {
   Botao,
   BotaoIcone,
   Campo,
+  Carregando,
   Cartao,
   type Coluna,
   Modal,
@@ -14,6 +16,7 @@ import {
 } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
 import { lerXmlNota, listarEntradas } from '../services/entradas'
+import { listarPedidosCompra } from '../services/pedidosCompra'
 import type { EntradaNota, NotaLida } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarDocumento } from '../utils/documento'
@@ -32,6 +35,19 @@ export function Entradas() {
   const [detalhe, setDetalhe] = useState<EntradaNota>()
   const arquivo = useRef<HTMLInputElement>(null)
   const { dados, carregando, falhou, recarregar } = useConsulta(listarEntradas)
+  // Chegando por "Receber" num pedido de compra, o formulário já abre preenchido.
+  const [parametros, setParametros] = useSearchParams()
+  const pedidoId = parametros.get('pedido')
+  const consultarPedido = useCallback(
+    async () =>
+      pedidoId
+        ? ((await listarPedidosCompra()).find(
+            ({ id, status }) => String(id) === pedidoId && status === 'ABERTO',
+          ) ?? null)
+        : null,
+    [pedidoId],
+  )
+  const { dados: pedido, carregando: carregandoPedido } = useConsulta(consultarPedido)
 
   async function ler(evento: ChangeEvent<HTMLInputElement>) {
     const [escolhido] = evento.target.files ?? []
@@ -48,13 +64,21 @@ export function Entradas() {
     }
   }
 
-  if (aberta) {
+  function fechar() {
+    setAberta(undefined)
+    setParametros({}, { replace: true })
+  }
+
+  if (pedidoId && carregandoPedido) return <Carregando />
+
+  if (aberta || pedido) {
     return (
       <FormularioEntrada
-        nota={aberta === 'manual' ? null : aberta}
-        aoVoltar={() => setAberta(undefined)}
+        nota={!aberta || aberta === 'manual' ? null : aberta}
+        pedido={pedido ?? undefined}
+        aoVoltar={fechar}
         aoRegistrar={() => {
-          setAberta(undefined)
+          fechar()
           recarregar()
         }}
       />
