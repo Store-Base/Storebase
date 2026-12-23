@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.3.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -428,7 +428,7 @@ tributos de cada item, com `valorSomado` e `somados`, os totais e a lista `aviso
 ### Relatórios — `/relatorios`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/relatorios/vendas?dataInicio=&dataFim=` | Relatório completo: totais, evolução por dia, formas de pagamento, vendedores, clientes, produtos e todas as vendas com os itens. As devoluções são descontadas na data da venda |
+| GET | `/relatorios/vendas?dataInicio=&dataFim=` | Relatório completo: totais, evolução por dia, formas de pagamento, vendedores, clientes, produtos e todas as vendas com os itens. As devoluções são descontadas na data da venda. `juros` só conta venda parcelada com taxa; `diferenca` é o que o total gravado tem a mais ou a menos que a conta da venda |
 | GET | `/relatorios/produtos?dataInicio=&dataFim=` | Produtos vendidos no período |
 | GET | `/relatorios/produtos-mais-vendidos?limite=&dataInicio=&dataFim=` | Ranking de produtos; sem as datas, vale para todas as vendas |
 | GET | `/relatorios/estoque` | Posição de estoque |

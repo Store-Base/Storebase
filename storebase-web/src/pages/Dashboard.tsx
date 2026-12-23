@@ -14,7 +14,14 @@ const PAINEIS: Record<Cargo, { titulo: string; Painel: ComponentType }> = {
   GERENTE_ESTOQUE: { titulo: 'Painel do estoque', Painel: DashboardEstoque },
 }
 
-const ATALHOS = ['/vendas/nova', '/orcamentos', '/clientes', '/estoque', '/produtos', '/relatorios']
+const ATALHOS = [
+  '/vendas/nova',
+  '/orcamentos',
+  '/clientes',
+  '/estoque',
+  '/produtos',
+  '/relatorios/vendas',
+]
 
 export default function Dashboard() {
   const navegar = useNavigate()

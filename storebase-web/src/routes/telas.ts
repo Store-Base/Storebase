@@ -32,6 +32,7 @@ export interface GrupoMenu {
 const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
+const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
 
 /**
  * Fonte única das rotas, do menu e dos perfis. Segue a tabela de perfis
@@ -108,10 +109,46 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Entrada',
   },
   {
-    caminho: '/relatorios',
-    titulo: 'Relatórios',
+    caminho: '/relatorios/vendas',
+    titulo: 'Relatório de vendas',
     perfis: ['ADMINISTRADOR'],
-    icone: ChartColumn,
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Vendas',
+  },
+  {
+    caminho: '/relatorios/faturamento',
+    titulo: 'Relatório de faturamento',
+    perfis: ['ADMINISTRADOR'],
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Faturamento',
+  },
+  {
+    caminho: '/relatorios/clientes',
+    titulo: 'Relatório de clientes',
+    perfis: ['ADMINISTRADOR'],
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Clientes',
+  },
+  {
+    caminho: '/relatorios/estoque',
+    titulo: 'Relatório de estoque',
+    perfis: ['ADMINISTRADOR'],
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Estoque',
+  },
+  {
+    caminho: '/relatorios/produtos',
+    titulo: 'Relatório de produtos vendidos',
+    perfis: ['ADMINISTRADOR'],
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Produtos',
+  },
+  {
+    caminho: '/relatorios/mais-vendidos',
+    titulo: 'Relatório dos mais vendidos',
+    perfis: ['ADMINISTRADOR'],
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Mais vendidos',
   },
   {
     caminho: '/matriz-tributaria',

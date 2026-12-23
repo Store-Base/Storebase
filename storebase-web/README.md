@@ -31,7 +31,7 @@ Essa página não entra no build.
 
 1. Crie a página em `src/pages`.
 2. Em `src/routes/Rotas.tsx`, inclua a página em `PAGINAS`, com o caminho dela.
-3. Caminho, título, ícone e perfis ficam em `src/routes/telas.ts`, que também monta o menu.
+3. Caminho, título, ícone, grupo e perfis ficam em `src/routes/telas.ts`, que também monta o menu.
 
 ## Erros da API
 

@@ -11,6 +11,9 @@ import java.util.Map;
  * @param devolvido          devolucoes das vendas do periodo, mesmo que feitas depois dele
  * @param porPagamento       total por codigo da forma de pagamento. Venda sem forma entra em OUTROS
  * @param impostos           tributos cobrados por fora do preco
+ * @param juros              so das vendas parceladas com taxa
+ * @param diferenca          soma, com sinal, do que o total gravado tem a mais ou a menos que a conta da venda.
+ *                           Vem de vendas gravadas por versoes antigas do sistema
  * @param clientesAtendidos  clientes diferentes, sem contar a venda avulsa
  * @param porDia             so os dias com venda, do mais antigo ao mais novo
  * @param clientes           do que mais comprou ao que menos comprou, sem a venda avulsa
@@ -18,7 +21,8 @@ import java.util.Map;
  * @param vendas             da mais nova a mais antiga
  */
 public record RelatorioVendas(int quantidadeTotal, double totalGeral, Map<String, Double> porPagamento,
-                              double subtotal, double desconto, double impostos, double juros, double devolvido,
+                              double subtotal, double desconto, double impostos, double juros, double diferenca,
+                              double devolvido,
                               double ticketMedio,
                               int itensVendidos, int clientesAtendidos, List<Dia> porDia,
                               List<Grupo> pagamentos, List<Grupo> vendedores, List<ClienteTotal> clientes,
@@ -46,8 +50,8 @@ public record RelatorioVendas(int quantidadeTotal, double totalGeral, Map<String
      */
     public record Linha(int id, LocalDate data, String cliente, String documento, String vendedor,
                         String formaPagamento, int parcelas, int quantidadeItens, double subtotal,
-                        double desconto, double impostos, double juros, double total, double creditoUsado,
-                        double devolvido, List<Item> itens) {
+                        double desconto, double impostos, double juros, double diferenca, double total,
+                        double creditoUsado, double devolvido, List<Item> itens) {
     }
 
     /** @param total com o desconto do item, mas sem dividir o desconto dado no total da venda */
