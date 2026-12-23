@@ -439,3 +439,16 @@ CREATE INDEX IF NOT EXISTS ix_caixa_movimento_caixa ON caixa_movimento (caixa_id
 
 -- M31 feature/acesso-por-funcionario (nomes das telas separados por vírgula; nulo, as sugeridas do cargo; vazio, nenhuma)
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS telas VARCHAR(1000);
+
+-- M32 feature/auditoria (quem mudou cada cadastro; a senha nunca entra aqui, só o fato de ter mudado)
+CREATE TABLE IF NOT EXISTS auditoria (
+    id BIGSERIAL PRIMARY KEY,
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT REFERENCES usuario(id),
+    entidade VARCHAR(40) NOT NULL,
+    registro_id VARCHAR(50) NOT NULL,
+    descricao VARCHAR(255) NOT NULL,
+    acao VARCHAR(20) NOT NULL,
+    alteracoes JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_auditoria_entidade ON auditoria (entidade, registro_id, id);

@@ -9,11 +9,13 @@ import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.storebase.model.Cliente;
 import com.storebase.model.Pagina;
 import com.storebase.model.RegimeTributario;
 import com.storebase.model.Venda;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.VendaRepository;
 import com.storebase.util.DocumentoUtil;
@@ -37,11 +39,15 @@ public class ClienteService {
     private static final int TAMANHO_INSCRICAO_MUNICIPAL = 15; // campo IM da NF-e
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private ClienteRepository clienteRepository;
 
     @Autowired
     private VendaRepository vendaRepository;
 
+    @Transactional
     public void cadastrar(Cliente cliente) {
         cliente.setCpf(DocumentoUtil.limpar(cliente.getCpf()));
         validarDocumento(cliente);
@@ -50,8 +56,10 @@ public class ClienteService {
         prepararDadosFiscais(cliente, new Cliente());
         prepararPerfilFiscal(cliente, new Cliente());
         clienteRepository.salvar(cliente);
+        auditoria.registrarCadastro(Entidade.CLIENTE, cliente.getId());
     }
 
+    @Transactional
     public void atualizar(Cliente cliente) {
         Cliente existente = buscarPorId(cliente.getId());
         cliente.setCpf(DocumentoUtil.limpar(cliente.getCpf()));
@@ -70,12 +78,17 @@ public class ClienteService {
         prepararEndereco(cliente, existente);
         prepararDadosFiscais(cliente, existente);
         prepararPerfilFiscal(cliente, existente);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CLIENTE, cliente.getId());
         clienteRepository.atualizar(cliente);
+        auditoria.registrar(antes);
     }
 
+    @Transactional
     public void deletar(int id) {
         buscarPorId(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CLIENTE, id);
         clienteRepository.deletar(id);
+        auditoria.registrar(antes);
     }
 
     public Cliente buscarPorId(int id) {

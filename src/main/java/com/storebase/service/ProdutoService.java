@@ -14,12 +14,16 @@ import com.storebase.model.OrigemEstoque.Tipo;
 import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.model.SituacaoEstoque;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.util.TextoUtil;
 
 @Service
 public class ProdutoService {
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private ProdutoRepository produtoRepository;
@@ -55,6 +59,7 @@ public class ProdutoService {
         prepararDadosFiscais(produto, new Produto());
         produto.setCategoria(categoriaService.conferirNome(produto.getCategoria()));
         produtoRepository.salvar(produto);
+        auditoria.registrarCadastro(Entidade.PRODUTO, produto.getId());
     }
 
     @Transactional
@@ -88,7 +93,9 @@ public class ProdutoService {
             );
         }
 
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
         produtoRepository.atualizar(produto);
+        auditoria.registrar(antes);
 
         // So a diferenca digitada entra: a venda feita com a tela aberta continua valendo.
         int anterior = produto.getQuantidadeAnterior() == null
@@ -107,11 +114,14 @@ public class ProdutoService {
     }
 
     /** Grava o custo novo e guarda a mudanca no historico de precos. */
+    @Transactional
     public void atualizarCusto(Produto produto, double custo) {
         if (produto.getCusto() != custo) {
             historicoPrecoRepository.registrar(produto.getId(), produto.getPrecoVenda(), produto.getPrecoVenda(),
                     produto.getCusto(), custo);
+            AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
             produtoRepository.atualizarCusto(produto.getId(), custo);
+            auditoria.registrar(antes);
         }
     }
 
@@ -130,14 +140,20 @@ public class ProdutoService {
         }
     }
 
+    @Transactional
     public void deletar(int id) {
         buscarPorId(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, id);
         produtoRepository.deletar(id);
+        auditoria.registrar(antes);
     }
 
+    @Transactional
     public void reativar(int id) {
         buscarPorId(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, id);
         produtoRepository.reativar(id);
+        auditoria.registrar(antes);
     }
 
     public Produto buscarPorId(int id) {

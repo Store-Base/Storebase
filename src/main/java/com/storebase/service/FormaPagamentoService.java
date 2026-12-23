@@ -1,9 +1,11 @@
 package com.storebase.service;
 
 import com.storebase.model.FormaPagamento;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.FormaPagamentoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.util.List;
@@ -17,6 +19,9 @@ public class FormaPagamentoService {
     private static final int MAXIMO_PARCELAS = 12;
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private FormaPagamentoRepository formaRepository;
 
     public List<FormaPagamento> listar() {
@@ -24,6 +29,7 @@ public class FormaPagamentoService {
     }
 
     /** O codigo sai do nome: Vale-troca vira VALE_TROCA. */
+    @Transactional
     public FormaPagamento cadastrar(FormaPagamento forma) {
         String nome = conferirNome(forma.nome(), null);
         String codigo = gerarCodigo(nome);
@@ -39,10 +45,12 @@ public class FormaPagamentoService {
         });
         FormaPagamento nova = new FormaPagamento(codigo, nome, conferirParcelas(forma.maximoParcelas(), 1), true);
         formaRepository.inserir(nova);
+        auditoria.registrarCadastro(Entidade.FORMA_PAGAMENTO, codigo);
         return nova;
     }
 
     /** Campo nao enviado mantem o que estava gravado. */
+    @Transactional
     public void atualizar(String codigo, FormaPagamento forma) {
         FormaPagamento existente = formaRepository.buscar(codigo)
                 .orElseThrow(() -> new IllegalArgumentException("Forma de pagamento não encontrada: " + codigo));
@@ -52,8 +60,10 @@ public class FormaPagamentoService {
                 .noneMatch(outra -> outra.ativo() && !outra.codigo().equals(codigo))) {
             throw new IllegalArgumentException("Deixe ao menos uma forma de pagamento ativa.");
         }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.FORMA_PAGAMENTO, codigo);
         formaRepository.atualizar(new FormaPagamento(codigo, nome,
                 conferirParcelas(forma.maximoParcelas(), existente.maximoParcelas()), ativo));
+        auditoria.registrar(antes);
     }
 
     /** Confere a forma e as parcelas de uma venda ou de um orcamento. */

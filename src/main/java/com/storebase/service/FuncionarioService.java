@@ -1,11 +1,13 @@
 package com.storebase.service;
 
 import com.storebase.model.Funcionario;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.FuncionarioRepository;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -19,6 +21,9 @@ public class FuncionarioService {
     /** O BCrypt só usa os primeiros 72 bytes. */
     private static final int LIMITE_BCRYPT = 72;
     private static final String LOGIN_INVALIDO = "Login ou senha inválidos.";
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private FuncionarioRepository funcionarioRepository;
@@ -36,6 +41,7 @@ public class FuncionarioService {
         hashSemDono = passwordEncoder.encode("ninguem");
     }
 
+    @Transactional
     public void cadastrar(Funcionario funcionario) {
         if (funcionario.getLogin() == null || funcionario.getLogin().isBlank()) {
             throw new IllegalArgumentException("Login do funcionário não pode ser vazio.");
@@ -49,8 +55,10 @@ public class FuncionarioService {
         });
         funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
         funcionarioRepository.salvar(funcionario);
+        auditoria.registrarCadastro(Entidade.FUNCIONARIO, funcionario.getId());
     }
 
+    @Transactional
     public void atualizar(Funcionario funcionario) {
         Funcionario existente = buscarPorId(funcionario.getId());
         boolean trocouSenha = funcionario.getSenha() != null && !funcionario.getSenha().isBlank();
@@ -66,15 +74,19 @@ public class FuncionarioService {
             funcionario.setTelas(existente.getTelas());
         }
         boolean trocouTelas = !funcionario.getTelas().equals(existente.getTelas());
+        if (!trocouTelas && existente.semTelasInformadas()) {
+            funcionario.setTelas(null); // segue com as sugeridas, sem registrar uma mudanca que nao houve
+        }
         funcionario.setTrocarSenha(existente.isTrocarSenha() && !trocouSenha);
         funcionario.setVersaoSessao(existente.getVersaoSessao() + (trocouSenha || trocouCargo || trocouTelas ? 1 : 0));
-        funcionarioRepository.atualizar(funcionario);
+        gravar(funcionario);
     }
 
+    @Transactional
     public void deletar(int id) {
         Funcionario funcionario = buscarPorId(id);
         funcionario.setAtivo(false);
-        funcionarioRepository.atualizar(funcionario);
+        gravar(funcionario);
     }
 
     public Funcionario buscarPorId(int id) {
@@ -102,6 +114,7 @@ public class FuncionarioService {
     }
 
     /** A própria pessoa troca a senha. Devolve o cadastro já com a versão nova, para emitir outro token. */
+    @Transactional
     public Funcionario trocarSenha(int id, String senhaAtual, String novaSenha) {
         Funcionario funcionario = buscarPorId(id);
         limiteTentativas.registrar(funcionario.getLogin());
@@ -116,7 +129,7 @@ public class FuncionarioService {
         funcionario.setSenha(passwordEncoder.encode(novaSenha));
         funcionario.setTrocarSenha(false);
         funcionario.setVersaoSessao(funcionario.getVersaoSessao() + 1);
-        funcionarioRepository.atualizar(funcionario);
+        gravar(funcionario);
         return funcionario;
     }
 
@@ -125,8 +138,14 @@ public class FuncionarioService {
         for (Funcionario funcionario : funcionarioRepository.listarComSenhaEmTextoPuro()) {
             funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
             funcionario.setTrocarSenha(true);
-            funcionarioRepository.atualizar(funcionario);
+            gravar(funcionario);
         }
+    }
+
+    private void gravar(Funcionario funcionario) {
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.FUNCIONARIO, funcionario.getId());
+        funcionarioRepository.atualizar(funcionario);
+        auditoria.registrar(antes);
     }
 
     public boolean existeAdministrador() {

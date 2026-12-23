@@ -1,0 +1,62 @@
+package com.storebase.model;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Uma mudanca num cadastro.
+ *
+ * @param funcionario nulo quando foi o proprio sistema
+ * @param alteracoes  vazia no cadastro e na exclusao
+ */
+public record RegistroAuditoria(long id, LocalDateTime data, String funcionario, Entidade entidade, String registroId,
+                                String descricao, Acao acao, List<Alteracao> alteracoes) {
+
+    public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO }
+
+    public enum Entidade {
+        PRODUTO("produto", "id::text", "nome"),
+        CLIENTE("cliente", "id::text", "nome"),
+        FUNCIONARIO("usuario", "id::text", "nome"),
+        CATEGORIA("categoria", "id::text", "nome"),
+        MATRIZ_TRIBUTARIA("matriz_tributaria", "id::text",
+                "'NCM ' || ncm || ' em ' || uf_destino || COALESCE(' (' || codigo_ibge_destino || ')', '')"),
+        FORMA_PAGAMENTO("forma_pagamento", "codigo", "nome"),
+        LOJA("emitente", "id::text", "razao_social"),
+        CONFIGURACAO_VENDA("configuracao_venda", "id::text", "'Venda e caixa'"),
+        CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'");
+
+        private final String tabela;
+        private final String chave;
+        private final String descricao;
+
+        Entidade(String tabela, String chave, String descricao) {
+            this.tabela = tabela;
+            this.chave = chave;
+            this.descricao = descricao;
+        }
+
+        public String tabela() { return tabela; }
+
+        /** Expressao SQL com a chave em texto. */
+        public String chave() { return chave; }
+
+        /** Expressao SQL com o nome do registro. */
+        public String descricao() { return descricao; }
+
+        /** Tabelas de uma linha so: a primeira gravacao e uma escolha, e nao um cadastro. */
+        public boolean ehConfiguracao() {
+            return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA;
+        }
+    }
+
+    /** Valores como estavam no banco. Na senha, os dois vem nulos. */
+    public record Alteracao(String campo, Object antes, Object depois) {
+    }
+
+    /** @param texto parte do nome do registro */
+    public record Filtro(Entidade entidade, Integer funcionarioId, LocalDate dataInicio,
+                         LocalDate dataFim, String texto) {
+    }
+}

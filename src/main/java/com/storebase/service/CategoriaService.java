@@ -1,9 +1,11 @@
 package com.storebase.service;
 
 import com.storebase.model.Categoria;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.CategoriaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -15,21 +17,29 @@ public class CategoriaService {
     private static final BigDecimal CEM = BigDecimal.valueOf(100);
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private CategoriaRepository categoriaRepository;
 
     public List<Categoria> listar() {
         return categoriaRepository.listar();
     }
 
+    @Transactional
     public void cadastrar(Categoria categoria) {
-        categoriaRepository.inserir(preparar(categoria, null));
+        auditoria.registrarCadastro(Entidade.CATEGORIA, categoriaRepository.inserir(preparar(categoria, null)));
     }
 
+    @Transactional
     public void atualizar(int id, Categoria categoria) {
         buscar(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CATEGORIA, id);
         categoriaRepository.atualizar(id, preparar(categoria, id));
+        auditoria.registrar(antes);
     }
 
+    @Transactional
     public void excluir(int id) {
         Categoria categoria = buscar(id);
         if (categoria.produtos() > 0) {
@@ -37,7 +47,9 @@ public class CategoriaService {
                     + (categoria.produtos() == 1 ? "1 produto" : categoria.produtos() + " produtos")
                     + ", contando os inativos. Troque a categoria deles antes de excluir.");
         }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CATEGORIA, id);
         categoriaRepository.excluir(id);
+        auditoria.registrar(antes);
     }
 
     /** Nome como esta no cadastro. Vazio e permitido: o produto fica sem categoria. */

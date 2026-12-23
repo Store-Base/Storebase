@@ -342,6 +342,27 @@ class BancoRealTest {
         jdbc.update("UPDATE usuario SET cargo = 'GERENTE_ESTOQUE' WHERE id = ?", vera);
         ler("/dashboard/stats-estoque");
 
+        // Auditoria: valor antigo e novo, quem mudou, e nenhuma senha
+        String daVeraAntes = token;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String doProduto = ler("/auditoria?entidade=PRODUTO&search=teste t-1&size=50&" + PERIODO);
+        assertEquals(List.of("REATIVACAO", "INATIVACAO", "ALTERACAO", "CADASTRO"),
+                JsonPath.<List<String>>read(doProduto, "$.content[*].acao").subList(1, 5));
+        assertEquals("custo", JsonPath.read(doProduto, "$.content[0].alteracoes[0].campo")); // da nota
+        assertEquals("[{\"campo\":\"preco_venda\",\"antes\":100.0,\"depois\":120.0}]",
+                JsonPath.parse(JsonPath.<Object>read(doProduto, "$.content[3].alteracoes")).jsonString().replace("100.00", "100.0"));
+        assertEquals("Administrador", JsonPath.read(doProduto, "$.content[3].funcionario"));
+        String daEquipe = ler("/auditoria?entidade=FUNCIONARIO&size=100");
+        assertTrue(daEquipe.contains("\"campo\":\"senha\",\"antes\":null,\"depois\":null"));
+        assertTrue(daEquipe.contains("\"campo\":\"telas\""));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE alteracoes::text LIKE '%$2%'", Integer.class));
+        assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO",
+                "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "PRODUTO"),
+                jdbc.queryForList("SELECT DISTINCT entidade FROM auditoria ORDER BY 1", String.class));
+        ler("/auditoria?funcionarioId=" + vera);
+        token = daVeraAntes;
+        chamar(HttpMethod.GET, "/auditoria", null, 403);
+
         // Exclusoes
         String daVera = token;
         token = JsonPath.read(entrar("dono", SENHA), "$.token");

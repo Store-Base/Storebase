@@ -3,6 +3,7 @@ package com.storebase.service;
 import com.storebase.model.Cliente;
 import com.storebase.model.CreditoCliente;
 import com.storebase.model.MovimentoCredito.Tipo;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.CreditoRepository;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.TextoUtil;
@@ -15,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class CreditoService {
 
     private static final double VALOR_MAXIMO = 9_999_999.99;
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private CreditoRepository creditoRepository;
@@ -46,12 +50,15 @@ public class CreditoService {
     }
 
     /** Limite menor que o saldo e aceito: o cliente gasta o que tem, mas nao junta mais. */
+    @Transactional
     public void definirLimite(int clienteId, Double limite) {
         if (limite != null && (limite < 0 || limite > VALOR_MAXIMO)) {
             throw new IllegalArgumentException("Informe um limite de crédito válido.");
         }
         clienteService.buscarPorId(clienteId);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CLIENTE, clienteId);
         creditoRepository.definirLimite(clienteId, limite == null ? null : Dinheiro.arredondar(limite));
+        auditoria.registrar(antes);
     }
 
     /** Paga uma venda. Roda na transacao dela. */

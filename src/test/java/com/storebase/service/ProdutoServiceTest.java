@@ -34,6 +34,9 @@ class ProdutoServiceTest {
     @Mock
     private CategoriaService categoriaService;
 
+    @Mock
+    private AuditoriaService auditoria;
+
     @InjectMocks
     private ProdutoService produtoService;
 

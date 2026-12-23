@@ -66,13 +66,13 @@ public class MatrizTributariaRepository {
                 .stream().findFirst();
     }
 
-    public void inserir(RegraTributaria regra) {
+    public Long inserir(RegraTributaria regra) {
         String sql = "INSERT INTO matriz_tributaria (ncm, uf_destino, codigo_ibge_destino, vigencia_inicio, "
                 + "vigencia_fim, cst_ibs_cbs, c_class_trib, aliq_cbs, aliq_ibs_uf, aliq_ibs_mun, perc_reducao, "
                 + "aliq_is, valor_is_unitario, cst_icms, aliq_icms, cst_ipi, aliq_ipi, "
                 + "perc_reducao_icms, mva_st, aliq_icms_st) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        jdbcTemplate.update(sql, campos(regra).toArray());
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id";
+        return jdbcTemplate.queryForObject(sql, Long.class, campos(regra).toArray());
     }
 
     /** Devolve quantas linhas mudaram: zero quando a regra nao existe. */
