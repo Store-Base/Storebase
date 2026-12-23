@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v2.5] - 2026-12-23
+
+### Adicionado
+- Troca da própria senha em `PUT /funcionarios/minha-senha` e, no `storebase-web`, em Trocar senha, no menu.
+- Limite de tentativas no login: cinco senhas erradas seguidas bloqueiam o login por 5 minutos.
+- Primeiro administrador criado pelas variáveis `ADMIN_LOGIN` e `ADMIN_SENHA`, só quando o banco não tem nenhum ativo.
+- Teste do SQL num PostgreSQL de verdade em todo pull request.
+
+### Alterado
+- Banco novo não traz mais usuários com senha pública, nem produtos e clientes de exemplo. Os exemplos entram com `DADOS_EXEMPLO=true`.
+- Em banco já existente, quem ainda usa uma senha de demonstração precisa trocá-la ao entrar.
+- Senha nova tem no mínimo 8 caracteres. As atuais continuam valendo.
+- Spring Boot 3.2.5, sem suporte desde 2024, para 4.2.1, com springdoc 3.3.0 e jjwt 0.13.0.
+- Todos precisam entrar de novo depois da atualização.
+
+### Corrigido
+- Funcionário desativado continuava com acesso até o token vencer, em até 8 horas. Agora perde na chamada seguinte, assim como quem muda de cargo ou de senha.
+- A venda e o orçamento aceitavam da requisição o id do vendedor. Agora vale quem está no token.
+- Login sem senha respondia em inglês.
+
 ## [v2.4] - 2026-12-23
 
 ### Alterado

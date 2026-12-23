@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-Classes do domínio na v2.4, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
+Classes do domínio na v2.5, em `src/main/java/com/storebase/model`. Os nomes são os do código: `Venda` e
 `Funcionario`, e não `Pedido` e `Usuario`, que são os nomes das tabelas.
 
 ```mermaid
@@ -15,6 +15,8 @@ classDiagram
         String senha
         double salario
         boolean ativo
+        boolean trocarSenha
+        int versaoSessao
     }
     class Cliente {
         int id

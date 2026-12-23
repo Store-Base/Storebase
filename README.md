@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 2.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 2.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -13,7 +13,7 @@ O StoreBase centraliza o controle de uma loja em uma API REST com interface web,
 | Camada | Tecnologia |
 |---|---|
 | Linguagem | Java 17 |
-| Framework | Spring Boot 3.2.5 |
+| Framework | Spring Boot 4.2.1 |
 | Banco de Dados | PostgreSQL |
 | Acesso a Dados | Spring JDBC (sem ORM) |
 | Build | Maven |
@@ -35,7 +35,8 @@ Storebase/
 │   └── config/                       # Conexão e CORS
 ├── src/main/resources/
 │   ├── application.properties        # Configuração do banco
-│   └── schema.sql                    # Criação das tabelas + dados de exemplo
+│   ├── schema.sql                    # Criação e migração das tabelas
+│   └── dados-exemplo.sql             # Produtos e clientes de exemplo (opcional)
 └── storebase-web/                    # Frontend — React
     └── src/
         ├── pages/                    # Uma página por tela
@@ -115,7 +116,22 @@ vírgula, se forem diferentes do padrão (`http://localhost:5173`):
 $env:CORS_ORIGINS="http://localhost:5173,https://loja.exemplo.com"
 ```
 
-> O `schema.sql` cria as tabelas, os usuários de demonstração e popula produtos e clientes de exemplo na primeira execução.
+**2.4.** Em um banco novo, defina o login e a senha do primeiro administrador. A senha precisa ter pelo
+menos 8 caracteres:
+
+```powershell
+$env:ADMIN_LOGIN="seu-login"
+$env:ADMIN_SENHA="uma-senha-so-sua"
+```
+
+O servidor cria esse administrador ao subir, só quando não há nenhum ativo no banco. Depois do primeiro
+acesso as duas variáveis podem ser removidas: elas nunca trocam a senha de quem já existe. `ADMIN_NOME` é
+opcional. Os outros funcionários são cadastrados pela tela.
+
+**2.5.** Opcional: para conhecer o sistema com 10 produtos e 8 clientes de exemplo, suba com
+`$env:DADOS_EXEMPLO="true"`. Deixe desligado em uma loja de verdade.
+
+> O `schema.sql` cria as tabelas na primeira execução e aplica as migrações nas seguintes.
 
 ### 3. Suba o backend
 
@@ -139,15 +155,14 @@ Abra `http://localhost:5173`. Mais detalhes em [`storebase-web/README.md`](store
 
 ---
 
-## Credenciais de Demonstração
+## Acesso ao sistema
 
-A tela de login já vem com três usuários de exemplo, um para cada perfil:
+Nenhuma senha vem pronta. O primeiro administrador sai das variáveis `ADMIN_LOGIN` e `ADMIN_SENHA` (passo 2.4).
 
-| Login | Senha | Perfil |
-|---|---|---|
-| `leo.admin` | `admin123` | Administrador |
-| `vini.vendas` | `vend123` | Vendedor |
-| `car.estoque` | `est123` | Gerente de Estoque |
+**Banco criado até a v2.4:** ele nasceu com três usuários de senha pública (`leo.admin`, `vini.vendas` e
+`car.estoque`). Quem ainda usa uma delas entra normalmente e precisa escolher outra senha antes de continuar.
+
+Cada um troca a própria senha em **Trocar senha**, no menu.
 
 ### Perfis de acesso
 
@@ -161,13 +176,16 @@ A tela de login já vem com três usuários de exemplo, um para cada perfil:
 
 O login em `POST /funcionarios/autenticar` devolve um **JWT assinado** (HS256), que o
 frontend guarda e envia em cada requisição no header `Authorization: Bearer <token>`.
-O backend valida a assinatura e a expiração em todas as rotas — não há mais token
-"de fachada".
+O backend valida a assinatura e a expiração em todas as rotas e, a cada chamada, confere no cadastro se a
+pessoa continua ativa, com a mesma senha e o mesmo cargo. Desativar, trocar a senha ou mudar o cargo encerra
+a sessão na chamada seguinte.
 
 - **Rotas públicas:** `POST /funcionarios/autenticar`, o Swagger (`/swagger-ui/**` e `/v3/api-docs/**`) e o preflight `OPTIONS`.
 - **Sem token ou token expirado:** `401` (o frontend encerra a sessão).
 - **Token válido, mas perfil sem acesso:** `403`.
-- **Formato de erro:** `{"message": "texto do erro"}`, com status `400`, `401`, `403`, `404`, `405`, `409`, `500` ou `503`. O detalhe do erro `500` aparece só no console do servidor. Exceção: `GET /produtos/codigo/{codigo}` e `GET /produtos/codigo-barras/{codigo}` devolvem `404` sem corpo.
+- **Senha de demonstração:** `403` em tudo, menos em `PUT /funcionarios/minha-senha`.
+- **Cinco senhas erradas seguidas:** o login fica bloqueado por 5 minutos, com `429` e `Retry-After`, mesmo com a senha certa. A contagem fica na memória do servidor.
+- **Formato de erro:** `{"message": "texto do erro"}`, com status `400`, `401`, `403`, `404`, `405`, `409`, `429`, `500` ou `503`. O detalhe do erro `500` aparece só no console do servidor. Exceção: `GET /produtos/codigo/{codigo}` e `GET /produtos/codigo-barras/{codigo}` devolvem `404` sem corpo.
 
 Autorização por perfil (via `@PreAuthorize` em cada controller):
 
@@ -182,7 +200,8 @@ Autorização por perfil (via `@PreAuthorize` em cada controller):
 | `POST /clientes/{id}/credito` e `PUT /clientes/{id}/credito/limite` | ADMINISTRADOR |
 | demais rotas de `/clientes`, `/orcamentos`, `/vendas` e `/devolucoes` | ADMINISTRADOR, VENDEDOR |
 | `/entradas` | ADMINISTRADOR, GERENTE_ESTOQUE |
-| `/funcionarios` | ADMINISTRADOR |
+| `PUT /funcionarios/minha-senha` | qualquer funcionário |
+| demais rotas de `/funcionarios` | ADMINISTRADOR |
 | `/relatorios` | ADMINISTRADOR |
 | `GET /emitente` | ADMINISTRADOR, GERENTE_ESTOQUE, VENDEDOR |
 | `PUT /emitente`, `PUT /tributos/configuracao` e `/tributos/matriz` | ADMINISTRADOR |
@@ -210,11 +229,14 @@ token**, não por parâmetro — um vendedor não consegue ver os números de ou
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/funcionarios/autenticar` | Autentica o login (retorna dados do usuário + token) |
+| PUT | `/funcionarios/minha-senha` | Troca a própria senha, com `senhaAtual` e `novaSenha`, e devolve um token novo |
 | GET | `/funcionarios` | Lista todos |
 | GET | `/funcionarios/{id}` | Busca por ID |
 | POST | `/funcionarios` | Cadastra novo |
 | PUT | `/funcionarios/{id}` | Atualiza |
-| DELETE | `/funcionarios/{id}` | Remove |
+| DELETE | `/funcionarios/{id}` | Desativa |
+
+Senha nova tem no mínimo 8 caracteres. No login, `trocarSenha` verdadeiro indica que a senha ainda é a de demonstração.
 
 ### Clientes — `/clientes`
 | Método | Rota | Descrição |
@@ -312,6 +334,8 @@ itens, na proporção do valor de cada um. Nos dois casos, passar do limite da c
 | GET | `/vendas/{id}/comprovante` | Gera comprovante |
 | GET | `/vendas/{id}/tributos` | Tributos gravados no momento da venda, por item, e os totais |
 | POST | `/vendas` | Registra nova venda (baixa o estoque) |
+
+A venda e o orçamento saem no nome de quem está no token; um funcionário enviado no corpo é ignorado.
 
 `POST` segue as regras de pagamento do orçamento: `formaPagamento` obrigatória, `parcelas` até o
 máximo da forma, `taxaJuros` não negativa e `desconto` até o total
@@ -519,3 +543,14 @@ códigos da Reforma, saem da legislação e da tabela cClassTrib do Portal da NF
 - Leonardo Marino Scarparo Silva
 - Vinicius Luiz Andretta Ferracini
 - Arthur Henrique de Melo Almeida
+
+---
+
+## Testes
+
+```bash
+mvn test
+```
+
+O `BancoRealTest` confere o SQL num PostgreSQL de verdade e só roda com `TESTE_DB_URL`, `TESTE_DB_USER` e
+`TESTE_DB_PASSWORD` definidas. Ele cria um schema próprio e o apaga no fim. No GitHub, roda em todo pull request.
