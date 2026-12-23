@@ -1,9 +1,10 @@
-import { ChevronDown, LogOut, Store } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, Store } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { type GrupoMenu, type Tela, TELAS } from '../../routes/telas'
 import { NOME_CARGO } from '../../utils/cargo'
+import { TrocarSenhaModal } from '../funcionarios/TrocarSenhaModal'
 
 const ITEM =
   'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-white hover:bg-barra-realce focus-visible:outline-white'
@@ -21,6 +22,7 @@ interface MenuLateralProps {
 
 export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
   const { sessao, sair } = useAuth()
+  const [trocandoSenha, setTrocandoSenha] = useState(false)
   if (!sessao) return null
 
   const telas = TELAS.filter(
@@ -74,11 +76,16 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
       <div className="border-t border-white/20 p-3">
         <p className="px-3 text-sm font-semibold break-words">{sessao.nome}</p>
         <p className="mb-2 px-3 text-xs">{NOME_CARGO[sessao.cargo]}</p>
+        <button type="button" onClick={() => setTrocandoSenha(true)} className={ITEM}>
+          <KeyRound aria-hidden className="size-5" />
+          Trocar senha
+        </button>
         <button type="button" onClick={sair} className={ITEM}>
           <LogOut aria-hidden className="size-5" />
           Sair
         </button>
       </div>
+      {trocandoSenha && <TrocarSenhaModal aoFechar={() => setTrocandoSenha(false)} />}
     </aside>
   )
 }

@@ -1,6 +1,5 @@
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { useAuth } from '../../hooks/useAuth'
 import { useCarrinho } from '../../hooks/useCarrinho'
 import { useDesconto } from '../../hooks/useDesconto'
 import { useImpostosVenda } from '../../hooks/useImpostosVenda'
@@ -34,7 +33,6 @@ export function FormularioOrcamento({
   aoSalvar,
 }: FormularioOrcamentoProps) {
   const idForm = useId()
-  const { sessao } = useAuth()
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(
     orcamento?.clienteId ? { id: orcamento.clienteId, nome: orcamento.clienteNome } : null,
   )
@@ -108,15 +106,13 @@ export function FormularioOrcamento({
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    if (!cliente || !sessao || Object.values(erros).some(Boolean)) return
+    if (!cliente || Object.values(erros).some(Boolean)) return
 
     const entrada = {
       clienteId: cliente.id,
       clienteNome: cliente.nome,
       // Cadastro antigo pode ter documento inválido, que o servidor recusa.
       cpfCnpj: cliente.cpf && documentoValido(cliente.cpf) ? cliente.cpf : null,
-      // A venda convertida sai no nome de quem fez o orçamento, mesmo que outra pessoa edite.
-      usuarioId: orcamento?.usuarioId ?? sessao.id,
       validadeDias: dias,
       ...pagamento.condicao,
       itens: itensDoOrcamento,

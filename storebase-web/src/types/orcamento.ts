@@ -44,7 +44,6 @@ export interface Orcamento {
 
 export interface OrcamentoEntrada {
   clienteId?: number | null
-  usuarioId: number
   clienteNome: string
   /** Opcional. Preenchido, precisa ser válido. */
   cpfCnpj?: string | null
