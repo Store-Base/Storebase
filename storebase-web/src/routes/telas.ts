@@ -2,6 +2,7 @@ import {
   Boxes,
   ChartColumn,
   FileText,
+  History,
   Landmark,
   type LucideIcon,
   Package,
@@ -9,13 +10,18 @@ import {
   ShoppingCart,
   UserCheck,
   Users,
+  Wallet,
 } from 'lucide-react'
-import type { Cargo } from '../types'
+import type { CodigoTela, Sessao } from '../types'
 
 export interface Tela {
   caminho: string
   titulo: string
-  perfis: Cargo[]
+  /** O que o administrador libera em Funcionários. Sem código, a tela é de todos. */
+  codigo?: CodigoTela
+  soAdministrador?: boolean
+  /** Só existe com o regime de caixa ligado em Configurações. */
+  regimeCaixa?: boolean
   /** Direto no menu. Sem ícone nem grupo, a tela existe mas não aparece nele. */
   icone?: LucideIcon
   /** Item do menu que abre os caminhos dentro dele. */
@@ -35,138 +41,178 @@ const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
 
 /**
- * Fonte única das rotas, do menu e dos perfis. Segue a tabela de perfis
- * da API; quem garante o acesso é sempre o servidor.
+ * Fonte única das rotas e do menu. O administrador escolhe as telas de cada funcionário;
+ * quem garante o acesso é sempre o servidor.
  */
 export const TELAS: Tela[] = [
   // Fora do menu: o nome StoreBase, no alto, volta para ele.
   {
     caminho: '/dashboard',
     titulo: 'Dashboard',
-    perfis: ['ADMINISTRADOR', 'VENDEDOR', 'GERENTE_ESTOQUE'],
   },
   {
     caminho: '/produtos',
     titulo: 'Produtos',
-    perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
+    codigo: 'PRODUTOS',
     grupo: PRODUTOS,
     nomeNoGrupo: 'Produto',
   },
   {
     caminho: '/categorias',
     titulo: 'Categorias',
-    perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
+    codigo: 'CATEGORIAS',
     grupo: PRODUTOS,
     nomeNoGrupo: 'Categoria',
   },
   {
     caminho: '/clientes',
     titulo: 'Clientes',
-    perfis: ['ADMINISTRADOR', 'VENDEDOR'],
+    codigo: 'CLIENTES',
     icone: Users,
   },
   {
     caminho: '/funcionarios',
     titulo: 'Funcionários',
-    perfis: ['ADMINISTRADOR'],
+    soAdministrador: true,
     icone: UserCheck,
   },
   {
     caminho: '/orcamentos',
     titulo: 'Orçamentos',
-    perfis: ['ADMINISTRADOR', 'VENDEDOR'],
+    codigo: 'ORCAMENTOS',
     icone: FileText,
   },
   {
     caminho: '/vendas',
     titulo: 'Vendas',
-    perfis: ['ADMINISTRADOR', 'VENDEDOR'],
+    codigo: 'VENDAS',
     grupo: VENDAS,
     nomeNoGrupo: 'Venda',
   },
   {
     caminho: '/devolucoes',
     titulo: 'Devolução de venda',
-    perfis: ['ADMINISTRADOR', 'VENDEDOR'],
+    codigo: 'DEVOLUCOES',
     grupo: VENDAS,
   },
   {
     caminho: '/vendas/nova',
     titulo: 'Nova Venda',
-    perfis: ['ADMINISTRADOR', 'VENDEDOR'],
+    codigo: 'VENDAS',
+  },
+  {
+    caminho: '/caixa',
+    titulo: 'Caixa',
+    codigo: 'CAIXA',
+    regimeCaixa: true,
+    icone: Wallet,
   },
   {
     caminho: '/estoque',
     titulo: 'Estoque',
-    perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
+    codigo: 'ESTOQUE',
     grupo: ESTOQUE,
   },
   {
     caminho: '/entradas',
     titulo: 'Entrada por nota',
-    perfis: ['ADMINISTRADOR', 'GERENTE_ESTOQUE'],
+    codigo: 'ENTRADAS',
     grupo: ESTOQUE,
     nomeNoGrupo: 'Entrada',
   },
   {
     caminho: '/relatorios/vendas',
     titulo: 'Relatório de vendas',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'RELATORIO_VENDAS',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Vendas',
   },
   {
     caminho: '/relatorios/faturamento',
     titulo: 'Relatório de faturamento',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'RELATORIO_FATURAMENTO',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Faturamento',
   },
   {
     caminho: '/relatorios/clientes',
     titulo: 'Relatório de clientes',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'RELATORIO_CLIENTES',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Clientes',
   },
   {
     caminho: '/relatorios/estoque',
     titulo: 'Relatório de estoque',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'RELATORIO_ESTOQUE',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Estoque',
   },
   {
+    caminho: '/relatorios/movimentacao-estoque',
+    titulo: 'Movimentação do estoque',
+    codigo: 'RELATORIO_MOVIMENTACAO',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Movimentação',
+  },
+  {
+    caminho: '/relatorios/kardex',
+    titulo: 'Kardex do produto',
+    codigo: 'RELATORIO_KARDEX',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Kardex',
+  },
+  {
     caminho: '/relatorios/produtos',
     titulo: 'Relatório de produtos vendidos',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'RELATORIO_PRODUTOS',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Produtos',
   },
   {
     caminho: '/relatorios/mais-vendidos',
     titulo: 'Relatório dos mais vendidos',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'RELATORIO_MAIS_VENDIDOS',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Mais vendidos',
   },
   {
     caminho: '/relatorios/curva-abc',
     titulo: 'Curva ABC de produtos',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'RELATORIO_CURVA_ABC',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Curva ABC',
   },
   {
+    caminho: '/relatorios/caixa',
+    titulo: 'Relatório de caixa',
+    codigo: 'RELATORIO_CAIXA',
+    regimeCaixa: true,
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Caixa',
+  },
+  {
     caminho: '/matriz-tributaria',
     titulo: 'Matriz tributária',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'MATRIZ_TRIBUTARIA',
     icone: Landmark,
   },
   {
     caminho: '/configuracoes',
     titulo: 'Configurações',
-    perfis: ['ADMINISTRADOR'],
+    codigo: 'CONFIGURACOES',
     icone: Settings,
   },
+  {
+    caminho: '/auditoria',
+    titulo: 'Auditoria',
+    codigo: 'AUDITORIA',
+    icone: History,
+  },
 ]
+
+export function podeAbrir(tela: Tela, sessao: Sessao, regimeCaixa: boolean): boolean {
+  if (tela.regimeCaixa && !regimeCaixa) return false
+  if (sessao.cargo === 'ADMINISTRADOR') return true
+  return !tela.soAdministrador && (!tela.codigo || sessao.telas.includes(tela.codigo))
+}

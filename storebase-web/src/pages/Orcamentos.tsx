@@ -16,6 +16,7 @@ import {
   Tabela,
   Vazio,
 } from '../components/ui'
+import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { useFormasPagamento } from '../hooks/useFormasPagamento'
 import { buscarCliente } from '../services/clientes'
@@ -57,6 +58,7 @@ export function Orcamentos() {
     orcamento: Orcamento | null
     regras: RegrasVenda
   }>()
+  const { pode } = useAcesso()
   const { nomeForma } = useFormasPagamento()
   const [aConverter, setAConverter] = useState<Orcamento>()
   const [saldoCredito, setSaldoCredito] = useState(0)
@@ -157,17 +159,19 @@ export function Orcamentos() {
         const alvo = `orçamento ${formatarCodigo(orcamento.id)}`
         return (
           <div className="flex gap-1">
-            <BotaoIcone
-              icone={ShoppingCart}
-              dica={
-                atual === 'vencido'
-                  ? 'Orçamento vencido: edite a validade para converter em venda'
-                  : 'Converter em venda'
-              }
-              alvo={alvo}
-              disabled={atual === 'vencido'}
-              onClick={() => void abrirConversao(orcamento)}
-            />
+            {pode('/vendas') && (
+              <BotaoIcone
+                icone={ShoppingCart}
+                dica={
+                  atual === 'vencido'
+                    ? 'Orçamento vencido: edite a validade para converter em venda'
+                    : 'Converter em venda'
+                }
+                alvo={alvo}
+                disabled={atual === 'vencido'}
+                onClick={() => void abrirConversao(orcamento)}
+              />
+            )}
             <BotaoIcone
               icone={Pencil}
               dica="Editar"

@@ -20,19 +20,25 @@ export function MovimentoModal({ tipo, item, aoFechar, aoSalvar }: MovimentoModa
   const entrada = tipo === 'entrada'
   const minimo = entrada ? 1 : 0
   const [texto, setTexto] = useState(entrada ? '' : String(item.quantidade))
+  const [motivo, setMotivo] = useState('')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
   const quantidade = Number(texto)
+  const faltaMotivo = !entrada && !motivo.trim()
   const valida = texto !== '' && Number.isInteger(quantidade) && quantidade >= minimo
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    if (!valida) return
+    if (!valida || faltaMotivo) return
     setSalvando(true)
     try {
-      const movimento = { produtoId: item.produtoId, quantidade }
+      const movimento = {
+        produtoId: item.produtoId,
+        quantidade,
+        motivo: motivo.trim() || undefined,
+      }
       const { novaQuantidade } = await (entrada
         ? registrarEntradaEstoque(movimento)
         : ajustarEstoque(movimento))
@@ -82,6 +88,16 @@ export function MovimentoModal({ tipo, item, aoFechar, aoSalvar }: MovimentoModa
                 : 'Informe um número inteiro, zero ou maior.'
               : undefined
           }
+        />
+        <Campo
+          rotulo="Motivo"
+          required={!entrada}
+          maxLength={255}
+          placeholder={entrada ? 'Ex.: compra sem nota' : 'Ex.: contagem, quebra ou perda'}
+          dica="Fica no kardex do produto."
+          value={motivo}
+          erro={tentou && faltaMotivo ? 'Informe o motivo do ajuste.' : undefined}
+          onChange={(evento) => setMotivo(evento.target.value)}
         />
       </form>
     </Modal>

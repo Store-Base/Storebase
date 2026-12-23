@@ -1,3 +1,5 @@
+export type * from './auditoria'
+export type * from './caixa'
 export type * from './categoria'
 export type * from './cliente'
 export type * from './comum'

@@ -1,5 +1,6 @@
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
+import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
 import { Cartao, ResultadoConsulta } from '../components/ui'
@@ -18,6 +19,11 @@ export function Configuracoes() {
       <Cartao titulo="Desconto">
         <ResultadoConsulta consultar={buscarConfiguracaoVenda}>
           {({ descontoPorItem }) => <ConfiguracaoDesconto porItemInicial={descontoPorItem} />}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Regime de caixa">
+        <ResultadoConsulta consultar={buscarConfiguracaoVenda}>
+          {({ regimeCaixa }) => <ConfiguracaoRegimeCaixa inicial={regimeCaixa} />}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Formas de pagamento">

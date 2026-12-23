@@ -279,7 +279,9 @@ class BancoRealTest {
         chamar(HttpMethod.POST, "/caixa/abrir", "{\"valor\":100}", 400); // regime desligado
         alterar("/configuracoes/venda", "{\"regimeCaixa\":true}");
         assertEquals("{\"caixa\":null}", ler("/caixa"));
+        assertEquals("{\"aberto\":false}", ler("/caixa/situacao"));
         criar("/caixa/abrir", "{\"valor\":100}");
+        assertEquals("{\"aberto\":true}", ler("/caixa/situacao"));
         chamar(HttpMethod.POST, "/caixa/abrir", "{\"valor\":0}", 400); // so um aberto
         chamar(HttpMethod.PUT, "/configuracoes/venda", "{\"regimeCaixa\":false}", 400); // com caixa aberto
         String emDinheiro = "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"DINHEIRO\",\"creditoUsado\":5," + itens + "}";

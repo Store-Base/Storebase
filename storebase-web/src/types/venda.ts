@@ -37,6 +37,11 @@ export interface Venda {
   /** Nula em venda convertida de orçamento antes da v1.6. */
   formaPagamento: string | null
   status: string
+  cancelada: boolean
+  /** Data e hora ISO, sem fuso. Nulos na venda que vale. */
+  canceladaEm: string | null
+  canceladaPor: string | null
+  motivoCancelamento: string | null
   /** AAAA-MM-DD. */
   data: string
   /** Igual a data: a API não devolve a hora. */
@@ -48,7 +53,7 @@ export interface Venda {
   /** Parte do total paga com o crédito do cliente. */
   creditoUsado: number
   valorDevolvido: number
-  /** O total menos o devolvido. */
+  /** O total menos o devolvido. Zero na cancelada. */
   valorLiquido: number
   observacoes: string | null
 }

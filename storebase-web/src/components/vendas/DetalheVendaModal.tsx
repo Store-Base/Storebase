@@ -1,15 +1,18 @@
-import { Download, Undo2 } from 'lucide-react'
+import { Ban, Download, Undo2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useAcesso } from '../../hooks/useAcesso'
+import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
 import type { ItemVenda, TributosVenda, Venda } from '../../types'
 import { textoCodigos } from '../../utils/fiscal'
-import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
+import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
+import { CancelarVendaModal } from './CancelarVendaModal'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
@@ -57,18 +60,24 @@ interface DetalheVendaModalProps {
   id: number
   titulo?: string
   aoFechar: () => void
+  /** Para a lista por trás se atualizar. */
+  aoCancelarVenda?: () => void
 }
 
 export function DetalheVendaModal({
   id,
   titulo = `Venda ${formatarCodigo(id)}`,
   aoFechar,
+  aoCancelarVenda,
 }: DetalheVendaModalProps) {
   const consultar = useCallback(() => Promise.all([buscarVenda(id), buscarTributosVenda(id)]), [id])
-  const { dados, carregando } = useConsulta(consultar)
+  const { dados, carregando, recarregar } = useConsulta(consultar)
   const [venda, tributos] = dados ?? []
   const { nomeForma } = useFormasPagamento()
   const navegar = useNavigate()
+  const { sessao } = useAuth()
+  const { pode } = useAcesso()
+  const [cancelando, setCancelando] = useState(false)
   const [baixando, setBaixando] = useState(false)
 
   async function baixar(vendaCarregada: Venda, tributosGravados: TributosVenda) {
@@ -99,11 +108,22 @@ export function DetalheVendaModal({
           <Botao variante="secundario" onClick={aoFechar}>
             Fechar
           </Botao>
-          {venda?.itens.some((item) => item.quantidadeDevolvida < item.quantidade) && (
-            <Botao variante="secundario" onClick={() => navegar(`/devolucoes?venda=${id}`)}>
-              <Undo2 aria-hidden className="size-4" /> Devolver itens
-            </Botao>
-          )}
+          {/* Com devolução, o que resta também se desfaz por devolução. */}
+          {venda &&
+            sessao?.cargo === 'ADMINISTRADOR' &&
+            !venda.cancelada &&
+            venda.itens.every((item) => item.quantidadeDevolvida === 0) && (
+              <Botao variante="secundario" onClick={() => setCancelando(true)}>
+                <Ban aria-hidden className="size-4" /> Cancelar venda
+              </Botao>
+            )}
+          {pode('/devolucoes') &&
+            !venda?.cancelada &&
+            venda?.itens.some((item) => item.quantidadeDevolvida < item.quantidade) && (
+              <Botao variante="secundario" onClick={() => navegar(`/devolucoes?venda=${id}`)}>
+                <Undo2 aria-hidden className="size-4" /> Devolver itens
+              </Botao>
+            )}
           {venda && tributos && (
             <Botao carregando={baixando} onClick={() => void baixar(venda, tributos)}>
               <Download aria-hidden className="size-4" /> Baixar comprovante
@@ -118,6 +138,14 @@ export function DetalheVendaModal({
         <Vazio titulo="Não foi possível carregar a venda" />
       ) : (
         <div className="flex flex-col gap-4">
+          {venda.cancelada && (
+            <p className="rounded-md bg-erro-fundo p-3 text-sm text-erro-texto">
+              <strong>Venda cancelada</strong>
+              {venda.canceladaEm && ` em ${formatarDataHora(venda.canceladaEm)}`}
+              {venda.canceladaPor && `, por ${venda.canceladaPor}`}. Motivo:{' '}
+              {venda.motivoCancelamento}
+            </p>
+          )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             {[
               ['Data', formatarData(venda.data)],
@@ -160,6 +188,17 @@ export function DetalheVendaModal({
             </section>
           )}
         </div>
+      )}
+      {venda && cancelando && (
+        <CancelarVendaModal
+          venda={venda}
+          aoFechar={() => setCancelando(false)}
+          aoCancelar={() => {
+            setCancelando(false)
+            recarregar()
+            aoCancelarVenda?.()
+          }}
+        />
       )}
     </Modal>
   )

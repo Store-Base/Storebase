@@ -4,8 +4,8 @@ import { DashboardAdministrador } from '../components/dashboard/DashboardAdminis
 import { DashboardEstoque } from '../components/dashboard/DashboardEstoque'
 import { DashboardVendedor } from '../components/dashboard/DashboardVendedor'
 import { Botao, Cartao } from '../components/ui'
+import { useAcesso } from '../hooks/useAcesso'
 import { useAuth } from '../hooks/useAuth'
-import { TELAS } from '../routes/telas'
 import type { Cargo } from '../types'
 
 const PAINEIS: Record<Cargo, { titulo: string; Painel: ComponentType }> = {
@@ -17,6 +17,7 @@ const PAINEIS: Record<Cargo, { titulo: string; Painel: ComponentType }> = {
 const ATALHOS = [
   '/vendas/nova',
   '/orcamentos',
+  '/caixa',
   '/clientes',
   '/estoque',
   '/produtos',
@@ -26,11 +27,12 @@ const ATALHOS = [
 export default function Dashboard() {
   const navegar = useNavigate()
   const { sessao } = useAuth()
+  const { telas } = useAcesso()
   if (!sessao) return null
 
   const { titulo, Painel } = PAINEIS[sessao.cargo]
   const atalhos = ATALHOS.flatMap((caminho) =>
-    TELAS.filter((tela) => tela.caminho === caminho && tela.perfis.includes(sessao.cargo)),
+    telas.filter((tela) => tela.caminho === caminho),
   )
 
   return (
@@ -40,19 +42,21 @@ export default function Dashboard() {
         <h2 className="text-xl font-bold">{titulo}</h2>
       </div>
       <Painel />
-      <Cartao titulo="Ações rápidas">
-        <div className="flex flex-wrap gap-2">
-          {atalhos.map((tela, i) => (
-            <Botao
-              key={tela.caminho}
-              variante={i === 0 ? 'primario' : 'secundario'}
-              onClick={() => navegar(tela.caminho)}
-            >
-              {tela.titulo}
-            </Botao>
-          ))}
-        </div>
-      </Cartao>
+      {atalhos.length > 0 && (
+        <Cartao titulo="Ações rápidas">
+          <div className="flex flex-wrap gap-2">
+            {atalhos.map((tela, i) => (
+              <Botao
+                key={tela.caminho}
+                variante={i === 0 ? 'primario' : 'secundario'}
+                onClick={() => navegar(tela.caminho)}
+              >
+                {tela.titulo}
+              </Botao>
+            ))}
+          </div>
+        </Cartao>
+      )}
     </div>
   )
 }

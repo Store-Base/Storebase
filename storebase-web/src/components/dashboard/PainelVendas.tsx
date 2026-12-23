@@ -1,5 +1,6 @@
 import { ShoppingCart } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useAcesso } from '../../hooks/useAcesso'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import type { PontoGrafico, VendaResumo } from '../../types'
 import { completarSemana } from '../../utils/datas'
@@ -29,6 +30,7 @@ interface PainelVendasProps {
 
 /** Gráfico da semana e últimas vendas, no dashboard do administrador e do vendedor. */
 export function PainelVendas({ tituloGrafico, grafico, tituloVendas, vendas }: PainelVendasProps) {
+  const { pode } = useAcesso()
   const { nomeForma } = useFormasPagamento()
   const semana = completarSemana(grafico)
   const descricao = semana.map(({ dia, total }) => `${dia}: ${formatarMoeda(total)}`).join('; ')
@@ -46,9 +48,11 @@ export function PainelVendas({ tituloGrafico, grafico, tituloVendas, vendas }: P
         titulo={tituloVendas}
         className="min-w-0"
         acoes={
-          <Link to="/vendas" className="text-sm font-medium text-destaque hover:underline">
-            Ver todas
-          </Link>
+          pode('/vendas') && (
+            <Link to="/vendas" className="text-sm font-medium text-destaque hover:underline">
+              Ver todas
+            </Link>
+          )
         }
       >
         <Tabela

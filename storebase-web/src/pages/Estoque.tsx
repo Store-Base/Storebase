@@ -1,9 +1,11 @@
-import { Boxes, CirclePlus, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { Boxes, CirclePlus, History, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
 import { MovimentoModal, type TipoMovimento } from '../components/estoque/MovimentoModal'
 import {
   Botao,
+  BotaoIcone,
   Campo,
   Cartao,
   type Coluna,
@@ -12,6 +14,7 @@ import {
   Tabela,
   Vazio,
 } from '../components/ui'
+import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { consultarEstoque } from '../services/estoque'
 import type { ItemEstoque } from '../types'
@@ -20,6 +23,8 @@ import { formatarCodigo } from '../utils/formatadores'
 import { paginar } from '../utils/pagina'
 
 export function Estoque() {
+  const navegar = useNavigate()
+  const { pode } = useAcesso()
   const [situacao, setSituacao] = useState('')
   const [busca, setBusca] = useState('')
   const [paginaPedida, setPaginaPedida] = useState(0)
@@ -64,6 +69,14 @@ export function Estoque() {
           >
             <SlidersHorizontal aria-hidden className="size-4" /> Ajuste
           </Botao>
+          {pode('/relatorios/kardex') && (
+            <BotaoIcone
+              icone={History}
+              dica="Kardex"
+              alvo={item.nomeProduto}
+              onClick={() => navegar(`/relatorios/kardex?produto=${item.produtoId}`)}
+            />
+          )}
         </div>
       ),
     },

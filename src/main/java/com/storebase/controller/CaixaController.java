@@ -37,6 +37,13 @@ public class CaixaController {
         return Collections.singletonMap("caixa", caixaService.buscarAberto().orElse(null));
     }
 
+    @Operation(summary = "So diz se ha caixa aberto, para o aviso na venda e a escolha de como o dinheiro volta")
+    @GetMapping("/caixa/situacao")
+    @PreAuthorize(Acesso.TODOS)
+    public Map<String, Boolean> buscarSituacao() {
+        return Map.of("aberto", caixaService.temCaixaAberto());
+    }
+
     @PostMapping("/caixa/abrir")
     public ResponseEntity<Caixa> abrir(@RequestBody Abertura abertura, Authentication usuario) {
         return ResponseEntity.status(201).body(caixaService.abrir(

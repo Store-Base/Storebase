@@ -3,9 +3,9 @@ import { autoTable } from 'jspdf-autotable'
 import type { TributosVenda, Venda } from '../../types'
 import { formatarDocumento } from '../documento'
 import { formatarNcm, textoCodigos, totaisPorTributo } from '../fiscal'
-import { formatarCodigo, formatarData, formatarMoeda } from '../formatadores'
+import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '../formatadores'
 import { linhasDepoisDoTotal, linhasDoPagamento, resumoDaVenda, totalDoItem } from '../pagamento'
-import { AZUL, CINZA, fimDaTabela, MARGEM } from './comum'
+import { AZUL, CINZA, fimDaTabela, MARGEM, VERMELHO } from './comum'
 
 /** O bloco fiscal só sai quando a venda tem tributo gravado. */
 export function gerarComprovante(
@@ -25,6 +25,10 @@ export function gerarComprovante(
   doc.setFontSize(12).text(`Comprovante da venda ${codigo}`, direita, 22, { align: 'right' })
   doc.setDrawColor(AZUL).line(MARGEM, 26, direita, 26)
 
+  if (venda.cancelada) {
+    doc.setTextColor(VERMELHO).setFontSize(12).text('VENDA CANCELADA', direita, 34, { align: 'right' })
+  }
+
   autoTable(doc, {
     startY: 30,
     margin,
@@ -37,6 +41,14 @@ export function gerarComprovante(
       ...(venda.cliente ? [['CPF ou CNPJ', formatarDocumento(venda.cliente.cpf)]] : []),
       ['Atendimento', venda.funcionarioNome ?? ''],
       ['Pagamento', nomePagamento],
+      ...(venda.canceladaEm
+        ? [
+            [
+              'Cancelada',
+              `${formatarDataHora(venda.canceladaEm)}, por ${venda.canceladaPor}. Motivo: ${venda.motivoCancelamento}`,
+            ],
+          ]
+        : []),
     ],
   })
 

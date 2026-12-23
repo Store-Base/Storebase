@@ -1,8 +1,9 @@
 import { ChevronDown, KeyRound, LogOut, Store } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
-import { type GrupoMenu, type Tela, TELAS } from '../../routes/telas'
+import type { GrupoMenu, Tela } from '../../routes/telas'
 import { NOME_CARGO } from '../../utils/cargo'
 import { TrocarSenhaModal } from '../funcionarios/TrocarSenhaModal'
 
@@ -22,12 +23,11 @@ interface MenuLateralProps {
 
 export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
   const { sessao, sair } = useAuth()
+  const { telas: liberadas } = useAcesso()
   const [trocandoSenha, setTrocandoSenha] = useState(false)
   if (!sessao) return null
 
-  const telas = TELAS.filter(
-    (tela) => (tela.icone || tela.grupo) && tela.perfis.includes(sessao.cargo),
-  )
+  const telas = liberadas.filter((tela) => tela.icone || tela.grupo)
 
   return (
     <aside

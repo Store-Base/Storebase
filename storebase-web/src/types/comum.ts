@@ -36,4 +36,6 @@ export type FormaPagamentoEntrada = Partial<Omit<FormaPagamento, 'codigo'>>
 export interface ConfiguracaoVenda {
   /** Falso: o desconto é no total da venda. */
   descontoPorItem: boolean
+  /** A loja abre e fecha o caixa, e as telas dele aparecem. */
+  regimeCaixa: boolean
 }

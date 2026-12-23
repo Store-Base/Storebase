@@ -5,7 +5,9 @@ import type { Cargo, Funcionario } from '../../types'
 import { NOME_CARGO } from '../../utils/cargo'
 import { formatarCodigo } from '../../utils/formatadores'
 import { DICA_SENHA, erroDaSenhaNova } from '../../utils/senha'
+import { TELAS_SUGERIDAS } from '../../utils/telas'
 import { Botao, Campo, Modal, Selecao } from '../ui'
+import { TelasLiberadas } from './TelasLiberadas'
 
 interface FormularioFuncionarioProps {
   /** Sem funcionário, o formulário cadastra um novo. */
@@ -26,6 +28,7 @@ export function FormularioFuncionario({
   const [cargo, setCargo] = useState<Cargo | ''>(funcionario?.cargo ?? '')
   const [salario, setSalario] = useState(funcionario ? String(funcionario.salario) : '')
   const [login, setLogin] = useState(funcionario?.login ?? '')
+  const [telas, setTelas] = useState(funcionario?.telas ?? [])
   // Começa sempre vazia: a API nunca devolve a senha.
   const [senha, setSenha] = useState('')
   const [tentou, setTentou] = useState(false)
@@ -50,6 +53,7 @@ export function FormularioFuncionario({
       cargo,
       salario: Number(salario),
       login: login.trim(),
+      telas,
       ...(senha.trim() && { senha }),
     }
     setSalvando(true)
@@ -98,7 +102,12 @@ export function FormularioFuncionario({
           textoVazio="Escolha uma opção"
           opcoes={CARGOS}
           value={cargo}
-          onChange={(evento) => setCargo(evento.target.value as Cargo | '')}
+          onChange={(evento) => {
+            const novo = evento.target.value as Cargo | ''
+            setCargo(novo)
+            // O cargo só dá o ponto de partida. O administrador muda como quiser.
+            setTelas(novo ? TELAS_SUGERIDAS[novo] : [])
+          }}
           erro={erro('cargo')}
         />
         <Campo
@@ -130,10 +139,23 @@ export function FormularioFuncionario({
           erro={erro('senha')}
           dica={
             funcionario
-              ? 'Deixe em branco para manter a atual. Mudar a senha ou o cargo encerra a sessão da pessoa.'
+              ? 'Deixe em branco para manter a atual. Mudar a senha, o cargo ou as telas encerra a sessão da pessoa.'
               : DICA_SENHA
           }
         />
+        {cargo && (
+          <section aria-label="Telas liberadas" className="flex flex-col gap-3 sm:col-span-2">
+            <div>
+              <h3 className="font-semibold">Telas liberadas</h3>
+              <p className="text-sm text-texto-suave">
+                {cargo === 'ADMINISTRADOR'
+                  ? 'O administrador abre todas as telas, inclusive a de Funcionários.'
+                  : 'Marque o que esta pessoa pode abrir. O Dashboard é de todos, e as telas de caixa só aparecem com o regime de caixa ligado em Configurações.'}
+              </p>
+            </div>
+            {cargo !== 'ADMINISTRADOR' && <TelasLiberadas telas={telas} aoMudar={setTelas} />}
+          </section>
+        )}
       </form>
     </Modal>
   )

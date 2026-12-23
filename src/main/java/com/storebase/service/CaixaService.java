@@ -45,6 +45,10 @@ public class CaixaService {
         return caixaRepository.buscarAberto().map(this::detalhar);
     }
 
+    public boolean temCaixaAberto() {
+        return caixaRepository.buscarAberto().isPresent();
+    }
+
     public Caixa buscarPorId(int id) {
         return caixaRepository.buscar(id).map(this::detalhar)
                 .orElseThrow(() -> new IllegalArgumentException("Caixa não encontrado com id: " + id));

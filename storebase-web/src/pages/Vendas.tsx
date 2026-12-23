@@ -7,6 +7,7 @@ import {
   Campo,
   Cartao,
   type Coluna,
+  Etiqueta,
   Indicadores,
   Paginacao,
   Selecao,
@@ -53,6 +54,8 @@ export function Vendas() {
       venda.cliente && formatarDocumento(venda.cliente.cpf),
     ]),
   )
+  const validas = encontradas.filter(({ cancelada }) => !cancelada)
+  const canceladas = encontradas.length - validas.length
   const receita = encontradas.reduce((soma, venda) => soma + venda.valorLiquido, 0)
   const { linhas, pagina, totalPaginas } = paginar(encontradas, paginaPedida)
 
@@ -76,7 +79,14 @@ export function Vendas() {
       numerica: true,
       celula: (venda) => (
         <>
-          {formatarMoeda(venda.total)}
+          <span className={venda.cancelada ? 'text-texto-suave line-through' : ''}>
+            {formatarMoeda(venda.total)}
+          </span>
+          {venda.cancelada && (
+            <span className="block">
+              <Etiqueta tom="erro">Cancelada</Etiqueta>
+            </span>
+          )}
           {venda.valorDevolvido > 0 && (
             <span className="block text-xs text-texto-suave">
               devolvido {formatarMoeda(venda.valorDevolvido)}
@@ -102,7 +112,11 @@ export function Vendas() {
     <div className="flex flex-col gap-4">
       <Indicadores
         itens={[
-          { nome: 'Total de vendas', valor: dados ? encontradas.length : '...' },
+          {
+            nome: 'Total de vendas',
+            valor: dados ? validas.length : '...',
+            detalhe: canceladas > 0 ? `mais ${canceladas} ${canceladas === 1 ? 'cancelada' : 'canceladas'}` : undefined,
+          },
           {
             nome: 'Receita no período',
             valor: dados ? formatarMoeda(receita) : '...',
@@ -195,7 +209,11 @@ export function Vendas() {
       </Cartao>
 
       {detalhe !== undefined && (
-        <DetalheVendaModal id={detalhe} aoFechar={() => setDetalhe(undefined)} />
+        <DetalheVendaModal
+          id={detalhe}
+          aoFechar={() => setDetalhe(undefined)}
+          aoCancelarVenda={recarregar}
+        />
       )}
     </div>
   )
