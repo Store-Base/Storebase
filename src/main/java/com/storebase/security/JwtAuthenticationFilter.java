@@ -1,31 +1,46 @@
 package com.storebase.security;
 
+import com.storebase.model.Funcionario;
+import com.storebase.repository.FuncionarioRepository;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Le o header Authorization: Bearer <jwt>, valida o token e, se valido,
- * popula o SecurityContext com o id do funcionario (subject) e o papel
- * (ROLE_<cargo>). Token ausente ou invalido segue sem autenticar: a
- * SecurityConfig decide se a rota exige autenticacao.
+ * Le o header Authorization: Bearer <jwt>, valida o token e confere no cadastro se
+ * a pessoa continua ativa, com a mesma senha e o mesmo cargo. So entao popula o
+ * SecurityContext com o id do funcionario e o papel (ROLE_<cargo>). Sem isso segue
+ * sem autenticar: a SecurityConfig decide se a rota exige autenticacao.
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private FuncionarioRepository funcionarioRepository;
+
+    @Autowired
+    @Qualifier("handlerExceptionResolver")
+    private HandlerExceptionResolver tratadorDeErros;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -35,21 +50,38 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (header != null && header.startsWith("Bearer ")) {
             try {
-                Claims claims = jwtUtil.validarEExtrairClaims(header.substring(7));
-                String cargo = claims.get("cargo", String.class);
-
-                var auth = new UsernamePasswordAuthenticationToken(
-                        claims.getSubject(),
-                        null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + cargo))
-                );
-                SecurityContextHolder.getContext().setAuthentication(auth);
-            } catch (Exception e) {
-                // token invalido ou expirado: segue sem autenticar
-                SecurityContextHolder.clearContext();
+                buscarDono(header.substring(7)).ifPresent(funcionario ->
+                        SecurityContextHolder.getContext().setAuthentication(
+                                new UsernamePasswordAuthenticationToken(
+                                        String.valueOf(funcionario.getId()), null, papeis(funcionario))));
+            } catch (DataAccessException e) {
+                // Banco fora do ar nao e token invalido: um 401 aqui deslogaria todo mundo.
+                tratadorDeErros.resolveException(request, response, null, e);
+                return;
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private Optional<Funcionario> buscarDono(String token) {
+        int id;
+        Integer versao;
+        try {
+            Claims claims = jwtUtil.validarEExtrairClaims(token);
+            id = Integer.parseInt(claims.getSubject());
+            versao = claims.get(JwtUtil.VERSAO_SESSAO, Integer.class);
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty(); // invalido ou expirado
+        }
+        // Os tokens de antes da v2.5 nao tem versao e pedem um login novo.
+        return funcionarioRepository.buscarPorId(id)
+                .filter(funcionario -> versao != null && versao == funcionario.getVersaoSessao());
+    }
+
+    private static List<GrantedAuthority> papeis(Funcionario funcionario) {
+        return funcionario.isTrocarSenha()
+                ? List.of()
+                : List.of(new SimpleGrantedAuthority("ROLE_" + funcionario.getCargo()));
     }
 }

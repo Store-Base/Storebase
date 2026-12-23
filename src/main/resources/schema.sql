@@ -372,71 +372,12 @@ CREATE TABLE IF NOT EXISTS historico_preco_produto (
     CONSTRAINT fk_historico_produto FOREIGN KEY (produto_id) REFERENCES produto(id)
 );
 
--- Os exemplos abaixo usam WHERE NOT EXISTS em vez de ON CONFLICT: o ON CONFLICT
--- gasta números do id a cada reinício, e o id é o código mostrado nas telas.
-
--- Usuários de demonstração (correspondem às credenciais exibidas na tela de login).
--- Senhas com hash BCrypt (custo 10). O texto original vai no comentário apenas
--- como referência para a equipe: admin123 / vend123 / est123.
-INSERT INTO usuario (nome, cargo, login, senha, salario)
-SELECT v.nome, v.cargo, v.login, v.senha, v.salario FROM (VALUES
-    (1, 'Leonardo Marino', 'ADMINISTRADOR',   'leo.admin',   '$2b$10$7n/ZnYi5jAIxGzZ70XHFPud7JEtnOHEesGobEVe/jCW4JeW97qZrq', 5800.00), -- admin123
-    (2, 'Vinicius Vendas', 'VENDEDOR',         'vini.vendas', '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe', 2800.00), -- vend123
-    (3, 'Carlos Estoque',  'GERENTE_ESTOQUE',  'car.estoque', '$2b$10$FGy7pLtlvhgmV.58jmNSFebOCu6h1mwXpQ/1UIg7c1ucL0rJ0DVEm', 3200.00)  -- est123
-) AS v (ordem, nome, cargo, login, senha, salario)
-WHERE NOT EXISTS (SELECT 1 FROM usuario t WHERE t.login = v.login)
-ORDER BY v.ordem;
-
--- Migração de bancos já existentes: o INSERT acima não atualiza linhas
--- antigas. Estes UPDATE só tocam a linha enquanto ela ainda estiver com a
--- senha em texto puro, então rodam uma vez e nunca sobrescrevem um hash real.
-UPDATE usuario SET senha = '$2b$10$7n/ZnYi5jAIxGzZ70XHFPud7JEtnOHEesGobEVe/jCW4JeW97qZrq' WHERE login = 'leo.admin'   AND senha = 'admin123';
-UPDATE usuario SET senha = '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe' WHERE login = 'vini.vendas' AND senha = 'vend123';
-UPDATE usuario SET senha = '$2b$10$FGy7pLtlvhgmV.58jmNSFebOCu6h1mwXpQ/1UIg7c1ucL0rJ0DVEm' WHERE login = 'car.estoque' AND senha = 'est123';
-
--- Garante o salário dos usuários demo mesmo se já existirem sem valor
-UPDATE usuario SET salario = 5800.00 WHERE login = 'leo.admin'   AND salario = 0;
-UPDATE usuario SET salario = 2800.00 WHERE login = 'vini.vendas' AND salario = 0;
-UPDATE usuario SET salario = 3200.00 WHERE login = 'car.estoque' AND salario = 0;
-
--- Produtos de exemplo (alguns com estoque baixo/crítico para acionar os alertas).
--- A categoria de exemplo só é criada junto com o produto de exemplo que falta.
-INSERT INTO categoria (nome)
-SELECT DISTINCT v.nome FROM (VALUES
-    ('NB-001', 'Computadores'), ('MS-002', 'Periféricos'), ('TC-003', 'Periféricos'), ('MN-004', 'Monitores'),
-    ('HS-005', 'Áudio'), ('HD-006', 'Armazenamento'), ('WC-007', 'Acessórios'), ('HB-008', 'Acessórios'),
-    ('SS-009', 'Armazenamento'), ('CG-010', 'Cadeiras')
-) AS v (codigo, nome)
-WHERE NOT EXISTS (SELECT 1 FROM produto t WHERE t.codigo = v.codigo)
-  AND NOT EXISTS (SELECT 1 FROM categoria c WHERE LOWER(c.nome) = LOWER(v.nome));
-INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque)
-SELECT v.nome, v.codigo, v.preco_venda, v.custo, c.nome, v.quantidade_estoque FROM (VALUES
-    (1, 'Notebook Dell Inspiron 15', 'NB-001', 3499.00, 2600.00, 'Computadores',  24),
-    (2, 'Mouse Logitech MX Master',  'MS-002',   89.90,   55.00, 'Periféricos',   45),
-    (3, 'Teclado Mecânico Redragon', 'TC-003',  249.90,  180.00, 'Periféricos',   18),
-    (4, 'Monitor LG 24" Full HD',    'MN-004',  899.00,  650.00, 'Monitores',     12),
-    (5, 'Headset Gamer HyperX',      'HS-005',  189.90,  130.00, 'Áudio',         32),
-    (6, 'HD Externo Seagate 1TB',    'HD-006',  279.90,  200.00, 'Armazenamento',  8),
-    (7, 'Webcam Logitech C920',      'WC-007',  159.90,  110.00, 'Acessórios',    15),
-    (8, 'Hub USB-C Anker 7-em-1',    'HB-008',  119.90,   80.00, 'Acessórios',     5),
-    (9, 'SSD Kingston 500GB',        'SS-009',  349.90,  260.00, 'Armazenamento',  3),
-    (10, 'Cadeira Gamer DXRacer',     'CG-010', 1299.00,  950.00, 'Cadeiras',       7)
-) AS v (ordem, nome, codigo, preco_venda, custo, categoria, quantidade_estoque)
-JOIN categoria c ON LOWER(c.nome) = LOWER(v.categoria)
-WHERE NOT EXISTS (SELECT 1 FROM produto t WHERE t.codigo = v.codigo)
-ORDER BY v.ordem;
-
--- Clientes de exemplo
-INSERT INTO cliente (nome, cpf, email, endereco, telefone)
-SELECT v.nome, v.cpf, v.email, v.endereco, v.telefone FROM (VALUES
-    (1, 'Maria Silva',    '12345678900', 'maria@email.com',    'Rua das Flores, 123 - Centro',          '(43) 99901-1111'),
-    (2, 'João Oliveira',  '23456789011', 'joao@email.com',     'Av. Brasil, 456 - Jardim das Nações',   '(43) 99902-2222'),
-    (3, 'Ana Costa',      '34567890122', 'ana@email.com',      'Rua XV de Novembro, 789 - Boa Vista',   '(43) 99903-3333'),
-    (4, 'Pedro Santos',   '45678901233', 'pedro@email.com',    'Av. Paraná, 101 - Vila Nova',           '(43) 99904-4444'),
-    (5, 'Lucas Ferreira', '56789012344', 'lucas@email.com',    'Rua Sete de Setembro, 202 - Centro',    '(43) 99905-5555'),
-    (6, 'Carla Mendes',   '67890123455', 'carla@email.com',    'Rua Mal. Deodoro, 303 - Jardim Europa', '(43) 99906-6666'),
-    (7, 'Roberto Lima',   '78901234566', 'roberto@email.com',  'Av. Santos Dumont, 404 - São João',     '(43) 99907-7777'),
-    (8, 'Fernanda Souza', '89012345677', 'fernanda@email.com', 'Rua Tiradentes, 505 - Vila Operária',   '(43) 99908-8888')
-) AS v (ordem, nome, cpf, email, endereco, telefone)
-WHERE NOT EXISTS (SELECT 1 FROM cliente t WHERE regexp_replace(t.cpf, '[^0-9A-Za-z]', '', 'g') = v.cpf)
-ORDER BY v.ordem;
+-- M27 feature/seguranca-login (nenhum usuário é criado aqui: o primeiro administrador vem das variáveis ADMIN_LOGIN e ADMIN_SENHA)
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS versao_sessao INT NOT NULL DEFAULT 0;
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS trocar_senha BOOLEAN NOT NULL DEFAULT FALSE;
+-- Até a v2.4 todo banco nascia com três usuários de senha pública. Quem ainda usa uma delas troca antes de continuar.
+UPDATE usuario SET trocar_senha = TRUE WHERE senha IN (
+    '$2b$10$7n/ZnYi5jAIxGzZ70XHFPud7JEtnOHEesGobEVe/jCW4JeW97qZrq',
+    '$2b$10$e3JQM0fu7fpd/yuPss72CeXnuD2esR3QthlDE/ixo0oUZ5XUJusRe',
+    '$2b$10$FGy7pLtlvhgmV.58jmNSFebOCu6h1mwXpQ/1UIg7c1ucL0rJ0DVEm'
+);

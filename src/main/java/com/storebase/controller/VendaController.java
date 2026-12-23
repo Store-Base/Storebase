@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -73,7 +74,7 @@ public class VendaController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> registrarVenda(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<Map<String, Object>> registrarVenda(@RequestBody Map<String, Object> body, Authentication usuario) {
         Venda venda = new Venda();
 
         if (body.get("clienteId") != null) {
@@ -85,8 +86,8 @@ public class VendaController {
         }
 
         Funcionario funcionario = new Funcionario();
-        Object funcId = body.get("funcionarioId");
-        funcionario.setId(funcId != null ? ((Number) funcId).intValue() : 1);
+        // Quem vende e o dono do token, nunca o que a tela mandou.
+        funcionario.setId(Integer.parseInt(usuario.getName()));
         venda.setFuncionario(funcionario);
 
         venda.setFormaPagamento((String) body.get("formaPagamento"));

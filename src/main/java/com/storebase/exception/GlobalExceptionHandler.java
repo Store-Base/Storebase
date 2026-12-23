@@ -37,6 +37,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("message", mensagem));
     }
 
+    /** Erros seguidos de senha: o login fica bloqueado por alguns minutos. */
+    @ExceptionHandler(MuitasTentativasException.class)
+    public ResponseEntity<Map<String, String>> handleMuitasTentativas(MuitasTentativasException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getEspera().toSeconds()))
+                .body(Map.of("message", e.getMessage()));
+    }
+
     /**
      * Devolve os erros de permissao do @PreAuthorize ao Spring Security. Sem
      * isto o handler generico abaixo transformaria 401 e 403 em 500.

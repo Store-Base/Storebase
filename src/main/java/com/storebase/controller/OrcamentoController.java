@@ -8,6 +8,7 @@ import com.storebase.service.OrcamentoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -44,8 +45,10 @@ public class OrcamentoController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> criar(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<Map<String, Object>> criar(@RequestBody Map<String, Object> body, Authentication usuario) {
         Orcamento orc = lerOrcamento(body);
+        // O autor e o dono do token, nunca o que a tela mandou. Editar nao muda o autor.
+        orc.setUsuarioId(Integer.parseInt(usuario.getName()));
         orcamentoService.criar(orc);
         return ResponseEntity.status(201).body(resumo(orc));
     }
@@ -63,8 +66,6 @@ public class OrcamentoController {
         Orcamento orc = new Orcamento();
         Integer clienteId = inteiro(body.get("clienteId"));
         orc.setClienteId(clienteId != null ? clienteId : 0);
-        Integer usuarioId = inteiro(body.get("usuarioId"));
-        orc.setUsuarioId(usuarioId != null ? usuarioId : 1);
         orc.setNomeComprador(body.get("clienteNome") != null ? (String) body.get("clienteNome") : "Sem nome");
         orc.setCpfCnpj((String) body.get("cpfCnpj"));
         orc.setValidadeDias(inteiro(body.get("validadeDias")));

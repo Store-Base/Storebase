@@ -1,6 +1,5 @@
 package com.storebase.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.storebase.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +13,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.Map;
@@ -47,7 +47,9 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"
                 ).permitAll()
-                .anyRequest().authenticated()
+                // Quem ainda precisa trocar a senha entra sem papel nenhum: so chega aqui.
+                .requestMatchers(HttpMethod.PUT, "/funcionarios/minha-senha").authenticated()
+                .anyRequest().hasAnyRole("ADMINISTRADOR", "VENDEDOR", "GERENTE_ESTOQUE")
             )
             .exceptionHandling(ex -> ex
                 // Sem token / token invalido -> 401 (o frontend faz logout).

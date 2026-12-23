@@ -1,8 +1,8 @@
 package com.storebase.security;
 
+import com.storebase.model.Funcionario;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +19,8 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
+    static final String VERSAO_SESSAO = "versao";
+
     @Value("${jwt.secret}")
     private String secret;
 
@@ -32,22 +34,24 @@ public class JwtUtil {
         this.key = Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    public String gerarToken(int funcionarioId, String login, String cargo) {
+    /** A versao da sessao vai no token: quando ela muda no cadastro, o token deixa de valer. */
+    public String gerarToken(Funcionario funcionario) {
         return Jwts.builder()
-                .setSubject(String.valueOf(funcionarioId))
-                .claim("login", login)
-                .claim("cargo", cargo)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
-                .signWith(key, SignatureAlgorithm.HS256)
+                .subject(String.valueOf(funcionario.getId()))
+                .claim("login", funcionario.getLogin())
+                .claim("cargo", funcionario.getCargo())
+                .claim(VERSAO_SESSAO, funcionario.getVersaoSessao())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expirationMs))
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
 
     public Claims validarEExtrairClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(key)
+        return Jwts.parser()
+                .verifyWith(key)
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }
