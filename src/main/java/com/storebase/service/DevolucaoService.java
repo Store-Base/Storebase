@@ -75,6 +75,9 @@ public class DevolucaoService {
         String motivo = TextoUtil.limitar(pedido.motivo(), 255);
         devolucaoRepository.travarVenda(pedido.vendaId());
         Disponivel disponivel = buscarDisponivel(pedido.vendaId());
+        if (disponivel.venda().isCancelada()) {
+            throw new IllegalArgumentException("Esta venda foi cancelada e não aceita devolução.");
+        }
 
         List<Double> valores = new ArrayList<>();
         Set<Integer> repetidos = new HashSet<>();

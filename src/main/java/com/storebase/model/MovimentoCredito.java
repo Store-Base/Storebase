@@ -11,5 +11,5 @@ public record MovimentoCredito(int id, LocalDateTime data, Tipo tipo, double val
                                Integer devolucaoId, String funcionario, String observacao) {
 
     /** MANUAL e o credito gerado ou retirado pelo administrador. */
-    public enum Tipo { MANUAL, DEVOLUCAO, VENDA }
+    public enum Tipo { MANUAL, DEVOLUCAO, VENDA, CANCELAMENTO }
 }

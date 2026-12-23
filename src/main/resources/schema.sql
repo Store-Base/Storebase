@@ -403,3 +403,8 @@ INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_uni
 SELECT p.id, 'INICIAL', p.quantidade_estoque, p.quantidade_estoque, p.custo FROM produto p
 WHERE p.quantidade_estoque <> 0 AND NOT EXISTS (SELECT 1 FROM movimentacao_estoque m WHERE m.produto_id = p.id)
 ORDER BY p.id;
+
+-- M29 feature/cancelar-venda (a venda continua gravada; quem soma vendas ignora as que têm cancelada_em)
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_em TIMESTAMP;
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS cancelada_por INT REFERENCES usuario(id);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS motivo_cancelamento VARCHAR(255);

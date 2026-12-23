@@ -8,10 +8,12 @@ import com.storebase.model.Produto;
 import com.storebase.model.SimulacaoTributos;
 import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
+import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.VendaRepository;
 import com.storebase.util.CondicaoPagamento;
 import com.storebase.util.Dinheiro;
+import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +40,9 @@ public class VendaService {
 
     @Autowired
     private CreditoService creditoService;
+
+    @Autowired
+    private DevolucaoRepository devolucaoRepository;
 
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
@@ -157,6 +162,37 @@ public class VendaService {
                 + Dinheiro.total(aPagar, credito, venda.getParcelas(), venda.getTaxaJuros())));
     }
 
+    /**
+     * Desfaz a venda inteira: os itens voltam ao estoque e o credito usado volta ao cliente. A venda continua
+     * gravada, com quem cancelou e por que.
+     */
+    @Transactional
+    public Venda cancelar(int id, String motivo, int funcionarioId) {
+        String texto = TextoUtil.limitar(motivo, 255);
+        if (texto == null) {
+            throw new IllegalArgumentException("Informe o motivo do cancelamento.");
+        }
+        // Travada antes de ler: outro cancelamento ou uma devolucao ao mesmo tempo espera este terminar.
+        devolucaoRepository.travarVenda(id);
+        Venda venda = buscarPorId(id);
+        if (venda.isCancelada()) {
+            throw new IllegalArgumentException("Esta venda já foi cancelada.");
+        }
+        if (venda.getItens().stream().anyMatch(item -> item.getQuantidadeDevolvida() > 0)) {
+            throw new IllegalArgumentException("Esta venda já tem devolução e não pode ser cancelada. "
+                    + "Devolva o restante dos itens.");
+        }
+        vendaRepository.cancelar(id, funcionarioId, texto);
+        for (ItemVenda item : venda.getItens()) {
+            produtoRepository.movimentarEstoque(item.getProduto().getId(), item.getQuantidade(),
+                    OrigemEstoque.cancelamento(id, texto));
+        }
+        if (venda.getCreditoUsado() > 0) {
+            creditoService.estornar(venda.getCliente().getId(), venda.getCreditoUsado(), id, funcionarioId);
+        }
+        return buscarPorId(id);
+    }
+
     private static List<DescontoService.Item> itensDoDesconto(Venda venda) {
         return venda.getItens().stream().map(item -> new DescontoService.Item(item.getProduto().getNome(),
                 item.getProduto().getCategoria(), item.getQuantidade(), item.getPrecoUnitario(),
@@ -192,6 +228,7 @@ public class VendaService {
         comprovante.setDesconto(venda.getDesconto());
         comprovante.setValorTotal(venda.getValorTotal());
         comprovante.setFormaPagamento(venda.getFormaPagamento());
+        comprovante.setCancelada(venda.isCancelada());
         return comprovante;
     }
 }

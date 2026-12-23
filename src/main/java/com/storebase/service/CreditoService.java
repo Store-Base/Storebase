@@ -67,6 +67,12 @@ public class CreditoService {
         creditoRepository.registrar(clienteId, Tipo.DEVOLUCAO, valor, vendaId, devolucaoId, funcionarioId, null);
     }
 
+    /** Venda cancelada: o credito gasto nela volta, mesmo que passe do limite. Roda na transacao do cancelamento. */
+    public void estornar(int clienteId, double valor, int vendaId, int funcionarioId) {
+        somar(clienteId, valor, false);
+        creditoRepository.registrar(clienteId, Tipo.CANCELAMENTO, valor, vendaId, null, funcionarioId, null);
+    }
+
     private void somar(int clienteId, double valor, boolean conferirLimite) {
         if (creditoRepository.somar(clienteId, valor, conferirLimite) == 0) {
             Cliente cliente = clienteService.buscarPorId(clienteId);

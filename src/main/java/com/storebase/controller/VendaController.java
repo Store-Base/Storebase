@@ -51,7 +51,7 @@ public class VendaController {
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("vendas", filtradas);
-        resp.put("totalVendas", filtradas.size());
+        resp.put("totalVendas", filtradas.stream().filter(v -> !v.isCancelada()).count());
         resp.put("receitaPeriodo", receita);
         return resp;
     }
@@ -127,6 +127,16 @@ public class VendaController {
         resp.put("total", venda.getValorTotal());
         resp.put("impostosSomados", venda.getImpostosSomados());
         return ResponseEntity.status(201).body(resp);
+    }
+
+    public record Cancelamento(String motivo) {
+    }
+
+    @Operation(summary = "Cancela a venda, devolve os itens ao estoque e o credito usado ao cliente")
+    @PostMapping("/{id}/cancelar")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public Venda cancelar(@PathVariable int id, @RequestBody Cancelamento cancelamento, Authentication usuario) {
+        return vendaService.cancelar(id, cancelamento.motivo(), Integer.parseInt(usuario.getName()));
     }
 
     @GetMapping("/{id}/comprovante")

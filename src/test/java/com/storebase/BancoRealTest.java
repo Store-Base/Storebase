@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -256,6 +257,24 @@ class BancoRealTest {
                 + "&dataFim=" + amanha), "$.saldoInicial"));
         conferirMovimentacoes();
 
+        // Cancelamento: a venda sai de todas as somas, o estoque e o credito voltam
+        String antes = somasDasVendas();
+        double saldo = JsonPath.<Double>read(ler("/clientes/" + cliente + "/credito"), "$.saldo");
+        int cancelada = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"DINHEIRO\","
+                + "\"creditoUsado\":5," + itens + "}"), "$.id");
+        assertNotEquals(antes, somasDasVendas());
+        String corpo = "{\"motivo\":\"cliente desistiu\"}";
+        String resposta = chamar(HttpMethod.POST, "/vendas/" + cancelada + "/cancelar", corpo, 200);
+        assertEquals("cliente desistiu", JsonPath.read(resposta, "$.motivoCancelamento"));
+        assertEquals("Administrador", JsonPath.read(resposta, "$.canceladaPor"));
+        assertEquals("cancelada", JsonPath.read(resposta, "$.status"));
+        assertEquals(antes, somasDasVendas());
+        assertEquals(saldo, JsonPath.<Double>read(ler("/clientes/" + cliente + "/credito"), "$.saldo"));
+        assertEquals(48, jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id = ?", Integer.class, produto));
+        conferirMovimentacoes();
+        chamar(HttpMethod.POST, "/vendas/" + cancelada + "/cancelar", corpo, 400);
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar", corpo, 400); // ja tem devolucao
+
         // Relatorios e dashboards
         for (String rota : List.of("/vendas?" + PERIODO, "/estoque", "/faturamento?ano=" + LocalDate.now().getYear(),
                 "/produtos?" + PERIODO, "/clientes", "/clientes?" + PERIODO, "/produtos-mais-vendidos",
@@ -283,6 +302,20 @@ class BancoRealTest {
         chamar(HttpMethod.DELETE, "/funcionarios/" + vera, null, 2);
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
+    }
+
+    /** Tudo que soma ou lista vendas para o administrador, menos a tela de vendas, que mostra as canceladas. */
+    private String somasDasVendas() throws Exception {
+        StringBuilder somas = new StringBuilder();
+        for (String rota : List.of("/relatorios/vendas?" + PERIODO, "/relatorios/faturamento?ano=" + LocalDate.now().getYear(),
+                "/relatorios/produtos?" + PERIODO, "/relatorios/clientes?" + PERIODO, "/relatorios/curva-abc?" + PERIODO,
+                "/relatorios/produtos-mais-vendidos?" + PERIODO, "/dashboard/grafico", "/dashboard/ultimas-vendas",
+                "/dashboard/tributos?" + PERIODO)) {
+            somas.append(ler(rota)).append('\n');
+        }
+        // O painel tambem conta o estoque baixo, que muda com a venda.
+        return somas.append(JsonPath.<Object>read(ler("/dashboard/stats"), "$['vendasHojeQtd','vendasHojeTotal','totalVendasMes']"))
+                .append(JsonPath.<Object>read(ler("/vendas"), "$['totalVendas','receitaPeriodo']")).toString();
     }
 
     /** O estoque de cada produto e a soma das movimentacoes dele e o saldo da ultima. */
