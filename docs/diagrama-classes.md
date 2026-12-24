@@ -487,4 +487,16 @@ classDiagram
     OrdemServicoService --> OrdemServico
     OrdemServicoService --> VendaService : peças
     OrdemServicoService --> ContaReceberService : mão de obra
+    class Tarefa {
+        titulo, data, hora
+        responsavel, vinculo
+        concluidaEm
+    }
+    class FavoritoRelatorio {
+        tela, nome, filtros
+    }
+    AgendaService --> Tarefa
+    AgendaService --> LixeiraService : exclusão
+    FavoritoController --> FavoritoRelatorio
+    LixeiraService --> AuditoriaService : restauração
 ```
