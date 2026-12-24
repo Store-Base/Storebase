@@ -51,6 +51,9 @@ public class DevolucaoService {
     @Autowired
     private ContaReceberService contaReceberService;
 
+    @Autowired
+    private PlanoContaService planoService;
+
     public List<Devolucao> listar() {
         return devolucaoRepository.listar();
     }
@@ -116,8 +119,10 @@ public class DevolucaoService {
             throw new IllegalArgumentException("A venda não tem cliente. Escolha quem vai receber o crédito.");
         }
 
+        planoService.conferirTipo(pedido.planoContaId());
         int id = devolucaoRepository.inserir(pedido.vendaId(), clienteId, funcionarioId, dinheiro, credito, abatido,
                 motivo);
+        planoService.classificarDevolucao(id, pedido.planoContaId());
         if (abatido.signum() > 0) {
             contaReceberService.abater(contaReceberService.listarDaVenda(pedido.vendaId()), abatido);
         }

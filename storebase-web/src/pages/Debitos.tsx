@@ -2,6 +2,7 @@ import { Ban, ReceiptText } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { CampoCliente, type ClienteEscolhido } from '../components/clientes/CampoCliente'
+import { CamposDoTipo } from '../components/plano/CamposDoTipo'
 import { CamposDoLancamento } from '../components/financeiro/CamposDoLancamento'
 import {
   Botao,
@@ -16,6 +17,7 @@ import {
 import { useConsulta } from '../hooks/useConsulta'
 import { cancelarConta, lancarDebito, listarContasReceber } from '../services/financeiro'
 import type { ContaReceber } from '../types'
+import { SEM_TIPO } from '../utils/plano'
 import {
   descreverConta,
   etiquetaConta,
@@ -28,6 +30,7 @@ export function Debitos() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarContasReceber)
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
   const [lancamento, setLancamento] = useState(LANCAMENTO_VAZIO)
+  const [tipo, setTipo] = useState(SEM_TIPO)
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [aCancelar, setACancelar] = useState<ContaReceber>()
@@ -43,11 +46,17 @@ export function Debitos() {
     if (!cliente || !entrada) return
     setSalvando(true)
     try {
-      await lancarDebito({ ...entrada, clienteId: cliente.id })
+      await lancarDebito({
+        ...entrada,
+        clienteId: cliente.id,
+        planoContaId: tipo.planoContaId,
+        competencia: tipo.competencia || null,
+      })
       toast.success(`Débito lançado para ${cliente.nome}.`)
       setCliente(null)
       setLancamento(LANCAMENTO_VAZIO)
       setTentou(false)
+      setTipo(SEM_TIPO)
       recarregar()
     } catch {
       // O http.ts já mostrou o aviso.
@@ -110,6 +119,7 @@ export function Debitos() {
             erro={tentou && !cliente ? 'Escolha o cliente.' : undefined}
           />
           <CamposDoLancamento lancamento={lancamento} tentou={tentou} aoMudar={setLancamento} />
+          <CamposDoTipo valor={tipo} aoMudar={setTipo} padraoDoMes="o do lançamento" />
           <div>
             <Botao type="submit" carregando={salvando}>
               Lançar débito

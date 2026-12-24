@@ -36,6 +36,9 @@ public class ContaReceberService {
     @Autowired
     private AuditoriaService auditoria;
 
+    @Autowired
+    private PlanoContaService planoService;
+
     public List<ContaReceber> listar() {
         return contaRepository.listar();
     }
@@ -45,8 +48,8 @@ public class ContaReceberService {
         return contaRepository.listarBaixas(contaId);
     }
 
-    @Transactional
     /** @return o id de cada parcela, na ordem */
+    @Transactional
     public List<Integer> lancarDebito(ContaReceber.Debito debito, int funcionarioId) {
         if (debito.clienteId() == null) {
             throw new IllegalArgumentException("Escolha o cliente.");
@@ -57,10 +60,14 @@ public class ContaReceberService {
             throw new IllegalArgumentException("Descreva o débito.");
         }
         Plano plano = Plano.de(debito.valor(), debito.parcelas(), debito.primeiroVencimento(), debito.intervaloDias());
+        planoService.conferirTipo(debito.planoContaId());
+        LocalDate competencia = PlanoContaService.mes(debito.competencia());
         List<Integer> ids = new ArrayList<>();
         for (int i = 0; i < plano.valores().size(); i++) {
-            ids.add(contaRepository.inserir(debito.clienteId(), null, descricao, i + 1, plano.valores().size(),
-                    plano.valores().get(i), plano.vencimento(i), funcionarioId));
+            int id = contaRepository.inserir(debito.clienteId(), null, descricao, i + 1, plano.valores().size(),
+                    plano.valores().get(i), plano.vencimento(i), funcionarioId);
+            planoService.classificarContaReceber(id, debito.planoContaId(), competencia);
+            ids.add(id);
         }
         return ids;
     }

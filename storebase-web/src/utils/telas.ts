@@ -23,6 +23,8 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['DEBITO_CLIENTE', 'Lançamento de débito'],
       ['CONTAS_PAGAR', 'Baixa a pagar'],
       ['FATURAS', 'Faturas'],
+      ['DESPESAS_FIXAS', 'Despesas fixas'],
+      ['PLANO_CONTAS', 'Plano de contas'],
     ],
   },
   {
@@ -44,6 +46,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
   {
     titulo: 'Relatórios',
     telas: [
+      ['DRE', 'DRE (resultado)'],
       ['RELATORIO_VENDAS', 'Vendas'],
       ['RELATORIO_FATURAMENTO', 'Faturamento'],
       ['RELATORIO_CLIENTES', 'Clientes'],

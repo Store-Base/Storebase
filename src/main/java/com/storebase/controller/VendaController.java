@@ -1,5 +1,8 @@
 package com.storebase.controller;
 
+import org.springframework.web.bind.annotation.PutMapping;
+import com.storebase.service.PlanoContaService;
+import com.storebase.model.PlanoContas.Classificacao;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.UsuarioAtual;
 import java.math.BigDecimal;
@@ -28,6 +31,9 @@ import java.util.Map;
 @RequestMapping("/vendas")
 @PreAuthorize(Acesso.VENDER)
 public class VendaController {
+
+    @Autowired
+    private PlanoContaService planoService;
 
     @Autowired
     private VendaService vendaService;
@@ -121,6 +127,7 @@ public class VendaController {
         }
         venda.setItens(itens);
 
+        venda.setPlanoContaId(body.get("planoContaId") instanceof Number tipo ? tipo.intValue() : null);
         venda.setValorRecebido(Dinheiro.ler(body.get("valorRecebido")));
         if (body.get("pagamentos") instanceof List<?> partes) {
             venda.setPagamentos(partes.stream().map(parte -> (Map<?, ?>) parte)
@@ -157,5 +164,19 @@ public class VendaController {
     @PreAuthorize(Acesso.LER_VENDA)
     public ResponseEntity<Comprovante> gerarComprovante(@PathVariable int id) {
         return ResponseEntity.ok(vendaService.gerarComprovante(id));
+    }
+
+    @GetMapping("/{id}/classificacao")
+    @PreAuthorize(Acesso.VENDAS)
+    public Classificacao classificacao(@PathVariable int id) {
+        return planoService.buscarClassificacaoVenda(id);
+    }
+
+    /** Troca o tipo do plano de contas de uma venda ja registrada. */
+    @PutMapping("/{id}/classificacao")
+    @PreAuthorize(Acesso.VENDAS)
+    public ResponseEntity<Void> classificar(@PathVariable int id, @RequestBody Classificacao classificacao) {
+        planoService.reclassificarVenda(id, classificacao.planoContaId());
+        return ResponseEntity.noContent().build();
     }
 }

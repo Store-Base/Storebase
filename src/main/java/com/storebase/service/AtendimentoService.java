@@ -25,6 +25,9 @@ public class AtendimentoService {
     private static final int MAXIMO_BUSCA = 60;
 
     @Autowired
+    private DespesaFixaService despesaFixaService;
+
+    @Autowired
     private AtendimentoRepository repository;
 
     @Autowired
@@ -65,6 +68,7 @@ public class AtendimentoService {
             contas(alertas, "RECEBER", "a receber", "/receber", c.diasContas(), repository::contasReceber);
         }
         if (c.alertaPagar() && telas.contains(Tela.CONTAS_PAGAR)) {
+            despesaFixaService.lancarPendentes();
             contas(alertas, "PAGAR", "a pagar", "/pagar", c.diasContas(), repository::contasPagar);
         }
         if (c.alertaEstoque() && (telas.contains(Tela.ESTOQUE) || telas.contains(Tela.PRODUTOS))) {

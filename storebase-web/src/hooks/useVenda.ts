@@ -49,6 +49,7 @@ export function useVenda({
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(retomada?.cliente ?? null)
   const [entrega, setEntrega] = useState(guardada?.entrega ?? false)
   const [observacoes, setObservacoes] = useState(guardada?.observacoes ?? '')
+  const [planoContaId, setPlanoContaId] = useState<number | null>(null)
   const [identificacao, setIdentificacao] = useState(retomada?.venda.identificacao ?? '')
   const [guardando, setGuardando] = useState(false)
   const [tentou, setTentou] = useState(false)
@@ -201,6 +202,7 @@ export function useVenda({
         impostosSomados: tributos.impostos,
         entrega,
         observacoes: observacoes.trim() || null,
+        planoContaId,
         itens: itensDaVenda,
       })
       toast.success('Venda registrada.')
@@ -304,6 +306,8 @@ export function useVenda({
     setEntrega,
     observacoes,
     setObservacoes,
+    planoContaId,
+    setPlanoContaId,
     identificacao,
     setIdentificacao,
     desconto,

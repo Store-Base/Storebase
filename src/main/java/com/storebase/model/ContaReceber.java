@@ -24,6 +24,13 @@ public record ContaReceber(int id, int clienteId, String cliente, String documen
 
     /** Debito lancado a mao. O debito de venda muda pela propria venda. */
     public record Debito(Integer clienteId, String descricao, BigDecimal valor, Integer parcelas,
-                         LocalDate primeiroVencimento, Integer intervaloDias) {
+                         LocalDate primeiroVencimento, Integer intervaloDias, Integer planoContaId,
+                         String competencia) {
+
+        /** Com o tipo automatico e o mes da emissao. */
+        public Debito(Integer clienteId, String descricao, BigDecimal valor, Integer parcelas,
+                      LocalDate primeiroVencimento, Integer intervaloDias) {
+            this(clienteId, descricao, valor, parcelas, primeiroVencimento, intervaloDias, null, null);
+        }
     }
 }

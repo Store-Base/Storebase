@@ -6,6 +6,7 @@ import { ConfiguracaoAtendimento } from '../components/configuracoes/Configuraca
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
+import { ConfiguracaoPlano } from '../components/configuracoes/ConfiguracaoPlano'
 import { ConfiguracaoNfce } from '../components/configuracoes/ConfiguracaoNfce'
 import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
 import { ConfiguracaoSenhaGerente } from '../components/configuracoes/ConfiguracaoSenhaGerente'
@@ -17,6 +18,7 @@ import { buscarAtendimento } from '../services/atendimento'
 import { buscarAvisoEstoque } from '../services/avisoEstoque'
 import { buscarConfiguracaoVenda } from '../services/configuracaoVenda'
 import { buscarEmitente } from '../services/emitente'
+import { buscarAutomaticos } from '../services/plano'
 import { buscarConfiguracaoNfce } from '../services/nfce'
 import { buscarConfiguracaoTributaria } from '../services/tributos'
 
@@ -68,6 +70,11 @@ export function Configuracoes() {
       </Cartao>
       <Cartao titulo="Formas de pagamento">
         <FormasPagamento />
+      </Cartao>
+      <Cartao titulo="Tipos automáticos do plano de contas">
+        <ResultadoConsulta consultar={buscarAutomaticos}>
+          {(automaticos) => <ConfiguracaoPlano inicial={automaticos} />}
+        </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Aviso de estoque por e-mail">
         <ResultadoConsulta key={versaoAviso} consultar={buscarAvisoEstoque}>

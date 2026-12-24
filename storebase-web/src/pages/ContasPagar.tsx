@@ -1,12 +1,14 @@
 import { Plus } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { CamposDoTipo } from '../components/plano/CamposDoTipo'
 import { CamposDoLancamento } from '../components/financeiro/CamposDoLancamento'
 import { TelaDeBaixa } from '../components/financeiro/TelaDeBaixa'
 import { Botao, Modal, Selecao } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
 import { cadastrarContaPagar, listarContasPagar } from '../services/financeiro'
 import { listarFornecedores } from '../services/fornecedores'
+import { SEM_TIPO } from '../utils/plano'
 import { LANCAMENTO_VAZIO, lerLancamento } from '../utils/financeiro'
 import { formatarCodigo } from '../utils/formatadores'
 
@@ -52,6 +54,7 @@ function NovaConta({ aoFechar, aoSalvar }: { aoFechar: () => void; aoSalvar: () 
   const { dados: fornecedores } = useConsulta(listarFornecedores)
   const [fornecedorId, setFornecedorId] = useState('')
   const [lancamento, setLancamento] = useState(LANCAMENTO_VAZIO)
+  const [tipo, setTipo] = useState(SEM_TIPO)
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
@@ -62,7 +65,12 @@ function NovaConta({ aoFechar, aoSalvar }: { aoFechar: () => void; aoSalvar: () 
     if (!entrada) return
     setSalvando(true)
     try {
-      await cadastrarContaPagar({ ...entrada, fornecedorId: Number(fornecedorId) || null })
+      await cadastrarContaPagar({
+        ...entrada,
+        fornecedorId: Number(fornecedorId) || null,
+        planoContaId: tipo.planoContaId,
+        competencia: tipo.competencia || null,
+      })
       toast.success('Conta a pagar lançada.')
       aoSalvar()
     } catch {
@@ -97,6 +105,7 @@ function NovaConta({ aoFechar, aoSalvar }: { aoFechar: () => void; aoSalvar: () 
           onChange={(evento) => setFornecedorId(evento.target.value)}
         />
         <CamposDoLancamento lancamento={lancamento} tentou={tentou} aoMudar={setLancamento} />
+        <CamposDoTipo valor={tipo} aoMudar={setTipo} padraoDoMes="o do vencimento de cada parcela" />
       </form>
     </Modal>
   )

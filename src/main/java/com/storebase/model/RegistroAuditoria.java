@@ -25,6 +25,9 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         CONTA_RECEBER("conta_receber", "id::text", "descricao || ' (' || parcela || '/' || parcelas || ')'"),
         CONTA_PAGAR("conta_pagar", "id::text", "descricao || ' (' || parcela || '/' || parcelas || ')'"),
         FATURA("fatura", "id::text", "'Fatura ' || id"),
+        PLANO_CONTA("plano_conta", "id::text", "codigo || ' ' || nome"),
+        DESPESA_FIXA("despesa_fixa", "id::text", "descricao"),
+        CONFIGURACAO_PLANO("configuracao_plano", "id::text", "'Tipos automáticos do plano de contas'"),
         MODELO_ETIQUETA("modelo_etiqueta", "id::text", "nome"),
         CONFIGURACAO_NFCE("configuracao_nfce", "id::text", "'NFC-e simulada'"),
         MATRIZ_TRIBUTARIA("matriz_tributaria", "id::text",
@@ -70,7 +73,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         /** Tabelas de uma linha so: a primeira gravacao e uma escolha, e nao um cadastro. */
         public boolean ehConfiguracao() {
             return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
-                    || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO;
+                    || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO
+                    || this == CONFIGURACAO_PLANO;
         }
     }
 

@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -32,7 +33,14 @@ public class ContaPagarService {
     @Autowired
     private AuditoriaService auditoria;
 
+    @Autowired
+    private PlanoContaService planoService;
+
+    @Autowired
+    private DespesaFixaService despesaFixaService;
+
     public List<ContaPagar> listar() {
+        despesaFixaService.lancarPendentes();
         return contaRepository.listar();
     }
 
@@ -51,9 +59,12 @@ public class ContaPagarService {
             throw new IllegalArgumentException("Descreva a conta.");
         }
         Plano plano = Plano.de(conta.valor(), conta.parcelas(), conta.primeiroVencimento(), conta.intervaloDias());
+        planoService.conferirTipo(conta.planoContaId());
+        LocalDate competencia = PlanoContaService.mes(conta.competencia());
         for (int i = 0; i < plano.valores().size(); i++) {
-            contaRepository.inserir(conta.fornecedorId(), null, descricao, i + 1, plano.valores().size(),
+            int id = contaRepository.inserir(conta.fornecedorId(), null, descricao, i + 1, plano.valores().size(),
                     plano.valores().get(i), plano.vencimento(i), funcionarioId);
+            planoService.classificarContaPagar(id, conta.planoContaId(), competencia);
         }
     }
 

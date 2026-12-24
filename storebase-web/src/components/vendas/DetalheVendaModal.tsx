@@ -1,4 +1,4 @@
-import { Ban, Send, Undo2 } from 'lucide-react'
+import { Ban, Send, Tags, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAcesso } from '../../hooks/useAcesso'
@@ -12,6 +12,7 @@ import { textoCodigos } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
 import { conteudoDaVenda } from '../../utils/pdf/comprovante'
+import { AlterarTipoModal } from '../plano/AlterarTipoModal'
 import { OpcoesImpressao } from '../documentos/OpcoesImpressao'
 import { EnviarModal } from '../envio/EnviarModal'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
@@ -90,6 +91,7 @@ export function DetalheVendaModal({
     administrador || (configuracao.cancelarVenda && (pode('/vendas/nova') || pode('/pdv')))
   const [cancelando, setCancelando] = useState(false)
   const [enviando, setEnviando] = useState(false)
+  const [classificando, setClassificando] = useState(false)
 
   return (
     <Modal
@@ -120,6 +122,11 @@ export function DetalheVendaModal({
                 <Undo2 aria-hidden className="size-4" /> Devolver itens
               </Botao>
             )}
+          {!somenteConsulta && venda && !venda.cancelada && pode('/vendas') && (
+            <Botao variante="secundario" onClick={() => setClassificando(true)}>
+              <Tags aria-hidden className="size-4" /> Tipo
+            </Botao>
+          )}
           {!somenteConsulta && venda && tributos && (
             <Botao variante="secundario" onClick={() => setEnviando(true)}>
               <Send aria-hidden className="size-4" /> Enviar
@@ -210,6 +217,14 @@ export function DetalheVendaModal({
             )
           }
           aoFechar={() => setEnviando(false)}
+        />
+      )}
+      {classificando && (
+        <AlterarTipoModal
+          alvo="vendas"
+          id={id}
+          descricao={titulo}
+          aoFechar={() => setClassificando(false)}
         />
       )}
       {venda && cancelando && (

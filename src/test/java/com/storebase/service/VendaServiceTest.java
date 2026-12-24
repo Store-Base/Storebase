@@ -35,6 +35,9 @@ import static org.mockito.Mockito.when;
 class VendaServiceTest {
 
     @Mock
+    private PlanoContaService planoService;
+
+    @Mock
     private VendaRepository vendaRepository;
 
     @Mock

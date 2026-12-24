@@ -874,3 +874,119 @@ CREATE TABLE IF NOT EXISTS produto_foto (
     produto_id INT PRIMARY KEY REFERENCES produto(id),
     imagem TEXT NOT NULL
 );
+
+
+-- M61 feature/plano-de-contas: a arvore de receitas e despesas. Grupo organiza; tipo (grupo = false) e o que se
+-- escolhe nas telas. Os numeros e nomes abaixo sao o ponto de partida: tudo muda na tela Plano de contas.
+CREATE TABLE IF NOT EXISTS plano_conta (
+    id SERIAL PRIMARY KEY,
+    codigo INT NOT NULL UNIQUE CHECK (codigo > 0),
+    nome VARCHAR(80) NOT NULL,
+    pai_id INT REFERENCES plano_conta(id),
+    grupo BOOLEAN NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+-- O tipo de cada situacao, quando ninguem escolhe outro na tela.
+CREATE TABLE IF NOT EXISTS configuracao_plano (
+    id INT PRIMARY KEY CHECK (id = 1),
+    venda_vista INT NOT NULL REFERENCES plano_conta(id),
+    venda_prazo INT NOT NULL REFERENCES plano_conta(id),
+    devolucao INT NOT NULL REFERENCES plano_conta(id),
+    custo_vendido INT NOT NULL REFERENCES plano_conta(id),
+    compra_mercadoria INT NOT NULL REFERENCES plano_conta(id),
+    servico INT NOT NULL REFERENCES plano_conta(id),
+    conta_receber INT NOT NULL REFERENCES plano_conta(id),
+    conta_pagar INT NOT NULL REFERENCES plano_conta(id),
+    juros_recebidos INT NOT NULL REFERENCES plano_conta(id),
+    desconto_concedido INT NOT NULL REFERENCES plano_conta(id),
+    juros_pagos INT NOT NULL REFERENCES plano_conta(id),
+    desconto_obtido INT NOT NULL REFERENCES plano_conta(id)
+);
+-- As linhas calculadas do DRE. Cada termo soma ou subtrai um grupo, um tipo ou uma linha de cima.
+CREATE TABLE IF NOT EXISTS dre_linha (
+    id SERIAL PRIMARY KEY,
+    ordem INT NOT NULL,
+    nome VARCHAR(80) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS dre_termo (
+    linha_id INT NOT NULL REFERENCES dre_linha(id) ON DELETE CASCADE,
+    ordem INT NOT NULL,
+    sinal SMALLINT NOT NULL CHECK (sinal IN (-1, 1)),
+    conta_id INT REFERENCES plano_conta(id),
+    ref_id INT REFERENCES dre_linha(id) ON DELETE CASCADE,
+    PRIMARY KEY (linha_id, ordem),
+    CHECK ((conta_id IS NULL) <> (ref_id IS NULL))
+);
+
+-- O ponto de partida so entra uma vez: depois que a configuracao existe, nada daqui volta.
+INSERT INTO plano_conta (codigo, nome, grupo)
+SELECT v.codigo, v.nome, TRUE FROM (VALUES (100, 'Receitas'), (200, 'Custos e deduções'), (300, 'Despesas'))
+    AS v (codigo, nome)
+WHERE NOT EXISTS (SELECT 1 FROM configuracao_plano)
+ON CONFLICT (codigo) DO NOTHING;
+INSERT INTO plano_conta (codigo, nome, grupo, pai_id)
+SELECT v.codigo, v.nome, FALSE, g.id FROM (VALUES
+    (101, 'Venda à vista', 100), (102, 'Venda a prazo', 100), (103, 'Serviços', 100), (104, 'Outras receitas', 100),
+    (105, 'Juros recebidos', 100), (106, 'Descontos obtidos', 100),
+    (201, 'Custo dos produtos vendidos', 200), (202, 'Devoluções de vendas', 200), (203, 'Compra de mercadoria', 200),
+    (204, 'Descontos concedidos no recebimento', 200),
+    (301, 'Aluguel', 300), (302, 'Luz', 300), (303, 'Salários', 300), (304, 'Água', 300), (305, 'Internet', 300),
+    (306, 'Juros pagos', 300), (399, 'Outras despesas', 300)
+) AS v (codigo, nome, pai)
+JOIN plano_conta g ON g.codigo = v.pai
+WHERE NOT EXISTS (SELECT 1 FROM configuracao_plano)
+ON CONFLICT (codigo) DO NOTHING;
+INSERT INTO dre_linha (ordem, nome)
+SELECT v.ordem, v.nome FROM (VALUES (1, 'Resultado bruto'), (2, 'Resultado operacional')) AS v (ordem, nome)
+WHERE NOT EXISTS (SELECT 1 FROM configuracao_plano) AND NOT EXISTS (SELECT 1 FROM dre_linha WHERE nome = v.nome);
+INSERT INTO dre_termo (linha_id, ordem, sinal, conta_id)
+SELECT l.id, v.ordem, v.sinal, c.id FROM (VALUES (1, 1, 100), (2, -1, 200)) AS v (ordem, sinal, codigo)
+JOIN plano_conta c ON c.codigo = v.codigo JOIN dre_linha l ON l.nome = 'Resultado bruto'
+WHERE NOT EXISTS (SELECT 1 FROM configuracao_plano)
+ON CONFLICT DO NOTHING;
+INSERT INTO dre_termo (linha_id, ordem, sinal, ref_id)
+SELECT l.id, 1, 1, b.id FROM dre_linha l JOIN dre_linha b ON b.nome = 'Resultado bruto'
+WHERE l.nome = 'Resultado operacional' AND NOT EXISTS (SELECT 1 FROM configuracao_plano)
+ON CONFLICT DO NOTHING;
+INSERT INTO dre_termo (linha_id, ordem, sinal, conta_id)
+SELECT l.id, 2, -1, c.id FROM dre_linha l JOIN plano_conta c ON c.codigo = 300
+WHERE l.nome = 'Resultado operacional' AND NOT EXISTS (SELECT 1 FROM configuracao_plano)
+ON CONFLICT DO NOTHING;
+INSERT INTO configuracao_plano (id, venda_vista, venda_prazo, devolucao, custo_vendido, compra_mercadoria, servico,
+    conta_receber, conta_pagar, juros_recebidos, desconto_concedido, juros_pagos, desconto_obtido)
+SELECT 1, MAX(id) FILTER (WHERE codigo = 101), MAX(id) FILTER (WHERE codigo = 102),
+    MAX(id) FILTER (WHERE codigo = 202), MAX(id) FILTER (WHERE codigo = 201), MAX(id) FILTER (WHERE codigo = 203),
+    MAX(id) FILTER (WHERE codigo = 103), MAX(id) FILTER (WHERE codigo = 104), MAX(id) FILTER (WHERE codigo = 399),
+    MAX(id) FILTER (WHERE codigo = 105), MAX(id) FILTER (WHERE codigo = 204), MAX(id) FILTER (WHERE codigo = 306),
+    MAX(id) FILTER (WHERE codigo = 106)
+FROM plano_conta
+HAVING NOT EXISTS (SELECT 1 FROM configuracao_plano);
+
+-- M62 feature/tipo-nos-lancamentos: nulo nas vendas e contas antigas, que entram no tipo automatico na hora da
+-- consulta. O custo do item passa a ser o do dia da venda; nas vendas antigas vale o custo atual do produto.
+ALTER TABLE forma_pagamento ADD COLUMN IF NOT EXISTS plano_conta_id INT REFERENCES plano_conta(id);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS plano_conta_id INT REFERENCES plano_conta(id);
+ALTER TABLE devolucao ADD COLUMN IF NOT EXISTS plano_conta_id INT REFERENCES plano_conta(id);
+ALTER TABLE conta_receber ADD COLUMN IF NOT EXISTS plano_conta_id INT REFERENCES plano_conta(id);
+ALTER TABLE conta_pagar ADD COLUMN IF NOT EXISTS plano_conta_id INT REFERENCES plano_conta(id);
+-- Mes a que a conta pertence no DRE, no dia 1. Nulo: o da emissao a receber, e o do vencimento a pagar.
+ALTER TABLE conta_receber ADD COLUMN IF NOT EXISTS competencia DATE;
+ALTER TABLE conta_pagar ADD COLUMN IF NOT EXISTS competencia DATE;
+ALTER TABLE item_pedido ADD COLUMN IF NOT EXISTS custo_unitario DECIMAL(10,2);
+
+-- M63 feature/despesas-fixas: a conta de todo mes, lancada sozinha em Contas a pagar, uma por mes.
+CREATE TABLE IF NOT EXISTS despesa_fixa (
+    id SERIAL PRIMARY KEY,
+    descricao VARCHAR(160) NOT NULL,
+    fornecedor_id INT REFERENCES fornecedor(id),
+    plano_conta_id INT NOT NULL REFERENCES plano_conta(id),
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
+    dia_vencimento INT NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31),
+    inicio DATE NOT NULL,
+    fim DATE,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+ALTER TABLE conta_pagar ADD COLUMN IF NOT EXISTS despesa_fixa_id INT REFERENCES despesa_fixa(id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_conta_pagar_despesa_fixa ON conta_pagar (despesa_fixa_id, competencia)
+    WHERE despesa_fixa_id IS NOT NULL;

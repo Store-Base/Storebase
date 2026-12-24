@@ -1,4 +1,4 @@
-import { Ban, HandCoins, History, ReceiptText } from 'lucide-react'
+import { Ban, HandCoins, History, ReceiptText, Tags } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { cancelarConta, type Lado } from '../../services/financeiro'
@@ -25,6 +25,7 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../ui'
+import { AlterarTipoModal } from '../plano/AlterarTipoModal'
 import { BaixaModal } from './BaixaModal'
 import { HistoricoBaixasModal } from './HistoricoBaixasModal'
 
@@ -67,6 +68,7 @@ export function TelaDeBaixa({
   const [aBaixar, setABaixar] = useState<ContaNaTela[]>()
   const [historico, setHistorico] = useState<ContaNaTela>()
   const [aCancelar, setACancelar] = useState<ContaNaTela>()
+  const [aClassificar, setAClassificar] = useState<ContaNaTela>()
   const [ocupado, setOcupado] = useState(false)
   const pessoa = lado === 'receber' ? 'Cliente' : 'Fornecedor'
   const verbo = lado === 'receber' ? 'Receber' : 'Pagar'
@@ -160,6 +162,15 @@ export function TelaDeBaixa({
               alvo={alvo}
               onClick={() => setHistorico(conta)}
             />
+            {/* A conta de venda segue o tipo da venda no DRE. */}
+            {!conta.cancelada && !(lado === 'receber' && conta.origem.startsWith('Venda')) && (
+              <BotaoIcone
+                icone={Tags}
+                dica="Tipo no plano de contas"
+                alvo={alvo}
+                onClick={() => setAClassificar(conta)}
+              />
+            )}
             {conta.podeCancelar && (
               <BotaoIcone
                 icone={Ban}
@@ -241,6 +252,14 @@ export function TelaDeBaixa({
           conta={historico}
           aoFechar={() => setHistorico(undefined)}
           aoEstornar={recarregar}
+        />
+      )}
+      {aClassificar && (
+        <AlterarTipoModal
+          alvo={`contas-${lado}`}
+          id={aClassificar.id}
+          descricao={`${descreverConta(aClassificar)} ${aClassificar.pessoa}`}
+          aoFechar={() => setAClassificar(undefined)}
         />
       )}
       <Confirmacao

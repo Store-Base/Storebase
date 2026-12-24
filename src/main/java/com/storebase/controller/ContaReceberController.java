@@ -1,5 +1,8 @@
 package com.storebase.controller;
 
+import org.springframework.web.bind.annotation.PutMapping;
+import com.storebase.service.PlanoContaService;
+import com.storebase.model.PlanoContas.Classificacao;
 import com.storebase.model.Baixa;
 import com.storebase.model.ContaReceber;
 import com.storebase.security.Acesso;
@@ -21,6 +24,9 @@ import java.util.List;
 @RequestMapping("/contas-receber")
 @PreAuthorize(Acesso.CONTAS_RECEBER)
 public class ContaReceberController {
+
+    @Autowired
+    private PlanoContaService planoService;
 
     @Autowired
     private ContaReceberService contaService;
@@ -60,6 +66,19 @@ public class ContaReceberController {
     @PostMapping("/baixas/{id}/estornar")
     public ResponseEntity<Void> estornar(@PathVariable long id, Authentication usuario) {
         contaService.estornar(id, Integer.parseInt(usuario.getName()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/classificacao")
+    @PreAuthorize(Acesso.CONTAS_RECEBER)
+    public Classificacao classificacao(@PathVariable int id) {
+        return planoService.buscarClassificacaoContaReceber(id);
+    }
+
+    @PutMapping("/{id}/classificacao")
+    @PreAuthorize(Acesso.CONTAS_RECEBER)
+    public ResponseEntity<Void> classificar(@PathVariable int id, @RequestBody Classificacao classificacao) {
+        planoService.reclassificarContaReceber(id, classificacao);
         return ResponseEntity.noContent().build();
     }
 }

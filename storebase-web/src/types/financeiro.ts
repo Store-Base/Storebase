@@ -64,6 +64,9 @@ export interface LancamentoEntrada {
   parcelas: number
   primeiroVencimento: string
   intervaloDias: number
+  planoContaId?: number | null
+  /** "AAAA-MM"; sem ele, o mês padrão. */
+  competencia?: string | null
 }
 
 export interface Fatura {

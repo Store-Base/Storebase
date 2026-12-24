@@ -10,6 +10,9 @@ import java.util.List;
 
 public class Venda {
 
+    /** Tipo do plano de contas escolhido na tela; nulo, o automatico. So na entrada. */
+    private Integer planoContaId;
+
     private int id;
     private Cliente cliente;
     private Funcionario funcionario;
@@ -162,4 +165,7 @@ public class Venda {
     public String getFuncionarioNome() {
         return funcionario != null ? funcionario.getNome() : null;
     }
+
+    public Integer getPlanoContaId() { return planoContaId; }
+    public void setPlanoContaId(Integer planoContaId) { this.planoContaId = planoContaId; }
 }
