@@ -1,6 +1,7 @@
 import { Expand, LogOut } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, use } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AparenciaContext } from '../../contexts/AparenciaContext'
 import { useAtalho } from '../../hooks/useAtalho'
 import { useAtalhos } from '../../hooks/useAtalhos'
 import { useAuth } from '../../hooks/useAuth'
@@ -67,6 +68,7 @@ export function TelaPdv({
   const { sessao } = useAuth()
   const { empresas, empresaId } = useLocal()
   const empresa = empresas.find(({ id }) => id === empresaId)?.nome
+  const { logo } = use(AparenciaContext)
   const navegar = useNavigate()
 
   function fechar() {
@@ -150,7 +152,12 @@ export function TelaPdv({
 
   return (
     <div className="flex h-dvh flex-col bg-fundo">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-borda bg-superficie px-4 py-2">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t-6 border-b border-t-barra border-b-borda bg-superficie px-4 py-2">
+        {logo && (
+          <span className="rounded-md bg-barra p-1">
+            <img src={logo} alt="" className="max-h-8 max-w-32 object-contain" />
+          </span>
+        )}
         <h1 className="text-lg font-bold">PDV</h1>
         <p className="min-w-0 flex-1 truncate text-sm text-texto-suave">
           {[empresa, sessao?.nome].filter(Boolean).join(' · ')}
