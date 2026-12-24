@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.5] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M57 a M60).
+
+### Adicionado
+- PDV (frente de caixa) em tela cheia, sem menu: leitor de código de barras ou busca por nome, foto, total em letras grandes, promoções aplicadas sozinhas, desconto, venda em espera e atalhos no teclado.
+- Senha do gerente para desconto acima do limite da categoria e para cancelamentos, no PDV e na Nova Venda. Em Configurações se escolhe o que pede a senha e quem autoriza. Fica na Auditoria quem pediu, quem autorizou e o motivo.
+- Consulta de preço (F4) em janela por cima de qualquer tela, sem perder a venda aberta.
+- Central de atalhos: ver e trocar todos os atalhos, com aviso de tecla repetida e volta ao padrão.
+- Pagamento em mais de uma forma na mesma venda (só formas à vista) e cálculo do troco.
+- Foto no cadastro do produto, mostrada no PDV e na consulta de preço.
+- Impressão do comprovante em 1 ou 2 vias (cliente e loja) e o botão Emitir e imprimir cupom na NFC-e simulada.
+- Telas novas PDV e Central de atalhos no acesso por funcionário.
+
+### Mudado
+- Quem vende passa a poder cancelar uma venda registrada com a senha do gerente. Antes, só o administrador cancelava. Dá para desligar em Configurações.
+
 ## [v3.4] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M53 a M56).

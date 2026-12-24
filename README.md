@@ -253,6 +253,16 @@ Cada empresa além da primeira usa um esquema próprio no PostgreSQL, criado pel
 (`DB_USER`) precisa ter permissão `CREATE` no banco. O backup do passo abaixo leva todas. O certificado da NFC-e
 simulada (passo 2.7) é o mesmo em todas as empresas.
 
+### PDV, consulta de preço e atalhos
+
+O **PDV** (menu **Vendas, PDV**) é a frente de caixa em tela cheia. O leitor de código de barras ou a busca pelo
+nome põem o produto na venda, e cada botão mostra o atalho dele. A consulta de preço (**F4**) abre por cima de
+qualquer tela. Todos os atalhos se trocam na **Central de atalhos**, e valem para a empresa.
+
+A **senha do gerente** libera desconto acima do limite da categoria e cancelamentos. Em Configurações, o
+administrador escolhe o que pede a senha e quem autoriza, além dele. Cada autorização fica na Auditoria.
+Retirar item e cancelar a venda ainda aberta são conferidos só pela tela, porque o carrinho não está no servidor.
+
 ### Vendas não finalizadas
 
 Na Nova Venda, **Deixar em espera** (F8) guarda o carrinho para atender outro cliente. Ele fica em **Vendas, Não
@@ -264,7 +274,7 @@ venda com cliente lança a conta em Contas a receber: já baixada quando é paga
 O administrador abre tudo e, em **Funcionários**, marca as telas que cada pessoa pode usar. O cargo define o
 Dashboard e as telas já marcadas em um cadastro novo:
 
-- **Vendedor** — vendas, vendas não finalizadas, orçamentos, ordens de serviço, devolução, caixa e clientes.
+- **Vendedor** — vendas, PDV, vendas não finalizadas, orçamentos, ordens de serviço, devolução, caixa e clientes.
 - **Gerente de Estoque** — produtos, categorias, etiquetas, kits, importação de produtos, inventário, estoque, entrada por nota, fornecedores, pedidos de compra, transferência entre empresas, kardex e movimentação do estoque.
 
 As telas de Pagar/Receber, Reajuste de preços e Empresas começam só com o administrador. Depois de atualizar, marque as
@@ -478,7 +488,7 @@ itens, na proporção do valor de cada um. Nos dois casos, passar do limite da c
 | GET | `/vendas/{id}/comprovante` | Gera comprovante |
 | GET | `/vendas/{id}/tributos` | Tributos gravados no momento da venda, por item, e os totais |
 | POST | `/vendas` | Registra nova venda (baixa o estoque) |
-| POST | `/vendas/{id}/cancelar` | Cancela, com `motivo` e `formaDevolucao` (opcional). Só o administrador |
+| POST | `/vendas/{id}/cancelar` | Cancela, com `motivo` e `formaDevolucao` (opcional). O administrador, ou quem vende com `autorizacaoId` |
 
 A venda e o orçamento saem no nome de quem está no token; um funcionário enviado no corpo é ignorado.
 
@@ -494,6 +504,10 @@ outro, a venda é recusada, para ninguém cobrar um total diferente.
 
 `/vendas/{id}/tributos` traz só os itens que tinham regra vigente. Venda sem nenhum devolve `itens` vazio e
 `totais` nulo.
+
+`pagamentos` (opcional, `formaPagamento` e `valor` em cada um) divide a venda em duas ou mais formas à vista, e a
+venda fica com a forma `VARIAS`. `valorRecebido` (opcional) é o dinheiro entregue, para o troco. `autorizacaoId`
+libera o desconto acima do limite.
 
 `creditoUsado` (opcional) paga parte da venda, ou ela toda, com o crédito do cliente. Os juros incidem só
 sobre o restante. Se o crédito cobrir tudo, `formaPagamento` é dispensada e fica `CREDITO_DO_CLIENTE`.
@@ -617,6 +631,14 @@ devolve `403`.
 | DELETE | `/vendas/espera/{id}` | Descarta |
 
 `POST /vendas` aceita `esperaId`: a venda em espera sai da lista na mesma transação.
+
+### Atalhos, senha do gerente e foto
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, PUT | `/atalhos` | Teclas da empresa; o PUT recebe um mapa de ação para tecla |
+| GET, PUT | `/autorizacoes/configuracao` | O que pede a senha e quem autoriza; mudar é só do administrador |
+| POST | `/autorizacoes` | Confere o login e a senha do gerente e devolve a autorização, de uso único |
+| GET, PUT | `/produtos/{id}/foto` | `imagem` em data URL, PNG ou JPEG; nula tira a foto |
 
 ### Entrada por nota — `/entradas`
 | Método | Rota | Descrição |
