@@ -1026,3 +1026,34 @@ CREATE TABLE IF NOT EXISTS configuracao_agenda (
     mostrar_contas BOOLEAN NOT NULL,
     mostrar_ordens BOOLEAN NOT NULL
 );
+
+-- M67 feature/localizacao-do-produto: onde o produto fica na empresa. Os tres nomes podem ser trocados em
+-- Configuracoes. A etiqueta so mostra a localizacao nos modelos em que ela for marcada.
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS corredor VARCHAR(20);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS prateleira VARCHAR(20);
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS gaveta VARCHAR(20);
+ALTER TABLE modelo_etiqueta ADD COLUMN IF NOT EXISTS mostrar_localizacao BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS configuracao_localizacao (
+    id INT PRIMARY KEY CHECK (id = 1),
+    nome_corredor VARCHAR(30) NOT NULL,
+    nome_prateleira VARCHAR(30) NOT NULL,
+    nome_gaveta VARCHAR(30) NOT NULL
+);
+
+-- M68 feature/cores-e-logo-por-empresa: como o sistema aparece nesta empresa. Sem linha, a aparencia padrao.
+CREATE TABLE IF NOT EXISTS configuracao_aparencia (
+    id INT PRIMARY KEY CHECK (id = 1),
+    cor VARCHAR(7),
+    logo TEXT
+);
+
+-- M69 feature/analise-de-clientes: pares que alguem conferiu e disse que sao pessoas diferentes, para a analise do
+-- cadastro nao sugerir de novo. O menor id vem primeiro.
+CREATE TABLE IF NOT EXISTS clientes_diferentes (
+    menor_id INT NOT NULL REFERENCES cliente(id),
+    maior_id INT NOT NULL REFERENCES cliente(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (menor_id, maior_id),
+    CHECK (menor_id < maior_id)
+);

@@ -9,12 +9,12 @@ import com.storebase.repository.EmitenteRepository;
 import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.ModeloDocumentoRepository;
 import com.storebase.util.Contexto;
+import com.storebase.util.ImagemUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,8 +25,6 @@ import java.util.regex.Pattern;
 public class ModeloDocumentoService {
 
     private static final Pattern COR = Pattern.compile("#[0-9a-fA-F]{6}");
-    private static final Pattern IMAGEM = Pattern.compile("data:image/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})");
-    private static final int MAXIMO_DO_LOGO = 400 * 1024;
 
     @Autowired
     private ModeloDocumentoRepository repository;
@@ -65,7 +63,7 @@ public class ModeloDocumentoService {
             throw new IllegalArgumentException("A altura do logo vai de 8 a 40 mm.");
         }
         return new ModeloDocumento(texto(m.nome(), 80, "O nome"), texto(m.dados(), 300, "Os dados do cabeçalho"),
-                conferirLogo(m.logo()), umDe(m.posicaoLogo(), "posição do logo", "ESQUERDA", "CENTRO"), altura,
+                ImagemUtil.conferirLogo(m.logo()), umDe(m.posicaoLogo(), "posição do logo", "ESQUERDA", "CENTRO"), altura,
                 cor(m.corPrincipal()), cor(m.corTexto()),
                 umDe(m.fonte(), "fonte", "helvetica", "times", "courier"),
                 umDe(m.letra(), "tamanho da letra", "PEQUENA", "NORMAL", "GRANDE"),
@@ -117,31 +115,5 @@ public class ModeloDocumentoService {
             return List.of();
         }
         return ModeloDocumento.OCULTAVEIS.stream().filter(ocultos::contains).toList();
-    }
-
-    private static String conferirLogo(String logo) {
-        if (logo == null || logo.isBlank()) {
-            return null;
-        }
-        String invalido = "O logo precisa ser uma imagem PNG ou JPEG.";
-        var partes = IMAGEM.matcher(logo);
-        if (!partes.matches()) {
-            throw new IllegalArgumentException(invalido);
-        }
-        byte[] bytes;
-        try {
-            bytes = Base64.getDecoder().decode(partes.group(2));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(invalido);
-        }
-        if (bytes.length > MAXIMO_DO_LOGO) {
-            throw new IllegalArgumentException("O logo é grande demais. Use uma imagem menor.");
-        }
-        boolean png = bytes.length > 8 && bytes[0] == (byte) 0x89 && bytes[1] == 'P' && bytes[2] == 'N';
-        boolean jpeg = bytes.length > 3 && bytes[0] == (byte) 0xFF && bytes[1] == (byte) 0xD8;
-        if (!png && !jpeg) {
-            throw new IllegalArgumentException(invalido);
-        }
-        return logo;
     }
 }

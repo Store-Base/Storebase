@@ -39,6 +39,9 @@ public class EstoqueController {
             item.put("quantidade",  p.getQuantidadeEstoque());
             item.put("estoqueMinimo", p.getEstoqueMinimo());
             item.put("status",      status);
+            item.put("corredor",    p.getCorredor());
+            item.put("prateleira",  p.getPrateleira());
+            item.put("gaveta",      p.getGaveta());
 
             items.add(item);
             if (status != SituacaoEstoque.OK) alertas.add(item);

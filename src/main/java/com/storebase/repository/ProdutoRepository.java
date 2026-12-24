@@ -63,6 +63,9 @@ public class ProdutoRepository {
         p.setNomeModelo(rs.getString("nome_modelo"));
         p.setTamanho(rs.getString("tamanho"));
         p.setCor(rs.getString("cor"));
+        p.setCorredor(rs.getString("corredor"));
+        p.setPrateleira(rs.getString("prateleira"));
+        p.setGaveta(rs.getString("gaveta"));
         return p;
     };
 
@@ -93,7 +96,7 @@ public class ProdutoRepository {
 
     /** Entra com estoque zero e soma a quantidade em seguida, para o cadastro tambem virar movimentacao. */
     public void salvar(Produto produto) {
-        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo, marca, preco_promocional, promocao_inicio, promocao_fim, kit, modelo_id, nome_modelo, tamanho, cor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo, marca, preco_promocional, promocao_inicio, promocao_fim, kit, modelo_id, nome_modelo, tamanho, cor, corredor, prateleira, gaveta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -126,6 +129,9 @@ public class ProdutoRepository {
             stmt.setString(26, produto.getNomeModelo());
             stmt.setString(27, produto.getTamanho());
             stmt.setString(28, produto.getCor());
+            stmt.setString(29, produto.getCorredor());
+            stmt.setString(30, produto.getPrateleira());
+            stmt.setString(31, produto.getGaveta());
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
@@ -137,7 +143,7 @@ public class ProdutoRepository {
 
     /** Nao mexe na quantidade em estoque, para nao desfazer uma venda feita ao mesmo tempo. */
     public void atualizar(Produto produto) {
-        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=?, marca=?, preco_promocional=?, promocao_inicio=?, promocao_fim=? WHERE id=?";
+        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=?, marca=?, preco_promocional=?, promocao_inicio=?, promocao_fim=?, corredor=?, prateleira=?, gaveta=? WHERE id=?";
         Promocao promocao = promocaoOuVazia(produto);
         jdbcTemplate.update(sql,
                 produto.getNome(), produto.getCodigo(), produto.getPrecoVenda(), produto.getCusto(),
@@ -146,7 +152,8 @@ public class ProdutoRepository {
                 produto.isAtivo(), produto.getEstoqueMinimo(), produto.getCodigoBarras(),
                 produto.getCest(), produto.getOrigem(), produto.getUnidadeTributavel(),
                 produto.getIncideImpostoSeletivo(), produto.getMarca(),
-                promocao.preco(), promocao.inicio(), promocao.fim(), produto.getId());
+                promocao.preco(), promocao.inicio(), promocao.fim(), produto.getCorredor(), produto.getPrateleira(),
+                produto.getGaveta(), produto.getId());
     }
 
     private static Promocao promocaoOuVazia(Produto produto) {

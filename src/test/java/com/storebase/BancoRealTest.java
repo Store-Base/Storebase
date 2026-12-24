@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +24,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.sql.DataSource;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -1452,6 +1455,103 @@ class BancoRealTest {
         assertTrue(ler("/favoritos").contains("Mês passado"));
         chamar(HttpMethod.DELETE, "/favoritos/" + favorito, null, 2);
         assertEquals("[]", ler("/favoritos"));
+    }
+
+    @Test
+    @Order(10)
+    void fichaAnaliseLocalizacaoAparenciaEBackupDaVersao38(@TempDir Path pasta) throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        conferirFichaEJuncao();
+        conferirLocalizacaoEAparencia();
+        conferirBackup(pasta);
+    }
+
+    private void conferirFichaEJuncao() throws Exception {
+        criar("/clientes", "{\"nome\":\"Joana Ferreira Lima\",\"cpf\":\"98765432100\",\"email\":\"j@teste.com\"}");
+        int manter = ultimo("cliente");
+        criar("/clientes", "{\"nome\":\"Joana Ferreira Lina\",\"cpf\":\"12345678909\",\"email\":\"j2@teste.com\","
+                + "\"celular\":\"11988887777\",\"observacoes\":\"prefere ligar\"}");
+        int remover = ultimo("cliente");
+        int produto = jdbc.queryForObject("SELECT MIN(id) FROM produto WHERE ativo", Integer.class);
+        jdbc.update("UPDATE produto SET quantidade_estoque = 50 WHERE id = ?", produto);
+        criar("/vendas", "{\"clienteId\":" + remover + ",\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":1}]}");
+        criar("/orcamentos", orcamento(remover, produto, 1));
+        jdbc.update("UPDATE cliente SET saldo_credito = 15 WHERE id = ?", remover);
+
+        String analise = ler("/analise-clientes");
+        assertTrue(analise.contains("Nome muito parecido"), analise);
+        alterar("/clientes/" + manter + "/observacoes", "{\"observacoes\":\"paga em dia\"}");
+
+        chamar(HttpMethod.POST, "/analise-clientes/juntar", "{\"manterId\":" + manter + ",\"removerId\":" + manter
+                + "}", 400);
+        chamar(HttpMethod.POST, "/analise-clientes/juntar", "{\"manterId\":" + manter + ",\"removerId\":" + remover
+                + ",\"usarDoOutro\":[\"CELULAR\",\"DOCUMENTO\"]}", 204);
+        assertEquals(1, contar("pedido WHERE cliente_id = " + manter));
+        assertEquals(1, contar("orcamento WHERE cliente_id = " + manter));
+        assertEquals(1, contar("cliente WHERE id = " + manter + " AND saldo_credito = 15 AND celular = '11988887777' "
+                + "AND cpf = '12345678909' AND observacoes LIKE '%paga em dia%' AND observacoes LIKE '%prefere ligar%'"));
+        assertEquals(1, contar("cliente WHERE id = " + remover + " AND NOT ativo"));
+        assertEquals(1, contar("auditoria WHERE acao = 'JUNCAO'"));
+
+        String ficha = ler("/clientes/" + manter + "/ficha");
+        assertEquals(1, (Integer) JsonPath.read(ficha, "$.resumo.compras"));
+        assertEquals(1, (Integer) JsonPath.read(ficha, "$.compras.length()"));
+        assertEquals(1, (Integer) JsonPath.read(ficha, "$.orcamentos.length()"));
+
+        // Quem so tem Clientes ve o cadastro e as compras nao vem a conta a receber.
+        String doDono = token;
+        token = JsonPath.read(entrar("vera37", "senha-da-vera-37"), "$.token");
+        chamar(HttpMethod.GET, "/clientes/" + manter + "/ficha", null, 403);
+        chamar(HttpMethod.GET, "/analise-clientes", null, 403);
+        chamar(HttpMethod.GET, "/backup", null, 403);
+        token = doDono;
+        jdbc.update("UPDATE usuario SET trocar_senha = FALSE WHERE login = 'vera37'");
+
+        // O cadastro juntado volta da Lixeira sem o historico.
+        chamar(HttpMethod.POST, "/lixeira/CLIENTE/" + remover + "/restaurar", null, 2);
+        assertEquals(0, contar("pedido WHERE cliente_id = " + remover));
+        ler("/analise-clientes");
+        chamar(HttpMethod.POST, "/analise-clientes/diferentes", "{\"um\":" + manter + ",\"outro\":" + remover + "}", 204);
+        assertEquals(1, contar("clientes_diferentes"));
+    }
+
+    private void conferirLocalizacaoEAparencia() throws Exception {
+        int produto = jdbc.queryForObject("SELECT MIN(id) FROM produto WHERE ativo", Integer.class);
+        alterar("/estoque/" + produto + "/localizacao",
+                "{\"corredor\":\"3\",\"prateleira\":\"B\",\"gaveta\":\"\"}");
+        assertEquals(1, contar("produto WHERE id = " + produto
+                + " AND corredor = '3' AND prateleira = 'B' AND gaveta IS NULL"));
+        assertTrue(ler("/estoque").contains("\"corredor\":\"3\""));
+        alterar("/localizacao/nomes",
+                "{\"corredor\":\"Rua\",\"prateleira\":\"Estante\",\"gaveta\":\"Caixa\"}");
+        assertTrue(ler("/localizacao/nomes").contains("Estante"));
+        ler("/inventarios");
+
+        chamar(HttpMethod.PUT, "/aparencia", "{\"cor\":\"#ffff00\"}", 400);
+        alterar("/aparencia", "{\"cor\":\"#14532d\"}");
+        assertTrue(ler("/aparencia").contains("#14532d"));
+        ler("/auditoria");
+    }
+
+    private void conferirBackup(Path pasta) throws Exception {
+        assertTrue(ler("/backup").contains("\"estado\":\"DESLIGADO\""));
+        chamar(HttpMethod.PUT, "/backup", "{\"ligado\":true,\"dias\":[],\"hora\":\"12:00\",\"pasta\":\"\","
+                + "\"manter\":2}", 400);
+        alterar("/backup", "{\"ligado\":true,\"dias\":[\"MONDAY\",\"FRIDAY\"],\"hora\":\"12:00\",\"pasta\":\""
+                + pasta.toString().replace("\\", "/") + "\",\"manter\":2}");
+        Path doScript = Files.writeString(pasta.resolve("storebase-2026-01-01-000000.backup"), "manual");
+        for (int i = 0; i < 3; i++) {
+            Files.writeString(pasta.resolve("storebase-auto-2020-01-0" + (i + 1) + "-000000.backup"), "antigo");
+        }
+        String situacao = chamar(HttpMethod.POST, "/backup/executar", null, 200);
+        assertTrue(situacao.contains("\"estado\":\"EM_DIA\""), situacao);
+        assertTrue(Files.exists(doScript));
+        try (var arquivos = Files.list(pasta)) {
+            assertEquals(3, arquivos.count());
+        }
+        assertEquals(1, contar("execucao_backup WHERE sucesso AND tamanho > 0"));
     }
 
     private void subirDeNovo() {

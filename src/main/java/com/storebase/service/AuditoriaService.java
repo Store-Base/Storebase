@@ -30,7 +30,7 @@ public class AuditoriaService {
     /** Estoque e credito tem historico proprio; os outros sao controle interno. */
     private static final Set<String> IGNORADOS =
             Set.of("id", "quantidade_estoque", "saldo_credito", "versao_sessao", "trocar_senha",
-                    "ultimo_envio", "ultimo_erro", "esquema", "conteudo", "logo");
+                    "ultimo_envio", "ultimo_erro", "esquema", "conteudo", "logo", "ligado_em");
 
     @Autowired
     private AuditoriaRepository auditoriaRepository;
@@ -71,6 +71,12 @@ public class AuditoriaService {
         if (!alteracoes.isEmpty()) {
             gravar(antes, descricao, definirAcao(alteracoes), alteracoes);
         }
+    }
+
+    /** Dois cadastros de cliente viraram um: fica no cadastro mantido, com o que passou de um para o outro. */
+    public void registrarJuncao(Entidade entidade, Object id, List<Alteracao> detalhes) {
+        auditoriaRepository.ler(entidade, id.toString()).ifPresent(linha -> gravar(
+                new Foto(entidade, id.toString(), null), linha.descricao(), Acao.JUNCAO, detalhes));
     }
 
     public Pagina<RegistroAuditoria> listar(RegistroAuditoria.Filtro filtro, int page, int size) {

@@ -89,7 +89,7 @@ public class ModeloEtiquetaService {
         return new ModeloEtiqueta(m.id(), nome, m.folha(), largura, altura, colunas, linhas, superior, esquerda,
                 horizontal, vertical, inteiro(m.fonte(), "O tamanho da letra", 5, 24), m.mostrarLoja(),
                 m.mostrarNome(), m.mostrarMarca(), m.mostrarPreco(), m.mostrarBarras(), m.mostrarCodigo(),
-                TextoUtil.limitar(m.texto(), 60));
+                TextoUtil.limitar(m.texto(), 60), m.mostrarLocalizacao());
     }
 
     private static BigDecimal total(BigDecimal tamanho, int quantidade, BigDecimal espaco, BigDecimal margem) {

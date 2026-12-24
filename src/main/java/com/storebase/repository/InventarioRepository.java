@@ -1,13 +1,18 @@
 package com.storebase.repository;
 
+import com.storebase.model.Localizacao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Repository
 public class InventarioRepository {
@@ -23,10 +28,25 @@ public class InventarioRepository {
     }
 
     /** @param sistema o estoque que havia quando o produto foi contado */
-    public record Item(int produtoId, String nome, String codigo, int contado, int sistema) {
+    public record Item(int produtoId, String nome, String codigo, int contado, int sistema,
+                       Localizacao local) {
     }
 
-    public record Faltante(int produtoId, String nome, String codigo, int sistema) {
+    public record Faltante(int produtoId, String nome, String codigo, int sistema, Localizacao local) {
+    }
+
+    /**
+     * A ordem das prateleiras, para contar andando pela loja: os numeros na ordem dos numeros (2 antes de 10) e quem
+     * nao tem lugar no fim.
+     */
+    private static String ordemDoLugar(String apelido) {
+        return Stream.of("corredor", "prateleira", "gaveta").map(campo -> apelido + "." + campo)
+                .map(coluna -> "substring(" + coluna + " FROM '\\d{1,9}')::int NULLS LAST, " + coluna + " NULLS LAST")
+                .collect(Collectors.joining(", "));
+    }
+
+    private static Localizacao local(ResultSet rs) throws SQLException {
+        return new Localizacao(rs.getString("corredor"), rs.getString("prateleira"), rs.getString("gaveta"));
     }
 
     private static final String SELECT = "SELECT i.*, a.nome AS aberto_nome, f.nome AS fechado_nome, "
@@ -60,22 +80,24 @@ public class InventarioRepository {
     }
 
     public List<Item> listarItens(int id) {
-        return jdbcTemplate.query("SELECT x.*, p.nome, p.codigo FROM item_inventario x "
-                + "JOIN produto p ON p.id = x.produto_id WHERE x.inventario_id = ? ORDER BY p.nome, p.id",
+        return jdbcTemplate.query("SELECT x.*, p.nome, p.codigo, p.corredor, p.prateleira, p.gaveta "
+                + "FROM item_inventario x JOIN produto p ON p.id = x.produto_id WHERE x.inventario_id = ? ORDER BY "
+                + ordemDoLugar("p") + ", p.nome, p.id",
                 (rs, rowNum) -> new Item(rs.getInt("produto_id"), rs.getString("nome"), rs.getString("codigo"),
-                        rs.getInt("contado"), rs.getInt("sistema")), id);
+                        rs.getInt("contado"), rs.getInt("sistema"), local(rs)), id);
     }
 
     /** Produtos com estoque que ainda nao foram contados. */
     public List<Faltante> listarNaoContados(int id, String categoria) {
-        return jdbcTemplate.query("SELECT p.id, p.nome, p.codigo, p.estoque_disponivel FROM (SELECT pr.*, "
+        return jdbcTemplate.query("SELECT p.id, p.nome, p.codigo, p.estoque_disponivel, p.corredor, "
+                        + "p.prateleira, p.gaveta FROM (SELECT pr.*, "
                         + EstoqueSql.disponivel("pr") + " AS estoque_disponivel FROM produto pr) p "
                         + "WHERE p.ativo AND NOT p.kit AND p.estoque_disponivel > 0 "
                         + "AND (CAST(? AS VARCHAR) IS NULL OR p.categoria = ?) "
                         + "AND NOT EXISTS (SELECT 1 FROM item_inventario x WHERE x.inventario_id = ? "
-                        + "AND x.produto_id = p.id) ORDER BY p.nome, p.id",
+                        + "AND x.produto_id = p.id) ORDER BY " + ordemDoLugar("p") + ", p.nome, p.id",
                 (rs, rowNum) -> new Faltante(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
-                        rs.getInt("estoque_disponivel")), categoria, categoria, id);
+                        rs.getInt("estoque_disponivel"), local(rs)), categoria, categoria, id);
     }
 
     /** @param somar verdadeiro na leitura do leitor; falso quando a pessoa digita o total contado */
