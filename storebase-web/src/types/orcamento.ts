@@ -1,6 +1,6 @@
 import type { ProdutoDoItem } from './produto'
 
-export type StatusOrcamento = 'ABERTO' | 'FECHADO'
+export type StatusOrcamento = 'ABERTO' | 'FECHADO' | 'PERDIDO'
 
 export interface ItemOrcamento {
   orcamentoId: number
@@ -40,6 +40,10 @@ export interface Orcamento {
   taxaJuros: number
   valorParcela: number
   itens: ItemOrcamento[]
+  /** Preenchidos só no orçamento marcado como não fechado. */
+  motivoPerda: string | null
+  observacaoPerda: string | null
+  perdidoEm: string | null
 }
 
 export interface OrcamentoEntrada {

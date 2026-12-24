@@ -12,6 +12,7 @@ import {
   Carregando,
   type Coluna,
   Etiqueta,
+  type TomEtiqueta,
   type Indicador,
   Indicadores,
   TabelaPaginada,
@@ -39,6 +40,13 @@ import { textoPagamento } from '../utils/pagamento'
 import { numeroWhatsApp } from '../utils/whatsapp'
 
 const CLASSE_LINK = 'font-medium underline'
+
+/** O status do orçamento como está no banco. */
+const SITUACAO_ORCAMENTO: Record<string, { tom: TomEtiqueta; texto: string }> = {
+  aberto: { tom: 'info', texto: 'Aberto' },
+  convertido: { tom: 'sucesso', texto: 'Convertido em venda' },
+  perdido: { tom: 'neutro', texto: 'Não fechou' },
+}
 
 /** Tudo sobre um cliente numa tela só. */
 export function FichaCliente() {
@@ -347,8 +355,8 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
               {
                 titulo: 'Situação',
                 celula: (orcamento) => (
-                  <Etiqueta tom={orcamento.status === 'FECHADO' ? 'sucesso' : 'info'}>
-                    {orcamento.status === 'FECHADO' ? 'Convertido em venda' : 'Aberto'}
+                  <Etiqueta tom={SITUACAO_ORCAMENTO[orcamento.status]?.tom ?? 'neutro'}>
+                    {SITUACAO_ORCAMENTO[orcamento.status]?.texto ?? orcamento.status}
                   </Etiqueta>
                 ),
               },

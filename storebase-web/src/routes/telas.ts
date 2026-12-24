@@ -346,6 +346,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Comparativo',
   },
   {
+    caminho: '/relatorios/vendas-perdidas',
+    titulo: 'Vendas perdidas',
+    codigo: 'RELATORIO_VENDAS_PERDIDAS',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Vendas perdidas',
+  },
+  {
     caminho: '/metas',
     titulo: 'Metas de venda',
     codigo: 'METAS',

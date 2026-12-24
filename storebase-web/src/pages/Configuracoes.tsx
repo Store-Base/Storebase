@@ -6,6 +6,7 @@ import { listarFuncionarios } from '../services/funcionarios'
 import { ConfiguracaoAparencia } from '../components/configuracoes/ConfiguracaoAparencia'
 import { ConfiguracaoBackup } from '../components/configuracoes/ConfiguracaoBackup'
 import { ConfiguracaoLocalizacao } from '../components/configuracoes/ConfiguracaoLocalizacao'
+import { ConfiguracaoMotivosPerda } from '../components/configuracoes/ConfiguracaoMotivosPerda'
 import { ConfiguracaoAgenda } from '../components/configuracoes/ConfiguracaoAgenda'
 import { ConfiguracaoAtendimento } from '../components/configuracoes/ConfiguracaoAtendimento'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
@@ -22,6 +23,7 @@ import { Cartao, ResultadoConsulta } from '../components/ui'
 import { buscarAparencia } from '../services/aparencia'
 import { buscarBackup } from '../services/backup'
 import { buscarNomesLocalizacao } from '../services/localizacao'
+import { listarMotivosPerda } from '../services/vendaPerdida'
 import { buscarConfiguracaoAgenda } from '../services/agenda'
 import { buscarAtendimento } from '../services/atendimento'
 import { buscarAvisoEstoque } from '../services/avisoEstoque'
@@ -102,6 +104,11 @@ export function Configuracoes() {
           {({ transferenciaEmpresas }) => (
             <ConfiguracaoTransferencia inicial={transferenciaEmpresas} />
           )}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Motivos de venda não fechada">
+        <ResultadoConsulta consultar={listarMotivosPerda}>
+          {(inicial) => <ConfiguracaoMotivosPerda inicial={inicial} />}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Formas de pagamento">

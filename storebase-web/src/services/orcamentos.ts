@@ -9,8 +9,10 @@ export async function buscarOrcamento(id: number): Promise<Orcamento> {
   const { data } = await http.get<Omit<Orcamento, 'status'> & { status: string }>(
     `/orcamentos/${id}`,
   )
-  // Só a listagem traduz o status; aqui ele vem como está no banco (aberto ou convertido).
-  return { ...data, status: data.status.toLowerCase() === 'aberto' ? 'ABERTO' : 'FECHADO' }
+  // Só a listagem traduz o status; aqui ele vem como está no banco.
+  const banco = data.status.toLowerCase()
+  const status = banco === 'aberto' ? 'ABERTO' : banco === 'perdido' ? 'PERDIDO' : 'FECHADO'
+  return { ...data, status }
 }
 
 export async function criarOrcamento(orcamento: OrcamentoEntrada): Promise<RegistroCriado> {
