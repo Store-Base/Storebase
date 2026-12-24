@@ -1186,6 +1186,152 @@ class BancoRealTest {
     }
 
     /** O mesmo que reiniciar o servidor: os dois scripts e a preparacao inicial outra vez. */
+    @Test
+    @Order(8)
+    void planoDeContasEDreDaVersao36() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String mes = YearMonth.now().toString();
+
+        // O ponto de partida, que subir de novo nao repete.
+        int contas = contar("plano_conta");
+        assertEquals(20, contas);
+        subirDeNovo();
+        assertEquals(contas, contar("plano_conta"));
+        assertEquals(2, contar("dre_linha"));
+        ler("/plano-contas");
+        ler("/plano-contas/automaticos");
+
+        criar("/clientes", "{\"nome\":\"Dre\",\"cpf\":\"86288366757\",\"email\":\"dre@teste.com\"}");
+        int cliente = ultimo("cliente");
+        criar("/produtos", produto("DRE-1", 100, "7891000315507"));
+        int produto = ultimo("produto");
+        jdbc.update("UPDATE produto SET custo = 40, quantidade_estoque = 100 WHERE id = ?", produto);
+
+        Map<String, Double> antes = dre(mes, "faturamento");
+        Map<String, Double> caixaAntes = dre(mes, "pagamento");
+
+        String itens = "\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":2}]}";
+        int vista = JsonPath.read(criar("/vendas", "{\"formaPagamento\":\"PIX\"," + itens), "$.id");
+        int prazo = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"FIADO\",\"parcelas\":2,"
+                + itens), "$.id");
+        double totalVista = valor("SELECT valor_total FROM pedido WHERE id = " + vista);
+        double totalPrazo = valor("SELECT valor_total FROM pedido WHERE id = " + prazo);
+        assertEquals(conta(101), (int) jdbc.queryForObject("SELECT plano_conta_id FROM pedido WHERE id = " + vista, Integer.class));
+        assertEquals(conta(102), (int) jdbc.queryForObject("SELECT plano_conta_id FROM pedido WHERE id = " + prazo, Integer.class));
+        // Grupo nao e tipo.
+        chamar(HttpMethod.POST, "/vendas", "{\"formaPagamento\":\"PIX\",\"planoContaId\":" + conta(100) + "," + itens, 400);
+
+        // Devolve uma unidade da venda a vista, que volta para o estoque.
+        criar("/devolucoes", "{\"vendaId\":" + vista + ",\"gerarCredito\":false,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"voltaEstoque\":true}]}");
+        double devolvido = valor("SELECT valor_dinheiro FROM devolucao WHERE pedido_id = " + vista);
+
+        criar("/contas-pagar", "{\"descricao\":\"Luz\",\"valor\":30,\"planoContaId\":" + conta(302) + ",\"competencia\":\"" + mes
+                + "\",\"primeiroVencimento\":\"" + LocalDate.now().plusMonths(1) + "\"}");
+        int luz = ultimo("conta_pagar");
+        criar("/contas-pagar/baixas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"contaId\":" + luz + ",\"juros\":2}]}");
+        // Compra de mercadoria nao entra duas vezes: nem pela nota nem pelo tipo.
+        criar("/contas-pagar", "{\"descricao\":\"Estoque\",\"valor\":500,\"planoContaId\":" + conta(203)
+                + ",\"primeiroVencimento\":\"" + HOJE + "\"}");
+        criar("/despesas-fixas", "{\"descricao\":\"Aluguel\",\"planoContaId\":" + conta(301) + ",\"valor\":700,"
+                + "\"diaVencimento\":31,\"inicio\":\"" + YearMonth.now().minusMonths(2) + "\"}");
+        int fixa = ultimo("despesa_fixa");
+        ler("/contas-pagar");
+        ler("/despesas-fixas");
+        assertEquals(3, (int) jdbc.queryForObject("SELECT COUNT(*) FROM conta_pagar WHERE despesa_fixa_id = " + fixa, Integer.class));
+        chamar(HttpMethod.POST, "/contas-pagar/" + ultimo("conta_pagar") + "/cancelar", null, 2);
+        ler("/contas-pagar"); // a cancelada nao volta
+        assertEquals(3, (int) jdbc.queryForObject("SELECT COUNT(*) FROM conta_pagar WHERE despesa_fixa_id = " + fixa, Integer.class));
+        int doMes = jdbc.queryForObject("SELECT COUNT(*) FROM conta_pagar WHERE despesa_fixa_id = " + fixa
+                + " AND cancelada_em IS NULL AND to_char(competencia, 'YYYY-MM') = '" + mes + "'", Integer.class);
+
+        Map<String, Double> depois = dre(mes, "faturamento");
+        assertEquals(totalVista, delta(antes, depois, "101"), 0.001);
+        assertEquals(totalPrazo, delta(antes, depois, "102"), 0.001);
+        assertEquals(devolvido, delta(antes, depois, "202"), 0.001);
+        assertEquals(40 * 3, delta(antes, depois, "201"), 0.001); // 4 vendidas, 1 voltou
+        assertEquals(30, delta(antes, depois, "302"), 0.001);
+        assertEquals(2, delta(antes, depois, "306"), 0.001);
+        assertEquals(700 * doMes, delta(antes, depois, "301"), 0.001);
+        assertEquals(0, delta(antes, depois, "203"), 0.001);
+        double bruto = totalVista + totalPrazo - devolvido - 120 + delta(antes, depois, "105")
+                + delta(antes, depois, "106");
+        assertEquals(bruto, delta(antes, depois, "Resultado bruto"), 0.001);
+        assertEquals(bruto - delta(antes, depois, "300"), delta(antes, depois, "Resultado operacional"), 0.001);
+
+        // Por pagamento: o fiado ainda nao recebido fica fora, e o custo dos vendidos tambem.
+        Map<String, Double> caixaDepois = dre(mes, "pagamento");
+        assertEquals(totalVista, delta(caixaAntes, caixaDepois, "101"), 0.001);
+        assertEquals(0, delta(caixaAntes, caixaDepois, "102"), 0.001);
+        assertEquals(0, delta(caixaAntes, caixaDepois, "201"), 0.001);
+        assertEquals(30, delta(caixaAntes, caixaDepois, "302"), 0.001);
+        assertEquals(devolvido, delta(caixaAntes, caixaDepois, "202"), 0.001);
+
+        ler("/dre/lancamentos?contaId=" + conta(100) + "&mes=" + mes);
+        ler("/dre?de=" + YearMonth.now().minusMonths(11) + "&ate=" + mes);
+        chamar(HttpMethod.GET, "/dre?de=2020-01&ate=" + mes, null, 400);
+
+        // Trocar o tipo e o mes depois.
+        alterar("/vendas/" + vista + "/classificacao", "{\"planoContaId\":" + conta(104) + "}");
+        assertEquals(totalVista, delta(depois, dre(mes, "faturamento"), "104"), 0.001);
+        alterar("/contas-pagar/" + luz + "/classificacao", "{\"planoContaId\":" + conta(304) + ",\"competencia\":\""
+                + YearMonth.now().minusMonths(1) + "\"}");
+        assertEquals(conta(304), JsonPath.<Integer>read(ler("/contas-pagar/" + luz + "/classificacao"), "$.planoContaId"));
+
+        // Editar a arvore, os tipos automaticos e as linhas.
+        int novo = JsonPath.read(criar("/plano-contas", "{\"codigo\":400,\"nome\":\"Financeiro\",\"grupo\":true}"), "$.id");
+        int taxa = JsonPath.read(criar("/plano-contas", "{\"codigo\":401,\"nome\":\"Taxa\",\"grupo\":false,\"paiId\":" + novo + "}"), "$.id");
+        chamar(HttpMethod.POST, "/plano-contas", "{\"codigo\":401,\"nome\":\"Outra\",\"grupo\":false,\"paiId\":" + novo + "}", 400);
+        chamar(HttpMethod.PUT, "/plano-contas/" + novo, "{\"codigo\":400,\"nome\":\"Financeiro\",\"paiId\":" + novo + ",\"ativo\":true}", 400);
+        chamar(HttpMethod.DELETE, "/plano-contas/" + novo, null, 400);
+        chamar(HttpMethod.DELETE, "/plano-contas/" + conta(101), null, 400);
+        alterar("/plano-contas/" + taxa, "{\"codigo\":402,\"nome\":\"Taxas\",\"paiId\":" + novo + ",\"ativo\":false}");
+        chamar(HttpMethod.DELETE, "/plano-contas/" + taxa, null, 2);
+        String automaticos = ler("/plano-contas/automaticos");
+        Map<String, Object> corpo = JsonPath.read(automaticos, "$.tipos");
+        corpo.put("vendaVista", conta(104));
+        alterar("/plano-contas/automaticos", "{\"tipos\":" + json(corpo) + ",\"formas\":[{\"forma\":\"PIX\",\"planoContaId\":"
+                + conta(103) + "}]}");
+        int pix = JsonPath.read(criar("/vendas", "{\"formaPagamento\":\"PIX\"," + itens), "$.id");
+        assertEquals(conta(103), (int) jdbc.queryForObject("SELECT plano_conta_id FROM pedido WHERE id = " + pix, Integer.class));
+        String linhas = "[{\"nome\":\"Receita\",\"termos\":[{\"sinal\":1,\"contaId\":" + conta(100) + "}]},"
+                + "{\"nome\":\"Sobra\",\"termos\":[{\"sinal\":1,\"linha\":0},{\"sinal\":-1,\"contaId\":" + conta(300) + "}]}]";
+        alterar("/plano-contas/linhas", linhas);
+        assertEquals(0, JsonPath.<Integer>read(ler("/plano-contas/linhas"), "$[1].termos[0].linha"));
+        chamar(HttpMethod.PUT, "/plano-contas/linhas", linhas.replace("\"linha\":0", "\"linha\":1"), 400);
+        ler("/dre?de=" + mes + "&ate=" + mes);
+        for (String entidade : List.of("PLANO_CONTA", "DESPESA_FIXA", "CONFIGURACAO_PLANO")) {
+            ler("/auditoria?entidade=" + entidade);
+        }
+    }
+
+    private int conta(int codigo) {
+        return jdbc.queryForObject("SELECT id FROM plano_conta WHERE codigo = " + codigo, Integer.class);
+    }
+
+    /** Valor do mes por numero de conta e por nome de linha calculada. */
+    private Map<String, Double> dre(String mes, String base) throws Exception {
+        String resposta = ler("/dre?de=" + mes + "&ate=" + mes + "&base=" + base);
+        Map<String, Double> valores = new java.util.HashMap<>();
+        for (String lista : List.of("contas", "linhas")) {
+            for (Map<String, Object> linha : JsonPath.<List<Map<String, Object>>>read(resposta, "$." + lista)) {
+                Object chave = linha.get("codigo") == null ? linha.get("nome") : linha.get("codigo");
+                valores.put(chave.toString(), ((Number) linha.get("total")).doubleValue());
+            }
+        }
+        return valores;
+    }
+
+    private static double delta(Map<String, Double> antes, Map<String, Double> depois, String chave) {
+        return depois.getOrDefault(chave, 0.0) - antes.getOrDefault(chave, 0.0);
+    }
+
+    private static String json(Map<String, Object> mapa) {
+        return mapa.entrySet().stream().map(e -> "\"" + e.getKey() + "\":" + e.getValue())
+                .collect(java.util.stream.Collectors.joining(",", "{", "}"));
+    }
+
     private void subirDeNovo() {
         var script = new ResourceDatabasePopulator(new ClassPathResource("global.sql"),
                 new ClassPathResource("schema.sql"));

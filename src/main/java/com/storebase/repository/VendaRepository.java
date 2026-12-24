@@ -124,10 +124,14 @@ public class VendaRepository {
 
     public void inserirItem(int vendaId, ItemVenda item) {
         String sql = "INSERT INTO item_pedido (pedido_id, produto_id, quantidade, preco_unitario, desconto_unitario, "
-                + "cfop, cst, impostos_somados) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                + "cfop, cst, impostos_somados, custo_unitario) VALUES (?, ?, ?, ?, ?, ?, ?, ?, "
+                // O custo do dia da venda, para o DRE; o kit vale a soma das pecas.
+                + "COALESCE((SELECT SUM(k.quantidade * p.custo) FROM componente_kit k JOIN produto p "
+                + "ON p.id = k.produto_id WHERE k.kit_id = ?), (SELECT custo FROM produto WHERE id = ?)))";
         jdbcTemplate.update(sql, vendaId, item.getProduto().getId(), item.getQuantidade(),
                 Dinheiro.dividir(item.getSubtotal(), item.getQuantidade()), item.getDescontoUnitario(),
-                item.getCfop(), item.getCst(), item.getImpostosSomados());
+                item.getCfop(), item.getCst(), item.getImpostosSomados(), item.getProduto().getId(),
+                item.getProduto().getId());
     }
 
     public void inserirPagamento(int vendaId, Venda.Pagamento pagamento) {

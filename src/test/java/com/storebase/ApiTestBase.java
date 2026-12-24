@@ -81,6 +81,12 @@ public abstract class ApiTestBase {
     private JwtUtil jwtUtil;
 
     @MockitoBean
+    protected com.storebase.repository.PlanoContaRepository planoContaRepository;
+    @MockitoBean
+    protected com.storebase.repository.DreRepository dreRepository;
+    @MockitoBean
+    protected com.storebase.repository.DespesaFixaRepository despesaFixaRepository;
+    @MockitoBean
     protected AtendimentoRepository atendimentoRepository;
     @MockitoBean
     protected OrdemServicoRepository ordemServicoRepository;

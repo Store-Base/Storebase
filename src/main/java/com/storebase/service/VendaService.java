@@ -67,6 +67,9 @@ public class VendaService {
     @Autowired
     private AutorizacaoService autorizacaoService;
 
+    @Autowired
+    private PlanoContaService planoService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -155,11 +158,13 @@ public class VendaService {
             throw new IllegalArgumentException("Os impostos desta venda mudaram para "
                     + Dinheiro.formatar(venda.getImpostosSomados()) + ". Confira o total e finalize de novo.");
         }
+        planoService.conferirTipo(venda.getPlanoContaId());
         prepararPagamento(venda, Dinheiro.arredondar(somaItens.subtract(venda.getDesconto()).add(venda.getImpostosSomados())),
                 deOrcamento);
 
         int vendaId = vendaRepository.inserirPedido(venda);
         venda.setId(vendaId);
+        planoService.classificarVenda(vendaId, venda.getPlanoContaId());
         if (venda.getCreditoUsado().signum() > 0) {
             creditoService.usar(venda.getCliente().getId(), venda.getCreditoUsado(), vendaId,
                     venda.getFuncionario().getId());

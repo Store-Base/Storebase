@@ -39,11 +39,12 @@ public class ContaPagarRepository {
         return jdbcTemplate.query(SELECT_BASE + "WHERE p.id = ?", MAPPER, id).stream().findFirst();
     }
 
-    public void inserir(Integer fornecedorId, Integer entradaId, String descricao, int parcela, int parcelas,
+    public int inserir(Integer fornecedorId, Integer entradaId, String descricao, int parcela, int parcelas,
                         BigDecimal valor, LocalDate vencimento, int funcionarioId) {
-        jdbcTemplate.update("INSERT INTO conta_pagar (fornecedor_id, entrada_id, descricao, parcela, parcelas, valor, "
-                + "vencimento, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", fornecedorId, entradaId, descricao,
-                parcela, parcelas, valor, Date.valueOf(vencimento), funcionarioId);
+        return jdbcTemplate.queryForObject("INSERT INTO conta_pagar (fornecedor_id, entrada_id, descricao, parcela, "
+                + "parcelas, valor, vencimento, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                Integer.class, fornecedorId, entradaId, descricao, parcela, parcelas, valor, Date.valueOf(vencimento),
+                funcionarioId);
     }
 
     public int pagar(int id, BigDecimal valor) {

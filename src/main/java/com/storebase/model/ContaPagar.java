@@ -16,7 +16,14 @@ public record ContaPagar(int id, Integer fornecedorId, String fornecedor, Intege
     }
 
     public record Nova(Integer fornecedorId, String descricao, BigDecimal valor, Integer parcelas,
-                       LocalDate primeiroVencimento, Integer intervaloDias) {
+                       LocalDate primeiroVencimento, Integer intervaloDias, Integer planoContaId,
+                       String competencia) {
+
+        /** Com o tipo automatico e o mes do vencimento. */
+        public Nova(Integer fornecedorId, String descricao, BigDecimal valor, Integer parcelas,
+                    LocalDate primeiroVencimento, Integer intervaloDias) {
+            this(fornecedorId, descricao, valor, parcelas, primeiroVencimento, intervaloDias, null, null);
+        }
     }
 
     /** Vencimento e valor de uma parcela, como na duplicata da nota. */
