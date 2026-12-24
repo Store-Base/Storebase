@@ -1,6 +1,6 @@
 import type { EntidadeAuditoria } from './auditoria'
 
-export type TipoVinculo = 'CLIENTE' | 'FORNECEDOR' | 'ORDEM_SERVICO' | 'CONTA_PAGAR' | 'CONTA_RECEBER'
+export type TipoVinculo = 'CLIENTE' | 'FORNECEDOR' | 'ORDEM_SERVICO' | 'CONTA_PAGAR' | 'CONTA_RECEBER' | 'VENDA' | 'PEDIDO_COMPRA'
 
 export interface Tarefa {
   id: number

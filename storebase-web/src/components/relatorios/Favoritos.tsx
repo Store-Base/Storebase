@@ -90,7 +90,7 @@ export function Favoritos({ filtros, perguntarSeAcompanha = false }: Props) {
       <Confirmacao
         aberto={excluindo && atual !== undefined}
         titulo="Excluir favorito"
-        mensagem={`"${atual?.nome}" sai dos seus favoritos. O relatório continua igual.`}
+        mensagem={`"${atual?.nome}" sai dos seus favoritos. O que aparece na tela continua igual.`}
         textoConfirmar="Excluir"
         perigo
         aoCancelar={() => setExcluindo(false)}
@@ -125,7 +125,7 @@ function Formulario({
     try {
       const dados = { tela, nome, filtros: filtros(datas === 'fixas') }
       const id = await salvarFavorito(dados, favorito?.id)
-      toast.success('Favorito salvo. Ele aparece no menu Relatórios.')
+      toast.success(tela === '/quadro' ? 'Favorito salvo.' : 'Favorito salvo. Ele aparece no menu Relatórios.')
       aoSalvar(id)
     } catch {
       setSalvando(false)

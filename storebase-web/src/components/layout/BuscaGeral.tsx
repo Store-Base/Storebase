@@ -72,7 +72,7 @@ function Janela({ aoFechar }: { aoFechar: () => void }) {
   )
   const { dados, carregando } = useConsulta(consultar)
   const achados = termo === procurado ? (dados ?? []) : []
-  const caminhos = termo ? telas.filter((tela) => combinaComBusca(termo, -1, [tela.titulo])) : []
+  const caminhos = termo ? telas.filter((tela) => !tela.oculta && combinaComBusca(termo, -1, [tela.titulo])) : []
 
   function ir(destino: string) {
     aoFechar()

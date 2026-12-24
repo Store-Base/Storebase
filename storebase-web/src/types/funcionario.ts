@@ -50,6 +50,7 @@ export type CodigoTela =
   | 'CONFIGURACOES'
   | 'AUDITORIA'
   | 'AGENDA'
+  | 'QUADRO'
   | 'CHAT'
   | 'LIXEIRA'
 
