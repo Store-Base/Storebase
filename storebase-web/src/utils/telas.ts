@@ -73,6 +73,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ATALHOS', 'Central de atalhos'],
       ['AUDITORIA', 'Auditoria'],
       ['AGENDA', 'Agenda'],
+      ['QUADRO', 'Quadro de tarefas'],
       ['CHAT', 'Chat entre funcionários'],
       ['LIXEIRA', 'Lixeira'],
     ],

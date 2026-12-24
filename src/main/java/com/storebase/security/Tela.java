@@ -59,6 +59,7 @@ public enum Tela {
     EMPRESAS(null),
     AUDITORIA(null),
     AGENDA(null),
+    QUADRO(null),
     CHAT(null),
     LIXEIRA(null);
 

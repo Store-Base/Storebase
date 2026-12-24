@@ -10,23 +10,28 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.StringJoiner;
 
 @Repository
 public class LixeiraRepository {
 
     /** As tabelas de itens que vao junto com o registro apagado, e a coluna que aponta para ele. */
     private static final Map<Entidade, Map<String, String>> FILHOS =
-            Map.of(Entidade.ORCAMENTO, Map.of("item_orcamento", "orcamento_id"));
+            Map.of(Entidade.ORCAMENTO, Map.of("item_orcamento", "orcamento_id"),
+                    Entidade.TAREFA, Map.of("tarefa_participante", "tarefa_id", "tarefa_etiqueta", "tarefa_id",
+                            "tarefa_item", "tarefa_id", "tarefa_comentario", "tarefa_id", "tarefa_anexo", "tarefa_id",
+                            "tarefa_historico", "tarefa_id"));
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
     /** Copia o registro e os itens dele. Deve ser chamado antes de apagar, na mesma transacao. */
     public void guardar(Entidade entidade, int id, Integer usuarioId) {
-        StringBuilder filhos = new StringBuilder("jsonb_build_object(");
-        FILHOS.getOrDefault(entidade, Map.of()).forEach((tabela, coluna) -> filhos.append("'").append(tabela)
-                .append("', (SELECT COALESCE(jsonb_agg(to_jsonb(f)), '[]'::jsonb) FROM ").append(tabela)
-                .append(" f WHERE f.").append(coluna).append(" = t.id)"));
+        StringJoiner filhos = new StringJoiner(", ", "jsonb_build_object(", "");
+        filhos.setEmptyValue("jsonb_build_object(");
+        FILHOS.getOrDefault(entidade, Map.of()).forEach((tabela, coluna) -> filhos.add("'" + tabela
+                + "', (SELECT COALESCE(jsonb_agg(to_jsonb(f)), '[]'::jsonb) FROM " + tabela + " f WHERE f." + coluna
+                + " = t.id)"));
         jdbcTemplate.update("INSERT INTO lixeira (entidade, registro_id, descricao, dados, usuario_id) "
                 + "SELECT ?, t.id, " + entidade.descricao() + ", jsonb_build_object('linha', to_jsonb(t), 'filhos', "
                 + filhos + ")), ? FROM " + entidade.tabela() + " t WHERE t.id = ? "

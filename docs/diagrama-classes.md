@@ -518,3 +518,28 @@ classDiagram
     FavoritoController --> FavoritoRelatorio
     LixeiraService --> AuditoriaService : restauração
 ```
+
+## Quadro de tarefas (v4.1)
+
+Cada cartão é uma `Tarefa` da Agenda, com coluna, posição e prioridade.
+
+```mermaid
+classDiagram
+    direction LR
+    Coluna "1" --> "*" Cartao
+    Cartao "*" --> "*" Etiqueta
+    Cartao "1" --> "*" Item
+    Cartao "1" --> "*" Comentario
+    Cartao "1" --> "*" Anexo
+    Cartao "1" --> "*" Registro : histórico
+    QuadroController --> QuadroService
+    QuadroService --> QuadroRepository
+    IntegracaoController --> NotionService
+    IntegracaoController --> GoogleService
+    SincronizacaoService --> NotionService
+    SincronizacaoService --> GoogleService
+    NotionService --> NotionCliente
+    GoogleService --> GoogleCliente
+    NotionService --> CartoesSincronizados
+    GoogleService --> CartoesSincronizados
+```

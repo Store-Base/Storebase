@@ -48,7 +48,7 @@ public class FavoritoController {
     @PostMapping
     public ResponseEntity<Map<String, Integer>> cadastrar(@RequestBody FavoritoRelatorio favorito) {
         String tela = favorito.tela();
-        if (tela == null || tela.length() > 60 || !tela.matches("/(dre|relatorios/[a-z-]+)")) {
+        if (tela == null || tela.length() > 60 || !tela.matches("/(dre|quadro|relatorios/[a-z-]+)")) {
             throw new IllegalArgumentException("Relatório inválido.");
         }
         int id = semRepetir(() -> repository.inserir(UsuarioAtual.id(), tela, nome(favorito), filtros(favorito)));

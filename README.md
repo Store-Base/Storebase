@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 4.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 4.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -285,9 +285,40 @@ Retirar item e cancelar a venda ainda aberta são conferidos só pela tela, porq
 
 ### Agenda, favoritos e Lixeira
 
-- **Agenda**: cada funcionário vê as suas tarefas; o administrador vê as de todos. Em Configurações se escolhe se um funcionário pode criar tarefa para um colega, a hora do aviso das tarefas sem hora e se contas e ordens de serviço aparecem no calendário. O botão **Google Agenda** só abre o Google com o evento preenchido; nada é sincronizado.
+- **Agenda**: cada funcionário vê as suas tarefas; o administrador vê as de todos. Em Configurações se escolhe se um funcionário pode criar tarefa para um colega, a hora do aviso das tarefas sem hora e se contas e ordens de serviço aparecem no calendário. O botão **Google Agenda** só abre o Google com o evento preenchido; para sincronizar, use o Quadro de tarefas.
 - **Relatórios favoritos**: nas telas de relatório e no DRE, **Salvar como favorito** guarda os filtros, e o favorito aparece no menu Relatórios. Excluir um favorito é definitivo.
 - **Lixeira**: recupera o que foi excluído. Cada tipo de cadastro só aparece para quem tem a tela dele, e funcionários só para o administrador.
+
+### Quadro de tarefas, Notion e Google Agenda
+
+O quadro mostra as tarefas da Agenda em colunas. Funciona sem internet e sem nenhuma conta ligada. Quem não é
+administrador vê os cartões que criou, pelos quais responde ou em que foi incluído. Colunas e automações são do
+administrador.
+
+A sincronização é por consulta periódica (o intervalo se escolhe na tela) e pelo botão **Sincronizar agora**, sem precisar
+de endereço público. Se os dois lados mudaram o mesmo campo, vale a alteração mais recente. O nome do cliente ou registro
+ligado só é enviado se a opção for marcada.
+
+**Ligar o Notion** (administrador, por empresa):
+
+1. Em <https://www.notion.so/developers/tokens>, crie um token ("New token", capacidade "Notion API"). Em planos
+   Business e Enterprise o dono do espaço pode precisar liberar.
+2. No Quadro de tarefas, **Notion e Google** → **Notion**, cole o token.
+3. Cole o link de uma página para **Criar quadro novo** (recomendado para começar) ou o link de um banco que já existe.
+4. Confira as propriedades, veja a prévia e comece a sincronizar.
+
+Se usar uma conexão interna em vez do token pessoal, adicione a conexão na página ou no banco ("•••" → "Add connections").
+
+**Ligar o Google Agenda:**
+
+1. Uma vez, o administrador cria um projeto em <https://console.cloud.google.com/>, ativa a "Google Calendar API" e
+   configura a tela de consentimento como externa.
+2. Publique o app ("Publish app"). Em modo de teste, o Google faz o acesso vencer em 7 dias.
+3. Crie um cliente OAuth do tipo aplicativo da Web e cadastre como URI de redirecionamento o endereço que a tela mostra,
+   um para cada forma de abrir o sistema (por exemplo `http://localhost:8080/quadro/google`).
+4. Cole o ID e a chave secreta na tela. Depois cada pessoa usa **Ligar minha conta Google**.
+
+O Google pode avisar que o app não foi verificado. Endereços que não sejam `localhost` precisam ser HTTPS.
 
 ### Chat entre funcionários
 
@@ -702,6 +733,14 @@ devolve `403`.
 - `GET /agenda/lembretes`, `/agenda/responsaveis`, `/agenda/vinculos?tipo=&busca=`, `GET/PUT /agenda/configuracao`
 - `GET/POST /favoritos`, `PUT/DELETE /favoritos/{id}` (só os da própria pessoa)
 - `GET /lixeira`, `POST /lixeira/{entidade}/{id}/restaurar`
+
+### Quadro de tarefas — `/quadro`
+
+- `GET /quadro`, `GET /quadro/vinculos?tipo=&busca=`
+- `POST /quadro/cartoes`, `GET/PUT/DELETE /quadro/cartoes/{id}`, `PUT /quadro/cartoes/{id}/posicao`
+- `/quadro/cartoes/{id}/itens`, `/comentarios`, `/anexos`
+- `/quadro/colunas`, `/quadro/etiquetas`, `GET/PUT /quadro/automacoes`
+- `/quadro/notion`, `/quadro/google`, `POST /quadro/sincronizar`
 
 ### Vendas perdidas, chat e linha do tempo
 

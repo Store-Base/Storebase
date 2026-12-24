@@ -11,7 +11,7 @@ public final class Agenda {
     private Agenda() {}
 
     /** Ao que uma tarefa pode ser ligada. */
-    public enum Vinculo { CLIENTE, FORNECEDOR, ORDEM_SERVICO, CONTA_PAGAR, CONTA_RECEBER }
+    public enum Vinculo { CLIENTE, FORNECEDOR, ORDEM_SERVICO, CONTA_PAGAR, CONTA_RECEBER, VENDA, PEDIDO_COMPRA }
 
     /**
      * @param hora            nula na tarefa do dia inteiro

@@ -12,6 +12,7 @@ import {
   Package,
   Settings,
   ShoppingCart,
+  SquareKanban,
   Target,
   ToolCase,
   UserCheck,
@@ -22,6 +23,8 @@ import {
 import type { CodigoTela, Sessao } from '../types'
 
 export interface Tela {
+  /** Só existe como endereço: não aparece no menu nem na busca. */
+  oculta?: boolean
   caminho: string
   titulo: string
   /** O que o administrador libera em Funcionários. Sem código, a tela é de todos. */
@@ -121,6 +124,19 @@ export const TELAS: Tela[] = [
     titulo: 'Agenda',
     codigo: 'AGENDA',
     icone: CalendarDays,
+  },
+  {
+    caminho: '/quadro',
+    titulo: 'Quadro de tarefas',
+    codigo: 'QUADRO',
+    icone: SquareKanban,
+  },
+  // Fora do menu: a volta da entrada no Google.
+  {
+    caminho: '/quadro/google',
+    titulo: 'Ligar o Google Agenda',
+    codigo: 'QUADRO',
+    oculta: true,
   },
   {
     caminho: '/chat',

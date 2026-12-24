@@ -43,10 +43,16 @@ export const AJUDA: Record<string, string[]> = {
     'O aviso no alto mostra quantas mensagens novas chegaram. Ele é conferido a cada 15 segundos.',
     'As mensagens são guardadas criptografadas. A chave fica num arquivo do servidor, fora do banco e do backup: guarde uma cópia dele, ou as mensagens antigas não abrem em outro computador.',
   ],
+  '/quadro': [
+    'Arraste os cartões entre as colunas com o mouse ou o dedo. No teclado: espaço pega e solta, as setas movem e Enter abre.',
+    'São as mesmas tarefas da Agenda. Um cartão numa coluna que conclui fica concluído nos dois lugares.',
+    'Em "Notion e Google" você liga o quadro da empresa ao Notion e a sua agenda ao Google. A sincronização roda sozinha e pelo botão "Sincronizar agora".',
+    '"Personalizar" muda colunas, etiquetas e automações.',
+  ],
   '/agenda': [
     'Anote o que precisa ser feito, com dia, hora, responsável e aviso. O sino no alto mostra as tarefas cujo aviso já chegou.',
     'Cada um vê as tarefas que faz e as que criou; o administrador vê todas. As contas e as ordens de serviço do mês aparecem junto, para quem tem essas telas.',
-    '"Google Agenda" abre o Google com a tarefa preenchida, para você salvar lá. Não há sincronização: se mudar a tarefa aqui, o Google não muda sozinho.',
+    '"Google Agenda" abre o Google com a tarefa preenchida, para você salvar lá. Esse botão não sincroniza; para acompanhar as mudanças, ligue sua conta no Quadro de tarefas.',
   ],
   '/lixeira': [
     'Mostra o que foi excluído ou inativado e devolve com "Restaurar". Nada é apagado de vez.',

@@ -43,6 +43,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         ORCAMENTO("orcamento", "id::text", "'Orçamento ' || lpad(id::text, 6, '0')"),
         TAREFA("tarefa", "id::text", "titulo"),
         CONFIGURACAO_AGENDA("configuracao_agenda", "id::text", "'Agenda'"),
+        CONFIGURACAO_QUADRO("configuracao_quadro", "id::text", "'Automações do quadro'"),
         CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'"),
         CONFIGURACAO_AVISO("configuracao_aviso", "id::text", "'Aviso de estoque'"),
         ESTOQUE_MINIMO("estoque_minimo_loja", "produto_id || '-' || loja_id",
@@ -81,7 +82,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
             return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
                     || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO
                     || this == CONFIGURACAO_PLANO
-                    || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
+                    || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
                     || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP;
         }
     }

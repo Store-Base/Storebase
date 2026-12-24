@@ -1,3 +1,5 @@
+import type { FiltroQuadro } from '../utils/quadro'
+
 export type Recorte =
   | 'HOJE'
   | 'ULTIMOS_7'
@@ -28,6 +30,8 @@ export interface FiltrosFavorito {
   base?: 'faturamento' | 'pagamento'
   /** Comparativo: empresas desmarcadas. */
   fora?: number[]
+  /** Quadro de tarefas: a visão e os filtros. */
+  quadro?: { visao: string; filtro: Partial<FiltroQuadro> }
 }
 
 export interface Favorito {

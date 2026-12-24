@@ -40,12 +40,19 @@ public class AgendaRepository {
             case CONTA_RECEBER -> new Fonte("conta_receber c JOIN cliente k ON k.id = c.cliente_id",
                     "k.nome || ', ' || c.descricao || ' (' || c.parcela || '/' || c.parcelas || ')'",
                     "c.cancelada_em IS NULL AND c.valor_pago < c.valor");
+            case VENDA -> new Fonte("pedido c JOIN cliente k ON k.id = c.cliente_id",
+                    "'Venda ' || lpad(c.id::text, 6, '0') || ', ' || k.nome", "c.cancelada_em IS NULL");
+            case PEDIDO_COMPRA -> new Fonte("pedido_compra c JOIN fornecedor f ON f.id = c.fornecedor_id",
+                    "'Pedido ' || lpad(c.id::text, 6, '0') || ', ' || f.nome", "c.status = 'ABERTO'");
         };
     }
 
     private static final String SELECT = "SELECT t.*, r.nome AS responsavel, a.nome AS autor, q.nome AS quem_concluiu "
             + "FROM tarefa t JOIN usuario r ON r.id = t.responsavel_id JOIN usuario a ON a.id = t.criada_por "
             + "LEFT JOIN usuario q ON q.id = t.concluida_por ";
+
+    private static final String PARTICIPA =
+            "EXISTS (SELECT 1 FROM tarefa_participante p WHERE p.tarefa_id = t.id AND p.usuario_id = ?)";
 
     private final RowMapper<Tarefa> mapper = (rs, rowNum) -> {
         String tipo = rs.getString("vinculo_tipo");
@@ -97,16 +104,23 @@ public class AgendaRepository {
         StringBuilder sql = new StringBuilder(SELECT).append("WHERE ").append(condicao);
         List<Object> parametros = new ArrayList<>(valores);
         if (pessoa != null) {
-            sql.append(" AND t.responsavel_id = ?");
+            sql.append(" AND (t.responsavel_id = ? OR " + PARTICIPA + ")");
+            parametros.add(pessoa);
             parametros.add(pessoa);
         }
         if (visivelPara != null) {
-            sql.append(" AND (t.responsavel_id = ? OR t.criada_por = ?)");
+            sql.append(" AND (t.responsavel_id = ? OR t.criada_por = ? OR " + PARTICIPA + ")");
+            parametros.add(visivelPara);
             parametros.add(visivelPara);
             parametros.add(visivelPara);
         }
         sql.append(" ORDER BY t.data, t.hora NULLS FIRST, t.id");
         return jdbcTemplate.query(sql.toString(), mapper, parametros.toArray());
+    }
+
+    public boolean participa(int tarefa, int usuario) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("SELECT EXISTS (SELECT 1 FROM tarefa_participante "
+                + "WHERE tarefa_id = ? AND usuario_id = ?)", Boolean.class, tarefa, usuario));
     }
 
     public Optional<Tarefa> buscar(int id) {
@@ -122,13 +136,14 @@ public class AgendaRepository {
 
     public void atualizar(int id, Tarefa t) {
         jdbcTemplate.update("UPDATE tarefa SET titulo = ?, descricao = ?, responsavel_id = ?, data = ?, hora = ?, "
-                + "lembrete_minutos = ?, vinculo_tipo = ?, vinculo_id = ? WHERE id = ?", t.titulo(), t.descricao(),
+                + "lembrete_minutos = ?, vinculo_tipo = ?, vinculo_id = ?, "
+                + "alterada_em = clock_timestamp() WHERE id = ?", t.titulo(), t.descricao(),
                 t.responsavelId(), t.data(), t.hora(), t.lembreteMinutos(),
                 t.vinculoTipo() == null ? null : t.vinculoTipo().name(), t.vinculoId(), id);
     }
 
     public void concluir(int id, Integer quem) {
-        jdbcTemplate.update("UPDATE tarefa SET concluida_por = ?, concluida_em = CASE WHEN ?::int IS NULL THEN NULL "
+        jdbcTemplate.update("UPDATE tarefa SET alterada_em = clock_timestamp(), concluida_por = ?, concluida_em = CASE WHEN ?::int IS NULL THEN NULL "
                 + "ELSE clock_timestamp() END WHERE id = ?", quem, quem, id);
     }
 

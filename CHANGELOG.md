@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.1] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M74 a M76, e duas tabelas em `global.sql`).
+
+### Adicionado
+- Quadro de tarefas (kanban), com as mesmas tarefas da Agenda: arrastar cartões e colunas com mouse, toque ou teclado; colunas com nome, cor, ordem e limite; visões Quadro, Lista, Calendário e Minhas tarefas; busca, filtros e favoritos.
+- Cartão com descrição, várias pessoas, prazo, prioridade, etiquetas, lista de itens, comentários, anexos (até 5 MB), histórico e ligação com cliente, fornecedor, orçamento, ordem de serviço, venda, pedido de compra ou conta.
+- Sincronização com um banco de dados do Notion, nos dois sentidos, por empresa.
+- Sincronização com o Google Agenda, nos dois sentidos, cada pessoa com a própria conta, em uma agenda "StoreBase".
+- Automações: concluir o cartão quando a ordem de serviço, a conta, o pedido ou a lista terminam, e criar um cartão por ordem de serviço nova.
+- Tela nova Quadro de tarefas no acesso por funcionário (só o administrador a vê até ser marcada).
+
+### Chave
+- Os acessos do Notion e do Google são cifrados com a chave `.storebase/chat.chave`, que não vai no backup. Sem ela, ligue as contas de novo.
+
 ## [v4.0] - 2026-12-24
 
 Versão de revisão das telas. O banco não muda.

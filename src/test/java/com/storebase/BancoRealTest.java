@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -36,6 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -66,6 +68,8 @@ class BancoRealTest {
     private static final String PERIODO = "dataInicio=" + LocalDate.now().minusDays(1)
             + "&dataFim=" + LocalDate.now().plusDays(1);
 
+    private static final ServicosDeFora FORA = new ServicosDeFora();
+
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -83,6 +87,10 @@ class BancoRealTest {
     @DynamicPropertySource
     static void banco(DynamicPropertyRegistry propriedades) throws SQLException {
         executar("CREATE SCHEMA " + SCHEMA);
+        propriedades.add("storebase.notion.url", FORA::endereco);
+        propriedades.add("storebase.notion.intervalo-ms", () -> "0");
+        propriedades.add("storebase.google.token-url", FORA::endereco);
+        propriedades.add("storebase.google.api-url", FORA::endereco);
         String url = System.getenv("TESTE_DB_URL");
         propriedades.add("spring.datasource.url",
                 () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
@@ -92,6 +100,7 @@ class BancoRealTest {
 
     @AfterAll
     static void apagarSchema() throws SQLException {
+        FORA.parar();
         // O da empresa 2 comeca pelo mesmo nome.
         executar("DROP SCHEMA IF EXISTS " + SCHEMA + "_empresa_2 CASCADE");
         executar("DROP SCHEMA " + SCHEMA + " CASCADE");
@@ -1555,6 +1564,135 @@ class BancoRealTest {
             assertEquals(3, arquivos.count());
         }
         assertEquals(1, contar("execucao_backup WHERE sucesso AND tamanho > 0"));
+    }
+
+    @Test
+    @Order(20)
+    @SuppressWarnings("unchecked")
+    void quadroDeTarefasComNotionEGoogleDaVersao41() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        // Quadro: colunas iniciais, cartao sem dia, lista, etiqueta, comentario, anexo e movimento.
+        String quadro = ler("/quadro");
+        List<Integer> colunas = JsonPath.read(quadro, "$.colunas[*].id");
+        assertEquals(4, colunas.size());
+        chamar(HttpMethod.POST, "/quadro/etiquetas", "{\"nome\":\"Loja\",\"cor\":\"#dc2626\"}", 201);
+        int etiqueta = ultimo("quadro_etiqueta");
+        int cartao = JsonPath.read(criar("/quadro/cartoes", "{\"titulo\":\"Trocar vitrine\",\"etiquetas\":["
+                + etiqueta + "]}"), "$.id");
+        String base = "/quadro/cartoes/" + cartao;
+        alterar(base + "/posicao", "{\"colunaId\":" + colunas.get(1) + "}");
+        chamar(HttpMethod.POST, base + "/itens", "{\"texto\":\"Medir\"}", 204);
+        chamar(HttpMethod.POST, base + "/comentarios", "{\"texto\":\"Na segunda\"}", 204);
+        chamar(HttpMethod.POST, base + "/anexos", "{\"nome\":\"medidas.txt\",\"conteudo\":\"MTAgeCAyMA==\"}", 204);
+        String detalhe = ler(base);
+        assertEquals("medidas.txt", JsonPath.read(detalhe, "$.anexos[0].nome"));
+        assertEquals("10 x 20", ler(base + "/anexos/" + ultimo("tarefa_anexo")));
+        assertEquals(colunas.get(1), JsonPath.<Integer>read(detalhe, "$.cartao.colunaId"));
+
+        // Coluna que conclui conclui a tarefa; a Agenda reabre e o cartao volta.
+        alterar(base + "/posicao", "{\"colunaId\":" + colunas.get(3) + "}");
+        assertTrue(JsonPath.<Boolean>read(ler(base), "$.cartao.concluida"));
+        alterar("/agenda/" + cartao + "/conclusao", "{\"concluida\":false}");
+        ler("/quadro");
+        assertEquals(colunas.get(0), JsonPath.<Integer>read(ler(base), "$.cartao.colunaId"));
+
+        // Apagar e restaurar leva junto o que esta dentro do cartao.
+        chamar(HttpMethod.DELETE, base, null, 204);
+        chamar(HttpMethod.POST, "/lixeira/TAREFA/" + cartao + "/restaurar", null, 2);
+        detalhe = ler(base);
+        assertEquals("Medir", JsonPath.read(detalhe, "$.itens[0].texto"));
+        assertEquals("medidas.txt", JsonPath.read(detalhe, "$.anexos[0].nome"));
+
+        chamar(HttpMethod.PUT, "/quadro/automacoes", "{\"concluirOs\":true,\"concluirConta\":true,"
+                + "\"concluirPedido\":true,\"concluirChecklist\":true,\"cartaoParaOs\":true}", 200);
+        alterar(base + "/itens/" + ultimo("tarefa_item"), "{\"feito\":true}");
+        ler("/quadro");
+        assertTrue(JsonPath.<Boolean>read(ler(base), "$.cartao.concluida"));
+        for (String tipo : List.of("VENDA", "PEDIDO_COMPRA")) {
+            ler("/quadro/vinculos?tipo=" + tipo + "&busca=a");
+        }
+
+        // Notion: criar o banco, ver a previa, ligar e sincronizar nos dois sentidos.
+        jdbc.update("DELETE FROM tarefa WHERE id <> ?", cartao);
+        alterar("/quadro/notion/token", "{\"token\":\"ntn_teste\"}");
+        chamar(HttpMethod.POST, "/quadro/notion/criar",
+                "{\"link\":\"https://www.notion.so/Loja-cccccccccccccccccccccccccccccccc\"}", 204);
+        assertTrue(!new String(jdbc.queryForObject("SELECT token FROM integracao_notion", byte[].class))
+                .contains("ntn_teste"));
+        assertEquals(1, JsonPath.<Integer>read(ler("/quadro/notion/previa"), "$.enviar"));
+        alterar("/quadro/notion/ligado", "{\"ligado\":true}");
+        chamar(HttpMethod.POST, "/quadro/sincronizar", null, 204);
+        assertNull(JsonPath.read(ler("/quadro/notion"), "$.erro"));
+        assertEquals(1, FORA.paginas.size());
+        String pagina = FORA.paginas.keySet().iterator().next();
+
+        FORA.escreverNoNotion("do-notion", "Feito no celular", "Revisar");
+        Thread.sleep(20);
+        ((Map<String, Object>) FORA.paginas.get(pagina).get("properties")).put("Tarefa",
+                Map.of("title", List.of(Map.of("plain_text", "Trocar vitrine hoje"))));
+        FORA.paginas.get(pagina).put("last_edited_time", Instant.now().toString());
+        chamar(HttpMethod.POST, "/quadro/sincronizar", null, 204);
+        quadro = ler("/quadro");
+        assertTrue(quadro.contains("Trocar vitrine hoje") && quadro.contains("Feito no celular")
+                && quadro.contains("Revisar"), quadro);
+
+        // Sem mudanca, nada e gravado de novo no Notion.
+        FORA.chamadas.clear();
+        chamar(HttpMethod.POST, "/quadro/sincronizar", null, 204);
+        assertTrue(FORA.chamadas.stream().noneMatch(c -> c.startsWith("PATCH") || c.equals("POST /v1/pages")),
+                FORA.chamadas.toString());
+
+        // Removido no Notion: o cartao daqui continua. Apagado aqui: vai para a lixeira do Notion.
+        int doNotion = jdbc.queryForObject("SELECT tarefa_id FROM tarefa_notion WHERE pagina_id = 'do-notion'",
+                Integer.class);
+        FORA.paginas.get("do-notion").put("in_trash", true);
+        chamar(HttpMethod.DELETE, base, null, 204);
+        chamar(HttpMethod.POST, "/quadro/sincronizar", null, 204);
+        assertEquals(true, FORA.paginas.get(pagina).get("in_trash"));
+        assertTrue(ler("/quadro/cartoes/" + doNotion).contains("removido no Notion"));
+
+        // Google: ligar a conta, criar o evento e trazer a mudanca de dia.
+        alterar("/quadro/google/credenciais", "{\"clientId\":\"id.apps.googleusercontent.com\","
+                + "\"segredo\":\"segredo-google\",\"intervaloMinutos\":5,\"enviarVinculo\":false}");
+        String url = JsonPath.read(chamar(HttpMethod.POST, "/quadro/google/autorizar",
+                "{\"endereco\":\"http://localhost:8080/quadro/google\"}", 200), "$.url");
+        assertTrue(url.contains("calendar.app.created"), url);
+        String estado = url.substring(url.indexOf("state=") + 6);
+        chamar(HttpMethod.POST, "/quadro/google/retorno", "{\"codigo\":\"c\",\"estado\":\"outro\"}", 400);
+        chamar(HttpMethod.POST, "/quadro/google/retorno", "{\"codigo\":\"c\",\"estado\":\"" + estado + "\"}", 204);
+        int agendado = JsonPath.read(criar("/quadro/cartoes", "{\"titulo\":\"Entregar\",\"data\":\"2027-01-10\","
+                + "\"hora\":\"14:30\"}"), "$.id");
+        chamar(HttpMethod.POST, "/quadro/sincronizar", null, 204);
+        assertNull(JsonPath.read(ler("/quadro/google"), "$.erro"));
+        Map<String, Object> evento = FORA.eventos.values().iterator().next();
+        assertEquals("Entregar", evento.get("summary"));
+        Thread.sleep(20);
+        evento.put("start", Map.of("date", "2027-01-12"));
+        evento.put("end", Map.of("date", "2027-01-13"));
+        evento.put("updated", Instant.now().toString());
+        chamar(HttpMethod.POST, "/quadro/sincronizar", null, 204);
+        String movido = ler("/quadro/cartoes/" + agendado);
+        assertEquals("2027-01-12", JsonPath.read(movido, "$.cartao.data"));
+        assertNull(JsonPath.read(movido, "$.cartao.hora"));
+        FORA.chamadas.clear();
+        chamar(HttpMethod.POST, "/quadro/sincronizar", null, 204);
+        assertTrue(FORA.chamadas.stream().noneMatch(c -> c.startsWith("PATCH /calendars")
+                || c.equals("POST /calendars/agenda-storebase/events")), FORA.chamadas.toString());
+        chamar(HttpMethod.DELETE, "/quadro/google/conta", null, 204);
+        assertEquals(0, contar("tarefa_google"));
+        chamar(HttpMethod.DELETE, "/quadro/notion", null, 204);
+
+        // Sem a tela Quadro, nada abre; com ela, o funcionario so ve os proprios e nao configura.
+        criar("/funcionarios", "{\"nome\":\"Quim\",\"cargo\":\"VENDEDOR\",\"login\":\"quim41\","
+                + "\"senha\":\"senha-do-quim-41\",\"telas\":[\"QUADRO\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha = FALSE WHERE login = 'quim41'");
+        token = JsonPath.read(entrar("quim41", "senha-do-quim-41"), "$.token");
+        assertEquals(List.of(), JsonPath.read(ler("/quadro"), "$.cartoes"));
+        chamar(HttpMethod.GET, "/quadro/cartoes/" + agendado, null, 400);
+        chamar(HttpMethod.POST, "/quadro/colunas", "{\"nome\":\"X\",\"cor\":\"#000000\"}", 403);
+        chamar(HttpMethod.PUT, "/quadro/notion/token", "{\"token\":\"x\"}", 403);
     }
 
     private void subirDeNovo() {

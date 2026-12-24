@@ -84,3 +84,20 @@ CREATE TABLE IF NOT EXISTS mensagem_chat (
 CREATE INDEX IF NOT EXISTS ix_mensagem_chat_de ON mensagem_chat (de_id, para_id, id);
 CREATE INDEX IF NOT EXISTS ix_mensagem_chat_para ON mensagem_chat (para_id, de_id, id);
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS chat_desde TIMESTAMP;
+
+-- M76 feature/quadro-google-agenda: o acesso do Google Cloud da loja e a conta que cada pessoa ligou. Segredo e token
+-- vao cifrados, com a chave que fica fora do banco e do backup.
+CREATE TABLE IF NOT EXISTS configuracao_google (
+    id INT PRIMARY KEY CHECK (id = 1),
+    client_id VARCHAR(200) NOT NULL,
+    segredo BYTEA NOT NULL,
+    intervalo_minutos INT NOT NULL DEFAULT 5 CHECK (intervalo_minutos BETWEEN 1 AND 1440),
+    enviar_vinculo BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE IF NOT EXISTS conta_google (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id),
+    token BYTEA NOT NULL,
+    agenda_id VARCHAR(256),
+    ultima TIMESTAMP,
+    erro VARCHAR(500)
+);

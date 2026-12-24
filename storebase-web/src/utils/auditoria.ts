@@ -14,6 +14,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CATEGORIA: 'Categoria',
   ORCAMENTO: 'Orçamento',
   TAREFA: 'Tarefa da agenda',
+  CONFIGURACAO_QUADRO: 'Automações do quadro',
   CONFIGURACAO_AGENDA: 'Configuração da agenda',
   CONFIGURACAO_LOCALIZACAO: 'Nomes da localização',
   CONFIGURACAO_APARENCIA: 'Cores e logo',
