@@ -7,7 +7,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     telas: [
       ['VENDAS', 'Vendas'],
       ['PDV', 'PDV (frente de caixa)'],
-      ['VENDAS_ESPERA', 'Vendas não finalizadas'],
+      ['VENDAS_ESPERA', 'Vendas não finalizadas (com Vendas ou PDV)'],
       ['ORCAMENTOS', 'Orçamentos'],
       ['ORDENS_SERVICO', 'Ordens de serviço'],
       ['DEVOLUCOES', 'Devolução de venda'],

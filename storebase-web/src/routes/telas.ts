@@ -27,6 +27,8 @@ export interface Tela {
   /** O que o administrador libera em Funcionários. Sem código, a tela é de todos. */
   codigo?: CodigoTela
   soAdministrador?: boolean
+  /** Além do próprio código, o servidor pede uma destas. */
+  exigeUma?: CodigoTela[]
   /** Só existe com o regime de caixa ligado em Configurações. */
   regimeCaixa?: boolean
   /** Só aparece com a transferência entre empresas ligada em Configurações. */
@@ -149,6 +151,7 @@ export const TELAS: Tela[] = [
     caminho: '/vendas/nao-finalizadas',
     titulo: 'Vendas não finalizadas',
     codigo: 'VENDAS_ESPERA',
+    exigeUma: ['VENDAS', 'PDV'],
     grupo: VENDAS,
     nomeNoGrupo: 'Não finalizadas',
   },
@@ -416,5 +419,6 @@ export function podeAbrir(
   if (tela.regimeCaixa && !ligado.regimeCaixa) return false
   if (tela.transferencia && !ligado.transferenciaEmpresas) return false
   if (sessao.cargo === 'ADMINISTRADOR') return true
+  if (tela.exigeUma && !tela.exigeUma.some((codigo) => sessao.telas.includes(codigo))) return false
   return !tela.soAdministrador && (!tela.codigo || sessao.telas.includes(tela.codigo))
 }
