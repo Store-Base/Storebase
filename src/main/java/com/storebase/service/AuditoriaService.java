@@ -47,6 +47,11 @@ public class AuditoriaService {
         registrar(new Foto(entidade, id.toString(), null));
     }
 
+    public void registrarRestauracao(Entidade entidade, Object id) {
+        auditoriaRepository.ler(entidade, id.toString()).ifPresent(linha -> gravar(
+                new Foto(entidade, id.toString(), null), linha.descricao(), Acao.RESTAURACAO, List.of()));
+    }
+
     /** Compara com o que esta gravado agora. Salvar sem mudar nada nao deixa registro. */
     public void registrar(Foto antes) {
         Linha anterior = antes.linha();

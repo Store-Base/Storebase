@@ -35,3 +35,13 @@ CREATE TABLE IF NOT EXISTS empresa (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_empresa_nome ON empresa (LOWER(nome));
 INSERT INTO empresa (nome) SELECT 'Empresa 1' WHERE NOT EXISTS (SELECT 1 FROM empresa);
+
+-- M66 feature/relatorios-favoritos: os filtros salvos sao de cada pessoa e guardam tambem a empresa escolhida.
+CREATE TABLE IF NOT EXISTS favorito_relatorio (
+    id SERIAL PRIMARY KEY,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    tela VARCHAR(60) NOT NULL,
+    nome VARCHAR(60) NOT NULL,
+    filtros TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_favorito_nome ON favorito_relatorio (usuario_id, LOWER(nome));

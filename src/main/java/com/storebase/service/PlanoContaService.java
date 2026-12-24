@@ -24,6 +24,9 @@ import java.util.Objects;
 public class PlanoContaService {
 
     @Autowired
+    private LixeiraService lixeira;
+
+    @Autowired
     private PlanoContaRepository repository;
 
     @Autowired
@@ -62,6 +65,7 @@ public class PlanoContaService {
                     + "ou tipo automático). Desative em vez de excluir.");
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PLANO_CONTA, id);
+        lixeira.guardar(Entidade.PLANO_CONTA, id);
         repository.excluir(id);
         auditoria.registrar(antes);
     }

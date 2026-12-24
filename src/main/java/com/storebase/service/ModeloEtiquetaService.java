@@ -20,6 +20,9 @@ public class ModeloEtiquetaService {
     private static final BigDecimal ALTURA_A4 = new BigDecimal("297");
 
     @Autowired
+    private LixeiraService lixeira;
+
+    @Autowired
     private ModeloEtiquetaRepository modeloRepository;
 
     @Autowired
@@ -49,6 +52,7 @@ public class ModeloEtiquetaService {
     public void excluir(int id) {
         buscar(id);
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.MODELO_ETIQUETA, id);
+        lixeira.guardar(Entidade.MODELO_ETIQUETA, id);
         modeloRepository.excluir(id);
         auditoria.registrar(antes);
     }

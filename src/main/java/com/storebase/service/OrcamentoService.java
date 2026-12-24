@@ -8,6 +8,7 @@ import com.storebase.model.ItemVenda;
 import com.storebase.model.Orcamento;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.OrcamentoRepository;
 import com.storebase.util.CondicaoPagamento;
 import com.storebase.util.Dinheiro;
@@ -25,6 +26,12 @@ public class OrcamentoService {
 
     private static final String CONVERTIDO = "convertido";
     private static final String SEM_DOCUMENTO = "N/A"; // a coluna cpf_cnpj nao aceita nulo
+
+    @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
+    private LixeiraService lixeira;
 
     @Autowired
     private OrcamentoRepository orcamentoRepository;
@@ -156,8 +163,11 @@ public class OrcamentoService {
     @Transactional
     public void deletar(int id) {
         buscarPorId(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORCAMENTO, id);
+        lixeira.guardar(Entidade.ORCAMENTO, id);
         orcamentoRepository.removerItens(id);
         orcamentoRepository.removerOrcamento(id);
+        auditoria.registrar(antes);
     }
 
     public Orcamento buscarPorId(int id) {

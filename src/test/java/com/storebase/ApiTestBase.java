@@ -2,6 +2,9 @@ package com.storebase;
 
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
+import com.storebase.repository.AgendaRepository;
+import com.storebase.repository.FavoritoRepository;
+import com.storebase.repository.LixeiraRepository;
 import com.storebase.repository.TransferenciaRepository;
 import com.storebase.repository.AtalhoRepository;
 import com.storebase.repository.AutorizacaoRepository;
@@ -80,6 +83,12 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @MockitoBean
+    protected LixeiraRepository lixeiraRepository;
+    @MockitoBean
+    protected AgendaRepository agendaRepository;
+    @MockitoBean
+    protected FavoritoRepository favoritoRepository;
     @MockitoBean
     protected com.storebase.repository.PlanoContaRepository planoContaRepository;
     @MockitoBean
