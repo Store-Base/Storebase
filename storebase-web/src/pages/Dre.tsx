@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GraficoDre } from '../components/plano/GraficoDre'
+import { Favoritos } from '../components/relatorios/Favoritos'
 import { BotoesRelatorio } from '../components/relatorios/BotoesRelatorio'
 import {
   Campo,
@@ -15,10 +16,11 @@ import {
 } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
+import { useFavoritoAberto } from '../hooks/useFavoritoAberto'
 import { buscarDre, detalharDre } from '../services/plano'
 import type { BaseDre, Dre as DadosDre, LinhaDre } from '../types/plano'
 import { formatarData, formatarMoeda } from '../utils/formatadores'
-import { formatarMes, mesAtual } from '../utils/plano'
+import { formatarMes, mesAtual, mesesAtras } from '../utils/plano'
 
 const AVISO =
   'Demonstrativo gerencial, para acompanhar a loja. Não substitui o do contador.'
@@ -32,6 +34,12 @@ export default function Dre() {
   const [ate, setAte] = useState(mesAtual())
   const [base, setBase] = useState<BaseDre>('faturamento')
   const consultar = useCallback(() => buscarDre(de, ate, base), [de, ate, base])
+
+  useFavoritoAberto((filtros) => {
+    setDe(filtros.deAtras !== undefined ? mesAtual(filtros.deAtras) : (filtros.de ?? mesAtual(2)))
+    setAte(filtros.ateAtras !== undefined ? mesAtual(filtros.ateAtras) : (filtros.ate ?? mesAtual()))
+    setBase(filtros.base ?? 'faturamento')
+  })
   const erro = !de || !ate ? 'Escolha os dois meses.' : ate < de ? 'O mês final vem depois do inicial.' : undefined
 
   return (
@@ -55,6 +63,14 @@ export default function Dre() {
             value={base}
             onChange={(e) => setBase(e.target.value as BaseDre)}
           />
+          <div className="ml-auto">
+            <Favoritos
+              perguntarSeAcompanha
+              filtros={(fixo) =>
+                fixo ? { de, ate, base } : { deAtras: mesesAtras(de), ateAtras: mesesAtras(ate), base }
+              }
+            />
+          </div>
         </div>
         <p className="mt-3 text-sm text-texto-suave">{AVISO}</p>
       </Cartao>

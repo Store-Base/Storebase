@@ -47,6 +47,8 @@ export type CodigoTela =
   | 'MATRIZ_TRIBUTARIA'
   | 'CONFIGURACOES'
   | 'AUDITORIA'
+  | 'AGENDA'
+  | 'LIXEIRA'
 
 /** A senha nunca volta da API. */
 export interface Funcionario {

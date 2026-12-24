@@ -29,6 +29,9 @@ export type EntidadeAuditoria =
   | 'ESTOQUE'
   | 'CREDITO'
   | 'AUTORIZACAO'
+  | 'ORCAMENTO'
+  | 'TAREFA'
+  | 'CONFIGURACAO_AGENDA'
 
 export type AcaoAuditoria =
   | 'CADASTRO'
@@ -44,6 +47,7 @@ export type AcaoAuditoria =
   | 'AJUSTE'
   | 'TRANSFERENCIA'
   | 'AUTORIZADA'
+  | 'RESTAURACAO'
 
 export type ValorAuditoria = string | number | boolean | null
 

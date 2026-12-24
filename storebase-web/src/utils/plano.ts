@@ -34,4 +34,11 @@ export function mesAtual(mesesAtras = 0): string {
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`
 }
 
+/** Quantos meses antes do atual fica um AAAA-MM; negativo para os que vêm. */
+export function mesesAtras(mes: string): number {
+  const [ano, numero] = mes.split('-').map(Number)
+  const hoje = new Date()
+  return (hoje.getFullYear() - ano) * 12 + hoje.getMonth() + 1 - numero
+}
+
 export const SEM_TIPO: TipoEscolhido = { planoContaId: null, competencia: '' }
