@@ -3,6 +3,9 @@ package com.storebase;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
 import com.storebase.repository.TransferenciaRepository;
+import com.storebase.repository.AtalhoRepository;
+import com.storebase.repository.AutorizacaoRepository;
+import com.storebase.repository.ProdutoFotoRepository;
 import com.storebase.repository.ComparativoRepository;
 import com.storebase.repository.ModeloDocumentoRepository;
 import com.storebase.repository.EmpresaRepository;
@@ -159,6 +162,13 @@ public abstract class ApiTestBase {
     protected ModeloDocumentoRepository modeloDocumentoRepository;
     @MockitoBean
     protected ComparativoRepository comparativoRepository;
+
+    @MockitoBean
+    protected AtalhoRepository atalhoRepository;
+    @MockitoBean
+    protected AutorizacaoRepository autorizacaoRepository;
+    @MockitoBean
+    protected ProdutoFotoRepository produtoFotoRepository;
 
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach

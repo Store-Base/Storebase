@@ -43,13 +43,22 @@ export const AJUDA: Record<string, string[]> = {
   ],
   '/vendas/nova': [
     'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',
-    'F2 finaliza a venda. F8 deixa a venda em espera para atender outro cliente.',
+    'F2 finaliza a venda e F8 deixa em espera. As teclas podem ser trocadas na Central de atalhos.',
+    'Desconto acima do limite da categoria pede a senha do gerente. Dá para dividir o pagamento e calcular o troco.',
+  ],
+  '/pdv': [
+    'Frente de caixa em tela cheia. Leia o código de barras ou busque pelo nome; as setas escolhem o item.',
+    'Cada botão mostra o atalho dele. As teclas podem ser trocadas na Central de atalhos.',
   ],
   '/vendas/nao-finalizadas': [
     'Vendas deixadas em espera. Elas não baixam estoque nem entram nos relatórios até serem finalizadas.',
     'Ao retomar, valem os preços e o estoque de hoje.',
   ],
   '/devolucoes': ['Escolha a venda e o que voltou. O valor pode virar crédito ou dinheiro de volta.'],
+  '/atalhos': [
+    'Mostra todos os atalhos do teclado. Clique em Trocar, aperte a nova tecla e salve.',
+    'Valem para toda a empresa.',
+  ],
   '/caixa': ['Abra o caixa no começo do dia, registre reforços e retiradas e feche conferindo o dinheiro.'],
   '/receber': [
     'Mostra o que os clientes devem, de vendas a prazo, débitos e ordens de serviço. Marque as contas e dê a baixa.',

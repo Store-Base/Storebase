@@ -2,7 +2,7 @@ import { Ban, Send, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAcesso } from '../../hooks/useAcesso'
-import { useAuth } from '../../hooks/useAuth'
+import { useAutorizacoes } from '../../hooks/useAutorizacoes'
 import { useConsulta } from '../../hooks/useConsulta'
 import { SomenteConsultaContext } from '../../contexts/ConsultaContext'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
@@ -66,6 +66,8 @@ interface DetalheVendaModalProps {
   aoFechar: () => void
   /** Para a lista por trás se atualizar. */
   aoCancelarVenda?: () => void
+  /** Na venda recém registrada do PDV: o Enter já imprime. */
+  focarImpressao?: boolean
 }
 
 export function DetalheVendaModal({
@@ -73,6 +75,7 @@ export function DetalheVendaModal({
   titulo = `Venda ${formatarCodigo(id)}`,
   aoFechar,
   aoCancelarVenda,
+  focarImpressao,
 }: DetalheVendaModalProps) {
   const consultar = useCallback(() => Promise.all([buscarVenda(id), buscarTributosVenda(id)]), [id])
   const { dados, carregando, recarregar } = useConsulta(consultar)
@@ -80,8 +83,11 @@ export function DetalheVendaModal({
   const { nomeForma } = useFormasPagamento()
   const somenteConsulta = useContext(SomenteConsultaContext)
   const navegar = useNavigate()
-  const { sessao } = useAuth()
   const { pode } = useAcesso()
+  const { configuracao, administrador } = useAutorizacoes()
+  // Quem vende também cancela, com a senha do gerente.
+  const podeCancelar =
+    administrador || (configuracao.cancelarVenda && (pode('/vendas/nova') || pode('/pdv')))
   const [cancelando, setCancelando] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
@@ -99,7 +105,7 @@ export function DetalheVendaModal({
           {/* Com devolução, o que resta também se desfaz por devolução. */}
           {!somenteConsulta &&
             venda &&
-            sessao?.cargo === 'ADMINISTRADOR' &&
+            podeCancelar &&
             !venda.cancelada &&
             venda.itens.every((item) => item.quantidadeDevolvida === 0) && (
               <Botao variante="secundario" onClick={() => setCancelando(true)}>
@@ -130,6 +136,7 @@ export function DetalheVendaModal({
         <div className="flex flex-col gap-4">
           <OpcoesImpressao
             documento="venda"
+            focar={focarImpressao}
             arquivo={`comprovante-${formatarCodigo(venda.id)}`}
             personalizar={somenteConsulta ? undefined : 'comprovante'}
             conteudo={(modelo) =>

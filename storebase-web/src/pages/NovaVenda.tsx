@@ -27,8 +27,9 @@ export function NovaVenda() {
   }, [espera])
 
   function recomecar() {
-    setVez((atual) => atual + 1)
-    setParametros({}, { replace: true })
+    // Só uma das duas mudanças: juntas, a venda que saiu da espera era buscada de novo.
+    if (parametros.has('espera')) setParametros({}, { replace: true })
+    else setVez((atual) => atual + 1)
   }
 
   return (

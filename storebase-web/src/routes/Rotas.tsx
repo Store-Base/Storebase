@@ -1,7 +1,8 @@
 import { type ComponentType, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Layout } from '../components/layout/Layout'
+import { Layout, Provedores } from '../components/layout/Layout'
 import { Carregando } from '../components/ui'
+import { Atalhos } from '../pages/Atalhos'
 import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
@@ -26,6 +27,7 @@ import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
+import { Pdv } from '../pages/Pdv'
 import { OrdensServico } from '../pages/OrdensServico'
 import { PedidosCompra } from '../pages/PedidosCompra'
 import { Produtos } from '../pages/Produtos'
@@ -66,6 +68,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/ordens-servico': OrdensServico,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
+  '/pdv': Pdv,
   '/vendas/nao-finalizadas': VendasEspera,
   '/devolucoes': Devolucoes,
   '/caixa': Caixa,
@@ -94,7 +97,11 @@ const PAGINAS: Record<string, ComponentType> = {
   '/empresas': Empresas,
   '/configuracoes': Configuracoes,
   '/auditoria': Auditoria,
+  '/atalhos': Atalhos,
 }
+
+/** O PDV ocupa a tela toda: sem menu nem cabeçalho. */
+const TELA_PDV = TELAS.find((tela) => tela.caminho === '/pdv')!
 
 export function Rotas() {
   return (
@@ -104,9 +111,19 @@ export function Rotas() {
         {Componentes && <Route path="/componentes" element={<Componentes />} />}
         <Route element={<RotaProtegida />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path="/pdv"
+            element={
+              <Provedores>
+                <RotaPorTela tela={TELA_PDV}>
+                  <Pdv />
+                </RotaPorTela>
+              </Provedores>
+            }
+          />
           <Route element={<Layout />}>
             <Route path="/relatorios" element={<PrimeiroRelatorio />} />
-            {TELAS.map((tela) => {
+            {TELAS.filter((tela) => tela !== TELA_PDV).map((tela) => {
               const { caminho } = tela
               const Pagina = PAGINAS[caminho]
               return (

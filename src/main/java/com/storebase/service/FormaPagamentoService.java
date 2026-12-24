@@ -39,6 +39,9 @@ public class FormaPagamentoService {
         if (codigo.equals(FormaPagamento.CREDITO_DO_CLIENTE.codigo())) {
             throw new IllegalArgumentException("O crédito do cliente já é usado na própria venda. Use outro nome.");
         }
+        if (codigo.equals(FormaPagamento.VARIAS)) {
+            throw new IllegalArgumentException("Este nome é usado pelo sistema. Use outro.");
+        }
         formaRepository.buscar(codigo).ifPresent(outra -> {
             throw new IllegalArgumentException("O nome é parecido demais com a forma " + outra.nome()
                     + ". Use outro nome.");
@@ -71,6 +74,9 @@ public class FormaPagamentoService {
 
     /** O nome para mostrar; o proprio codigo, se a forma nao esta no cadastro. */
     public String nome(String codigo) {
+        if (FormaPagamento.VARIAS.equals(codigo)) {
+            return "Várias formas";
+        }
         return formaRepository.buscar(codigo).map(FormaPagamento::nome).orElse(codigo);
     }
 

@@ -26,6 +26,12 @@ export function useDesconto(
     ? descontoPercentual(subtotal, Number(digitado))
     : Math.round(Number(digitado) * 100) / 100
 
+  // Sem os limites, sobram os erros que nem a senha do gerente libera.
+  const semLimites: RegrasVenda['limites'] = new Map()
+  const erroBasico = descontoPorItem
+    ? itens.map((item) => erroDescontoItem(item, semLimites)).find(Boolean)
+    : erroDescontoTotal(noTotal, subtotal, itens, semLimites)
+
   return {
     porItem: descontoPorItem,
     digitado,
@@ -41,6 +47,7 @@ export function useDesconto(
     erro: descontoPorItem
       ? itens.map((item) => erroDescontoItem(item, limites)).find(Boolean)
       : erroDescontoTotal(noTotal, subtotal, itens, limites),
+    erroBasico,
   }
 }
 

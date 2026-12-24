@@ -14,7 +14,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                                 String descricao, Acao acao, List<Alteracao> alteracoes) {
 
     public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO,
-                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA }
+                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA }
 
     public enum Entidade {
         PRODUTO("produto", "id::text", "nome"),
@@ -46,7 +46,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         // Acontecimentos: nao passam por fotografar, saem das tabelas proprias na consulta.
         VENDA(null, null, null),
         ESTOQUE(null, null, null),
-        CREDITO(null, null, null);
+        CREDITO(null, null, null),
+        AUTORIZACAO(null, null, null);
 
         private final String tabela;
         private final String chave;

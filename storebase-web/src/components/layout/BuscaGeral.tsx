@@ -1,6 +1,8 @@
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAtalho } from '../../hooks/useAtalho'
+import { useAtalhos } from '../../hooks/useAtalhos'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useConsulta } from '../../hooks/useConsulta'
 import { buscarGeral } from '../../services/atendimento'
@@ -25,27 +27,22 @@ const GRUPOS: Record<TipoAchado, { titulo: string; destino: (achado: Achado) => 
 
 const ITEM = 'w-full rounded-md px-3 py-2 text-left text-sm hover:bg-realce'
 
-/** Botão no alto de todas as telas. Ctrl+K também abre. */
+/** Botão no alto de todas as telas. A tecla dela, de fábrica Ctrl+K, também abre. */
 export function BuscaGeral() {
   const [aberta, setAberta] = useState(false)
+  const tecla = useAtalhos().tecla('BUSCA_GERAL')
 
-  useEffect(() => {
-    function aoTeclar(evento: KeyboardEvent) {
-      if (!(evento.ctrlKey || evento.metaKey) || evento.key.toLowerCase() !== 'k') return
-      evento.preventDefault()
-      // Sobre outra janela aberta, a busca não entra.
-      if (!document.querySelector('dialog[open]')) setAberta(true)
-    }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  }, [])
+  useAtalho(tecla, () => {
+    // Sobre outra janela aberta, a busca não entra.
+    if (!document.querySelector('dialog[open]')) setAberta(true)
+  })
 
   return (
     <>
       <button
         type="button"
         onClick={() => setAberta(true)}
-        title="Buscar em tudo (Ctrl+K)"
+        title={`Buscar em tudo (${tecla})`}
         aria-label="Buscar em tudo"
         className="inline-flex items-center gap-2 rounded-md p-2 text-sm hover:bg-realce"
       >

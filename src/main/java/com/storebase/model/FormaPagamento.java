@@ -16,6 +16,9 @@ public record FormaPagamento(String codigo, String nome, Integer maximoParcelas,
         this(codigo, nome, maximoParcelas, ativo, false, 30);
     }
 
+    /** O que fica na venda paga em mais de uma forma; as partes estao em pagamento_venda. */
+    public static final String VARIAS = "VARIAS";
+
     /** Venda paga so com o credito do cliente. Nao fica no cadastro nem aparece entre as opcoes. */
     public static final FormaPagamento CREDITO_DO_CLIENTE =
             new FormaPagamento("CREDITO_DO_CLIENTE", "Crédito do cliente", 1, true);

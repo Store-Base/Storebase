@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import com.storebase.util.Dinheiro;
+import com.storebase.util.UsuarioAtual;
 import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.Comprovante;
@@ -25,7 +26,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/vendas")
-@PreAuthorize(Acesso.VENDAS)
+@PreAuthorize(Acesso.VENDER)
 public class VendaController {
 
     @Autowired
@@ -46,7 +47,8 @@ public class VendaController {
             if (dataInicio != null && !dataInicio.isBlank() && dia.compareTo(dataInicio) < 0) continue;
             if (dataFim != null && !dataFim.isBlank() && dia.compareTo(dataFim) > 0) continue;
             if (formaPagamento != null && !formaPagamento.isBlank()
-                    && !formaPagamento.equals(v.getFormaPagamento())) continue;
+                    && !formaPagamento.equals(v.getFormaPagamento())
+                    && v.getPagamentos().stream().noneMatch(p -> formaPagamento.equals(p.formaPagamento()))) continue;
             filtradas.add(v);
         }
 
@@ -119,9 +121,18 @@ public class VendaController {
         }
         venda.setItens(itens);
 
+        venda.setValorRecebido(Dinheiro.ler(body.get("valorRecebido")));
+        if (body.get("pagamentos") instanceof List<?> partes) {
+            venda.setPagamentos(partes.stream().map(parte -> (Map<?, ?>) parte)
+                    .map(parte -> new Venda.Pagamento((String) parte.get("formaPagamento"),
+                            Dinheiro.ler(parte.get("valor"))))
+                    .toList());
+        }
+
         vendaService.registrarVenda(venda, Boolean.TRUE.equals(body.get("entrega")),
                 Dinheiro.ler(body.get("impostosSomados")),
-                body.get("esperaId") instanceof Number espera ? espera.intValue() : null);
+                body.get("esperaId") instanceof Number espera ? espera.intValue() : null,
+                body.get("autorizacaoId") instanceof Number autorizacao ? autorizacao.intValue() : null);
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id",    venda.getId());
@@ -131,15 +142,15 @@ public class VendaController {
     }
 
     /** @param formaDevolucao como o dinheiro voltou ao cliente; nula, a mesma forma da venda */
-    public record Cancelamento(String motivo, String formaDevolucao) {
+    public record Cancelamento(String motivo, String formaDevolucao, Integer autorizacaoId) {
     }
 
     @Operation(summary = "Cancela a venda, devolve os itens ao estoque e o credito usado ao cliente")
     @PostMapping("/{id}/cancelar")
-    @PreAuthorize(Acesso.ADMINISTRADOR)
     public Venda cancelar(@PathVariable int id, @RequestBody Cancelamento cancelamento, Authentication usuario) {
         return vendaService.cancelar(id, cancelamento.motivo(), cancelamento.formaDevolucao(),
-                Integer.parseInt(usuario.getName()));
+                Integer.parseInt(usuario.getName()), cancelamento.autorizacaoId(),
+                UsuarioAtual.ehAdministrador(usuario));
     }
 
     @GetMapping("/{id}/comprovante")

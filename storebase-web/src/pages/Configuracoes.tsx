@@ -1,10 +1,14 @@
 import { useState } from 'react'
+import { useAuth } from '../hooks/useAuth'
+import { buscarConfiguracaoAutorizacao } from '../services/autorizacoes'
+import { listarFuncionarios } from '../services/funcionarios'
 import { ConfiguracaoAtendimento } from '../components/configuracoes/ConfiguracaoAtendimento'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
 import { ConfiguracaoNfce } from '../components/configuracoes/ConfiguracaoNfce'
 import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
+import { ConfiguracaoSenhaGerente } from '../components/configuracoes/ConfiguracaoSenhaGerente'
 import { ConfiguracaoTransferencia } from '../components/configuracoes/ConfiguracaoTransferencia'
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
@@ -21,7 +25,17 @@ async function consultarEmitente() {
   return { emitente: await buscarEmitente() }
 }
 
+// Só o administrador vê e muda, e só ele lista os funcionários.
+async function consultarSenhaGerente() {
+  const [inicial, funcionarios] = await Promise.all([
+    buscarConfiguracaoAutorizacao(),
+    listarFuncionarios(),
+  ])
+  return { inicial, funcionarios }
+}
+
 export function Configuracoes() {
+  const administrador = useAuth().sessao?.cargo === 'ADMINISTRADOR'
   const [versaoAviso, setVersaoAviso] = useState(0)
 
   return (
@@ -31,6 +45,15 @@ export function Configuracoes() {
           {({ descontoPorItem }) => <ConfiguracaoDesconto porItemInicial={descontoPorItem} />}
         </ResultadoConsulta>
       </Cartao>
+      {administrador && (
+        <Cartao titulo="Senha do gerente">
+          <ResultadoConsulta consultar={consultarSenhaGerente}>
+            {({ inicial, funcionarios }) => (
+              <ConfiguracaoSenhaGerente inicial={inicial} funcionarios={funcionarios} />
+            )}
+          </ResultadoConsulta>
+        </Cartao>
+      )}
       <Cartao titulo="Regime de caixa">
         <ResultadoConsulta consultar={buscarConfiguracaoVenda}>
           {({ regimeCaixa }) => <ConfiguracaoRegimeCaixa inicial={regimeCaixa} />}

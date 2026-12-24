@@ -29,10 +29,10 @@ export async function registrarVenda(venda: VendaEntrada): Promise<RegistroCriad
   return (await http.post<RegistroCriado>('/vendas', venda)).data
 }
 
-/** Só o administrador. Os itens voltam ao estoque, e a venda continua na lista. */
+/** O administrador, ou quem vende com a senha do gerente. Os itens voltam ao estoque, e a venda continua na lista. */
 export async function cancelarVenda(
   id: number,
-  cancelamento: { motivo: string; formaDevolucao?: string },
+  cancelamento: { motivo: string; formaDevolucao?: string; autorizacaoId?: number },
 ): Promise<void> {
   await http.post(`/vendas/${id}/cancelar`, cancelamento)
 }

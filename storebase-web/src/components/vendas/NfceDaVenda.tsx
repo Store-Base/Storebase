@@ -17,7 +17,7 @@ import { CLASSE_CONTROLE } from '../ui/controle'
  */
 export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada: boolean }) {
   const { pode } = useAcesso()
-  const podeEmitir = pode('/vendas') || pode('/vendas/nova')
+  const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv')
   const consultar = useCallback(
     () =>
       Promise.all([
@@ -33,6 +33,46 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
   const [nfce, ativa] = dados ?? []
 
   if (!nfce && (!ativa || cancelada)) return null
+
+  const escolhaDoPapel = (
+    <>
+      <label htmlFor={idBobina} className="text-sm font-medium">
+        Papel do cupom
+      </label>
+      <div className="w-44">
+        <select
+          id={idBobina}
+          className={CLASSE_CONTROLE}
+          value={bobina}
+          onChange={(evento) => {
+            setBobina(evento.target.value as Papel)
+            gravarPapel('cupom', evento.target.value as Papel)
+          }}
+        >
+          {BOBINAS.map((papel) => (
+            <option key={papel} value={papel}>
+              {NOME_PAPEL[papel]}
+            </option>
+          ))}
+        </select>
+      </div>
+    </>
+  )
+
+  // A janela de impressão abre já no clique, e só depois a nota é emitida.
+  async function emitirEImprimir() {
+    setOcupado(true)
+    await imprimirOuBaixar(
+      async () => {
+        const nota = await emitirNfce(vendaId)
+        return (await import('../../utils/pdf/danfe')).gerarDanfe(nota, bobina)
+      },
+      `danfe-nfce-venda-${vendaId}`,
+      true,
+    )
+    recarregar()
+    setOcupado(false)
+  }
 
   async function emitir() {
     setOcupado(true)
@@ -90,26 +130,7 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor={idBobina} className="text-sm font-medium">
-              Papel do cupom
-            </label>
-            <div className="w-44">
-              <select
-                id={idBobina}
-                className={CLASSE_CONTROLE}
-                value={bobina}
-                onChange={(evento) => {
-                  setBobina(evento.target.value as Papel)
-                  gravarPapel('cupom', evento.target.value as Papel)
-                }}
-              >
-                {BOBINAS.map((papel) => (
-                  <option key={papel} value={papel}>
-                    {NOME_PAPEL[papel]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {escolhaDoPapel}
             <Botao variante="secundario" onClick={() => void danfe(nfce, true)}>
               <Printer aria-hidden className="size-4" /> Imprimir DANFE
             </Botao>
@@ -122,8 +143,12 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
           </div>
         </>
       ) : (
-        <div>
-          <Botao variante="secundario" carregando={ocupado} onClick={() => void emitir()}>
+        <div className="flex flex-wrap items-center gap-2">
+          {escolhaDoPapel}
+          <Botao variante="secundario" carregando={ocupado} onClick={() => void emitirEImprimir()}>
+            <Printer aria-hidden className="size-4" /> Emitir e imprimir cupom
+          </Botao>
+          <Botao variante="secundario" disabled={ocupado} onClick={() => void emitir()}>
             <ReceiptText aria-hidden className="size-4" /> Emitir NFC-e
           </Botao>
         </div>

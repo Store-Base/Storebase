@@ -116,12 +116,30 @@ public class RelatorioVendasService {
             if (venda.getCreditoUsado().signum() > 0) {
                 somarPagamento(grupos, nomes, credito.codigo(), noCredito);
             }
-            if (venda.getCreditoUsado().compareTo(venda.getValorTotal()) < 0 || venda.getCreditoUsado().signum() == 0) {
+            if (!venda.getPagamentos().isEmpty()) {
+                dividirEntreFormas(venda, venda.getValorLiquido().subtract(noCredito))
+                        .forEach(parte -> somarPagamento(grupos, nomes, parte.formaPagamento(), parte.valor()));
+            } else if (venda.getCreditoUsado().compareTo(venda.getValorTotal()) < 0 || venda.getCreditoUsado().signum() == 0) {
                 somarPagamento(grupos, nomes, Objects.requireNonNullElse(venda.getFormaPagamento(), SEM_FORMA),
                         venda.getValorLiquido().subtract(noCredito));
             }
         }
         return grupos.values().stream().sorted(PELO_TOTAL).toList();
+    }
+
+    /** Na venda com devolucao, cada forma fica com a mesma proporcao; a ultima leva o que sobrar dos centavos. */
+    private static List<Venda.Pagamento> dividirEntreFormas(Venda venda, BigDecimal valor) {
+        BigDecimal pago = Dinheiro.somar(venda.getPagamentos(), Venda.Pagamento::valor);
+        List<Venda.Pagamento> partes = new ArrayList<>();
+        BigDecimal resta = valor;
+        for (int i = 0; i < venda.getPagamentos().size(); i++) {
+            Venda.Pagamento pagamento = venda.getPagamentos().get(i);
+            BigDecimal parte = i == venda.getPagamentos().size() - 1 ? resta
+                    : pagamento.valor().multiply(valor).divide(pago, 2, java.math.RoundingMode.HALF_UP);
+            resta = resta.subtract(parte);
+            partes.add(new Venda.Pagamento(pagamento.formaPagamento(), parte));
+        }
+        return partes;
     }
 
     private static void somarPagamento(Map<String, Grupo> grupos, Map<String, String> nomes, String codigo,

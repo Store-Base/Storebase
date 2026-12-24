@@ -160,14 +160,20 @@ public class NfceService {
             pagamentos.add(new DadosNfce.Pagamento("05", FormaPagamento.CREDITO_DO_CLIENTE.nome(), credito, false));
         }
         BigDecimal resto = venda.getValorTotal().subtract(credito);
-        if (resto.signum() > 0 || pagamentos.isEmpty()) {
-            Optional<FormaPagamento> forma = formaPagamentoRepository.buscar(venda.getFormaPagamento());
-            boolean aPrazo = forma.map(FormaPagamento::aPrazo).orElse(false);
-            String codigo = aPrazo ? "05" : CODIGOS_PAGAMENTO.getOrDefault(venda.getFormaPagamento(), "99");
-            pagamentos.add(new DadosNfce.Pagamento(codigo,
-                    forma.map(FormaPagamento::nome).orElse(venda.getFormaPagamento()), resto, aPrazo));
+        if (!venda.getPagamentos().isEmpty()) {
+            venda.getPagamentos().forEach(parte ->
+                    pagamentos.add(pagamento(parte.formaPagamento(), parte.valor())));
+        } else if (resto.signum() > 0 || pagamentos.isEmpty()) {
+            pagamentos.add(pagamento(venda.getFormaPagamento(), resto));
         }
         return pagamentos;
+    }
+
+    private DadosNfce.Pagamento pagamento(String codigoForma, BigDecimal valor) {
+        Optional<FormaPagamento> forma = formaPagamentoRepository.buscar(codigoForma);
+        boolean aPrazo = forma.map(FormaPagamento::aPrazo).orElse(false);
+        String codigo = aPrazo ? "05" : CODIGOS_PAGAMENTO.getOrDefault(codigoForma, "99");
+        return new DadosNfce.Pagamento(codigo, forma.map(FormaPagamento::nome).orElse(codigoForma), valor, aPrazo);
     }
 
     public Optional<Nfce> buscarPorVenda(int vendaId) {

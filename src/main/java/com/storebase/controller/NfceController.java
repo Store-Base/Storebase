@@ -24,7 +24,7 @@ public class NfceController {
     private NfceService nfceService;
 
     @GetMapping("/nfce/configuracao")
-    @PreAuthorize(Acesso.VENDAS + " or " + Acesso.CONFIGURACOES)
+    @PreAuthorize(Acesso.VENDER + " or " + Acesso.CONFIGURACOES)
     public ConfiguracaoNfce configuracao() {
         return nfceService.configuracao();
     }
@@ -37,7 +37,7 @@ public class NfceController {
     }
 
     @PostMapping("/vendas/{id}/nfce")
-    @PreAuthorize(Acesso.VENDAS)
+    @PreAuthorize(Acesso.VENDER)
     public ResponseEntity<Nfce> emitir(@PathVariable int id, Authentication usuario) {
         return ResponseEntity.status(201).body(nfceService.emitir(id, Integer.parseInt(usuario.getName())));
     }

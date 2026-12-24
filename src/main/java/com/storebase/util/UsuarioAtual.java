@@ -14,4 +14,9 @@ public final class UsuarioAtual {
         return autenticacao != null && autenticacao.getName().matches("\\d+")
                 ? Integer.valueOf(autenticacao.getName()) : null;
     }
+
+    public static boolean ehAdministrador(Authentication autenticacao) {
+        return autenticacao.getAuthorities().stream()
+                .anyMatch(autoridade -> "ROLE_ADMINISTRADOR".equals(autoridade.getAuthority()));
+    }
 }

@@ -7,6 +7,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   VENDA: 'Venda',
   ESTOQUE: 'Estoque',
   CREDITO: 'Crédito do cliente',
+  AUTORIZACAO: 'Senha do gerente',
   PRODUTO: 'Produto',
   CLIENTE: 'Cliente',
   FUNCIONARIO: 'Funcionário',
@@ -43,10 +44,11 @@ export const NOME_ACAO: Record<AcaoAuditoria, string> = {
   SAIDA: 'Saída',
   AJUSTE: 'Ajuste',
   TRANSFERENCIA: 'Transferência',
+  AUTORIZADA: 'Autorizada',
 }
 
 /** Acontecimentos da loja: trazem detalhes, e não a comparação de um cadastro. */
-export const EH_ACONTECIMENTO: EntidadeAuditoria[] = ['VENDA', 'ESTOQUE', 'CREDITO']
+export const EH_ACONTECIMENTO: EntidadeAuditoria[] = ['VENDA', 'ESTOQUE', 'CREDITO', 'AUTORIZACAO']
 
 /** As colunas do banco. A que não estiver aqui aparece com o próprio nome. */
 const NOME_CAMPO: Record<string, string> = {
@@ -55,6 +57,8 @@ const NOME_CAMPO: Record<string, string> = {
   itens: 'Itens',
   loja: 'Loja',
   motivo: 'Motivo',
+  autorizador: 'Autorizado por',
+  detalhe: 'Detalhe',
   quantidade: 'Quantidade',
   altura: 'Altura (mm)',
   ativa: 'Ativa',

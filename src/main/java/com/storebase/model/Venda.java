@@ -28,6 +28,12 @@ public class Venda {
     private LocalDateTime canceladaEm; // nulo enquanto a venda vale
     private String canceladaPor;
     private String motivoCancelamento;
+    private List<Pagamento> pagamentos = List.of(); // so na venda paga em mais de uma forma
+    private BigDecimal valorRecebido; // dinheiro entregue pelo cliente; nulo quando nao informado
+
+    /** Parte da venda paga numa forma. */
+    public record Pagamento(String formaPagamento, BigDecimal valor) {
+    }
 
     public Venda() {
         this.itens = new ArrayList<>();
@@ -111,6 +117,27 @@ public class Venda {
 
     public String getMotivoCancelamento() { return motivoCancelamento; }
     public void setMotivoCancelamento(String motivoCancelamento) { this.motivoCancelamento = motivoCancelamento; }
+
+    public List<Pagamento> getPagamentos() { return pagamentos; }
+    public void setPagamentos(List<Pagamento> pagamentos) { this.pagamentos = pagamentos == null ? List.of() : pagamentos; }
+
+    public BigDecimal getValorRecebido() { return valorRecebido; }
+    public void setValorRecebido(BigDecimal valorRecebido) { this.valorRecebido = valorRecebido == null ? null : Dinheiro.arredondar(valorRecebido); }
+
+    /** A parte paga em dinheiro, sem o credito. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public BigDecimal getValorEmDinheiro() {
+        if (!pagamentos.isEmpty()) {
+            return Dinheiro.somar(pagamentos.stream().filter(p -> "DINHEIRO".equals(p.formaPagamento())).toList(),
+                    Pagamento::valor);
+        }
+        return "DINHEIRO".equals(formaPagamento) ? Dinheiro.arredondar(valorTotal.subtract(creditoUsado))
+                : Dinheiro.ZERO;
+    }
+
+    public BigDecimal getTroco() {
+        return valorRecebido == null ? null : Dinheiro.arredondar(valorRecebido.subtract(getValorEmDinheiro()));
+    }
 
     public boolean isCancelada() { return canceladaEm != null; }
 

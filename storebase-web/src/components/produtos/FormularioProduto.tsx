@@ -3,13 +3,14 @@ import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarCategorias } from '../../services/categorias'
 import { listarCodigosFiscais } from '../../services/tributos'
-import { atualizarProduto, cadastrarProduto } from '../../services/produtos'
+import { atualizarProduto, cadastrarProduto, salvarFotoProduto } from '../../services/produtos'
 import type { Produto, Promocao } from '../../types'
 import { dataIso } from '../../utils/datas'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
 import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatadores'
 import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 import { CodigosDoProduto } from './CodigosDoProduto'
+import { FotoDoProduto } from './FotoDoProduto'
 
 interface FormularioProdutoProps {
   /** Sem produto, o formulário cadastra um novo. */
@@ -109,6 +110,8 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   const [aba, setAba] = useState<'dados' | 'impostos'>('dados')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  /** Indefinida enquanto a foto não muda; nula para tirar. */
+  const [foto, setFoto] = useState<string | null>()
   const ncmAtual = soNumeros(produto?.ncm ?? '')
   const promocaoAtual = produto?.promocao ?? null
   const temPromocao = Boolean(
@@ -185,12 +188,15 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
     }
     setSalvando(true)
     try {
+      let id = produto?.id
       if (produto) {
         const quantidadeAnterior = produto.quantidadeEstoque
         await atualizarProduto(produto.id, { ...entrada, quantidadeAnterior })
       } else {
-        await cadastrarProduto(entrada)
+        id = await cadastrarProduto(entrada)
       }
+      // O produto já está salvo: se só a foto falhar, o aviso aparece e dá para tentar na edição.
+      if (foto !== undefined) await salvarFotoProduto(id!, foto).catch(() => {})
       toast.success(produto ? 'Produto atualizado.' : 'Produto cadastrado.')
       aoSalvar()
     } catch {
@@ -243,6 +249,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                       if (evento.key === 'Enter') evento.preventDefault()
                     },
                   })}
+                  <FotoDoProduto produtoId={produto?.id} nova={foto} aoMudar={setFoto} />
                   {campo('marca', 'Marca', { maxLength: 100 })}
                   <div>
                     <Selecao

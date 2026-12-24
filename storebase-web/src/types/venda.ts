@@ -57,6 +57,16 @@ export interface Venda {
   /** O total menos o devolvido. Zero na cancelada. */
   valorLiquido: number
   observacoes: string | null
+  /** Só na venda paga em mais de uma forma. */
+  pagamentos: PagamentoVenda[]
+  /** Dinheiro entregue pelo cliente, quando informado. */
+  valorRecebido: number | null
+  troco: number | null
+}
+
+export interface PagamentoVenda {
+  formaPagamento: string
+  valor: number
 }
 
 export interface FiltroVendas {
@@ -84,6 +94,11 @@ export interface VendaEntrada {
   /** Quando cobre a venda inteira, o servidor ignora a forma de pagamento. */
   creditoUsado?: number
   observacoes?: string | null
+  /** Com duas ou mais, a venda é à vista e cada parte entra na sua forma. */
+  pagamentos?: PagamentoVenda[]
+  valorRecebido?: number
+  /** A senha do gerente para o desconto acima do limite. */
+  autorizacaoId?: number
   /** O que a tela mostrou. Se o cálculo do servidor for outro, ele recusa a venda. */
   impostosSomados?: number
   /** Verdadeiro grava os tributos com o município do cliente como destino; falso, com o da loja. */

@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import java.math.BigDecimal;
+import com.storebase.model.Autorizacao;
 import com.storebase.model.Comprovante;
 import com.storebase.model.ContaReceber;
 import com.storebase.model.FormaPagamento;
@@ -18,10 +19,14 @@ import com.storebase.util.CondicaoPagamento;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 @Service
 public class VendaService {
@@ -59,6 +64,9 @@ public class VendaService {
     @Autowired
     private VendaEsperaService vendaEsperaService;
 
+    @Autowired
+    private AutorizacaoService autorizacaoService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -67,16 +75,23 @@ public class VendaService {
      */
     @Transactional
     public void registrarVenda(Venda venda, boolean entrega, BigDecimal impostosConferidos) {
-        registrar(venda, false, entrega, impostosConferidos);
+        registrar(venda, false, entrega, impostosConferidos, null);
     }
 
     /** A venda retomada sai da lista das nao finalizadas na mesma transacao, para nao ser faturada duas vezes. */
     @Transactional
     public void registrarVenda(Venda venda, boolean entrega, BigDecimal impostosConferidos, Integer esperaId) {
+        registrarVenda(venda, entrega, impostosConferidos, esperaId, null);
+    }
+
+    /** @param autorizacaoId a senha do gerente para o desconto acima do limite; nula, o limite vale */
+    @Transactional
+    public void registrarVenda(Venda venda, boolean entrega, BigDecimal impostosConferidos, Integer esperaId,
+                               Integer autorizacaoId) {
         if (esperaId != null) {
             vendaEsperaService.concluir(esperaId);
         }
-        registrar(venda, false, entrega, impostosConferidos);
+        registrar(venda, false, entrega, impostosConferidos, autorizacaoId);
     }
 
     /**
@@ -85,10 +100,11 @@ public class VendaService {
      */
     @Transactional
     public void registrarVendaDeOrcamento(Venda venda, boolean entrega, BigDecimal impostosConferidos) {
-        registrar(venda, true, entrega, impostosConferidos);
+        registrar(venda, true, entrega, impostosConferidos, null);
     }
 
-    private void registrar(Venda venda, boolean deOrcamento, boolean entrega, BigDecimal impostosConferidos) {
+    private void registrar(Venda venda, boolean deOrcamento, boolean entrega, BigDecimal impostosConferidos,
+                           Integer autorizacaoId) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
             throw new IllegalArgumentException("A venda deve conter ao menos um item.");
         }
@@ -126,7 +142,9 @@ public class VendaService {
         venda.calcularTotal();
         BigDecimal somaItens = Dinheiro.arredondar(venda.getValorTotal());
         if (!deOrcamento) {
-            venda.setDesconto(descontoService.conferir(venda.getDesconto(), itensDoDesconto(venda)));
+            venda.setDesconto(autorizacaoId == null
+                    ? descontoService.conferir(venda.getDesconto(), itensDoDesconto(venda))
+                    : descontoService.conferir(venda.getDesconto(), itensDoDesconto(venda), true));
         }
         CondicaoPagamento.validarDesconto(venda.getDesconto(), somaItens);
 
@@ -158,6 +176,14 @@ public class VendaService {
                                 + " (alterado por outra venda ao mesmo tempo).");
             }
         }
+        venda.getPagamentos().forEach(parte -> vendaRepository.inserirPagamento(vendaId, parte));
+        if (autorizacaoId != null) {
+            autorizacaoService.usar(autorizacaoId, Autorizacao.Acao.DESCONTO, venda.getFuncionario().getId(),
+                    venda.getDesconto(), venda.getItens().stream()
+                            .map(item -> new Autorizacao.Item(item.getProduto().getId(), item.getQuantidade(),
+                                    item.getDescontoUnitario()))
+                            .toList(), null, vendaId);
+        }
         tributosService.gravar(vendaId, tributos);
         faturar(venda);
         caixaService.registrarVenda(venda);
@@ -174,6 +200,13 @@ public class VendaService {
         BigDecimal valor = venda.getValorTotal().subtract(venda.getCreditoUsado());
         int clienteId = venda.getCliente().getId();
         int funcionarioId = venda.getFuncionario().getId();
+        if (!venda.getPagamentos().isEmpty()) {
+            // Cada forma vira uma conta ja quitada, para a baixa dizer como o dinheiro entrou.
+            venda.getPagamentos().forEach(parte -> contaReceberService.faturarPaga(venda.getId(), clienteId,
+                    parte.valor(), 1, parte.formaPagamento(), formaPagamentoService.nome(parte.formaPagamento()),
+                    funcionarioId));
+            return;
+        }
         String forma = venda.getFormaPagamento() == null ? "DINHEIRO" : venda.getFormaPagamento();
         formaPagamentoService.buscarAPrazo(forma).ifPresentOrElse(
                 aPrazo -> contaReceberService.gerarDaVenda(venda.getId(), clienteId, valor, venda.getParcelas(),
@@ -196,7 +229,13 @@ public class VendaService {
         if (credito.compareTo(aPagar) > 0) {
             throw new IllegalArgumentException("O crédito usado não pode passar do valor da venda.");
         }
-        if (credito.signum() > 0 && credito.compareTo(aPagar) == 0) {
+        if (venda.getPagamentos().size() == 1) {
+            venda.setFormaPagamento(venda.getPagamentos().get(0).formaPagamento());
+            venda.setPagamentos(null);
+        }
+        if (!venda.getPagamentos().isEmpty()) {
+            dividirPagamento(venda, Dinheiro.arredondar(aPagar.subtract(credito)));
+        } else if (credito.signum() > 0 && credito.compareTo(aPagar) == 0) {
             venda.setFormaPagamento(FormaPagamento.CREDITO_DO_CLIENTE.codigo());
             venda.setParcelas(1);
             venda.setTaxaJuros(Dinheiro.ZERO);
@@ -208,6 +247,49 @@ public class VendaService {
         }
         venda.setValorTotal(Dinheiro.arredondar(credito.add(
                 Dinheiro.total(aPagar, credito, venda.getParcelas(), venda.getTaxaJuros()))));
+        conferirRecebido(venda);
+    }
+
+    /** Em mais de uma forma, a venda e a vista: cada parte entra na hora, sem parcelas nem juros. */
+    private void dividirPagamento(Venda venda, BigDecimal aDividir) {
+        Set<String> formas = new HashSet<>();
+        List<Venda.Pagamento> partes = new ArrayList<>();
+        for (Venda.Pagamento parte : venda.getPagamentos()) {
+            formaPagamentoService.validar(parte.formaPagamento(), 1);
+            if (formaPagamentoService.buscarAPrazo(parte.formaPagamento()).isPresent()) {
+                throw new IllegalArgumentException("Venda a prazo não pode ser dividida com outra forma.");
+            }
+            if (!formas.add(parte.formaPagamento())) {
+                throw new IllegalArgumentException("Cada forma de pagamento entra uma vez só.");
+            }
+            BigDecimal valor = Dinheiro.arredondar(parte.valor());
+            if (valor.signum() <= 0) {
+                throw new IllegalArgumentException("Informe o valor de cada forma de pagamento.");
+            }
+            partes.add(new Venda.Pagamento(parte.formaPagamento(), valor));
+        }
+        BigDecimal soma = Dinheiro.somar(partes, Venda.Pagamento::valor);
+        if (soma.compareTo(aDividir) != 0) {
+            throw new IllegalArgumentException("As formas de pagamento somam " + Dinheiro.formatar(soma)
+                    + ", e a venda é de " + Dinheiro.formatar(aDividir) + ".");
+        }
+        venda.setPagamentos(partes);
+        venda.setFormaPagamento(FormaPagamento.VARIAS);
+        venda.setParcelas(1);
+        venda.setTaxaJuros(Dinheiro.ZERO);
+    }
+
+    private void conferirRecebido(Venda venda) {
+        if (venda.getValorRecebido() == null) {
+            return;
+        }
+        BigDecimal emDinheiro = venda.getValorEmDinheiro();
+        if (emDinheiro.signum() == 0) {
+            venda.setValorRecebido(null);
+        } else if (venda.getValorRecebido().compareTo(emDinheiro) < 0) {
+            throw new IllegalArgumentException("O valor recebido é menor que a parte em dinheiro, de "
+                    + Dinheiro.formatar(emDinheiro) + ".");
+        }
     }
 
     /**
@@ -216,6 +298,19 @@ public class VendaService {
      *
      * @param forma como o dinheiro voltou, para o caixa; nula, vale a forma da venda
      */
+    @Transactional
+    public Venda cancelar(int id, String motivo, String forma, int funcionarioId, Integer autorizacaoId,
+                          boolean administrador) {
+        if (!administrador) {
+            if (autorizacaoId == null
+                    || !autorizacaoService.buscarConfiguracao().pede(Autorizacao.Acao.CANCELAR_VENDA)) {
+                throw new AccessDeniedException("Só o administrador cancela vendas.");
+            }
+            autorizacaoService.usar(autorizacaoId, Autorizacao.Acao.CANCELAR_VENDA, funcionarioId, null, null, id, id);
+        }
+        return cancelar(id, motivo, forma, funcionarioId);
+    }
+
     @Transactional
     public Venda cancelar(int id, String motivo, String forma, int funcionarioId) {
         String texto = TextoUtil.limitar(motivo, 255);

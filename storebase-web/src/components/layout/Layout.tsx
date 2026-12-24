@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { AtalhosProvider } from '../../contexts/AtalhosProvider'
 import { FormasPagamentoProvider } from '../../contexts/FormasPagamentoProvider'
 import { LocalProvider } from '../../contexts/LocalProvider'
 import { RegimeCaixaProvider } from '../../contexts/RegimeCaixaProvider'
@@ -8,6 +9,19 @@ import { Cabecalho } from './Cabecalho'
 import { MenuLateral } from './MenuLateral'
 
 const ID_MENU = 'menu-lateral'
+
+/** O que toda tela com login consulta, com menu ou sem (o PDV). */
+export function Provedores({ children }: { children: ReactNode }) {
+  return (
+    <LocalProvider>
+      <RegimeCaixaProvider>
+        <AtalhosProvider>
+          <FormasPagamentoProvider>{children}</FormasPagamentoProvider>
+        </AtalhosProvider>
+      </RegimeCaixaProvider>
+    </LocalProvider>
+  )
+}
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -27,8 +41,7 @@ export function Layout() {
   }, [menuAberto])
 
   return (
-    <LocalProvider>
-    <RegimeCaixaProvider>
+    <Provedores>
       <div className="flex min-h-dvh">
         <title>{`${titulo} | StoreBase`}</title>
         <a
@@ -56,13 +69,10 @@ export function Layout() {
             refBotaoMenu={refBotaoMenu}
           />
           <main id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-6">
-            <FormasPagamentoProvider>
-              <Outlet />
-            </FormasPagamentoProvider>
+            <Outlet />
           </main>
         </div>
       </div>
-    </RegimeCaixaProvider>
-    </LocalProvider>
+    </Provedores>
   )
 }

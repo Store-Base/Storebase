@@ -62,6 +62,12 @@ export function conteudoDaVenda(
       ...(resumo.parcelas > 1
         ? [{ nome: 'Parcelas', valor: `${resumo.parcelas}x de ${formatarMoeda(resumo.valorParcela)}` }]
         : []),
+      ...(venda.valorRecebido !== null && venda.troco !== null
+        ? [
+            { nome: 'Recebido em dinheiro', valor: formatarMoeda(venda.valorRecebido) },
+            { nome: 'Troco', valor: formatarMoeda(venda.troco) },
+          ]
+        : []),
     ],
     tributos: porTributo
       ? [

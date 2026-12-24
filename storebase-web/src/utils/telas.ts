@@ -6,6 +6,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     titulo: 'Loja',
     telas: [
       ['VENDAS', 'Vendas'],
+      ['PDV', 'PDV (frente de caixa)'],
       ['VENDAS_ESPERA', 'Vendas não finalizadas'],
       ['ORCAMENTOS', 'Orçamentos'],
       ['ORDENS_SERVICO', 'Ordens de serviço'],
@@ -64,6 +65,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['MATRIZ_TRIBUTARIA', 'Matriz tributária'],
       ['EMPRESAS', 'Empresas'],
       ['CONFIGURACOES', 'Configurações'],
+      ['ATALHOS', 'Central de atalhos'],
       ['AUDITORIA', 'Auditoria'],
     ],
   },
@@ -72,7 +74,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
 /** Ponto de partida no cadastro, igual ao do servidor. O administrador tem sempre todas. */
 export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
   ADMINISTRADOR: GRUPOS_TELAS.flatMap(({ telas }) => telas.map(([codigo]) => codigo)),
-  VENDEDOR: ['VENDAS', 'VENDAS_ESPERA', 'ORCAMENTOS', 'ORDENS_SERVICO', 'DEVOLUCOES', 'CAIXA', 'CLIENTES'],
+  VENDEDOR: ['VENDAS', 'PDV', 'VENDAS_ESPERA', 'ORCAMENTOS', 'ORDENS_SERVICO', 'DEVOLUCOES', 'CAIXA', 'CLIENTES'],
   GERENTE_ESTOQUE: [
     'PRODUTOS',
     'CATEGORIAS',

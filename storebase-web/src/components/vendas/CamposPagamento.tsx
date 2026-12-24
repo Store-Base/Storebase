@@ -1,17 +1,26 @@
 import { useId } from 'react'
+import type { Divisao } from '../../hooks/useDivisao'
 import type { Desconto } from '../../hooks/useDesconto'
 import type { Pagamento } from '../../hooks/usePagamento'
 import { formatarMoeda } from '../../utils/formatadores'
-import { Botao, Campo, Selecao } from '../ui'
+import { Botao, CaixaMarcar, Campo, Selecao } from '../ui'
 import { CampoDesconto } from './CampoDesconto'
+import { PagamentoDividido } from './PagamentoDividido'
 
 interface CamposPagamentoProps {
   desconto: Desconto
   pagamento: Pagamento
   mostrarErros: boolean
+  /** Só na venda: o orçamento não divide nem dá troco. */
+  divisao?: Divisao
 }
 
-export function CamposPagamento({ desconto, pagamento, mostrarErros }: CamposPagamentoProps) {
+export function CamposPagamento({
+  desconto,
+  pagamento,
+  mostrarErros,
+  divisao,
+}: CamposPagamentoProps) {
   const {
     campos,
     formas,
@@ -82,6 +91,30 @@ export function CamposPagamento({ desconto, pagamento, mostrarErros }: CamposPag
         </p>
       ) : (
         <>
+          {divisao && formas.filter(({ aPrazo, ativo }) => !aPrazo && ativo).length > 1 && (
+            <CaixaMarcar
+              rotulo="Dividir em mais de uma forma"
+              checked={divisao.partes !== undefined}
+              onChange={(evento) => {
+                if (!evento.target.checked) {
+                  divisao.setPartes(undefined)
+                  return
+                }
+                const aVista = formas.filter(({ aPrazo, ativo }) => !aPrazo && ativo)
+                const primeira = aVista.find(({ codigo }) => codigo === campos.forma) ?? aVista[0]
+                const segunda = aVista.find(({ codigo }) => codigo !== primeira.codigo)!
+                setParcelas(1)
+                divisao.setPartes([
+                  { forma: primeira.codigo, valor: '' },
+                  { forma: segunda.codigo, valor: '' },
+                ])
+              }}
+            />
+          )}
+          {divisao?.partes ? (
+            <PagamentoDividido divisao={divisao} formas={formas} mostrarErros={mostrarErros} />
+          ) : (
+            <>
           <Selecao
             rotulo="Forma de pagamento"
             opcoes={formas.map(({ codigo, nome, ativo }) => ({
@@ -118,6 +151,27 @@ export function CamposPagamento({ desconto, pagamento, mostrarErros }: CamposPag
               onChange={(evento) => setTaxa(evento.target.value)}
               erro={mostrarErros ? erros.taxa : undefined}
             />
+          )}
+            </>
+          )}
+          {divisao && divisao.emDinheiro > 0 && (
+            <>
+              <Campo
+                rotulo="Valor recebido em dinheiro (R$, opcional)"
+                type="number"
+                min={0}
+                step={0.01}
+                inputMode="decimal"
+                value={divisao.recebido}
+                onChange={(evento) => divisao.setRecebido(evento.target.value)}
+                erro={divisao.erroRecebido}
+              />
+              {divisao.troco !== undefined && (
+                <p role="status" className="text-2xl font-bold tabular-nums">
+                  Troco {formatarMoeda(divisao.troco)}
+                </p>
+              )}
+            </>
           )}
         </>
       )}

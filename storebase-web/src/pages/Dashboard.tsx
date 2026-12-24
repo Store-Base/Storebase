@@ -17,6 +17,7 @@ const PAINEIS: Record<Cargo, { titulo: string; Painel: ComponentType }> = {
 }
 
 const ATALHOS = [
+  '/pdv',
   '/vendas/nova',
   '/orcamentos',
   '/caixa',

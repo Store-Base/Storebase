@@ -104,6 +104,11 @@ public class CaixaService {
         if (formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).isPresent()) {
             return; // O dinheiro da venda a prazo entra na baixa da conta.
         }
+        if (!venda.getPagamentos().isEmpty()) {
+            venda.getPagamentos().forEach(parte -> lancar(Tipo.VENDA, parte.formaPagamento(), parte.valor(),
+                    venda.getId(), null, venda.getFuncionario().getId(), null));
+            return;
+        }
         lancar(Tipo.VENDA, venda.getFormaPagamento(), Dinheiro.arredondar(venda.getValorTotal().subtract(venda.getCreditoUsado())),
                 venda.getId(), null, venda.getFuncionario().getId(), null);
     }
@@ -116,15 +121,30 @@ public class CaixaService {
      */
     public void registrarEstorno(Venda venda, String forma, BigDecimal valor, Integer devolucaoId, int funcionarioId,
                                  String motivo) {
-        String escolhida = forma == null || forma.isBlank() ? venda.getFormaPagamento() : forma;
-        if (forma != null && !forma.isBlank()
+        Tipo tipo = devolucaoId == null ? Tipo.CANCELAMENTO : Tipo.DEVOLUCAO;
+        boolean semEscolha = forma == null || forma.isBlank() || FormaPagamento.VARIAS.equals(forma);
+        if (semEscolha && !venda.getPagamentos().isEmpty()) {
+            // Volta por onde entrou, o dinheiro primeiro.
+            BigDecimal resta = Dinheiro.arredondar(valor);
+            for (var parte : venda.getPagamentos()) {
+                BigDecimal devolve = resta.min(parte.valor());
+                lancar(tipo, parte.formaPagamento(), devolve.negate(), venda.getId(), devolucaoId, funcionarioId,
+                        motivo);
+                resta = resta.subtract(devolve);
+            }
+            // O que passar do que foi pago assim sai em dinheiro.
+            lancar(tipo, DINHEIRO, resta.negate(), venda.getId(), devolucaoId, funcionarioId, motivo);
+            return;
+        }
+        String escolhida = semEscolha ? venda.getFormaPagamento() : forma;
+        if (!semEscolha
                 && formaPagamentoService.listar().stream().noneMatch(f -> f.codigo().equals(forma))) {
             throw new IllegalArgumentException("Forma de pagamento inválida.");
         }
         if (formaPagamentoService.buscarAPrazo(escolhida).isPresent()) {
             escolhida = DINHEIRO; // O que foi recebido de uma venda a prazo volta em dinheiro, se nada for escolhido.
         }
-        lancar(devolucaoId == null ? Tipo.CANCELAMENTO : Tipo.DEVOLUCAO, escolhida, Dinheiro.arredondar(valor).negate(),
+        lancar(tipo, escolhida, Dinheiro.arredondar(valor).negate(),
                 venda.getId(), devolucaoId, funcionarioId, motivo);
     }
 

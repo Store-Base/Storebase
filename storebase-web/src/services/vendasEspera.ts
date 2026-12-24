@@ -15,6 +15,6 @@ export async function guardarEspera(venda: VendaEsperaEntrada, id?: number): Pro
   else await http.put(`/vendas/espera/${id}`, venda)
 }
 
-export async function descartarEspera(id: number): Promise<void> {
-  await http.delete(`/vendas/espera/${id}`)
+export async function descartarEspera(id: number, autorizacaoId?: number): Promise<void> {
+  await http.delete(`/vendas/espera/${id}`, { params: { autorizacaoId } })
 }
