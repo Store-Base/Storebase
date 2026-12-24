@@ -2,7 +2,9 @@ import { type ComponentType, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout, Provedores } from '../components/layout/Layout'
 import { Carregando } from '../components/ui'
+import { Agenda } from '../pages/Agenda'
 import { Atalhos } from '../pages/Atalhos'
+import { Lixeira } from '../pages/Lixeira'
 import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
@@ -104,6 +106,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/configuracoes': Configuracoes,
   '/auditoria': Auditoria,
   '/atalhos': Atalhos,
+  '/agenda': Agenda,
+  '/lixeira': Lixeira,
 }
 
 /** O PDV ocupa a tela toda: sem menu nem cabeçalho. */

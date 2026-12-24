@@ -1,6 +1,7 @@
-import { ChevronDown, KeyRound, LogOut, Store } from 'lucide-react'
-import { useId, useState } from 'react'
+import { ChevronDown, KeyRound, LogOut, Star, Store } from 'lucide-react'
+import { use, useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { FavoritosContext } from '../../contexts/FavoritosContext'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
 import type { GrupoMenu, Tela } from '../../routes/telas'
@@ -100,7 +101,11 @@ function Grupo({
   telas: Tela[]
   aoNavegar: () => void
 }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const favorito = new URLSearchParams(search).get('favorito')
+  const { favoritos } = use(FavoritosContext)
+  // Só os de relatórios que a pessoa continua podendo abrir.
+  const doGrupo = favoritos.filter(({ tela }) => telas.some(({ caminho }) => caminho === tela))
   const id = useId()
   const [aberto, setAberto] = useState(() =>
     telas.some(({ caminho }) => pathname.startsWith(caminho)),
@@ -123,6 +128,19 @@ function Grupo({
         />
       </button>
       <ul id={id} hidden={!aberto} className="mt-1 ml-5 flex-col gap-1 border-l border-white/20 pl-2 not-[[hidden]]:flex">
+        {doGrupo.map((item) => (
+          <li key={`favorito-${item.id}`}>
+            <Link
+              to={`${item.tela}?favorito=${item.id}`}
+              onClick={aoNavegar}
+              aria-current={favorito === String(item.id) ? 'page' : undefined}
+              className={`${ITEM} ${favorito === String(item.id) ? 'bg-barra-realce' : ''}`}
+            >
+              <Star aria-hidden className="size-4 shrink-0" />
+              <span className="truncate">{item.nome}</span>
+            </Link>
+          </li>
+        ))}
         {telas.map(({ caminho, titulo: tituloTela, nomeNoGrupo }) => (
           <li key={caminho}>
             <NavLink to={caminho} onClick={aoNavegar} className={classeDoLink}>

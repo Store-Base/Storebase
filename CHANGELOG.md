@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.7] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M64 a M66).
+
+### Adicionado
+- Agenda: tarefas com dia, hora e aviso, ligadas se quiser a um cliente, fornecedor, orçamento ou ordem de serviço. O sino no topo mostra os lembretes. Contas e ordens de serviço aparecem no calendário.
+- Botão Google Agenda em cada tarefa, que abre o Google com o evento preenchido. Não há sincronização.
+- Relatórios favoritos: salve os filtros de um relatório e abra pelo menu Relatórios. Períodos como "Este mês" se atualizam sozinhos. Cada pessoa tem os seus.
+- Lixeira: cadastros excluídos, com quem excluiu e quando, e o botão Restaurar. Cada restauração fica na Auditoria.
+- Telas novas Agenda e Lixeira no acesso por funcionário (só o administrador as vê até serem marcadas).
+
+### Sobre o que foi excluído antes desta versão
+- Produtos, clientes e funcionários excluídos antes aparecem na Lixeira.
+- Fornecedores, categorias, tipos do plano de contas, modelos de etiqueta e orçamentos apagados antes não têm como voltar.
+
 ## [v3.6] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M61 a M63).

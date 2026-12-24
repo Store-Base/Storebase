@@ -41,7 +41,21 @@ import { BotoesRelatorio } from './BotoesRelatorio'
 
 const SEM_CLIENTE = 'Venda avulsa'
 
-export function RelatorioVendasPeriodo({ periodo }: { periodo: Periodo }) {
+/** O que a pessoa escolhe dentro do relatório, guardado também nos favoritos. */
+export interface EscolhasDeVendas {
+  busca: string
+  comItens: boolean
+  aoBuscar: (busca: string) => void
+  aoDetalhar: (comItens: boolean) => void
+}
+
+export function RelatorioVendasPeriodo({
+  periodo,
+  escolhas,
+}: {
+  periodo: Periodo
+  escolhas: EscolhasDeVendas
+}) {
   const consultar = useCallback(() => relatorioVendas(periodo), [periodo])
   return (
     <ResultadoConsulta consultar={consultar}>
@@ -49,7 +63,7 @@ export function RelatorioVendasPeriodo({ periodo }: { periodo: Periodo }) {
         dados.quantidadeTotal === 0 ? (
           <Vazio titulo="Nenhuma venda no período" />
         ) : (
-          <Conteudo dados={dados} periodo={periodo} />
+          <Conteudo dados={dados} periodo={periodo} escolhas={escolhas} />
         )
       }
     </ResultadoConsulta>
@@ -145,11 +159,17 @@ function comPosicao<T>(lista: T[]) {
   return lista.map((item, i) => ({ ...item, posicao: i + 1 }))
 }
 
-function Conteudo({ dados, periodo }: { dados: RelatorioVendas; periodo: Periodo }) {
+function Conteudo({
+  dados,
+  periodo,
+  escolhas: { busca, comItens, aoBuscar: setBusca, aoDetalhar: setComItens },
+}: {
+  dados: RelatorioVendas
+  periodo: Periodo
+  escolhas: EscolhasDeVendas
+}) {
   const { nomeForma } = useFormasPagamento()
-  const [busca, setBusca] = useState('')
   const [detalhe, setDetalhe] = useState<number>()
-  const [comItens, setComItens] = useState(false)
   const { passo, pontos } = evolucaoDasVendas(dados.porDia, periodo)
 
   const encontradas = dados.vendas.filter((venda) =>

@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { Favoritos } from '../components/relatorios/Favoritos'
 import { OutraEmpresa } from '../components/relatorios/OutraEmpresa'
 import { RelatorioCaixaPeriodo } from '../components/relatorios/RelatorioCaixaPeriodo'
 import { RelatorioCurvaAbc } from '../components/relatorios/RelatorioCurvaAbc'
@@ -16,9 +18,12 @@ import {
 } from '../components/relatorios/RelatoriosVendas'
 import { RelatorioVendasPeriodo } from '../components/relatorios/RelatorioVendasPeriodo'
 import { Campo, Cartao, Selecao, Vazio } from '../components/ui'
+import { useFavoritoAberto } from '../hooks/useFavoritoAberto'
 import { useLocal } from '../hooks/useLocal'
 import type { Periodo } from '../types'
+import type { FiltrosFavorito, Recorte } from '../types/favorito'
 import { dataIso, erroPeriodo } from '../utils/datas'
+import { periodoDe, RECORTES } from '../utils/recorte'
 import { consultarOutraEmpresa, type SelecaoLocal } from '../utils/selecao'
 
 const PRIMEIRO_ANO = 2000
@@ -28,8 +33,11 @@ const ULTIMO_ANO = 2100
 export default function Relatorios() {
   const { pathname } = useLocation()
   const [hoje] = useState(() => new Date())
+  const [recorte, setRecorte] = useState<Recorte>('ESTE_ANO')
   const [dataInicio, setDataInicio] = useState(`${hoje.getFullYear()}-01-01`)
   const [dataFim, setDataFim] = useState(dataIso(hoje))
+  const [busca, setBusca] = useState('')
+  const [comItens, setComItens] = useState(false)
   const [textoAno, setTextoAno] = useState(String(hoje.getFullYear()))
 
   const { empresas, empresaId } = useLocal()
@@ -62,6 +70,58 @@ export default function Relatorios() {
       ? undefined
       : `Informe um ano de ${PRIMEIRO_ANO} a ${ULTIMO_ANO}.`
 
+  function escolherRecorte(novo: Recorte) {
+    setRecorte(novo)
+    if (novo === 'FIXO') return
+    const datas = periodoDe(novo)
+    setDataInicio(datas.dataInicio)
+    setDataFim(datas.dataFim)
+  }
+
+  useFavoritoAberto((filtros) => {
+    if (filtros.recorte) escolherRecorte(filtros.recorte)
+    if (filtros.recorte === 'FIXO') {
+      setDataInicio(filtros.dataInicio ?? '')
+      setDataFim(filtros.dataFim ?? '')
+    }
+    if (filtros.anosAtras !== undefined) setTextoAno(String(hoje.getFullYear() - filtros.anosAtras))
+    if (filtros.ano !== undefined) setTextoAno(String(filtros.ano))
+    setBusca(filtros.busca ?? '')
+    setComItens(filtros.comItens ?? false)
+    const desejada = filtros.empresaId ?? empresaId
+    if (!empresas.some(({ id }) => id === desejada)) {
+      if (empresas.length) toast.error('Você não tem acesso à empresa deste favorito.')
+    } else consultar(desejada === empresaId ? undefined : { empresaId: desejada })
+    const produto = filtros.produtoId
+    if (produto && parametros.get('produto') !== String(produto)) {
+      setParametros(
+        (anteriores) => {
+          const novos = new URLSearchParams(anteriores)
+          novos.set('produto', String(produto))
+          return novos
+        },
+        { replace: true },
+      )
+    }
+  })
+
+  function filtrosAtuais(fixo: boolean): FiltrosFavorito {
+    const escolhidos: FiltrosFavorito = { empresaId: outra?.empresaId ?? empresaId }
+    if (pathname === '/relatorios/faturamento') {
+      if (fixo) escolhidos.ano = ano
+      else escolhidos.anosAtras = hoje.getFullYear() - ano
+    } else if (pathname !== '/relatorios/estoque') {
+      if (fixo || recorte === 'FIXO') Object.assign(escolhidos, { recorte: 'FIXO', dataInicio, dataFim })
+      else escolhidos.recorte = recorte
+    }
+    if (pathname === '/relatorios/vendas') Object.assign(escolhidos, { busca, comItens })
+    if (pathname === '/relatorios/kardex') {
+      const produto = Number(parametros.get('produto'))
+      if (produto) escolhidos.produtoId = produto
+    }
+    return escolhidos
+  }
+
   function noPeriodo(mostrar: (periodo: Periodo) => ReactNode) {
     return erroDatas ? <Vazio titulo={erroDatas} /> : mostrar(periodo)
   }
@@ -69,7 +129,12 @@ export default function Relatorios() {
   function conteudo() {
     switch (pathname) {
       case '/relatorios/vendas':
-        return noPeriodo((valor) => <RelatorioVendasPeriodo periodo={valor} />)
+        return noPeriodo((valor) => (
+          <RelatorioVendasPeriodo
+            periodo={valor}
+            escolhas={{ busca, comItens, aoBuscar: setBusca, aoDetalhar: setComItens }}
+          />
+        ))
       case '/relatorios/faturamento':
         return erroAno ? <Vazio titulo={erroAno} /> : <RelatorioFaturamentoAno ano={ano} />
       case '/relatorios/clientes':
@@ -118,20 +183,41 @@ export default function Relatorios() {
             </p>
           ) : (
             <>
+              <Selecao
+                rotulo="Período"
+                opcoes={RECORTES}
+                value={recorte}
+                onChange={(evento) => escolherRecorte(evento.target.value as Recorte)}
+              />
               <Campo
                 rotulo="De"
                 type="date"
                 value={dataInicio}
-                onChange={(evento) => setDataInicio(evento.target.value)}
+                onChange={(evento) => {
+                  setRecorte('FIXO')
+                  setDataInicio(evento.target.value)
+                }}
               />
               <Campo
                 rotulo="Até"
                 type="date"
                 value={dataFim}
-                onChange={(evento) => setDataFim(evento.target.value)}
+                onChange={(evento) => {
+                  setRecorte('FIXO')
+                  setDataFim(evento.target.value)
+                }}
               />
             </>
           )}
+          <div className="ml-auto">
+            <Favoritos
+              filtros={filtrosAtuais}
+              perguntarSeAcompanha={
+                pathname === '/relatorios/faturamento' ||
+                (pathname !== '/relatorios/estoque' && recorte !== 'FIXO')
+              }
+            />
+          </div>
         </div>
       </Cartao>
 

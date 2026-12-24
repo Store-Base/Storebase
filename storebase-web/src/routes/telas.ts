@@ -1,6 +1,7 @@
 import {
   Boxes,
   Building2,
+  CalendarDays,
   ChartColumn,
   FileText,
   HandCoins,
@@ -12,6 +13,7 @@ import {
   Settings,
   ShoppingCart,
   Target,
+  Trash2,
   UserCheck,
   Users,
   Wallet,
@@ -118,6 +120,12 @@ export const TELAS: Tela[] = [
     titulo: 'Funcionários',
     soAdministrador: true,
     icone: UserCheck,
+  },
+  {
+    caminho: '/agenda',
+    titulo: 'Agenda',
+    codigo: 'AGENDA',
+    icone: CalendarDays,
   },
   {
     caminho: '/orcamentos',
@@ -359,6 +367,12 @@ export const TELAS: Tela[] = [
     titulo: 'Central de atalhos',
     codigo: 'ATALHOS',
     icone: Keyboard,
+  },
+  {
+    caminho: '/lixeira',
+    titulo: 'Lixeira',
+    codigo: 'LIXEIRA',
+    icone: Trash2,
   },
 ]
 
