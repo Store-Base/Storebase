@@ -66,7 +66,6 @@ public class AuditoriaRepository {
                         jsonb_build_object('campo', 'valor', 'depois', p.valor_total),
                         jsonb_build_object('campo', 'forma', 'depois', COALESCE((SELECT f.nome FROM forma_pagamento f
                             WHERE f.codigo = p.forma_pagamento), p.forma_pagamento)),
-                        jsonb_build_object('campo', 'loja', 'depois', (SELECT l.nome FROM loja l WHERE l.id = p.loja_id)),
                         jsonb_build_object('campo', 'itens', 'depois', (SELECT string_agg(i.quantidade || 'x ' || pr.nome,
                             ', ' ORDER BY pr.nome) FROM item_pedido i JOIN produto pr ON pr.id = i.produto_id
                             WHERE i.pedido_id = p.id)))
@@ -97,11 +96,10 @@ public class AuditoriaRepository {
                         WHEN m.quantidade < 0 THEN 'SAIDA' ELSE 'ENTRADA' END,
                     jsonb_build_array(
                         jsonb_build_object('campo', 'quantidade', 'depois', m.quantidade),
-                        -- o saldo e a soma das lojas, que a transferencia nao muda
+                        -- a transferencia entre lojas, das versoes anteriores, nao mudava o total
                         jsonb_build_object('campo', 'estoque_total',
-                            'antes', CASE WHEN m.tipo = 'TRANSFERENCIA' THEN NULL ELSE m.saldo - m.quantidade END,
-                            'depois', CASE WHEN m.tipo = 'TRANSFERENCIA' THEN NULL ELSE m.saldo END),
-                        jsonb_build_object('campo', 'loja', 'depois', (SELECT l.nome FROM loja l WHERE l.id = m.loja_id)),
+                            'antes', CASE WHEN m.transferencia_id IS NOT NULL THEN NULL ELSE m.saldo - m.quantidade END,
+                            'depois', CASE WHEN m.transferencia_id IS NOT NULL THEN NULL ELSE m.saldo END),
                         jsonb_build_object('campo', 'motivo', 'depois', COALESCE(m.motivo,
                             CASE m.tipo WHEN 'CADASTRO' THEN 'Cadastro do produto' WHEN 'ENTRADA_NOTA' THEN
                                 'Entrada por nota' END)))

@@ -20,11 +20,11 @@ public class KitRepository {
 
     public List<Componente> listarComponentes(int kitId) {
         return jdbcTemplate.query("SELECT ck.quantidade, p.id, p.nome, p.codigo, p.custo, p.preco_venda, "
-                        + EstoqueSql.naLoja("p") + " AS estoque_na_loja FROM componente_kit ck "
+                        + EstoqueSql.disponivel("p") + " AS estoque_disponivel FROM componente_kit ck "
                         + "JOIN produto p ON p.id = ck.produto_id WHERE ck.kit_id = ? ORDER BY p.nome, p.id",
                 (rs, rowNum) -> new Componente(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
                         rs.getInt("quantidade"), Dinheiro.ler(rs, "custo"), Dinheiro.ler(rs, "preco_venda"),
-                        rs.getInt("estoque_na_loja")), kitId);
+                        rs.getInt("estoque_disponivel")), kitId);
     }
 
     public List<Integer> listarIds() {

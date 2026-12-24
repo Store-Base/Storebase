@@ -13,7 +13,7 @@ import java.util.List;
  * @param pedidoId       venda das pecas, gerada na entrega
  * @param contaReceberId mao de obra, lancada na entrega
  */
-public record OrdemServico(int id, int lojaId, String loja, int clienteId, String cliente, String equipamento,
+public record OrdemServico(int id, int clienteId, String cliente, String equipamento,
                            String defeito, String servico, String observacoes, Integer tecnicoId, String tecnico,
                            LocalDate previsao, BigDecimal valorServico, Status status, LocalDateTime abertaEm,
                            LocalDateTime encerradaEm, Integer pedidoId, Integer contaReceberId, List<Peca> itens) {
@@ -62,7 +62,7 @@ public record OrdemServico(int id, int lojaId, String loja, int clienteId, Strin
     }
 
     public OrdemServico com(List<Peca> pecas) {
-        return new OrdemServico(id, lojaId, loja, clienteId, cliente, equipamento, defeito, servico, observacoes,
+        return new OrdemServico(id, clienteId, cliente, equipamento, defeito, servico, observacoes,
                 tecnicoId, tecnico, previsao, valorServico, status, abertaEm, encerradaEm, pedidoId, contaReceberId,
                 pecas);
     }

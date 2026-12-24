@@ -33,7 +33,6 @@ public final class Acesso {
     public static final String FORNECEDORES = "hasAuthority('TELA_FORNECEDORES')";
     public static final String PEDIDOS_COMPRA = "hasAuthority('TELA_PEDIDOS_COMPRA')";
     public static final String EMPRESAS = "hasAuthority('TELA_EMPRESAS')";
-    public static final String LOJAS = "hasAuthority('TELA_LOJAS')";
     public static final String TRANSFERENCIAS = "hasAuthority('TELA_TRANSFERENCIAS')";
     public static final String METAS = "hasAuthority('TELA_METAS')";
     public static final String MATRIZ_TRIBUTARIA = "hasAuthority('TELA_MATRIZ_TRIBUTARIA')";

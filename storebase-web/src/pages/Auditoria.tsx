@@ -129,7 +129,10 @@ export function Auditoria() {
         <Selecao
           rotulo="Tipo"
           textoVazio="Todos"
-          opcoes={Object.entries(NOME_ENTIDADE).map(([valor, texto]) => ({ valor, texto }))}
+          opcoes={Object.entries(NOME_ENTIDADE)
+            // Tipos de versões com lojas: ficam só no que já foi registrado.
+            .filter(([valor]) => valor !== 'FILIAL' && valor !== 'ESTOQUE_MINIMO')
+            .map(([valor, texto]) => ({ valor, texto }))}
           value={entidade}
           onChange={(evento) =>
             filtrar(() => setEntidade(evento.target.value as EntidadeAuditoria | ''))

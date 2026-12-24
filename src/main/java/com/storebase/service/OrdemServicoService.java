@@ -115,10 +115,6 @@ public class OrdemServicoService {
     }
 
     private int venderPecas(OrdemServico ordem, OrdemServico.Entrega entrega, int funcionarioId) {
-        if (ordem.lojaId() != Contexto.loja()) {
-            throw new IllegalArgumentException("As peças saem do estoque da loja " + ordem.loja()
-                    + ". Troque de loja para entregar esta ordem.");
-        }
         if (entrega.formaPagamento() == null) {
             throw new IllegalArgumentException("Escolha a forma de pagamento.");
         }

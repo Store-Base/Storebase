@@ -2,9 +2,6 @@
 export interface LinhaComparativo {
   empresaId: number
   empresa: string
-  lojaId: number
-  loja: string
-  lojaAtiva: boolean
   vendas: number
   /** Total das vendas menos o devolvido. */
   faturamento: number

@@ -31,7 +31,6 @@ type Numeros = Pick<
 interface Linha extends Numeros {
   chave: string
   empresa: string
-  loja: string
   total: boolean
 }
 
@@ -59,33 +58,15 @@ function somar(linhas: Numeros[]): Numeros {
 
 const ticket = ({ faturamento, vendas }: Numeros) => (vendas ? faturamento / vendas : 0)
 
-/** As lojas de cada empresa e, quando há mais de uma, o total dela; no fim, o total geral. */
+/** Uma linha por empresa e, com mais de uma, o total geral no fim. */
 function montarLinhas(dados: LinhaComparativo[]): Linha[] {
-  const empresas = new Map<number, LinhaComparativo[]>()
-  for (const linha of dados) {
-    empresas.set(linha.empresaId, [...(empresas.get(linha.empresaId) ?? []), linha])
-  }
-  const linhas = [...empresas.values()].flatMap((lojas) => {
-    const daEmpresa: Linha[] = lojas.map((linha) => ({
-      ...linha,
-      chave: `${linha.empresaId}-${linha.lojaId}`,
-      loja: linha.lojaAtiva ? linha.loja : `${linha.loja} (inativa)`,
-      total: false,
-    }))
-    if (lojas.length > 1) {
-      const { empresaId, empresa } = lojas[0]
-      daEmpresa.push({
-        ...somar(lojas),
-        chave: `${empresaId}-total`,
-        empresa,
-        loja: 'Total da empresa',
-        total: true,
-      })
-    }
-    return daEmpresa
-  })
+  const linhas: Linha[] = dados.map((linha) => ({
+    ...linha,
+    chave: String(linha.empresaId),
+    total: false,
+  }))
   if (dados.length > 1) {
-    linhas.push({ ...somar(dados), chave: 'geral', empresa: 'Total geral', loja: '', total: true })
+    linhas.push({ ...somar(dados), chave: 'geral', empresa: 'Total geral', total: true })
   }
   return linhas
 }
@@ -95,7 +76,6 @@ const celula = (texto: string | number, linha: Linha) =>
 
 const COLUNAS: Coluna<Linha>[] = [
   { titulo: 'Empresa', celula: (linha) => celula(linha.empresa, linha) },
-  { titulo: 'Loja', celula: (linha) => celula(linha.loja, linha) },
   { titulo: 'Vendas', numerica: true, celula: (linha) => celula(linha.vendas, linha) },
   {
     titulo: 'Faturamento',
@@ -131,7 +111,7 @@ const COLUNAS: Coluna<Linha>[] = [
   },
 ]
 
-/** Empresas e lojas lado a lado. */
+/** Empresas lado a lado. */
 export default function Comparativo() {
   const { empresas } = useLocal()
   const [periodo, setPeriodo] = useState<Periodo>(() => {
@@ -187,7 +167,7 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
         const geral = somar(dados)
         const linhas = montarLinhas(dados)
         const maior = Math.max(0, ...dados.map((linha) => linha.faturamento))
-        const nome = (linha: LinhaComparativo) => `${linha.empresa} · ${linha.loja}`
+        const nome = (linha: LinhaComparativo) => linha.empresa
         const indicadores = [
           {
             nome: 'Faturamento',
@@ -208,18 +188,18 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
               <BotoesRelatorio
                 arquivo={`comparativo-${periodo.dataInicio}-a-${periodo.dataFim}`}
                 montar={() => ({
-                  titulo: 'Comparativo de empresas e lojas',
+                  titulo: 'Comparativo de empresas',
                   recorte: textoPeriodo(periodo),
                   indicadores,
                   grafico: {
-                    titulo: 'Faturamento por loja',
+                    titulo: 'Faturamento por empresa',
                     pontos: dados.map((linha) => ({ nome: nome(linha), valor: linha.faturamento })),
                   },
                   secoes: [
                     {
                       titulo: 'Vendas do período',
                       colunas: [
-                        { titulo: 'Empresa e loja' },
+                        { titulo: 'Empresa' },
                         { titulo: 'Vendas', numerica: true, largura: 17 },
                         { titulo: 'Faturamento', numerica: true, largura: 28 },
                         { titulo: 'Ticket médio', numerica: true, largura: 25 },
@@ -228,7 +208,7 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
                         { titulo: 'Devolvido', numerica: true, largura: 23 },
                       ],
                       linhas: linhas.map((linha) => [
-                        [linha.empresa, linha.loja].filter(Boolean).join(' · '),
+                        linha.empresa,
                         String(linha.vendas),
                         formatarMoeda(linha.faturamento),
                         formatarMoeda(ticket(linha)),
@@ -240,13 +220,13 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
                     {
                       titulo: 'Estoque de agora',
                       colunas: [
-                        { titulo: 'Empresa e loja' },
+                        { titulo: 'Empresa' },
                         { titulo: 'Unidades', numerica: true, largura: 25 },
                         { titulo: 'Pelo custo', numerica: true, largura: 35 },
                         { titulo: 'Abaixo do mínimo', numerica: true, largura: 35 },
                       ],
                       linhas: linhas.map((linha) => [
-                        [linha.empresa, linha.loja].filter(Boolean).join(' · '),
+                        linha.empresa,
                         String(linha.estoque),
                         formatarMoeda(linha.valorEstoque),
                         String(linha.abaixoDoMinimo),
@@ -258,10 +238,10 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
             </div>
             <Indicadores itens={indicadores} />
             {maior > 0 && (
-              <Cartao titulo="Faturamento por loja">
+              <Cartao titulo="Faturamento por empresa">
                 <ul className="flex flex-col gap-3">
                   {dados.map((linha) => (
-                    <li key={`${linha.empresaId}-${linha.lojaId}`} className="text-sm">
+                    <li key={linha.empresaId} className="text-sm">
                       <div className="flex flex-wrap justify-between gap-x-4">
                         <span>{nome(linha)}</span>
                         <span className="tabular-nums">
@@ -282,7 +262,7 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
             )}
             <Cartao>
               <Tabela
-                legenda="Comparativo por empresa e loja"
+                legenda="Comparativo por empresa"
                 colunas={COLUNAS}
                 linhas={linhas}
                 chave={(linha) => linha.chave}

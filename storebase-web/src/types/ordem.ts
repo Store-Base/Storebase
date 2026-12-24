@@ -17,8 +17,6 @@ export interface Peca {
 
 export interface OrdemServico {
   id: number
-  lojaId: number
-  loja: string
   clienteId: number
   cliente: string
   equipamento: string

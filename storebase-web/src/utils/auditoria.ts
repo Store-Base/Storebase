@@ -158,6 +158,7 @@ const NOME_CAMPO: Record<string, string> = {
   razao_social: 'Razão social',
   reforma_ativa: 'Reforma Tributária ativa',
   regime_caixa: 'Regime de caixa',
+  transferencia_empresas: 'Transferência entre empresas',
   regime_ibs_cbs: 'Regime do IBS e da CBS',
   regime_tributario: 'Regime tributário',
   revisao: 'Versão do modelo',

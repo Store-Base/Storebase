@@ -4,9 +4,7 @@ import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
 import com.storebase.repository.TransferenciaRepository;
 import com.storebase.repository.ComparativoRepository;
-import com.storebase.repository.EstoqueMinimoRepository;
 import com.storebase.repository.ModeloDocumentoRepository;
-import com.storebase.repository.LojaRepository;
 import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.AtendimentoRepository;
 import com.storebase.repository.OrdemServicoRepository;
@@ -156,11 +154,7 @@ public abstract class ApiTestBase {
     @MockitoBean
     protected EmpresaRepository empresaRepository;
     @MockitoBean
-    protected LojaRepository lojaRepository;
-    @MockitoBean
     protected TransferenciaRepository transferenciaRepository;
-    @MockitoBean
-    protected EstoqueMinimoRepository estoqueMinimoRepository;
     @MockitoBean
     protected ModeloDocumentoRepository modeloDocumentoRepository;
     @MockitoBean

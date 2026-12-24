@@ -1,8 +1,7 @@
 import type {
+  Correspondencia,
   Empresa,
-  EstoqueNaLoja,
-  Loja,
-  LojaEntrada,
+  ProdutoDoDestino,
   Transferencia,
   TransferenciaEntrada,
 } from '../types'
@@ -25,28 +24,26 @@ export async function atualizarEmpresa(id: number, nome: string, ativa: boolean)
   await http.put(`/empresas/${id}`, { nome, ativa })
 }
 
-export async function listarLojasAtivas(): Promise<Loja[]> {
-  return (await http.get<Loja[]>('/lojas/ativas')).data
-}
-
-export async function listarLojas(): Promise<Loja[]> {
-  return (await http.get<Loja[]>('/lojas')).data
-}
-
-export async function cadastrarLoja(loja: LojaEntrada): Promise<void> {
-  await http.post('/lojas', loja)
-}
-
-export async function atualizarLoja(id: number, loja: LojaEntrada): Promise<void> {
-  await http.put(`/lojas/${id}`, loja)
-}
-
 export async function listarTransferencias(): Promise<Transferencia[]> {
   return (await http.get<Transferencia[]>('/transferencias')).data
 }
 
-export async function estoquePorLoja(produtoId: number): Promise<EstoqueNaLoja[]> {
-  return (await http.get<EstoqueNaLoja[]>('/transferencias/estoque', { params: { produtoId } })).data
+/** As outras empresas para onde a pessoa pode mandar estoque. */
+export async function listarDestinos(): Promise<Empresa[]> {
+  return (await http.get<Empresa[]>('/transferencias/destinos')).data
+}
+
+export async function corresponder(destinoId: number, produtoId: number): Promise<Correspondencia> {
+  const params = { destinoId, produtoId }
+  return (await http.get<Correspondencia>('/transferencias/correspondente', { params })).data
+}
+
+export async function procurarNoDestino(
+  destinoId: number,
+  busca: string,
+): Promise<ProdutoDoDestino[]> {
+  const params = { destinoId, busca }
+  return (await http.get<ProdutoDoDestino[]>('/transferencias/produtos', { params })).data
 }
 
 export async function transferirEstoque(transferencia: TransferenciaEntrada): Promise<void> {

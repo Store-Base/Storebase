@@ -235,7 +235,7 @@ public class VendaService {
         vendaRepository.cancelar(id, funcionarioId, texto);
         for (ItemVenda item : venda.getItens()) {
             produtoRepository.movimentarEstoque(item.getProduto().getId(), item.getQuantidade(),
-                    OrigemEstoque.cancelamento(id, texto, venda.getLojaId()));
+                    OrigemEstoque.cancelamento(id, texto));
         }
         if (venda.getCreditoUsado().signum() > 0) {
             creditoService.estornar(venda.getCliente().getId(), venda.getCreditoUsado(), id, funcionarioId);

@@ -11,7 +11,7 @@ import java.util.List;
  * @param valorItens    soma dos itens aos precos de quando foi guardada, sem desconto nem juros
  */
 public record VendaEspera(int id, String identificacao, Integer clienteId, String cliente, String funcionario,
-                          int lojaId, int unidades, BigDecimal valorItens, LocalDateTime criadaEm,
+                          int unidades, BigDecimal valorItens, LocalDateTime criadaEm,
                           LocalDateTime atualizadaEm, Conteudo conteudo) {
 
     /** O que a tela precisa para remontar o carrinho. Os descontos ficam como foram digitados. */

@@ -5,7 +5,6 @@ import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
 import { SomenteConsultaContext } from '../../contexts/ConsultaContext'
-import { useLocal } from '../../hooks/useLocal'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
 import type { ItemVenda } from '../../types'
@@ -79,7 +78,6 @@ export function DetalheVendaModal({
   const { dados, carregando, recarregar } = useConsulta(consultar)
   const [venda, tributos] = dados ?? []
   const { nomeForma } = useFormasPagamento()
-  const comLoja = useLocal().lojas.length > 1
   const somenteConsulta = useContext(SomenteConsultaContext)
   const navegar = useNavigate()
   const { sessao } = useAuth()
@@ -151,7 +149,6 @@ export function DetalheVendaModal({
               ['Data', formatarData(venda.data)],
               ['Cliente', venda.clienteNome],
               ['Funcionário', venda.funcionarioNome],
-              ...(comLoja ? [['Loja', venda.loja]] : []),
               ['Pagamento', textoPagamento(venda, nomeForma)],
             ].map(([nome, valor]) => (
               <div key={nome} className="contents">

@@ -5,11 +5,10 @@ import java.math.BigDecimal;
 /**
  * Por que o estoque mudou.
  *
- * @param custo  custo unitario do movimento; nulo usa o custo do cadastro do produto
- * @param lojaId loja em que o estoque muda; nulo e a loja em que se esta trabalhando
+ * @param custo custo unitario do movimento; nulo usa o custo do cadastro do produto
  */
 public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Integer entradaId, BigDecimal custo,
-                            String motivo, Integer lojaId) {
+                            String motivo) {
 
     /** INICIAL e o que ja estava no estoque quando o historico comecou (M28). */
     public enum Tipo {
@@ -21,23 +20,22 @@ public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Int
     }
 
     public static OrigemEstoque de(Tipo tipo, String motivo) {
-        return new OrigemEstoque(tipo, null, null, null, null, motivo, null);
+        return new OrigemEstoque(tipo, null, null, null, null, motivo);
     }
 
     public static OrigemEstoque venda(int vendaId) {
-        return new OrigemEstoque(Tipo.VENDA, vendaId, null, null, null, null, null);
+        return new OrigemEstoque(Tipo.VENDA, vendaId, null, null, null, null);
     }
 
-    /** A mercadoria volta para a loja que vendeu. */
-    public static OrigemEstoque cancelamento(int vendaId, String motivo, Integer lojaId) {
-        return new OrigemEstoque(Tipo.CANCELAMENTO, vendaId, null, null, null, motivo, lojaId);
+    public static OrigemEstoque cancelamento(int vendaId, String motivo) {
+        return new OrigemEstoque(Tipo.CANCELAMENTO, vendaId, null, null, null, motivo);
     }
 
     public static OrigemEstoque devolucao(int vendaId, int devolucaoId, String motivo) {
-        return new OrigemEstoque(Tipo.DEVOLUCAO, vendaId, devolucaoId, null, null, motivo, null);
+        return new OrigemEstoque(Tipo.DEVOLUCAO, vendaId, devolucaoId, null, null, motivo);
     }
 
     public static OrigemEstoque nota(int entradaId, BigDecimal custo) {
-        return new OrigemEstoque(Tipo.ENTRADA_NOTA, null, null, entradaId, custo, null, null);
+        return new OrigemEstoque(Tipo.ENTRADA_NOTA, null, null, entradaId, custo, null);
     }
 }

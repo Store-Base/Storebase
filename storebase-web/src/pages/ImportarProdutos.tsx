@@ -106,7 +106,7 @@ export default function ImportarProdutos() {
         <p className="mb-4 max-w-prose text-sm text-texto-suave">
           A primeira linha tem os títulos. Referência, nome e preço de venda são obrigatórios para
           produto novo. Linhas com o mesmo nome e com tamanho ou cor viram variações. O estoque só
-          entra em produto novo, na loja escolhida no alto da tela.
+          entra em produto novo.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Botao variante="secundario" onClick={() => void baixarModelo()}>

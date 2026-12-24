@@ -21,7 +21,6 @@ import { Kits } from '../pages/Kits'
 import { ReajustePrecos } from '../pages/ReajustePrecos'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
-import { Lojas } from '../pages/Lojas'
 import { MatrizTributaria } from '../pages/MatrizTributaria'
 import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
@@ -93,7 +92,6 @@ const PAGINAS: Record<string, ComponentType> = {
   '/metas': Metas,
   '/matriz-tributaria': MatrizTributaria,
   '/empresas': Empresas,
-  '/lojas': Lojas,
   '/configuracoes': Configuracoes,
   '/auditoria': Auditoria,
 }

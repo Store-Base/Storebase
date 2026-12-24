@@ -804,3 +804,25 @@ CREATE TABLE IF NOT EXISTS venda_espera (
 -- M54 feature/faturar-venda: a venda paga na hora entra em Contas a receber ja baixada. A baixa automatica nao
 -- passa pelo caixa (a venda ja passou) e so se desfaz cancelando ou devolvendo a venda.
 ALTER TABLE baixa ADD COLUMN IF NOT EXISTS automatica BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- M55 feature/so-empresas: nao ha mais lojas dentro da empresa. O estoque e o total do produto, que ja somava o das
+-- lojas. As tabelas e o historico ficam. O minimo que a loja principal tinha passa para o cadastro do produto.
+WITH antigos AS (DELETE FROM estoque_minimo_loja WHERE loja_id = 1 RETURNING produto_id, minimo)
+UPDATE produto SET estoque_minimo = antigos.minimo FROM antigos WHERE produto.id = antigos.produto_id;
+
+-- M56 feature/transferencia-entre-empresas: opcional. Cada empresa guarda a sua ponta, com o nome da outra.
+ALTER TABLE configuracao_venda ADD COLUMN IF NOT EXISTS transferencia_empresas BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS transferencia_empresa (
+    id SERIAL PRIMARY KEY,
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    enviada BOOLEAN NOT NULL,
+    outra_empresa VARCHAR(80) NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    observacao VARCHAR(255)
+);
+CREATE TABLE IF NOT EXISTS item_transferencia_empresa (
+    transferencia_id INT NOT NULL REFERENCES transferencia_empresa(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (transferencia_id, produto_id)
+);

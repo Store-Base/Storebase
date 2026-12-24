@@ -5,6 +5,7 @@ import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDe
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
 import { ConfiguracaoNfce } from '../components/configuracoes/ConfiguracaoNfce'
 import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
+import { ConfiguracaoTransferencia } from '../components/configuracoes/ConfiguracaoTransferencia'
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
 import { Cartao, ResultadoConsulta } from '../components/ui'
@@ -33,6 +34,13 @@ export function Configuracoes() {
       <Cartao titulo="Regime de caixa">
         <ResultadoConsulta consultar={buscarConfiguracaoVenda}>
           {({ regimeCaixa }) => <ConfiguracaoRegimeCaixa inicial={regimeCaixa} />}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Transferência entre empresas">
+        <ResultadoConsulta consultar={buscarConfiguracaoVenda}>
+          {({ transferenciaEmpresas }) => (
+            <ConfiguracaoTransferencia inicial={transferenciaEmpresas} />
+          )}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Formas de pagamento">

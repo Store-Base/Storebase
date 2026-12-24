@@ -1,7 +1,6 @@
 package com.storebase.service;
 
 import com.storebase.model.AvisoEstoque;
-import com.storebase.model.Loja;
 import com.storebase.model.Produto;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.SituacaoEstoque;
@@ -51,9 +50,6 @@ public class AvisoEstoqueService {
     private EmpresaService empresaService;
 
     @Autowired
-    private LojaService lojaService;
-
-    @Autowired
     private ObjectProvider<JavaMailSender> carteiro;
 
     @Value("${spring.mail.host:}")
@@ -98,7 +94,7 @@ public class AvisoEstoqueService {
         if (enderecos.isEmpty()) {
             throw new IllegalArgumentException("Salve antes o e-mail que vai receber o aviso.");
         }
-        List<Criticos> criticos = listarCriticos();
+        List<Produto> criticos = listarCriticos();
         try {
             enviar(enderecos, "Teste do aviso de estoque", "Este é um teste. O aviso diário vai chegar assim:\n\n"
                     + (criticos.isEmpty() ? "Nenhum produto está com estoque crítico agora." : montarTexto(criticos)));
@@ -131,11 +127,11 @@ public class AvisoEstoqueService {
         if (!aviso.ligado() || agora.getHour() < aviso.hora() || agora.toLocalDate().equals(aviso.ultimoEnvio())) {
             return;
         }
-        List<Criticos> criticos = listarCriticos();
+        List<Produto> criticos = listarCriticos();
         if (criticos.isEmpty()) {
             return;
         }
-        int total = criticos.stream().mapToInt(loja -> loja.produtos().size()).sum();
+        int total = criticos.size();
         try {
             enviar(separar(aviso.destinatarios()), total == 1
                     ? "1 produto com estoque crítico" : total + " produtos com estoque crítico",
@@ -152,28 +148,7 @@ public class AvisoEstoqueService {
         return !servidor.isBlank() && carteiro.getIfAvailable() != null;
     }
 
-    /** @param loja nulo quando a empresa so tem uma: o e-mail nao precisa dizer qual */
-    private record Criticos(String loja, List<Produto> produtos) {
-    }
-
-    private List<Criticos> listarCriticos() {
-        List<Loja> lojas = lojaService.ativas();
-        if (lojas.size() <= 1) {
-            List<Produto> produtos = criticosDaLojaAtual();
-            return produtos.isEmpty() ? List.of() : List.of(new Criticos(null, produtos));
-        }
-        Contexto.Local antes = Contexto.atual();
-        try {
-            return lojas.stream().map(loja -> {
-                Contexto.usar(antes.naLoja(loja.id()));
-                return new Criticos(loja.nome(), criticosDaLojaAtual());
-            }).filter(criticos -> !criticos.produtos().isEmpty()).toList();
-        } finally {
-            Contexto.usar(antes);
-        }
-    }
-
-    private List<Produto> criticosDaLojaAtual() {
+    private List<Produto> listarCriticos() {
         return produtoService.listarEstoqueBaixo(null).stream()
                 .filter(produto -> produto.getSituacaoEstoque() == SituacaoEstoque.CRITICO)
                 .toList();
@@ -188,13 +163,11 @@ public class AvisoEstoqueService {
         carteiro.getObject().send(mensagem);
     }
 
-    private static String montarTexto(List<Criticos> criticos) {
+    private static String montarTexto(List<Produto> criticos) {
         return criticos.stream()
-                .map(grupo -> (grupo.loja() == null ? "" : grupo.loja() + ":\n") + grupo.produtos().stream()
-                        .map(produto -> "- " + produto.getNome() + " (" + produto.getCodigo() + "): "
-                                + produto.getQuantidadeEstoque() + " em estoque, mínimo de " + produto.minimoDaLoja())
-                        .collect(Collectors.joining("\n")))
-                .collect(Collectors.joining("\n\n", "Produtos com menos da metade do estoque mínimo:\n\n",
+                .map(produto -> "- " + produto.getNome() + " (" + produto.getCodigo() + "): "
+                        + produto.getQuantidadeEstoque() + " em estoque, mínimo de " + produto.getEstoqueMinimo())
+                .collect(Collectors.joining("\n", "Produtos com menos da metade do estoque mínimo:\n\n",
                         "\n\nPara mudar ou desligar este aviso, abra Configurações no StoreBase.\n"));
     }
 

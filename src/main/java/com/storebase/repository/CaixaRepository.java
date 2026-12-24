@@ -1,6 +1,5 @@
 package com.storebase.repository;
 
-import com.storebase.util.Contexto;
 import com.storebase.util.Dinheiro;
 import com.storebase.model.Caixa;
 import com.storebase.model.Caixa.Tipo;
@@ -38,14 +37,15 @@ public class CaixaRepository {
      * fechamento espera por elas. Vazio sem caixa aberto.
      */
     public Optional<Integer> travarAberto(boolean compartilhado) {
-        return jdbcTemplate.queryForList("SELECT id FROM caixa WHERE fechado_em IS NULL AND loja_id = ? FOR "
-                + (compartilhado ? "SHARE" : "UPDATE"), Integer.class, Contexto.loja()).stream().findFirst();
+        return jdbcTemplate.queryForList("SELECT id FROM caixa WHERE fechado_em IS NULL ORDER BY id FOR "
+                + (compartilhado ? "SHARE" : "UPDATE"), Integer.class).stream().findFirst();
     }
 
     /** Zero quando ja existe um caixa aberto. */
     public int abrir(BigDecimal valor, int funcionarioId) {
-        return jdbcTemplate.update("INSERT INTO caixa (aberto_por, valor_abertura, loja_id) VALUES (?, ?, ?) "
-                + "ON CONFLICT DO NOTHING", funcionarioId, valor, Contexto.loja());
+        return jdbcTemplate.update("INSERT INTO caixa (aberto_por, valor_abertura) SELECT ?, ? "
+                + "WHERE NOT EXISTS (SELECT 1 FROM caixa WHERE fechado_em IS NULL) ON CONFLICT DO NOTHING",
+                funcionarioId, valor);
     }
 
     public void fechar(int id, BigDecimal esperado, BigDecimal contado, String observacao, int funcionarioId) {
@@ -65,13 +65,13 @@ public class CaixaRepository {
     }
 
     public Optional<Dados> buscarAberto() {
-        return consultar("WHERE c.fechado_em IS NULL AND c.loja_id = ?", Contexto.loja()).stream().findFirst();
+        return consultar("WHERE c.fechado_em IS NULL ORDER BY c.id").stream().findFirst();
     }
 
-    /** Os da loja atual, do mais novo para o mais antigo, pelo dia da abertura. */
+    /** Do mais novo para o mais antigo, pelo dia da abertura. */
     public List<Dados> listar(LocalDate dataInicio, LocalDate dataFim) {
-        return consultar("WHERE DATE(c.aberto_em) BETWEEN ? AND ? AND c.loja_id = ? ORDER BY c.id DESC",
-                Date.valueOf(dataInicio), Date.valueOf(dataFim), Contexto.loja());
+        return consultar("WHERE DATE(c.aberto_em) BETWEEN ? AND ? ORDER BY c.id DESC",
+                Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 
     public List<Soma> somar(List<Integer> caixas) {

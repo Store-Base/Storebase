@@ -1,12 +1,11 @@
 import { lerSessao } from './sessao'
 
-/** Empresa e loja em que se está trabalhando. */
+/** Empresa em que se está trabalhando. */
 export interface SelecaoLocal {
   empresaId: number
-  lojaId: number
 }
 
-export const SELECAO_PADRAO: SelecaoLocal = { empresaId: 1, lojaId: 1 }
+export const SELECAO_PADRAO: SelecaoLocal = { empresaId: 1 }
 
 /**
  * A escolha vale por aba: trocar em uma não muda para onde a outra grava. A aba nova começa com a última escolha
@@ -17,7 +16,7 @@ function chave(): string | null {
   return sessao ? `storebase.local.${sessao.id}` : null
 }
 
-/** Nula quando ninguém escolheu: o servidor usa a primeira empresa da pessoa e a loja principal. */
+/** Nula quando ninguém escolheu: o servidor usa a primeira empresa da pessoa. */
 export function lerSelecao(): SelecaoLocal | null {
   const nome = chave()
   if (!nome) return null

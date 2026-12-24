@@ -14,7 +14,7 @@ export function RotaPorTela({ tela, children }: { tela: Tela; children: ReactNod
       <Fragment key={`${parametros.get('busca')} ${parametros.get('abrir')}`}>{children}</Fragment>
     )
   }
-  if (tela.regimeCaixa && carregandoRegime) return <Carregando />
+  if ((tela.regimeCaixa || tela.transferencia) && carregandoRegime) return <Carregando />
   return (
     <Vazio
       icone={Lock}
@@ -22,7 +22,9 @@ export function RotaPorTela({ tela, children }: { tela: Tela; children: ReactNod
       descricao={
         tela.regimeCaixa
           ? 'O administrador liga o regime de caixa em Configurações e libera a tela em Funcionários.'
-          : 'Escolha outra opção no menu ou peça ao administrador para liberar.'
+          : tela.transferencia
+            ? 'O administrador liga a transferência em Configurações e libera a tela em Funcionários.'
+            : 'Escolha outra opção no menu ou peça ao administrador para liberar.'
       }
     />
   )

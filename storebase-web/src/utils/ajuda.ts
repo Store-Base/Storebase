@@ -36,7 +36,7 @@ export const AJUDA: Record<string, string[]> = {
   '/ordens-servico': [
     'Abra a ordem com o cliente, o equipamento e o defeito. Acrescente peças e a mão de obra quando souber.',
     'Mude a situação na própria lista. "Entregar e receber" cobra o cliente: as peças viram uma venda, que baixa o estoque, e a mão de obra vai para Baixa a receber, já recebida ou em aberto.',
-    'O estoque das peças só sai na entrega, e da loja em que a ordem foi aberta.',
+    'O estoque das peças só sai na entrega.',
   ],
   '/vendas': [
     'Lista as vendas. No detalhe ficam o comprovante, o envio ao cliente, o cancelamento e a devolução.',
@@ -58,20 +58,21 @@ export const AJUDA: Record<string, string[]> = {
   '/pagar': ['Mostra o que a loja deve. Lance as contas e dê a baixa quando pagar.'],
   '/faturas': ['Junta várias contas de um cliente em um só documento, com um vencimento.'],
   '/estoque': [
-    'Mostra a quantidade de cada produto na loja escolhida no alto, com entradas e ajustes.',
+    'Mostra a quantidade de cada produto com entradas e ajustes.',
   ],
   '/entradas': ['Dá entrada na mercadoria pela nota, inclusive pelo XML, e pode gerar as contas a pagar.'],
   '/inventario': [
     'Conte as prateleiras com o leitor. Ao aplicar, só o que foi contado é ajustado.',
   ],
   '/pedidos-compra': ['Monta o pedido ao fornecedor a partir do estoque baixo e gera o PDF.'],
-  '/transferencias': ['Move mercadoria de uma loja para outra, sem mudar o total da empresa.'],
+  '/transferencias': [
+    'Manda mercadoria desta empresa para outra. O produto é ligado pelo código de barras; sem ele, escolha o correspondente ou cadastre uma cópia.',
+  ],
   '/metas': ['Define a meta de venda do mês, da loja e de cada vendedor.'],
   '/matriz-tributaria': [
     'Guarda as alíquotas por produto (NCM) e estado. A venda usa a regra vigente no dia.',
   ],
   '/empresas': ['Cada empresa tem os próprios produtos, clientes, vendas e configurações.'],
-  '/lojas': ['Cada loja tem estoque e caixa separados. Troque de loja no alto da tela.'],
   '/configuracoes': [
     'Liga e ajusta o comportamento da loja: desconto, caixa, formas de pagamento, avisos, mensagens, dados fiscais e impostos.',
   ],

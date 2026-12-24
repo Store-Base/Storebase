@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.4] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M53 a M56).
+
+### Adicionado
+- Venda em espera: o botão Deixar em espera (F8) guarda o carrinho, que fica em Vendas, Não finalizadas. Não baixa estoque nem entra em relatório.
+- A venda com cliente lança a conta em Contas a receber: já baixada quando paga na hora, em aberto quando a prazo.
+- Auditoria passa a mostrar vendas, cancelamentos, devoluções, movimentação de estoque e crédito de cliente, com filtro por tipo.
+- Transferência de estoque entre empresas, opcional em Configurações.
+- Tela nova Vendas não finalizadas no acesso por funcionário.
+
+### Mudado
+- Não há mais lojas dentro da empresa: a tela Lojas, a troca de loja, o estoque mínimo por loja e a transferência entre lojas saíram. Cada unidade é uma empresa.
+- Quem usava mais de uma loja não perde dados: o estoque fica somado na empresa, as vendas e o histórico continuam, e o caixa passa a ser um só. O estoque mínimo que vale é o do cadastro do produto ou, se houver, o que a loja principal tinha.
+
 ## [v3.3] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M51 e M52).
