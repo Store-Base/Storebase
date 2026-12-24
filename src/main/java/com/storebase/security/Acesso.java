@@ -72,7 +72,7 @@ public final class Acesso {
             + " or " + ENTRADAS + " or " + KITS + " or " + INVENTARIO;
     /** O fornecedor e escolhido no pedido de compra e aparece na entrada por nota. */
     public static final String LER_FORNECEDORES = FORNECEDORES + " or " + PEDIDOS_COMPRA + " or " + ENTRADAS
-            + " or " + CONTAS_PAGAR;
+            + " or " + CONTAS_PAGAR + " or hasAuthority('TELA_DESPESAS_FIXAS')";
     /** O que o cliente deve aparece nas tres telas de receber. */
     public static final String LER_CONTAS_RECEBER = CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or " + FATURAS;
     /** A entrada por nota recebe o pedido em aberto. */
@@ -90,7 +90,7 @@ public final class Acesso {
     public static final String LER_CONFIGURACAO_TRIBUTARIA = SIMULAR_TRIBUTOS + " or " + CONFIGURACOES;
 
     /** Os tipos do plano de contas sao escolhidos em varias telas. */
-    public static final String LER_PLANO = PLANO_CONTAS + " or " + CONFIGURACOES + " or " + VENDER + " or "
+    public static final String LER_PLANO = PLANO_CONTAS + " or " + CONFIGURACOES + " or " + VENDER + " or " + VENDAS + " or "
             + DEVOLUCOES + " or " + CONTAS_PAGAR + " or " + CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or "
             + DESPESAS_FIXAS + " or " + DRE;
 

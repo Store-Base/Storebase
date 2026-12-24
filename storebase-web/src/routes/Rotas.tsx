@@ -11,6 +11,8 @@ import { Configuracoes } from '../pages/Configuracoes'
 import { ContasPagar } from '../pages/ContasPagar'
 import { ContasReceber } from '../pages/ContasReceber'
 import { Debitos } from '../pages/Debitos'
+import { DespesasFixas } from '../pages/DespesasFixas'
+import { PlanoContas } from '../pages/PlanoContas'
 import { Devolucoes } from '../pages/Devolucoes'
 import { Empresas } from '../pages/Empresas'
 import { Entradas } from '../pages/Entradas'
@@ -46,6 +48,7 @@ const Componentes = import.meta.env.DEV ? lazy(() => import('../pages/Componente
 const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
 const Comparativo = lazy(() => import('../pages/Comparativo'))
+const Dre = lazy(() => import('../pages/Dre'))
 // Em pacote à parte, por causa da biblioteca de código de barras.
 const Etiquetas = lazy(() => import('../pages/Etiquetas'))
 // Em pacote à parte, por causa da biblioteca que lê planilhas.
@@ -76,6 +79,9 @@ const PAGINAS: Record<string, ComponentType> = {
   '/debitos': Debitos,
   '/pagar': ContasPagar,
   '/faturas': Faturas,
+  '/despesas-fixas': DespesasFixas,
+  '/plano-contas': PlanoContas,
+  '/dre': Dre,
   '/estoque': Estoque,
   '/entradas': Entradas,
   '/pedidos-compra': PedidosCompra,

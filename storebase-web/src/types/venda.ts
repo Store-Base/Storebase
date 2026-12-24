@@ -94,6 +94,8 @@ export interface VendaEntrada {
   /** Quando cobre a venda inteira, o servidor ignora a forma de pagamento. */
   creditoUsado?: number
   observacoes?: string | null
+  /** O tipo no plano de contas; sem ele, o automático. */
+  planoContaId?: number | null
   /** Com duas ou mais, a venda é à vista e cada parte entra na sua forma. */
   pagamentos?: PagamentoVenda[]
   valorRecebido?: number

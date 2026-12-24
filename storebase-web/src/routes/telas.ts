@@ -195,6 +195,18 @@ export const TELAS: Tela[] = [
     grupo: FINANCEIRO,
   },
   {
+    caminho: '/despesas-fixas',
+    titulo: 'Despesas fixas',
+    codigo: 'DESPESAS_FIXAS',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/plano-contas',
+    titulo: 'Plano de contas',
+    codigo: 'PLANO_CONTAS',
+    grupo: FINANCEIRO,
+  },
+  {
     caminho: '/estoque',
     titulo: 'Estoque',
     codigo: 'ESTOQUE',
@@ -226,6 +238,13 @@ export const TELAS: Tela[] = [
     transferencia: true,
     grupo: ESTOQUE,
     nomeNoGrupo: 'Transferência',
+  },
+  {
+    caminho: '/dre',
+    titulo: 'DRE (resultado)',
+    codigo: 'DRE',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'DRE',
   },
   {
     caminho: '/relatorios/vendas',

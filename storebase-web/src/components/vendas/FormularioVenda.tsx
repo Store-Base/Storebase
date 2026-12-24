@@ -2,6 +2,7 @@ import { useAtalhos } from '../../hooks/useAtalhos'
 import { type OpcoesVenda, useVenda } from '../../hooks/useVenda'
 import { AvisoCaixaFechado } from '../caixa/AvisoCaixaFechado'
 import { CampoCliente } from '../clientes/CampoCliente'
+import { SelecaoTipo } from '../plano/SelecaoTipo'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, CaixaMarcar, Campo, Cartao } from '../ui'
 import { CamposPagamento } from './CamposPagamento'
@@ -27,6 +28,8 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
     setEntrega,
     observacoes,
     setObservacoes,
+    planoContaId,
+    setPlanoContaId,
     identificacao,
     setIdentificacao,
     desconto,
@@ -95,6 +98,11 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
             mostrarErros
           />
           <LiberarDesconto limite={venda.limite} />
+          <SelecaoTipo
+            valor={planoContaId}
+            aoMudar={setPlanoContaId}
+            dica="Automático segue a forma de pagamento, como definido em Configurações."
+          />
           <AreaTexto
             rotulo="Observações"
             rows={2}

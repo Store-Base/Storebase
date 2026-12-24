@@ -8,6 +8,7 @@ import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formata
 import { textoPagamento } from '../../utils/pagamento'
 import { EscolhaFormaDevolucao } from '../caixa/EscolhaFormaDevolucao'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
+import { SelecaoTipo } from '../plano/SelecaoTipo'
 import {
   Botao,
   CaixaMarcar,
@@ -40,6 +41,7 @@ export function FormularioDevolucao({
   const caixaAberto = useCaixaAberto()
   const [forma, setForma] = useState('')
   const [motivo, setMotivo] = useState('')
+  const [planoContaId, setPlanoContaId] = useState<number | null>(null)
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -74,6 +76,7 @@ export function FormularioDevolucao({
         clienteId: cliente?.id ?? null,
         gerarCredito: destino === 'credito',
         motivo: motivo.trim() || null,
+        planoContaId,
         formaDevolucao: (caixaAberto && valores.dinheiro > 0 && forma) || undefined,
         itens: escolhidos
           .filter(({ quantidade }) => quantidade > 0)
@@ -236,6 +239,7 @@ export function FormularioDevolucao({
             value={motivo}
             onChange={(evento) => setMotivo(evento.target.value)}
           />
+          <SelecaoTipo valor={planoContaId} aoMudar={setPlanoContaId} />
           <dl className="border-t border-borda pt-4 text-sm tabular-nums">
             {[
               ...(aReceber > 0 ? [['Abate do que o cliente deve', valores.abatido]] : []),

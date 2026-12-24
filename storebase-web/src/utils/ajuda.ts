@@ -66,6 +66,15 @@ export const AJUDA: Record<string, string[]> = {
   '/debitos': ['Lança um valor que o cliente deve e que não veio de uma venda.'],
   '/pagar': ['Mostra o que a loja deve. Lance as contas e dê a baixa quando pagar.'],
   '/faturas': ['Junta várias contas de um cliente em um só documento, com um vencimento.'],
+  '/despesas-fixas': [
+    'Cadastre o que se paga todo mês, como aluguel. A conta do mês entra sozinha em Baixa a pagar.',
+  ],
+  '/plano-contas': [
+    'Monte os grupos e tipos de receitas e despesas e as linhas calculadas do DRE. Os tipos automáticos ficam em Configurações.',
+  ],
+  '/dre': [
+    'Mostra o resultado por mês. Clique num valor para ver os lançamentos que o formam.',
+  ],
   '/estoque': [
     'Mostra a quantidade de cada produto com entradas e ajustes.',
   ],
