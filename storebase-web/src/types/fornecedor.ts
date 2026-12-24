@@ -9,6 +9,14 @@ export interface Fornecedor {
   contato: string | null
   observacao: string | null
   ativo: boolean
+  inscricaoEstadual?: string | null
+  cep?: string | null
+  logradouro?: string | null
+  numero?: string | null
+  bairro?: string | null
+  cidade?: string | null
+  uf?: string | null
+  codigoIbge?: string | null
 }
 
 export type FornecedorEntrada = Omit<Fornecedor, 'id'>

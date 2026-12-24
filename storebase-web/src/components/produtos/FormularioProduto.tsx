@@ -10,6 +10,7 @@ import { dataIso } from '../../utils/datas'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
 import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatadores'
 import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
+import { BuscaNcm } from './BuscaNcm'
 import { CodigosDoProduto } from './CodigosDoProduto'
 import { FotoDoProduto } from './FotoDoProduto'
 
@@ -356,6 +357,14 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     { inputMode: 'numeric', placeholder: 'Ex.: 8471.30.19' },
                     formatarNcm,
                   )}
+                  <div className="sm:col-span-2">
+                    <BuscaNcm
+                      ncm={valores.ncm}
+                      aoEscolher={(codigo) =>
+                        setValores({ ...valores, ncm: formatarNcm(codigo) })
+                      }
+                    />
+                  </div>
                   {campo(
                     'cest',
                     'CEST',

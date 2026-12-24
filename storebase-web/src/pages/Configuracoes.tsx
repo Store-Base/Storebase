@@ -14,6 +14,8 @@ import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDe
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
 import { ConfiguracaoPlano } from '../components/configuracoes/ConfiguracaoPlano'
 import { ConfiguracaoNfce } from '../components/configuracoes/ConfiguracaoNfce'
+import { ConfiguracaoNfe } from '../components/configuracoes/ConfiguracaoNfe'
+import { ConfiguracaoNcm } from '../components/configuracoes/ConfiguracaoNcm'
 import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
 import { ConfiguracaoSenhaGerente } from '../components/configuracoes/ConfiguracaoSenhaGerente'
 import { ConfiguracaoTransferencia } from '../components/configuracoes/ConfiguracaoTransferencia'
@@ -31,6 +33,7 @@ import { buscarConfiguracaoVenda } from '../services/configuracaoVenda'
 import { buscarEmitente } from '../services/emitente'
 import { buscarAutomaticos } from '../services/plano'
 import { buscarConfiguracaoNfce } from '../services/nfce'
+import { buscarConfiguracaoNfe, situacaoNcm } from '../services/notas'
 import { buscarConfiguracaoTributaria } from '../services/tributos'
 
 // Loja ainda não cadastrada é uma resposta, e não uma falha da consulta.
@@ -147,6 +150,16 @@ export function Configuracoes() {
       <Cartao titulo="NFC-e (homologação simulada)">
         <ResultadoConsulta consultar={buscarConfiguracaoNfce}>
           {(configuracao) => <ConfiguracaoNfce inicial={configuracao} />}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="NF-e (homologação simulada)">
+        <ResultadoConsulta consultar={buscarConfiguracaoNfe}>
+          {(configuracao) => <ConfiguracaoNfe inicial={configuracao} />}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Tabela de NCM (BrasilAPI)">
+        <ResultadoConsulta consultar={situacaoNcm}>
+          {(situacao) => <ConfiguracaoNcm inicial={situacao} />}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Impostos na venda">

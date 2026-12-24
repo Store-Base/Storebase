@@ -1,0 +1,217 @@
+export interface EventoNota {
+  id: number
+  tipo: 'CANCELAMENTO' | 'CORRECAO'
+  sequencia: number
+  texto: string
+  protocolo: string
+  data: string
+}
+
+export interface NotaFiscal {
+  id: number
+  tipo: 'VENDA' | 'DEVOLUCAO_CLIENTE' | 'DEVOLUCAO_FORNECEDOR'
+  vendaId: number | null
+  serie: number
+  numero: number
+  chave: string
+  protocolo: string
+  parceiro: string | null
+  valor: number
+  emitidaEm: string
+  canceladaEm: string | null
+  avisos: string[]
+  eventos: EventoNota[]
+}
+
+export interface ConfiguracaoNfe {
+  ativa: boolean
+  serie: number
+  proximoNumero: number
+  /** Aplica os prazos legais de cancelamento e de carta de correção. */
+  prazos: boolean
+}
+
+export interface Transporte {
+  /** modFrete da NF-e. */
+  modalidade: number
+  transportadora?: string
+  documento?: string
+  placa?: string
+  ufPlaca?: string
+  volumes?: number
+  especie?: string
+  pesoLiquido?: number
+  pesoBruto?: number
+}
+
+export interface Pendencia {
+  erro: boolean
+  mensagem: string
+  caminho: string | null
+}
+
+export type OrigemNota = 'NFE' | 'NFCE' | 'RECEBIDA'
+
+export interface ResumoNota {
+  origem: OrigemNota
+  id: number
+  tipo: 'VENDA' | 'DEVOLUCAO_CLIENTE' | 'DEVOLUCAO_FORNECEDOR' | 'ENTRADA'
+  modelo: number
+  numero: string
+  serie: string | null
+  chave: string | null
+  parceiro: string | null
+  valor: number
+  data: string
+  cancelada: boolean
+  temXml: boolean
+  vendaId: number | null
+  correcoes: number
+}
+
+export interface FiltroNotas {
+  inicio?: string
+  fim?: string
+  origem?: OrigemNota | ''
+  situacao?: 'VALIDA' | 'CANCELADA' | ''
+  busca?: string
+}
+
+export interface ParteDanfe {
+  nome: string
+  documento: string | null
+  inscricaoEstadual: string | null
+  endereco: string | null
+  municipio: string | null
+  uf: string | null
+  cep: string | null
+}
+
+export interface Danfe {
+  chave: string
+  numero: string
+  serie: string | null
+  natureza: string | null
+  tipo: string | null
+  emissao: string | null
+  protocolo: string | null
+  autorizacao: string | null
+  emitente: ParteDanfe | null
+  destinatario: ParteDanfe | null
+  itens: {
+    codigo: string | null
+    descricao: string | null
+    ncm: string | null
+    cst: string
+    cfop: string | null
+    unidade: string | null
+    quantidade: number
+    valorUnitario: number
+    valorTotal: number
+    baseIcms: number
+    valorIcms: number
+    aliquotaIcms: number
+  }[]
+  baseIcms: number
+  valorIcms: number
+  baseSt: number
+  valorSt: number
+  valorProdutos: number
+  frete: number
+  seguro: number
+  desconto: number
+  outros: number
+  valorIpi: number
+  valorTotal: number
+  modalidadeFrete: string | null
+  transportadora: string | null
+  documentoTransportadora: string | null
+  placa: string | null
+  volumes: string | null
+  especie: string | null
+  pesoLiquido: string | null
+  pesoBruto: string | null
+  referencia: string | null
+  observacoes: string | null
+}
+
+export interface Inutilizacao {
+  id: number
+  modelo: 55 | 65
+  serie: number
+  numeroInicial: number
+  numeroFinal: number
+  justificativa: string
+  protocolo: string
+  data: string
+}
+
+export interface SerieNotas {
+  modelo: 55 | 65
+  serie: number
+  ultimoNumero: number
+  faltando: { inicio: number; fim: number }[]
+}
+
+export interface Ncm {
+  codigo: string
+  descricao: string
+}
+
+export interface SituacaoNcm {
+  quantidade: number
+  atualizadaEm: string | null
+}
+
+export interface ProblemaNcm {
+  produtoId: number
+  nome: string
+  codigo: string | null
+  ncm: string | null
+  motivo: string
+}
+
+export interface DevolucaoFornecedor {
+  id: number
+  entradaId: number
+  fornecedor: string
+  numeroNota: string
+  data: string
+  funcionario: string
+  valorTotal: number
+  valorAbatido: number
+  valorCredito: number
+  motivo: string | null
+  itens: {
+    itemEntradaId: number
+    produtoId: number
+    nome: string
+    codigo: string | null
+    quantidade: number
+    valor: number
+  }[]
+}
+
+export interface DisponivelFornecedor {
+  entradaId: number
+  numeroNota: string
+  fornecedor: string
+  aPagar: number
+  itens: {
+    itemEntradaId: number
+    produtoId: number
+    nome: string
+    codigo: string | null
+    quantidade: number
+    quantidadeDevolvida: number
+    valorTotal: number
+    valorDevolvido: number
+    estoque: number
+  }[]
+}
+
+export interface CreditoFornecedor {
+  fornecedorId: number
+  fornecedor: string
+  saldo: number
+}

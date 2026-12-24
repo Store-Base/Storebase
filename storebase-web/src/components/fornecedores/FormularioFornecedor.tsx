@@ -27,6 +27,14 @@ export function FormularioFornecedor({
     email: fornecedor?.email ?? '',
     observacao: fornecedor?.observacao ?? '',
     ativo: fornecedor?.ativo ?? true,
+    inscricaoEstadual: fornecedor?.inscricaoEstadual ?? '',
+    cep: fornecedor?.cep ?? '',
+    logradouro: fornecedor?.logradouro ?? '',
+    numero: fornecedor?.numero ?? '',
+    bairro: fornecedor?.bairro ?? '',
+    cidade: fornecedor?.cidade ?? '',
+    uf: fornecedor?.uf ?? '',
+    codigoIbge: fornecedor?.codigoIbge ?? '',
   })
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -93,6 +101,20 @@ export function FormularioFornecedor({
         {campo('contato', 'Pessoa de contato', undefined, { maxLength: 80 })}
         {campo('telefone', 'Telefone', formatarTelefone, { type: 'tel' })}
         {campo('email', 'E-mail', undefined, { type: 'email', maxLength: 120 })}
+        <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-2">
+          Endereço, usado na NF-e de devolução
+        </h3>
+        {campo('inscricaoEstadual', 'Inscrição estadual', undefined, { maxLength: 18 })}
+        {campo('cep', 'CEP', undefined, { maxLength: 9, inputMode: 'numeric' })}
+        {campo('logradouro', 'Rua', undefined, { maxLength: 60 })}
+        {campo('numero', 'Número', undefined, { maxLength: 60 })}
+        {campo('bairro', 'Bairro', undefined, { maxLength: 60 })}
+        {campo('cidade', 'Cidade', undefined, { maxLength: 60 })}
+        {campo('uf', 'UF', (texto) => texto.toUpperCase(), { maxLength: 2 })}
+        {campo('codigoIbge', 'Código IBGE da cidade', undefined, {
+          maxLength: 7,
+          inputMode: 'numeric',
+        })}
         <div className="sm:col-span-2">
           <AreaTexto
             rotulo="Observações"

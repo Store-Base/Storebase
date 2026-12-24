@@ -8,6 +8,8 @@ import { Lixeira } from '../pages/Lixeira'
 import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
+import { CentralNotas } from '../pages/CentralNotas'
+import { DevolucoesFornecedor } from '../pages/DevolucoesFornecedor'
 import { Chat } from '../pages/Chat'
 import { AnaliseClientes } from '../pages/AnaliseClientes'
 import { Clientes } from '../pages/Clientes'
@@ -87,6 +89,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/pdv': Pdv,
   '/vendas/nao-finalizadas': VendasEspera,
   '/devolucoes': Devolucoes,
+  '/devolucoes-fornecedor': DevolucoesFornecedor,
+  '/notas': CentralNotas,
   '/caixa': Caixa,
   '/receber': ContasReceber,
   '/debitos': Debitos,

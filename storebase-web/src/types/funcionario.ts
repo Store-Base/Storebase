@@ -17,6 +17,8 @@ export type CodigoTela =
   | 'PDV'
   | 'VENDAS_ESPERA'
   | 'DEVOLUCOES'
+  | 'NOTAS_FISCAIS'
+  | 'DEVOLUCAO_FORNECEDOR'
   | 'CAIXA'
   | 'CONTAS_RECEBER'
   | 'DEBITO_CLIENTE'

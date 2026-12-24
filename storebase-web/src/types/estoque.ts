@@ -37,6 +37,7 @@ export type TipoMovimentoEstoque =
   | 'CANCELAMENTO'
   | 'DEVOLUCAO'
   | 'TRANSFERENCIA'
+  | 'DEVOLUCAO_FORNECEDOR'
 
 export interface MovimentoKardex {
   id: number

@@ -1,10 +1,11 @@
 import { History, Package, Pencil, Plus, Power, RotateCcw, Shapes, Tag } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
 import { FormularioProduto } from '../components/produtos/FormularioProduto'
 import { HistoricoPrecoModal } from '../components/produtos/HistoricoPrecoModal'
+import { NcmParaRevisar } from '../components/produtos/NcmParaRevisar'
 import { PrecoDoProduto } from '../components/produtos/PrecoDoProduto'
 import { VariacoesModal } from '../components/produtos/VariacoesModal'
 import {
@@ -58,6 +59,16 @@ export function Produtos() {
       // O http.ts já mostrou o aviso.
     }
   }
+
+  // A revisão antes da nota traz direto para o produto, como ?editar=12.
+  const pedidoDeEdicao = Number(useParametro('editar'))
+  useEffect(() => {
+    if (pedidoDeEdicao > 0) {
+      buscarProduto(pedidoDeEdicao)
+        .then(setFormulario)
+        .catch(() => {})
+    }
+  }, [pedidoDeEdicao])
 
   async function trocarSituacao(produto: Produto) {
     setOcupado(true)
@@ -168,6 +179,7 @@ export function Produtos() {
             setPagina(0)
           }}
         />
+        <NcmParaRevisar aoEditar={editar} />
         <Botao onClick={() => setFormulario('novo')}>
           <Plus aria-hidden className="size-4" /> Novo produto
         </Botao>

@@ -40,6 +40,16 @@ export interface ItemNotaLida {
   valorTotal: number
   /** O produto da loja reconhecido, ou nulo. */
   produto: { id: number; nome: string; codigo: string } | null
+  tributos?: TributosDaEntrada | null
+}
+
+export interface TributosDaEntrada {
+  baseIcms: number
+  aliqIcms: number
+  valorIcms: number
+  baseSt: number
+  valorSt: number
+  valorIpi: number
 }
 
 /** O que veio do XML, ainda sem gravar. */
@@ -57,6 +67,8 @@ export interface NotaLida {
   itens: ItemNotaLida[]
   /** Parcelas de cobrança que vieram na nota. */
   duplicatas: ParcelaAPagar[]
+  /** O texto do arquivo, para guardar junto da entrada. */
+  xml?: string
 }
 
 export type ProdutoNovo = Pick<
@@ -76,6 +88,7 @@ export interface EntradaNotaPedido {
   pedidoCompraId: number | null
   /** As contas a pagar desta nota. Vazio, nenhuma. */
   parcelas: ParcelaAPagar[]
+  xml?: string | null
   /** Cada item tem um produto da loja ou um novo. */
   itens: {
     produtoId: number | null
@@ -84,5 +97,6 @@ export interface EntradaNotaPedido {
     descricao: string | null
     quantidade: number
     valorTotal: number
+    tributos?: TributosDaEntrada | null
   }[]
 }

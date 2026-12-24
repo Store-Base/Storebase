@@ -11,6 +11,8 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ORCAMENTOS', 'Orçamentos'],
       ['ORDENS_SERVICO', 'Ordens de serviço'],
       ['DEVOLUCOES', 'Devolução de venda'],
+      ['NOTAS_FISCAIS', 'Central de notas'],
+      ['DEVOLUCAO_FORNECEDOR', 'Devolução a fornecedor'],
       ['CAIXA', 'Caixa'],
       ['CLIENTES', 'Clientes'],
       ['ANALISE_CLIENTES', 'Análise do cadastro de clientes'],

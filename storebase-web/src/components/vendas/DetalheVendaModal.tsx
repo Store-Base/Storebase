@@ -18,7 +18,7 @@ import { EnviarModal } from '../envio/EnviarModal'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { CancelarVendaModal } from './CancelarVendaModal'
 import { LinhaDoTempo } from './LinhaDoTempo'
-import { NfceDaVenda } from './NfceDaVenda'
+import { NotasDaVenda } from '../notas/NotasDaVenda'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
@@ -204,7 +204,7 @@ export function DetalheVendaModal({
           <ResumoPagamento {...resumoDaVenda(venda)} />
           {/* A chave refaz a consulta quando a venda é cancelada, que cancela a nota junto. */}
           {!somenteConsulta && (
-            <NfceDaVenda key={String(venda.cancelada)} vendaId={id} cancelada={venda.cancelada} />
+            <NotasDaVenda key={String(venda.cancelada)} vendaId={id} cancelada={venda.cancelada} semCliente={!venda.cliente} />
           )}
           {tributos.totais && (
             <section className="flex flex-col gap-3 border-t border-borda pt-4">
