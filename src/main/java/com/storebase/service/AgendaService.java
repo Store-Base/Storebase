@@ -128,7 +128,8 @@ public class AgendaService {
     private Tarefa buscar(int id) {
         Tarefa tarefa = repository.buscar(id).orElse(null);
         if (tarefa == null || !administrador() && tarefa.criadaPorId() != UsuarioAtual.id()
-                && !Objects.equals(tarefa.responsavelId(), UsuarioAtual.id())) {
+                && !Objects.equals(tarefa.responsavelId(), UsuarioAtual.id())
+                && !repository.participa(id, UsuarioAtual.id())) {
             throw new IllegalArgumentException("Tarefa não encontrada.");
         }
         return tarefa;
@@ -182,20 +183,22 @@ public class AgendaService {
                 dados.data(), dados.hora(), minutos, tipo, tipo == null ? null : dados.vinculoId(), null, null, null);
     }
 
-    private static void exigir(Vinculo tipo) {
+    static void exigir(Vinculo tipo) {
         Tela tela = switch (tipo) {
             case CLIENTE -> Tela.CLIENTES;
             case FORNECEDOR -> Tela.FORNECEDORES;
             case ORDEM_SERVICO -> Tela.ORDENS_SERVICO;
             case CONTA_PAGAR -> Tela.CONTAS_PAGAR;
             case CONTA_RECEBER -> Tela.CONTAS_RECEBER;
+            case VENDA -> Tela.VENDAS;
+            case PEDIDO_COMPRA -> Tela.PEDIDOS_COMPRA;
         };
         if (!tem(tela)) {
             throw new IllegalArgumentException("Você não tem acesso a esse tipo de registro.");
         }
     }
 
-    private static boolean usaAgenda(Funcionario funcionario) {
+    static boolean usaAgenda(Funcionario funcionario) {
         boolean administrador = "ADMINISTRADOR".equals(funcionario.getCargo());
         return funcionario.getTelas().contains(Tela.AGENDA)
                 && (administrador || funcionario.getEmpresas().contains(Contexto.empresa()));
