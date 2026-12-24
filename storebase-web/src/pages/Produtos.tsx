@@ -82,7 +82,8 @@ export function Produtos() {
       titulo: 'Nome',
       celula: (produto) => (
         <>
-          <span className="font-medium">{produto.nome}</span>
+          <span className="block min-w-36 font-medium">{produto.nome}</span>
+          <span className="block text-xs text-texto-suave">Ref. {produto.codigo}</span>
           {produto.kit && <span className="block text-xs text-texto-suave">Kit</span>}
           {produto.marca && (
             <span className="block text-xs text-texto-suave">{produto.marca}</span>
@@ -90,7 +91,6 @@ export function Produtos() {
         </>
       ),
     },
-    { titulo: 'Referência', celula: (produto) => produto.codigo },
     { titulo: 'Categoria', celula: (produto) => produto.categoria },
     { titulo: 'Preço', numerica: true, celula: (produto) => <PrecoDoProduto produto={produto} /> },
     { titulo: 'Custo', numerica: true, celula: (produto) => formatarMoeda(produto.custo) },

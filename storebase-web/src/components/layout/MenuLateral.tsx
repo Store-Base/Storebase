@@ -6,7 +6,7 @@ import { FavoritosContext } from '../../contexts/FavoritosContext'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
 import { useLocal } from '../../hooks/useLocal'
-import type { GrupoMenu, Tela } from '../../routes/telas'
+import { type GrupoMenu, type Tela, TELAS } from '../../routes/telas'
 import { NOME_CARGO } from '../../utils/cargo'
 import { TrocarSenhaModal } from '../funcionarios/TrocarSenhaModal'
 
@@ -123,9 +123,13 @@ function Grupo({
   // Só os de relatórios que a pessoa continua podendo abrir.
   const doGrupo = favoritos.filter(({ tela }) => telas.some(({ caminho }) => caminho === tela))
   const id = useId()
-  const [aberto, setAberto] = useState(() =>
-    telas.some(({ caminho }) => pathname.startsWith(caminho)),
-  )
+  // Uma tela de outro grupo, como /clientes/analise, não abre este só por começar igual.
+  const [aberto, setAberto] = useState(() => {
+    const daTela = TELAS.find(({ caminho }) => caminho === pathname)
+    return daTela?.grupo
+      ? daTela.grupo.titulo === titulo
+      : telas.some(({ caminho }) => pathname.startsWith(caminho))
+  })
 
   return (
     <>
