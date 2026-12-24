@@ -1077,3 +1077,118 @@ ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS perdido_por INT REFERENCES usuari
 
 -- M72 feature/linha-do-tempo: a venda que saiu do orcamento. Os convertidos antes desta versao ficam sem a ligacao.
 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS pedido_id INT REFERENCES pedido(id);
+
+-- M74 feature/quadro-de-tarefas: o quadro e outra forma de ver as tarefas da Agenda. O cartao e a propria tarefa, que
+-- agora pode ficar sem dia. As colunas sao de cada empresa. coluna_id vazio ou apagado e acertado ao abrir o quadro.
+CREATE TABLE IF NOT EXISTS quadro_coluna (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(40) NOT NULL,
+    cor VARCHAR(7) NOT NULL,
+    ordem INT NOT NULL,
+    limite INT CHECK (limite > 0),
+    conclui BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_quadro_coluna_nome ON quadro_coluna (LOWER(nome));
+INSERT INTO quadro_coluna (nome, cor, ordem, conclui)
+SELECT v.nome, v.cor, v.ordem, v.conclui FROM (VALUES ('A fazer', '#64748b', 1, FALSE),
+    ('Em andamento', '#2563eb', 2, FALSE), ('Aguardando', '#d97706', 3, FALSE), ('Feito', '#16a34a', 4, TRUE))
+    AS v (nome, cor, ordem, conclui)
+WHERE NOT EXISTS (SELECT 1 FROM quadro_coluna);
+ALTER TABLE tarefa ALTER COLUMN data DROP NOT NULL;
+ALTER TABLE tarefa ADD COLUMN IF NOT EXISTS coluna_id INT;
+ALTER TABLE tarefa ADD COLUMN IF NOT EXISTS posicao DOUBLE PRECISION NOT NULL DEFAULT 0;
+ALTER TABLE tarefa ADD COLUMN IF NOT EXISTS prioridade VARCHAR(10) NOT NULL DEFAULT 'NORMAL';
+ALTER TABLE tarefa ADD COLUMN IF NOT EXISTS alterada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp();
+CREATE TABLE IF NOT EXISTS tarefa_participante (
+    tarefa_id INT NOT NULL REFERENCES tarefa(id) ON DELETE CASCADE,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    PRIMARY KEY (tarefa_id, usuario_id)
+);
+CREATE TABLE IF NOT EXISTS quadro_etiqueta (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(30) NOT NULL,
+    cor VARCHAR(7) NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_quadro_etiqueta_nome ON quadro_etiqueta (LOWER(nome));
+CREATE TABLE IF NOT EXISTS tarefa_etiqueta (
+    tarefa_id INT NOT NULL REFERENCES tarefa(id) ON DELETE CASCADE,
+    etiqueta_id INT NOT NULL,
+    PRIMARY KEY (tarefa_id, etiqueta_id)
+);
+CREATE TABLE IF NOT EXISTS tarefa_item (
+    id SERIAL PRIMARY KEY,
+    tarefa_id INT NOT NULL REFERENCES tarefa(id) ON DELETE CASCADE,
+    texto VARCHAR(200) NOT NULL,
+    feito BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE IF NOT EXISTS tarefa_comentario (
+    id SERIAL PRIMARY KEY,
+    tarefa_id INT NOT NULL REFERENCES tarefa(id) ON DELETE CASCADE,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    texto VARCHAR(2000) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tarefa_anexo (
+    id SERIAL PRIMARY KEY,
+    tarefa_id INT NOT NULL REFERENCES tarefa(id) ON DELETE CASCADE,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    nome VARCHAR(160) NOT NULL,
+    tamanho INT NOT NULL,
+    conteudo BYTEA NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tarefa_historico (
+    id SERIAL PRIMARY KEY,
+    tarefa_id INT NOT NULL REFERENCES tarefa(id) ON DELETE CASCADE,
+    usuario_id INT REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    texto VARCHAR(600) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS configuracao_quadro (
+    id INT PRIMARY KEY CHECK (id = 1),
+    concluir_os BOOLEAN NOT NULL,
+    concluir_conta BOOLEAN NOT NULL,
+    concluir_pedido BOOLEAN NOT NULL,
+    concluir_checklist BOOLEAN NOT NULL,
+    cartao_para_os BOOLEAN NOT NULL,
+    os_desde TIMESTAMP
+);
+-- Cada automacao age uma vez por cartao: quem reabre o cartao nao o ve fechar de novo.
+CREATE TABLE IF NOT EXISTS quadro_automacao (
+    tarefa_id INT NOT NULL REFERENCES tarefa(id) ON DELETE CASCADE,
+    regra VARCHAR(10) NOT NULL,
+    PRIMARY KEY (tarefa_id, regra)
+);
+
+-- M75 feature/quadro-notion: a ligacao de cada empresa com um quadro do Notion. O token vai cifrado. A ligacao de
+-- cada cartao nao referencia a tarefa: e assim que se sabe que um cartao foi apagado aqui.
+CREATE TABLE IF NOT EXISTS integracao_notion (
+    id INT PRIMARY KEY CHECK (id = 1),
+    token BYTEA NOT NULL,
+    fonte_id VARCHAR(64),
+    titulo VARCHAR(200),
+    mapa TEXT,
+    enviar_vinculo BOOLEAN NOT NULL DEFAULT FALSE,
+    ligado BOOLEAN NOT NULL DEFAULT FALSE,
+    ultima TIMESTAMP,
+    erro VARCHAR(500),
+    dono_id INT NOT NULL REFERENCES usuario(id),
+    intervalo_minutos INT NOT NULL DEFAULT 5 CHECK (intervalo_minutos BETWEEN 1 AND 1440)
+);
+CREATE TABLE IF NOT EXISTS tarefa_notion (
+    tarefa_id INT PRIMARY KEY,
+    pagina_id VARCHAR(64),
+    url VARCHAR(500),
+    base TEXT NOT NULL,
+    removida BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- M76 feature/quadro-google-agenda: os eventos que cada cartao tem na agenda de cada pessoa.
+CREATE TABLE IF NOT EXISTS tarefa_google (
+    tarefa_id INT NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    evento_id VARCHAR(256) NOT NULL,
+    base TEXT NOT NULL,
+    removida BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (tarefa_id, usuario_id)
+);
