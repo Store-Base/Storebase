@@ -27,8 +27,11 @@ import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatador
 function situacao(fatura: Fatura, hoje: string) {
   if (fatura.cancelada) return { texto: 'Cancelada', tom: 'neutro' as const }
   if (fatura.saldo === 0) return { texto: 'Paga', tom: 'sucesso' as const }
-  if (fatura.vencimento < hoje) return { texto: 'Vencida', tom: 'erro' as const }
-  return { texto: 'Em aberto', tom: 'aviso' as const }
+  const emParte = fatura.saldo < fatura.valor
+  if (fatura.vencimento < hoje) {
+    return { texto: emParte ? 'Vencida, paga em parte' : 'Vencida', tom: 'erro' as const }
+  }
+  return { texto: emParte ? 'Paga em parte' : 'Em aberto', tom: 'aviso' as const }
 }
 
 export function Faturas() {

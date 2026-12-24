@@ -2,11 +2,14 @@ import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { darBaixa, type Lado } from '../../services/financeiro'
-import { type Conta, descreverConta, somarSaldos } from '../../utils/financeiro'
+import { type Conta, descreverConta, distribuir, somarSaldos } from '../../utils/financeiro'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Botao, Campo, Modal, Selecao } from '../ui'
 
-/** Paga as contas escolhidas. Com uma só, dá para pagar parte e informar juros e desconto. */
+/**
+ * Paga as contas escolhidas, inteiras ou em parte. Com várias, o valor quita primeiro as que vencem
+ * antes. Juros e desconto são só com uma conta.
+ */
 export function BaixaModal({
   lado,
   contas,
@@ -23,20 +26,23 @@ export function BaixaModal({
   const imediatas = formas.filter(({ ativo, aPrazo }) => ativo && !aPrazo)
   const unica = contas.length === 1 ? contas[0] : null
   const [forma, setForma] = useState('DINHEIRO')
-  const [valor, setValor] = useState(unica ? unica.saldo.toFixed(2) : '')
+  const saldo = somarSaldos(contas)
+  const [valor, setValor] = useState(saldo.toFixed(2))
   const [juros, setJuros] = useState('')
   const [desconto, setDesconto] = useState('')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
-  const base = unica ? Number(valor) : somarSaldos(contas)
   const total =
-    (Math.round(base * 100) + Math.round(Number(juros) * 100) - Math.round(Number(desconto) * 100)) /
+    (Math.round(Number(valor) * 100) +
+      Math.round(Number(juros) * 100) -
+      Math.round(Number(desconto) * 100)) /
     100
-  const erroValor =
-    unica && !(Number(valor) > 0 && Number(valor) <= unica.saldo)
-      ? `Informe de R$ 0,01 a ${formatarMoeda(unica.saldo)}.`
-      : undefined
+  const erroValor = !(Number(valor) > 0 && Number(valor) <= saldo)
+    ? `Informe de R$ 0,01 a ${formatarMoeda(saldo)}.`
+    : undefined
+  const partes = distribuir(contas, erroValor ? saldo : Number(valor))
+  const resta = erroValor ? 0 : (Math.round(saldo * 100) - Math.round(Number(valor) * 100)) / 100
   const formaValida = imediatas.some(({ codigo }) => codigo === forma)
   const verbo = lado === 'receber' ? 'Receber' : 'Pagar'
 
@@ -57,7 +63,7 @@ export function BaixaModal({
                 desconto: Number(desconto) || 0,
               },
             ]
-          : contas.map(({ id }) => ({ contaId: id })),
+          : [...partes].map(([contaId, parte]) => ({ contaId, valor: parte })),
       })
       toast.success(lado === 'receber' ? 'Recebimento registrado.' : 'Pagamento registrado.')
       aoBaixar()
@@ -94,7 +100,14 @@ export function BaixaModal({
                 {conta.pessoa && ', '}
                 {descreverConta(conta)}
               </span>
-              <span className="shrink-0 tabular-nums">{formatarMoeda(conta.saldo)}</span>
+              <span className="shrink-0 text-right tabular-nums">
+                {formatarMoeda(conta.saldo)}
+                {!unica && (partes.get(conta.id) ?? 0) < conta.saldo && (
+                  <span className="block text-texto-suave">
+                    {lado === 'receber' ? 'recebe' : 'paga'} {formatarMoeda(partes.get(conta.id) ?? 0)}
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>
@@ -106,38 +119,45 @@ export function BaixaModal({
           erro={tentou && !formaValida ? 'Escolha a forma de pagamento.' : undefined}
           dica="Em dinheiro, o valor entra na conta do caixa aberto."
         />
-        {unica && (
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Campo
-              rotulo="Valor (R$)"
-              type="number"
-              step="0.01"
-              min={0.01}
-              inputMode="decimal"
-              value={valor}
-              onChange={(evento) => setValor(evento.target.value)}
-              erro={tentou ? erroValor : undefined}
-            />
-            <Campo
-              rotulo="Juros e multa (R$)"
-              type="number"
-              step="0.01"
-              min={0}
-              inputMode="decimal"
-              value={juros}
-              onChange={(evento) => setJuros(evento.target.value)}
-            />
-            <Campo
-              rotulo="Desconto (R$)"
-              type="number"
-              step="0.01"
-              min={0}
-              inputMode="decimal"
-              value={desconto}
-              onChange={(evento) => setDesconto(evento.target.value)}
-              erro={total < 0 ? 'Maior que o valor.' : undefined}
-            />
-          </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Campo
+            rotulo="Valor (R$)"
+            type="number"
+            step="0.01"
+            min={0.01}
+            inputMode="decimal"
+            value={valor}
+            onChange={(evento) => setValor(evento.target.value)}
+            erro={tentou ? erroValor : undefined}
+          />
+          {unica && (
+            <>
+              <Campo
+                rotulo="Juros e multa (R$)"
+                type="number"
+                step="0.01"
+                min={0}
+                inputMode="decimal"
+                value={juros}
+                onChange={(evento) => setJuros(evento.target.value)}
+              />
+              <Campo
+                rotulo="Desconto (R$)"
+                type="number"
+                step="0.01"
+                min={0}
+                inputMode="decimal"
+                value={desconto}
+                onChange={(evento) => setDesconto(evento.target.value)}
+                erro={total < 0 ? 'Maior que o valor.' : undefined}
+              />
+            </>
+          )}
+        </div>
+        {resta > 0 && (
+          <p role="status" className="text-sm text-texto-suave">
+            Pagamento parcial: ficam {formatarMoeda(resta)} em aberto.
+          </p>
         )}
       </form>
     </Modal>
