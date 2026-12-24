@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.0] - 2026-12-24
+
+Versão de revisão das telas. O banco não muda.
+
+### Mudado
+- Menu novo Utilitários, com Etiquetas, Importar produtos, Análise do cadastro, Central de atalhos, Backup e Lixeira. Os endereços e o acesso por funcionário continuam os mesmos.
+- Backup abre Configurações direto no bloco do backup e só aparece para o administrador.
+
+### Corrigido
+- Quem tinha só a tela Vendas não finalizadas via o item no menu e recebia "sem permissão" ao abrir. Agora ela pede também Vendas ou PDV, como o servidor.
+
 ## [v3.9] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M71 a M73).
