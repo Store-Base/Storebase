@@ -14,9 +14,14 @@ import {
   Vazio,
 } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
-import { useLocal } from '../hooks/useLocal'
-import { estoquePorLoja, listarTransferencias, transferirEstoque } from '../services/empresas'
-import type { EstoqueNaLoja, Produto, Transferencia } from '../types'
+import {
+  corresponder,
+  listarDestinos,
+  listarTransferencias,
+  procurarNoDestino,
+  transferirEstoque,
+} from '../services/empresas'
+import type { Correspondencia, Empresa, Produto, ProdutoDoDestino, Transferencia } from '../types'
 import { formatarCodigo, formatarDataHora } from '../utils/formatadores'
 
 const COLUNAS: Coluna<Transferencia>[] = [
@@ -25,8 +30,11 @@ const COLUNAS: Coluna<Transferencia>[] = [
     celula: ({ id }) => <span className="tabular-nums">{formatarCodigo(id)}</span>,
   },
   { titulo: 'Data', celula: ({ data }) => formatarDataHora(data) },
-  { titulo: 'De', celula: ({ origem }) => origem },
-  { titulo: 'Para', celula: ({ destino }) => destino },
+  {
+    titulo: 'Movimento',
+    celula: ({ enviada, outraEmpresa }) =>
+      enviada ? `Enviado para ${outraEmpresa}` : `Recebido de ${outraEmpresa}`,
+  },
   {
     titulo: 'Produtos',
     celula: ({ itens, observacao }) => (
@@ -47,18 +55,19 @@ const COLUNAS: Coluna<Transferencia>[] = [
 
 export function Transferencias() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarTransferencias)
-  const { lojas } = useLocal()
+  const destinos = useConsulta(listarDestinos)
+  const semDestino = destinos.dados?.length === 0
   const [aberto, setAberto] = useState(false)
 
   return (
     <Cartao>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-prose text-sm text-texto-suave">
-          {lojas.length > 1
-            ? 'A mercadoria sai de uma loja e entra na outra na mesma hora. Para desfazer, transfira de volta.'
-            : 'Só há uma loja. Cadastre outra em Lojas para transferir mercadoria entre elas.'}
+          {semDestino
+            ? 'Para transferir é preciso ter acesso a mais de uma empresa.'
+            : 'A mercadoria sai desta empresa e entra na outra na mesma hora. É só controle de estoque: não emite nota fiscal. Para desfazer, entre na outra empresa e transfira de volta.'}
         </p>
-        <Botao onClick={() => setAberto(true)} disabled={lojas.length < 2}>
+        <Botao onClick={() => setAberto(true)} disabled={!destinos.dados?.length}>
           <Plus aria-hidden className="size-4" /> Nova transferência
         </Botao>
       </div>
@@ -86,6 +95,7 @@ export function Transferencias() {
 
       {aberto && (
         <FormularioTransferencia
+          destinos={destinos.dados ?? []}
           aoFechar={() => setAberto(false)}
           aoSalvar={() => {
             setAberto(false)
@@ -99,53 +109,58 @@ export function Transferencias() {
 
 interface Item {
   produto: Produto
-  naLoja: EstoqueNaLoja[]
+  correspondencia: Correspondencia
   quantidade: string
+  /** O produto da outra empresa, "copia" para cadastrar lá, ou nada ainda. */
+  destino: ProdutoDoDestino | 'copia' | null
 }
 
 function FormularioTransferencia({
+  destinos,
   aoFechar,
   aoSalvar,
 }: {
+  destinos: Empresa[]
   aoFechar: () => void
   aoSalvar: () => void
 }) {
   const idForm = useId()
-  const { lojas, lojaId } = useLocal()
-  const [origem, setOrigem] = useState(String(lojaId))
-  const [destino, setDestino] = useState(
-    lojas.length === 2 ? String(lojas.find(({ id }) => id !== lojaId)?.id ?? '') : '',
-  )
+  const [destinoId, setDestinoId] = useState(destinos.length === 1 ? String(destinos[0].id) : '')
   const [observacao, setObservacao] = useState('')
   const [itens, setItens] = useState<Item[]>([])
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
-  const opcoes = lojas.map(({ id, nome }) => ({ valor: String(id), texto: nome }))
-  const disponivel = (item: Item) =>
-    item.naLoja.find((loja) => String(loja.lojaId) === origem)?.quantidade ?? 0
+  const nomeDestino = destinos.find(({ id }) => String(id) === destinoId)?.nome
   const erroDoItem = (item: Item) => {
     const quantidade = Number(item.quantidade)
     if (!Number.isInteger(quantidade) || quantidade <= 0) return 'Informe a quantidade.'
-    return quantidade > disponivel(item) ? 'Mais do que há na origem.' : undefined
+    return quantidade > item.correspondencia.disponivel ? 'Mais do que há aqui.' : undefined
   }
-  const erroDestino = !destino
-    ? 'Escolha a loja.'
-    : destino === origem
-      ? 'Escolha uma loja diferente da origem.'
-      : undefined
+  const mudar = (produtoId: number, mudanca: Partial<Item>) =>
+    setItens((atuais) =>
+      atuais.map((item) => (item.produto.id === produtoId ? { ...item, ...mudanca } : item)),
+    )
 
   async function adicionar(produto: Produto) {
+    if (!destinoId) {
+      setTentou(true)
+      toast.info('Escolha antes a empresa de destino.')
+      return
+    }
     if (itens.some((item) => item.produto.id === produto.id)) {
       toast.info(`${produto.nome} já está na lista.`)
       return
     }
     try {
-      const naLoja = await estoquePorLoja(produto.id)
+      const correspondencia = await corresponder(Number(destinoId), produto.id)
       setItens((atuais) =>
         atuais.some((item) => item.produto.id === produto.id)
           ? atuais
-          : [...atuais, { produto, naLoja, quantidade: '1' }],
+          : [
+              ...atuais,
+              { produto, correspondencia, quantidade: '1', destino: correspondencia.destino },
+            ],
       )
     } catch {
       // O http.ts já mostrou o aviso.
@@ -155,16 +170,19 @@ function FormularioTransferencia({
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    if (erroDestino || itens.length === 0 || itens.some(erroDoItem)) return
+    if (!destinoId || itens.length === 0 || itens.some(erroDoItem)) return
+    if (itens.some((item) => !item.destino)) return
     setSalvando(true)
     try {
       await transferirEstoque({
-        origemId: Number(origem),
-        destinoId: Number(destino),
+        destinoId: Number(destinoId),
         observacao: observacao.trim(),
         itens: itens.map((item) => ({
           produtoId: item.produto.id,
           quantidade: Number(item.quantidade),
+          ...(item.destino === 'copia'
+            ? { cadastrar: true }
+            : { destinoProdutoId: item.destino!.id }),
         })),
       })
       toast.success('Transferência feita.')
@@ -193,29 +211,24 @@ function FormularioTransferencia({
       <div className="flex flex-col gap-4">
         <form id={idForm} onSubmit={enviar} noValidate className="grid gap-4 sm:grid-cols-2">
           <Selecao
-            rotulo="De"
+            rotulo="Empresa de destino"
             required
-            opcoes={opcoes}
-            value={origem}
-            onChange={(evento) => setOrigem(evento.target.value)}
+            textoVazio="Escolha uma empresa"
+            opcoes={destinos.map(({ id, nome }) => ({ valor: String(id), texto: nome }))}
+            value={destinoId}
+            onChange={(evento) => {
+              // Os produtos correspondentes são os daquela empresa.
+              setDestinoId(evento.target.value)
+              setItens([])
+            }}
+            erro={tentou && !destinoId ? 'Escolha a empresa.' : undefined}
           />
-          <Selecao
-            rotulo="Para"
-            required
-            textoVazio="Escolha uma loja"
-            opcoes={opcoes}
-            value={destino}
-            onChange={(evento) => setDestino(evento.target.value)}
-            erro={tentou ? erroDestino : undefined}
+          <Campo
+            rotulo="Observação"
+            maxLength={255}
+            value={observacao}
+            onChange={(evento) => setObservacao(evento.target.value)}
           />
-          <div className="sm:col-span-2">
-            <Campo
-              rotulo="Observação"
-              maxLength={255}
-              value={observacao}
-              onChange={(evento) => setObservacao(evento.target.value)}
-            />
-          </div>
         </form>
 
         {/* Fora do formulário: o Enter da busca escolhe o produto, sem transferir. */}
@@ -225,44 +238,48 @@ function FormularioTransferencia({
             Adicione ao menos um produto.
           </p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-4">
             {itens.map((item) => (
-              <li key={item.produto.id} className="flex flex-wrap items-start gap-3">
-                <div className="min-w-40 flex-1">
-                  <p className="font-medium">{item.produto.nome}</p>
-                  <p className="text-sm text-texto-suave">
-                    {disponivel(item)} na loja de origem
-                  </p>
-                </div>
-                <div className="w-32">
-                  <Campo
-                    rotulo="Quantidade"
-                    type="number"
-                    min={1}
-                    step={1}
-                    inputMode="numeric"
-                    value={item.quantidade}
-                    onChange={(evento) =>
+              <li key={item.produto.id} className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-start gap-3">
+                  <div className="min-w-40 flex-1">
+                    <p className="font-medium">{item.produto.nome}</p>
+                    <p className="text-sm text-texto-suave">
+                      {item.correspondencia.disponivel} disponíveis aqui
+                    </p>
+                  </div>
+                  <div className="w-32">
+                    <Campo
+                      rotulo="Quantidade"
+                      type="number"
+                      min={1}
+                      step={1}
+                      inputMode="numeric"
+                      value={item.quantidade}
+                      onChange={(evento) =>
+                        mudar(item.produto.id, { quantidade: evento.target.value })
+                      }
+                      erro={tentou ? erroDoItem(item) : undefined}
+                    />
+                  </div>
+                  <BotaoIcone
+                    icone={Trash2}
+                    dica="Tirar"
+                    alvo={item.produto.nome}
+                    onClick={() =>
                       setItens((atuais) =>
-                        atuais.map((outro) =>
-                          outro.produto.id === item.produto.id
-                            ? { ...outro, quantidade: evento.target.value }
-                            : outro,
-                        ),
+                        atuais.filter((outro) => outro.produto.id !== item.produto.id),
                       )
                     }
-                    erro={tentou ? erroDoItem(item) : undefined}
                   />
                 </div>
-                <BotaoIcone
-                  icone={Trash2}
-                  dica="Tirar"
-                  alvo={item.produto.nome}
-                  onClick={() =>
-                    setItens((atuais) =>
-                      atuais.filter((outro) => outro.produto.id !== item.produto.id),
-                    )
-                  }
+                <NoDestino
+                  destinoId={Number(destinoId)}
+                  empresa={nomeDestino ?? ''}
+                  produto={item.produto.nome}
+                  escolhido={item.destino}
+                  aoEscolher={(destino) => mudar(item.produto.id, { destino })}
+                  erro={tentou && !item.destino}
                 />
               </li>
             ))}
@@ -270,5 +287,83 @@ function FormularioTransferencia({
         )}
       </div>
     </Modal>
+  )
+}
+
+/** Qual produto da outra empresa recebe a mercadoria. */
+function NoDestino({
+  destinoId,
+  empresa,
+  produto,
+  escolhido,
+  aoEscolher,
+  erro,
+}: {
+  destinoId: number
+  empresa: string
+  produto: string
+  escolhido: Item['destino']
+  aoEscolher: (destino: Item['destino']) => void
+  erro: boolean
+}) {
+  const [busca, setBusca] = useState('')
+  const [achados, setAchados] = useState<ProdutoDoDestino[]>()
+
+  async function procurar(evento: FormEvent) {
+    evento.preventDefault()
+    if (!busca.trim()) return
+    try {
+      setAchados(await procurarNoDestino(destinoId, busca.trim()))
+    } catch {
+      // O http.ts já mostrou o aviso.
+    }
+  }
+
+  if (escolhido) {
+    return (
+      <p className="flex flex-wrap items-center gap-3 text-sm">
+        {escolhido === 'copia'
+          ? `Será cadastrada uma cópia em ${empresa}.`
+          : `Em ${empresa}: ${escolhido.nome} (${escolhido.codigo}).`}
+        <Botao variante="secundario" onClick={() => aoEscolher(null)}>
+          Trocar
+        </Botao>
+      </p>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-rebaixado p-3">
+      <p className={erro ? 'text-sm text-erro-texto' : 'text-sm'}>
+        Escolha o produto de {empresa} que corresponde a {produto}, ou cadastre uma cópia lá.
+      </p>
+      <form onSubmit={procurar} className="flex flex-wrap items-end gap-2">
+        <div className="min-w-48 flex-1">
+          <Campo
+            rotulo={`Procurar em ${empresa}`}
+            type="search"
+            value={busca}
+            onChange={(evento) => setBusca(evento.target.value)}
+          />
+        </div>
+        <Botao type="submit" variante="secundario">
+          Procurar
+        </Botao>
+        <Botao variante="secundario" onClick={() => aoEscolher('copia')}>
+          Cadastrar cópia
+        </Botao>
+      </form>
+      {achados?.length === 0 && <p className="text-sm text-texto-suave">Nada encontrado.</p>}
+      {!!achados?.length && (
+        <ul className="flex flex-col items-start gap-1">
+          {achados.map((achado) => (
+            <li key={achado.id}>
+              <Botao variante="secundario" onClick={() => aoEscolher(achado)}>
+                {achado.nome} ({achado.codigo})
+              </Botao>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

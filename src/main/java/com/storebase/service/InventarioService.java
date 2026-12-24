@@ -6,7 +6,6 @@ import com.storebase.repository.InventarioRepository;
 import com.storebase.repository.InventarioRepository.Inventario;
 import com.storebase.repository.InventarioRepository.Status;
 import com.storebase.repository.ProdutoRepository;
-import com.storebase.util.Contexto;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Contagem fisica de uma loja. Cada item guarda o que o sistema tinha quando foi contado; ao aplicar, entra so essa
+ * Contagem fisica do estoque. Cada item guarda o que o sistema tinha quando foi contado; ao aplicar, entra so essa
  * diferenca, e o que foi vendido depois continua valendo.
  */
 @Service
@@ -44,22 +43,22 @@ public class InventarioService {
     }
 
     public List<Inventario> listar() {
-        return inventarioRepository.listar(Contexto.loja());
+        return inventarioRepository.listar();
     }
 
     public Detalhe detalhar(int id) {
         Inventario inventario = buscar(id);
         return new Detalhe(inventario, inventarioRepository.listarItens(id), inventario.status() == Status.ABERTO
-                ? inventarioRepository.listarNaoContados(id, inventario.lojaId(), inventario.categoria())
+                ? inventarioRepository.listarNaoContados(id, inventario.categoria())
                 : List.of());
     }
 
     @Transactional
     public int abrir(Abertura abertura, int funcionarioId) {
-        if (inventarioRepository.listar(Contexto.loja()).stream().anyMatch(i -> i.status() == Status.ABERTO)) {
-            throw new IllegalArgumentException("Já há um inventário aberto nesta loja. Aplique ou cancele antes.");
+        if (inventarioRepository.listar().stream().anyMatch(i -> i.status() == Status.ABERTO)) {
+            throw new IllegalArgumentException("Já há um inventário aberto nesta empresa. Aplique ou cancele antes.");
         }
-        return inventarioRepository.abrir(Contexto.loja(), categoriaService.conferirNome(abertura.categoria()),
+        return inventarioRepository.abrir(categoriaService.conferirNome(abertura.categoria()),
                 TextoUtil.limitar(abertura.observacao(), 255), funcionarioId);
     }
 
@@ -127,16 +126,12 @@ public class InventarioService {
                 .orElseThrow(() -> new IllegalArgumentException("Inventário não encontrado com id: " + id));
     }
 
-    /** Travado ate o fim da transacao, e so na loja em que foi aberto. */
+    /** Travado ate o fim da transacao. */
     private Inventario buscarAberto(int id) {
         inventarioRepository.travar(id);
         Inventario inventario = buscar(id);
         if (inventario.status() != Status.ABERTO) {
             throw new IllegalArgumentException("Este inventário já foi encerrado.");
-        }
-        if (inventario.lojaId() != Contexto.loja()) {
-            throw new IllegalArgumentException("Este inventário é da loja " + inventario.loja()
-                    + ". Troque a loja no alto da tela.");
         }
         return inventario;
     }

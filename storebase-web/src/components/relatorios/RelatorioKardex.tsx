@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useLocal } from '../../hooks/useLocal'
 import { relatorioKardex } from '../../services/relatorios'
 import type { Kardex, MovimentoKardex, Periodo } from '../../types'
 import { descreverMovimentoEstoque } from '../../utils/estoque'
@@ -68,15 +67,8 @@ export function RelatorioKardex({ periodo }: { periodo: Periodo }) {
   )
 }
 
-/** A coluna da loja só faz sentido com mais de uma. */
-const COLUNAS_COM_LOJA: Coluna<MovimentoKardex>[] = [
-  ...COLUNAS.slice(0, 2),
-  { titulo: 'Loja', celula: ({ loja }) => loja },
-  ...COLUNAS.slice(2),
-]
 
 function Resultado({ produtoId, periodo }: { produtoId: number; periodo: Periodo }) {
-  const comLoja = useLocal().lojas.length > 1
   const consultar = useCallback(() => relatorioKardex(produtoId, periodo), [produtoId, periodo])
   return (
     <ResultadoConsulta consultar={consultar}>
@@ -108,7 +100,6 @@ function Resultado({ produtoId, periodo }: { produtoId: number; periodo: Periodo
                       colunas: [
                         { titulo: 'Data', largura: 28 },
                         { titulo: 'Movimento' },
-                        ...(comLoja ? [{ titulo: 'Loja', largura: 28 }] : []),
                         { titulo: 'Funcionário', largura: 32 },
                         { titulo: 'Custo', numerica: true, largura: 22 },
                         { titulo: 'Entrada', numerica: true, largura: 17 },
@@ -118,7 +109,6 @@ function Resultado({ produtoId, periodo }: { produtoId: number; periodo: Periodo
                       linhas: kardex.movimentos.map((movimento) => [
                         formatarDataHora(movimento.data),
                         descreverMovimentoEstoque(movimento),
-                        ...(comLoja ? [movimento.loja ?? ''] : []),
                         movimento.funcionario ?? 'Sistema',
                         formatarMoeda(movimento.custoUnitario),
                         entrada(movimento),
@@ -128,7 +118,6 @@ function Resultado({ produtoId, periodo }: { produtoId: number; periodo: Periodo
                       total: [
                         'Total',
                         '',
-                        ...(comLoja ? [''] : []),
                         '',
                         '',
                         String(kardex.entradas),
@@ -147,7 +136,7 @@ function Resultado({ produtoId, periodo }: { produtoId: number; periodo: Periodo
               // Outro produto começa na primeira página.
               key={`${produtoId}-${periodo.dataInicio}-${periodo.dataFim}`}
               legenda="Entradas e saídas do produto"
-              colunas={comLoja ? COLUNAS_COM_LOJA : COLUNAS}
+              colunas={COLUNAS}
               linhas={kardex.movimentos}
               chave={({ id }) => id}
               vazio={<Vazio titulo="Nenhum movimento no período" />}

@@ -120,7 +120,8 @@ public class VendaController {
         venda.setItens(itens);
 
         vendaService.registrarVenda(venda, Boolean.TRUE.equals(body.get("entrega")),
-                Dinheiro.ler(body.get("impostosSomados")));
+                Dinheiro.ler(body.get("impostosSomados")),
+                body.get("esperaId") instanceof Number espera ? espera.intValue() : null);
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id",    venda.getId());

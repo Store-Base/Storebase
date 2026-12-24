@@ -15,6 +15,7 @@ public final class Acesso {
     public static final String CLIENTES = "hasAuthority('TELA_CLIENTES')";
     public static final String ORCAMENTOS = "hasAuthority('TELA_ORCAMENTOS')";
     public static final String VENDAS = "hasAuthority('TELA_VENDAS')";
+    public static final String VENDAS_ESPERA = VENDAS + " and hasAuthority('TELA_VENDAS_ESPERA')";
     public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";
     public static final String DEVOLUCOES = "hasAuthority('TELA_DEVOLUCOES')";
     public static final String CAIXA = "hasAuthority('TELA_CAIXA')";
@@ -32,7 +33,6 @@ public final class Acesso {
     public static final String FORNECEDORES = "hasAuthority('TELA_FORNECEDORES')";
     public static final String PEDIDOS_COMPRA = "hasAuthority('TELA_PEDIDOS_COMPRA')";
     public static final String EMPRESAS = "hasAuthority('TELA_EMPRESAS')";
-    public static final String LOJAS = "hasAuthority('TELA_LOJAS')";
     public static final String TRANSFERENCIAS = "hasAuthority('TELA_TRANSFERENCIAS')";
     public static final String METAS = "hasAuthority('TELA_METAS')";
     public static final String MATRIZ_TRIBUTARIA = "hasAuthority('TELA_MATRIZ_TRIBUTARIA')";

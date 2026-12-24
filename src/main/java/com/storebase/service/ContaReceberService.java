@@ -79,6 +79,21 @@ public class ContaReceberService {
         }
     }
 
+    /**
+     * Venda paga na hora: fatura e ja quita, numa conta so, mesmo com o cartao parcelado. Nao lanca no caixa, que
+     * recebeu o dinheiro pela propria venda. Roda na transacao da venda.
+     */
+    public void faturarPaga(int vendaId, int clienteId, BigDecimal valor, int parcelas, String forma,
+                            String nomeForma, int funcionarioId) {
+        if (valor.signum() == 0) {
+            return; // Paga inteira com o credito do cliente: nao ha o que faturar.
+        }
+        String descricao = "Venda " + String.format("%06d", vendaId) + ", " + nomeForma
+                + (parcelas > 1 ? " em " + parcelas + "x" : "");
+        int id = contaRepository.inserir(clienteId, vendaId, descricao, 1, 1, valor, LocalDate.now(), funcionarioId);
+        contaRepository.quitarNaVenda(id, valor, forma, funcionarioId);
+    }
+
     @Transactional
     public void baixar(Baixa.Pedido pedido, int funcionarioId) {
         formaPagamentoService.validarBaixa(pedido.formaPagamento());
@@ -101,6 +116,9 @@ public class ContaReceberService {
         Baixa baixa = contaRepository.buscarBaixa(baixaId)
                 .orElseThrow(() -> new IllegalArgumentException("Baixa não encontrada."));
         ContaReceber conta = buscar(baixa.contaId());
+        if (baixa.automatica()) {
+            throw new IllegalArgumentException("Esta baixa é da própria venda. Cancele ou devolva a venda.");
+        }
         if (conta.cancelada()) {
             throw new IllegalArgumentException("A conta foi cancelada.");
         }

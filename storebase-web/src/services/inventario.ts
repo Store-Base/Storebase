@@ -2,8 +2,6 @@ import { http } from './http'
 
 export interface Inventario {
   id: number
-  lojaId: number
-  loja: string
   categoria: string | null
   observacao: string | null
   status: 'ABERTO' | 'APLICADO' | 'CANCELADO'

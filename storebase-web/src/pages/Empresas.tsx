@@ -162,7 +162,7 @@ function FormularioEmpresa({
           value={nome}
           onChange={(evento) => setNome(evento.target.value)}
           erro={tentou && !nome.trim() ? 'Informe o nome.' : undefined}
-          dica={empresa ? undefined : 'Começa vazia, só com a loja principal. Cadastre os dados dela em Configurações.'}
+          dica={empresa ? undefined : 'Começa vazia. Cadastre os dados dela em Configurações.'}
         />
         {/* A primeira empresa e a que está em uso não podem ser desativadas. */}
         {empresa && empresa.id !== 1 && !atual && (

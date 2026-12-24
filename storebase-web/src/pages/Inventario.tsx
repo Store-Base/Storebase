@@ -75,7 +75,7 @@ export function Inventario() {
           {mostrado !== undefined && (
             <Contagem key={mostrado} id={mostrado} aoMudar={recarregar} />
           )}
-          <Cartao titulo="Inventários desta loja">
+          <Cartao titulo="Inventários">
             <Tabela
               legenda="Inventários"
               colunas={colunas}

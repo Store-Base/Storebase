@@ -10,7 +10,6 @@ import {
   Package,
   Settings,
   ShoppingCart,
-  Store,
   Target,
   UserCheck,
   Users,
@@ -27,6 +26,8 @@ export interface Tela {
   soAdministrador?: boolean
   /** Só existe com o regime de caixa ligado em Configurações. */
   regimeCaixa?: boolean
+  /** Só aparece com a transferência entre empresas ligada em Configurações. */
+  transferencia?: boolean
   /** Direto no menu. Sem ícone nem grupo, a tela existe mas não aparece nele. */
   icone?: LucideIcon
   /** Item do menu que abre os caminhos dentro dele. */
@@ -137,6 +138,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Venda',
   },
   {
+    caminho: '/vendas/nao-finalizadas',
+    titulo: 'Vendas não finalizadas',
+    codigo: 'VENDAS_ESPERA',
+    grupo: VENDAS,
+    nomeNoGrupo: 'Não finalizadas',
+  },
+  {
     caminho: '/devolucoes',
     titulo: 'Devolução de venda',
     codigo: 'DEVOLUCOES',
@@ -205,8 +213,9 @@ export const TELAS: Tela[] = [
   },
   {
     caminho: '/transferencias',
-    titulo: 'Transferência entre lojas',
+    titulo: 'Transferência entre empresas',
     codigo: 'TRANSFERENCIAS',
+    transferencia: true,
     grupo: ESTOQUE,
     nomeNoGrupo: 'Transferência',
   },
@@ -283,7 +292,7 @@ export const TELAS: Tela[] = [
   },
   {
     caminho: '/relatorios/comparativo',
-    titulo: 'Comparativo de empresas e lojas',
+    titulo: 'Comparativo de empresas',
     codigo: 'RELATORIO_COMPARATIVO',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Comparativo',
@@ -307,12 +316,6 @@ export const TELAS: Tela[] = [
     icone: Building2,
   },
   {
-    caminho: '/lojas',
-    titulo: 'Lojas',
-    codigo: 'LOJAS',
-    icone: Store,
-  },
-  {
     caminho: '/configuracoes',
     titulo: 'Configurações',
     codigo: 'CONFIGURACOES',
@@ -326,8 +329,13 @@ export const TELAS: Tela[] = [
   },
 ]
 
-export function podeAbrir(tela: Tela, sessao: Sessao, regimeCaixa: boolean): boolean {
-  if (tela.regimeCaixa && !regimeCaixa) return false
+export function podeAbrir(
+  tela: Tela,
+  sessao: Sessao,
+  ligado: { regimeCaixa: boolean; transferenciaEmpresas: boolean },
+): boolean {
+  if (tela.regimeCaixa && !ligado.regimeCaixa) return false
+  if (tela.transferencia && !ligado.transferenciaEmpresas) return false
   if (sessao.cargo === 'ADMINISTRADOR') return true
   return !tela.soAdministrador && (!tela.codigo || sessao.telas.includes(tela.codigo))
 }

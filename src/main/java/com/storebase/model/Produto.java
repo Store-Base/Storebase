@@ -40,7 +40,6 @@ public class Produto {
     private Integer quantidadeAnterior;
 
     private Integer estoqueMinimo; // nulo quando nao foi informado ou carregado
-    private Integer estoqueMinimoNaLoja; // so na leitura: o que vale na loja atual
 
     // Variacao: o produto de origem do modelo (inclusive nele), o nome sem tamanho e cor, e os dois.
     private Integer modeloId;
@@ -159,16 +158,9 @@ public class Produto {
     public Integer getEstoqueMinimo() { return estoqueMinimo; }
     public void setEstoqueMinimo(Integer estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
 
-    public void setEstoqueMinimoNaLoja(Integer minimo) { this.estoqueMinimoNaLoja = minimo; }
-
-    /** O minimo que vale na loja atual. O do cadastro e o padrao das lojas sem um proprio. */
-    public Integer minimoDaLoja() {
-        return estoqueMinimoNaLoja != null ? estoqueMinimoNaLoja : estoqueMinimo;
-    }
-
     /** Nula quando o estoque minimo nao foi carregado, como no produto dentro do item de venda. */
     public SituacaoEstoque getSituacaoEstoque() {
-        return minimoDaLoja() == null ? null : SituacaoEstoque.de(quantidadeEstoque, minimoDaLoja());
+        return estoqueMinimo == null ? null : SituacaoEstoque.de(quantidadeEstoque, estoqueMinimo);
     }
 
     @Override

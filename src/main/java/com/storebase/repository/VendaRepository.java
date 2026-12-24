@@ -13,7 +13,6 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
-import com.storebase.util.Contexto;
 
 import java.sql.PreparedStatement;
 import java.sql.Types;
@@ -38,8 +37,6 @@ public class VendaRepository {
         v.setParcelas(rs.getInt("parcelas"));
         v.setTaxaJuros(Dinheiro.ler(rs, "taxa_juros"));
         v.setObservacoes(rs.getString("observacoes"));
-        v.setLojaId(rs.getInt("loja_id"));
-        v.setLoja(rs.getString("loja"));
         v.setCreditoUsado(Dinheiro.ler(rs, "credito_usado"));
         v.setImpostosSomados(Dinheiro.ler(rs, "impostos_somados"));
         v.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
@@ -89,7 +86,6 @@ public class VendaRepository {
             "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, v.observacoes, " +
             "v.credito_usado, v.valor_devolvido, v.impostos_somados, v.cancelada_em, v.motivo_cancelamento, " +
             "(SELECT nome FROM usuario WHERE id = v.cancelada_por) AS cancelada_por, " +
-            "v.loja_id, (SELECT nome FROM loja WHERE id = v.loja_id) AS loja, " +
             "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
             "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
             "FROM pedido v ";
@@ -99,7 +95,7 @@ public class VendaRepository {
      * amarra pedido + itens fica em VendaService.registrarVenda (@Transactional).
      */
     public int inserirPedido(Venda venda) {
-        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes, credito_usado, impostos_somados, loja_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes, credito_usado, impostos_somados) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -118,7 +114,6 @@ public class VendaRepository {
             stmt.setString(9, venda.getObservacoes());
             stmt.setBigDecimal(10, venda.getCreditoUsado());
             stmt.setBigDecimal(11, venda.getImpostosSomados());
-            stmt.setInt(12, Contexto.loja());
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
@@ -175,7 +170,7 @@ public class VendaRepository {
     private List<ItemVenda> carregarItens(int vendaId) {
         String sql = "SELECT i.quantidade, i.preco_unitario, i.desconto_unitario, i.quantidade_devolvida, i.valor_devolvido, " +
                 "i.cfop, i.cst, i.impostos_somados, " +
-                "p.id AS p_id, p.nome AS p_nome, p.codigo, p.preco_venda, p.custo, " + EstoqueSql.naLoja("p") + " AS quantidade_estoque " +
+                "p.id AS p_id, p.nome AS p_nome, p.codigo, p.preco_venda, p.custo, " + EstoqueSql.disponivel("p") + " AS quantidade_estoque " +
                 "FROM item_pedido i JOIN produto p ON i.produto_id = p.id " +
                 "WHERE i.pedido_id = ?";
         return jdbcTemplate.query(sql, ITEM_MAPPER, vendaId);

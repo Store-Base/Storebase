@@ -17,7 +17,7 @@ public class InventarioRepository {
 
     public enum Status { ABERTO, APLICADO, CANCELADO }
 
-    public record Inventario(int id, int lojaId, String loja, String categoria, String observacao, Status status,
+    public record Inventario(int id, String categoria, String observacao, Status status,
                              LocalDateTime abertoEm, String abertoPor, LocalDateTime fechadoEm, String fechadoPor,
                              int itens) {
     }
@@ -29,19 +29,19 @@ public class InventarioRepository {
     public record Faltante(int produtoId, String nome, String codigo, int sistema) {
     }
 
-    private static final String SELECT = "SELECT i.*, l.nome AS loja, a.nome AS aberto_nome, f.nome AS fechado_nome, "
+    private static final String SELECT = "SELECT i.*, a.nome AS aberto_nome, f.nome AS fechado_nome, "
             + "(SELECT COUNT(*) FROM item_inventario x WHERE x.inventario_id = i.id) AS itens FROM inventario i "
-            + "JOIN loja l ON l.id = i.loja_id LEFT JOIN usuario a ON a.id = i.aberto_por "
+            + "LEFT JOIN usuario a ON a.id = i.aberto_por "
             + "LEFT JOIN usuario f ON f.id = i.fechado_por ";
 
     private static final RowMapper<Inventario> MAPPER = (rs, rowNum) -> new Inventario(rs.getInt("id"),
-            rs.getInt("loja_id"), rs.getString("loja"), rs.getString("categoria"), rs.getString("observacao"),
+            rs.getString("categoria"), rs.getString("observacao"),
             Status.valueOf(rs.getString("status")), rs.getObject("aberto_em", LocalDateTime.class),
             rs.getString("aberto_nome"), rs.getObject("fechado_em", LocalDateTime.class),
             rs.getString("fechado_nome"), rs.getInt("itens"));
 
-    public List<Inventario> listar(int lojaId) {
-        return jdbcTemplate.query(SELECT + "WHERE i.loja_id = ? ORDER BY i.id DESC", MAPPER, lojaId);
+    public List<Inventario> listar() {
+        return jdbcTemplate.query(SELECT + "ORDER BY i.id DESC", MAPPER);
     }
 
     public Optional<Inventario> buscar(int id) {
@@ -53,9 +53,9 @@ public class InventarioRepository {
         jdbcTemplate.queryForList("SELECT id FROM inventario WHERE id = ? FOR UPDATE", Integer.class, id);
     }
 
-    public int abrir(int lojaId, String categoria, String observacao, int funcionarioId) {
-        Integer id = jdbcTemplate.queryForObject("INSERT INTO inventario (loja_id, categoria, observacao, aberto_por) "
-                + "VALUES (?, ?, ?, ?) RETURNING id", Integer.class, lojaId, categoria, observacao, funcionarioId);
+    public int abrir(String categoria, String observacao, int funcionarioId) {
+        Integer id = jdbcTemplate.queryForObject("INSERT INTO inventario (categoria, observacao, aberto_por) "
+                + "VALUES (?, ?, ?) RETURNING id", Integer.class, categoria, observacao, funcionarioId);
         return id == null ? 0 : id;
     }
 
@@ -66,16 +66,16 @@ public class InventarioRepository {
                         rs.getInt("contado"), rs.getInt("sistema")), id);
     }
 
-    /** Produtos com estoque na loja que ainda nao foram contados. */
-    public List<Faltante> listarNaoContados(int id, int lojaId, String categoria) {
-        return jdbcTemplate.query("SELECT p.id, p.nome, p.codigo, p.estoque_na_loja FROM (SELECT pr.*, "
-                        + EstoqueSql.naLoja("pr", lojaId) + " AS estoque_na_loja FROM produto pr) p "
-                        + "WHERE p.ativo AND NOT p.kit AND p.estoque_na_loja > 0 "
+    /** Produtos com estoque que ainda nao foram contados. */
+    public List<Faltante> listarNaoContados(int id, String categoria) {
+        return jdbcTemplate.query("SELECT p.id, p.nome, p.codigo, p.estoque_disponivel FROM (SELECT pr.*, "
+                        + EstoqueSql.disponivel("pr") + " AS estoque_disponivel FROM produto pr) p "
+                        + "WHERE p.ativo AND NOT p.kit AND p.estoque_disponivel > 0 "
                         + "AND (CAST(? AS VARCHAR) IS NULL OR p.categoria = ?) "
                         + "AND NOT EXISTS (SELECT 1 FROM item_inventario x WHERE x.inventario_id = ? "
                         + "AND x.produto_id = p.id) ORDER BY p.nome, p.id",
                 (rs, rowNum) -> new Faltante(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
-                        rs.getInt("estoque_na_loja")), categoria, categoria, id);
+                        rs.getInt("estoque_disponivel")), categoria, categoria, id);
     }
 
     /** @param somar verdadeiro na leitura do leitor; falso quando a pessoa digita o total contado */

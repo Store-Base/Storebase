@@ -7,7 +7,6 @@ import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.model.Promocao;
 import com.storebase.util.BuscaSql;
-import com.storebase.util.Contexto;
 import com.storebase.util.UsuarioAtual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -38,7 +37,7 @@ public class ProdutoRepository {
         p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
         p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
-        p.setQuantidadeEstoque(rs.getInt("estoque_na_loja"));
+        p.setQuantidadeEstoque(rs.getInt("estoque_disponivel"));
         p.setIcms(Dinheiro.ler(rs, "icms"));
         p.setIpi(Dinheiro.ler(rs, "ipi"));
         p.setPis(Dinheiro.ler(rs, "pis"));
@@ -48,7 +47,6 @@ public class ProdutoRepository {
         p.setCst(rs.getString("cst"));
         p.setAtivo(rs.getBoolean("ativo")); // Mapeamento da nova coluna!
         p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
-        p.setEstoqueMinimoNaLoja(rs.getInt("estoque_minimo_na_loja"));
         p.setCodigoBarras(rs.getString("codigo_barras"));
         p.setCest(rs.getString("cest"));
         p.setOrigem(rs.getInt("origem"));
@@ -67,6 +65,31 @@ public class ProdutoRepository {
         p.setCor(rs.getString("cor"));
         return p;
     };
+
+    /** Os dados de cadastro que passam para outra empresa. Sem id, estoque, promocao, kit nem grupo de variacoes. */
+    public Produto copiaPara(Produto origem) {
+        Produto copia = new Produto();
+        copia.setNome(origem.getNome());
+        copia.setPrecoVenda(origem.getPrecoVenda());
+        copia.setCusto(origem.getCusto());
+        copia.setCategoria(origem.getCategoria());
+        copia.setIcms(origem.getIcms());
+        copia.setIpi(origem.getIpi());
+        copia.setPis(origem.getPis());
+        copia.setCofins(origem.getCofins());
+        copia.setNcm(origem.getNcm());
+        copia.setCfop(origem.getCfop());
+        copia.setCst(origem.getCst());
+        copia.setAtivo(true);
+        copia.setEstoqueMinimo(origem.getEstoqueMinimo());
+        copia.setCodigoBarras(origem.getCodigoBarras());
+        copia.setCest(origem.getCest());
+        copia.setOrigem(origem.getOrigem());
+        copia.setUnidadeTributavel(origem.getUnidadeTributavel());
+        copia.setIncideImpostoSeletivo(origem.getIncideImpostoSeletivo());
+        copia.setMarca(origem.getMarca());
+        return copia;
+    }
 
     /** Entra com estoque zero e soma a quantidade em seguida, para o cadastro tambem virar movimentacao. */
     public void salvar(Produto produto) {
@@ -131,9 +154,8 @@ public class ProdutoRepository {
     }
 
     /**
-     * Soma (ou tira, se negativo) do estoque de uma loja e do total do produto, e grava a movimentacao. Este metodo e o
-     * transferirEstoque sao os unicos que mudam a quantidade. Devolve 0, sem mudar nada, se o estoque da loja fosse
-     * ficar negativo.
+     * Soma (ou tira, se negativo) do estoque e grava a movimentacao. E o unico metodo que muda a quantidade. Devolve 0,
+     * sem mudar nada, se o estoque fosse ficar negativo.
      */
     @Transactional
     public int movimentarEstoque(int produtoId, int quantidade, OrigemEstoque origem) {
@@ -144,22 +166,14 @@ public class ProdutoRepository {
     }
 
     private int movimentarProduto(int produtoId, int quantidade, OrigemEstoque origem) {
-        int loja = origem.lojaId() == null ? Contexto.loja() : origem.lojaId();
-        if (travarNaLoja(produtoId, loja) + quantidade < 0 && quantidade < 0) {
-            return 0;
-        }
-        int linhas = jdbcTemplate.update("WITH p AS (UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
+        return jdbcTemplate.update("WITH p AS (UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
                         + "WHERE id = ? AND quantidade_estoque + ? >= 0 RETURNING id, quantidade_estoque, custo) "
                         + "INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario, "
-                        + "pedido_id, devolucao_id, entrada_id, usuario_id, motivo, loja_id) "
+                        + "pedido_id, devolucao_id, entrada_id, usuario_id, motivo) "
                         + "SELECT p.id, ?, ?, p.quantidade_estoque, COALESCE(CAST(? AS NUMERIC), p.custo), "
-                        + "CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), ?, CAST(? AS INT) FROM p",
+                        + "CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), ? FROM p",
                 quantidade, produtoId, quantidade, origem.tipo().name(), quantidade, origem.custo(),
-                origem.vendaId(), origem.devolucaoId(), origem.entradaId(), UsuarioAtual.id(), origem.motivo(), loja);
-        if (linhas > 0) {
-            somarNaLoja(produtoId, loja, quantidade);
-        }
-        return linhas;
+                origem.vendaId(), origem.devolucaoId(), origem.entradaId(), UsuarioAtual.id(), origem.motivo());
     }
 
     private boolean ehKit(int produtoId) {
@@ -183,7 +197,7 @@ public class ProdutoRepository {
                     + "ON CONFLICT DO NOTHING", origem.vendaId(), kitId);
         }
         OrigemEstoque doKit = origem.motivo() != null ? origem : new OrigemEstoque(origem.tipo(), origem.vendaId(),
-                origem.devolucaoId(), origem.entradaId(), origem.custo(), "Kit " + nome, origem.lojaId());
+                origem.devolucaoId(), origem.entradaId(), origem.custo(), "Kit " + nome);
         List<int[]> componentes = jdbcTemplate.query("SELECT produto_id, quantidade FROM item_pedido_componente "
                         + "WHERE pedido_id = ? AND kit_id = ? ORDER BY produto_id",
                 (rs, rowNum) -> new int[]{rs.getInt(1), rs.getInt(2)}, origem.vendaId(), kitId);
@@ -230,50 +244,12 @@ public class ProdutoRepository {
                 .stream().findFirst();
     }
 
-    /** O total do produto nao muda. Falso, sem mudar nada, se a loja de origem nao tiver a quantidade. */
-    @Transactional
-    public boolean transferirEstoque(int produtoId, int quantidade, int origemId, int destinoId, int transferenciaId) {
-        if (ehKit(produtoId)) {
-            throw new IllegalArgumentException("Kit não tem estoque próprio: transfira os produtos que o formam.");
-        }
-        if (travarNaLoja(produtoId, origemId) < quantidade) {
-            return false;
-        }
-        somarNaLoja(produtoId, origemId, -quantidade);
-        somarNaLoja(produtoId, destinoId, quantidade);
-        String sql = "INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario, "
-                + "transferencia_id, usuario_id, loja_id) SELECT id, 'TRANSFERENCIA', ?, quantidade_estoque, custo, ?, "
-                + "CAST(? AS INT), ? FROM produto WHERE id = ?";
-        jdbcTemplate.update(sql, -quantidade, transferenciaId, UsuarioAtual.id(), origemId, produtoId);
-        jdbcTemplate.update(sql, quantidade, transferenciaId, UsuarioAtual.id(), destinoId, produtoId);
-        return true;
-    }
-
-    /**
-     * Trava o produto ate o fim da transacao e so depois le a quantidade da loja, num comando novo, para enxergar o que
-     * outra venda ou transferencia acabou de gravar.
-     */
-    private int travarNaLoja(int produtoId, int loja) {
-        jdbcTemplate.queryForList("SELECT id FROM produto WHERE id = ? FOR UPDATE", Integer.class, produtoId);
-        return jdbcTemplate.queryForList("SELECT " + EstoqueSql.naLoja("p", loja) + " FROM produto p WHERE p.id = ?",
-                Integer.class, produtoId).stream().findFirst().orElse(0);
-    }
-
-    /** A loja principal nao tem linha propria: fica com o que sobra do total. */
-    private void somarNaLoja(int produtoId, int loja, int quantidade) {
-        if (loja == Contexto.LOJA_PRINCIPAL) {
-            return;
-        }
-        // Em dois comandos: num upsert, o CHECK recusaria a linha negativa antes de olhar o conflito.
-        jdbcTemplate.update("INSERT INTO estoque_loja (produto_id, loja_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                produtoId, loja);
-        jdbcTemplate.update("UPDATE estoque_loja SET quantidade = quantidade + ? WHERE produto_id = ? AND loja_id = ?",
-                quantidade, produtoId, loja);
-    }
-
-    /** Quantidade na loja atual, com o produto travado ate o fim da transacao. */
+    /** Quantidade em estoque, com o produto travado ate o fim da transacao. */
     public int travarEstoque(int produtoId) {
-        return travarNaLoja(produtoId, Contexto.loja());
+        jdbcTemplate.queryForList("SELECT id FROM produto WHERE id = ? FOR UPDATE", Integer.class, produtoId);
+        // Num comando novo, para enxergar o que outra venda ou transferencia acabou de gravar.
+        return jdbcTemplate.queryForList("SELECT " + EstoqueSql.disponivel("p") + " FROM produto p WHERE p.id = ?",
+                Integer.class, produtoId).stream().findFirst().orElse(0);
     }
 
     public void atualizarCusto(int produtoId, BigDecimal custo) {
@@ -337,7 +313,7 @@ public class ProdutoRepository {
 
     public List<Produto> listarEstoqueBaixo(int limite) {
         // Filtro ativo = true
-        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE estoque_na_loja <= ? AND ativo = true AND NOT kit ORDER BY estoque_na_loja ASC";
+        String sql = "SELECT * FROM " + EstoqueSql.produtos() + " WHERE estoque_disponivel <= ? AND ativo = true AND NOT kit ORDER BY estoque_disponivel ASC";
         return jdbcTemplate.query(sql, MAPPER, limite);
     }
 }

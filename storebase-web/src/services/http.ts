@@ -34,7 +34,7 @@ export function definirAoExpirarSessao(acao: () => void): void {
 
 /** O que um relatório de outra empresa pode ler. Fora daqui, e em qualquer gravação, vale a empresa atual. */
 const CONSULTA_DE_RELATORIO =
-  /^\/(relatorios\/|vendas\/\d|caixa\/\d|produtos|emitente$|modelo-documento$|formas-pagamento$|lojas\/ativas$)/
+  /^\/(relatorios\/|vendas\/\d|caixa\/\d|produtos|emitente$|modelo-documento$|formas-pagamento$)/
 
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
@@ -43,7 +43,7 @@ export const http = axios.create({
 http.interceptors.request.use((config) => {
   const sessao = lerSessao()
   if (sessao) config.headers.Authorization = `Bearer ${sessao.token}`
-  // As duas listas que conferem a escolha não podem depender dela.
+  // A lista que confere a escolha não pode depender dela.
   const outra = empresaConsultada()
   const selecao =
     outra && config.method === 'get' && CONSULTA_DE_RELATORIO.test(config.url ?? '')
@@ -51,7 +51,6 @@ http.interceptors.request.use((config) => {
       : lerSelecao()
   if (selecao && config.url !== '/empresas/minhas') {
     config.headers['X-Empresa'] = selecao.empresaId
-    if (config.url !== '/lojas/ativas') config.headers['X-Loja'] = selecao.lojaId
   }
   return config
 })

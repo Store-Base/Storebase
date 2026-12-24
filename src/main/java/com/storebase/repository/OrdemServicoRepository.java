@@ -1,7 +1,6 @@
 package com.storebase.repository;
 
 import com.storebase.model.OrdemServico;
-import com.storebase.util.Contexto;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,14 +21,14 @@ public class OrdemServicoRepository {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private static final String SELECT_BASE = "SELECT o.*, c.nome AS cliente, l.nome AS loja, u.nome AS tecnico "
-            + "FROM ordem_servico o JOIN cliente c ON c.id = o.cliente_id JOIN loja l ON l.id = o.loja_id "
+    private static final String SELECT_BASE = "SELECT o.*, c.nome AS cliente, u.nome AS tecnico "
+            + "FROM ordem_servico o JOIN cliente c ON c.id = o.cliente_id "
             + "LEFT JOIN usuario u ON u.id = o.tecnico_id ";
 
     private static final RowMapper<OrdemServico> MAPPER = (rs, rowNum) -> {
         Date previsao = rs.getDate("previsao");
         Timestamp encerrada = rs.getTimestamp("encerrada_em");
-        return new OrdemServico(rs.getInt("id"), rs.getInt("loja_id"), rs.getString("loja"), rs.getInt("cliente_id"),
+        return new OrdemServico(rs.getInt("id"), rs.getInt("cliente_id"),
                 rs.getString("cliente"), rs.getString("equipamento"), rs.getString("defeito"), rs.getString("servico"),
                 rs.getString("observacoes"), rs.getObject("tecnico_id", Integer.class), rs.getString("tecnico"),
                 previsao == null ? null : previsao.toLocalDate(), Dinheiro.ler(rs, "valor_servico"),
@@ -69,12 +68,11 @@ public class OrdemServicoRepository {
                         Dinheiro.ler(rs, "preco_unitario"))), parametros);
     }
 
-    /** A ordem nasce na loja em que se esta trabalhando. */
     public int inserir(OrdemServico.Entrada ordem, int funcionarioId) {
-        return jdbcTemplate.queryForObject("INSERT INTO ordem_servico (loja_id, cliente_id, equipamento, defeito, "
+        return jdbcTemplate.queryForObject("INSERT INTO ordem_servico (cliente_id, equipamento, defeito, "
                         + "servico, observacoes, tecnico_id, previsao, valor_servico, aberta_por) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
-                Contexto.loja(), ordem.clienteId(), ordem.equipamento(), ordem.defeito(), ordem.servico(),
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
+                ordem.clienteId(), ordem.equipamento(), ordem.defeito(), ordem.servico(),
                 ordem.observacoes(), ordem.tecnicoId(), data(ordem), ordem.valorServico(), funcionarioId);
     }
 

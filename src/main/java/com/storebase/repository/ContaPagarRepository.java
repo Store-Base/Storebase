@@ -84,6 +84,6 @@ public class ContaPagarRepository {
                 + "WHERE " + filtro + " ORDER BY b.id", (rs, rowNum) -> new Baixa(rs.getLong("id"),
                 rs.getInt("conta_pagar_id"), rs.getTimestamp("data").toLocalDateTime(), Dinheiro.ler(rs, "valor"),
                 Dinheiro.ler(rs, "juros"), Dinheiro.ler(rs, "desconto"), rs.getString("forma_pagamento"),
-                rs.getString("funcionario"), rs.getTimestamp("estornada_em") != null), parametro);
+                rs.getString("funcionario"), rs.getTimestamp("estornada_em") != null, false), parametro);
     }
 }

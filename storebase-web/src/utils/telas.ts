@@ -6,6 +6,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     titulo: 'Loja',
     telas: [
       ['VENDAS', 'Vendas'],
+      ['VENDAS_ESPERA', 'Vendas não finalizadas'],
       ['ORCAMENTOS', 'Orçamentos'],
       ['ORDENS_SERVICO', 'Ordens de serviço'],
       ['DEVOLUCOES', 'Devolução de venda'],
@@ -36,7 +37,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ENTRADAS', 'Entrada por nota'],
       ['INVENTARIO', 'Inventário'],
       ['PEDIDOS_COMPRA', 'Pedidos de compra'],
-      ['TRANSFERENCIAS', 'Transferência entre lojas'],
+      ['TRANSFERENCIAS', 'Transferência entre empresas'],
     ],
   },
   {
@@ -52,7 +53,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['RELATORIO_MAIS_VENDIDOS', 'Mais vendidos'],
       ['RELATORIO_CURVA_ABC', 'Curva ABC'],
       ['RELATORIO_CAIXA', 'Caixa'],
-      ['RELATORIO_COMPARATIVO', 'Comparativo de empresas e lojas'],
+      ['RELATORIO_COMPARATIVO', 'Comparativo de empresas'],
     ],
   },
   {
@@ -62,7 +63,6 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['PERSONALIZACAO', 'Personalizar comprovante e orçamento'],
       ['MATRIZ_TRIBUTARIA', 'Matriz tributária'],
       ['EMPRESAS', 'Empresas'],
-      ['LOJAS', 'Lojas'],
       ['CONFIGURACOES', 'Configurações'],
       ['AUDITORIA', 'Auditoria'],
     ],
@@ -72,7 +72,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
 /** Ponto de partida no cadastro, igual ao do servidor. O administrador tem sempre todas. */
 export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
   ADMINISTRADOR: GRUPOS_TELAS.flatMap(({ telas }) => telas.map(([codigo]) => codigo)),
-  VENDEDOR: ['VENDAS', 'ORCAMENTOS', 'ORDENS_SERVICO', 'DEVOLUCOES', 'CAIXA', 'CLIENTES'],
+  VENDEDOR: ['VENDAS', 'VENDAS_ESPERA', 'ORCAMENTOS', 'ORDENS_SERVICO', 'DEVOLUCOES', 'CAIXA', 'CLIENTES'],
   GERENTE_ESTOQUE: [
     'PRODUTOS',
     'CATEGORIAS',

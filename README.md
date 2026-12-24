@@ -236,34 +236,38 @@ Nenhuma senha vem pronta. O primeiro administrador sai das variáveis `ADMIN_LOG
 
 Cada um troca a própria senha em **Trocar senha**, no menu.
 
-### Empresas e lojas
+### Empresas
 
-O banco começa com a **Empresa 1** e a **Loja principal**. Ao atualizar de uma versão anterior, tudo o que já
-existia fica nelas.
+O banco começa com a **Empresa 1**. Ao atualizar de uma versão anterior, tudo o que já existia fica nela.
 
-- **Empresas** (menu Empresas): cada uma tem os próprios produtos, clientes, estoque, vendas, financeiro e
-  configurações. Os funcionários são os mesmos, e em **Funcionários** se marca em quais cada um entra.
-- **Lojas** (menu Lojas): ficam dentro de uma empresa e têm estoque e caixa próprios. Produtos, preços e
-  clientes são os mesmos em todas. O estoque vai de uma para outra em **Estoque, Transferência**.
+Cada empresa (menu **Empresas**) tem os próprios produtos, clientes, estoque, caixa, vendas, financeiro e
+configurações. Os funcionários são os mesmos, e em **Funcionários** se marca em quais cada um entra. A empresa em
+que se está trabalhando fica no alto da tela e vale por aba do navegador. Não há lojas dentro da empresa: cada
+unidade é uma empresa.
 
-A empresa e a loja em que se está trabalhando ficam no alto da tela e valem por aba do navegador.
+**Transferência de estoque entre empresas** é opcional: liga-se em Configurações e aparece em **Estoque,
+Transferência**, para quem entra nas duas. O produto é ligado pelo código de barras; sem ele, escolhe-se o
+correspondente ou cadastra-se uma cópia. É só controle de estoque: não emite nota fiscal.
 
 Cada empresa além da primeira usa um esquema próprio no PostgreSQL, criado pelo sistema: o usuário do banco
-(`DB_USER`) precisa ter permissão `CREATE` no banco. O backup do passo abaixo leva todas.
+(`DB_USER`) precisa ter permissão `CREATE` no banco. O backup do passo abaixo leva todas. O certificado da NFC-e
+simulada (passo 2.7) é o mesmo em todas as empresas.
 
-O que ainda é igual para todas as lojas de uma empresa: o estoque mínimo de cada produto. Os relatórios de
-vendas, o financeiro e as metas somam as lojas. O acesso do funcionário é por empresa, e não por loja. O
-certificado da NFC-e simulada (passo 2.7) é o mesmo em todas as empresas.
+### Vendas não finalizadas
+
+Na Nova Venda, **Deixar em espera** (F8) guarda o carrinho para atender outro cliente. Ele fica em **Vendas, Não
+finalizadas**, sem baixar estoque e sem entrar em relatório nenhum, até ser finalizado ou descartado. Finalizar a
+venda com cliente lança a conta em Contas a receber: já baixada quando é paga na hora, em aberto quando é a prazo.
 
 ### Telas de cada funcionário
 
 O administrador abre tudo e, em **Funcionários**, marca as telas que cada pessoa pode usar. O cargo define o
 Dashboard e as telas já marcadas em um cadastro novo:
 
-- **Vendedor** — vendas, orçamentos, ordens de serviço, devolução, caixa e clientes.
-- **Gerente de Estoque** — produtos, categorias, etiquetas, kits, importação de produtos, inventário, estoque, entrada por nota, fornecedores, pedidos de compra, transferência entre lojas, kardex e movimentação do estoque.
+- **Vendedor** — vendas, vendas não finalizadas, orçamentos, ordens de serviço, devolução, caixa e clientes.
+- **Gerente de Estoque** — produtos, categorias, etiquetas, kits, importação de produtos, inventário, estoque, entrada por nota, fornecedores, pedidos de compra, transferência entre empresas, kardex e movimentação do estoque.
 
-As telas de Pagar/Receber, Reajuste de preços, Empresas e Lojas começam só com o administrador. Depois de atualizar, marque as
+As telas de Pagar/Receber, Reajuste de preços e Empresas começam só com o administrador. Depois de atualizar, marque as
 telas novas de quem precisar delas: quem já teve as telas escolhidas não as recebe sozinho.
 
 Mudar as telas encerra a sessão da pessoa, que entra de novo já com o acesso novo. A tela Funcionários é só do
@@ -436,7 +440,7 @@ O orçamento já feito mantém o preço combinado. O limite de desconto da categ
 | POST | `/reajustes` | Aplica; se um preço mudou desde a prévia, nada é gravado |
 
 Cada variação é um produto, com estoque, referência e preço próprios. O kit não tem estoque: a quantidade é quantos
-dá para montar na loja, e a venda baixa cada componente. Kit não entra em transferência, inventário nem pedido de compra.
+dá para montar, e a venda baixa cada componente. Kit não entra em transferência, inventário nem pedido de compra.
 
 ### Categorias — `/categorias`
 | Método | Rota | Descrição |
@@ -565,15 +569,13 @@ calculado.
 | GET / POST | `/envios/{orcamentos, vendas ou ordens-servico}/{id}` | Histórico e envio por e-mail |
 | GET / PUT | `/ajuda/notas` | Anotações da loja na ajuda |
 
-### Impressão, mínimo por loja e comparativo
+### Impressão e comparativo
 
 | Método e caminho | O que faz |
 |---|---|
 | `GET /modelo-documento` | Modelo do comprovante e do orçamento da empresa atual |
 | `PUT /modelo-documento` | Salva o modelo (tela Personalizar) |
-| `GET /estoque/{produtoId}/minimos` | Estoque mínimo do produto em cada loja ativa |
-| `PUT /estoque/{produtoId}/minimos` | Troca os mínimos; nulo volta ao do produto |
-| `GET /relatorios/comparativo` | Vendas e estoque por empresa e loja (`dataInicio`, `dataFim`, `empresas`) |
+| `GET /relatorios/comparativo` | Vendas e estoque por empresa (`dataInicio`, `dataFim`, `empresas`) |
 
 ### Estoque — `/estoque`
 | Método | Rota | Descrição |
@@ -585,8 +587,8 @@ calculado.
 ### Inventário — `/inventarios`
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/inventarios`, `/inventarios/{id}` | Os da loja atual, e a contagem de um |
-| POST | `/inventarios` | Abre um, de todas as categorias ou de uma (um aberto por loja) |
+| GET | `/inventarios`, `/inventarios/{id}` | Os da empresa atual, e a contagem de um |
+| POST | `/inventarios` | Abre um, de todas as categorias ou de uma (um aberto por vez) |
 | POST | `/inventarios/{id}/contagens` | Conta um produto; com `somar`, acrescenta ao já contado |
 | DELETE | `/inventarios/{id}/itens/{produtoId}` | Tira da contagem |
 | POST | `/inventarios/{id}/aplicar` | Ajusta no estoque a diferença de cada contado |
@@ -594,17 +596,27 @@ calculado.
 
 A diferença é calculada contra o estoque do momento da última contagem de cada produto, então uma venda feita depois dela não se perde.
 
-### Empresas, lojas e transferências
+### Empresas e transferências
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/empresas/minhas`, `/lojas/ativas` | As que aparecem na troca do alto da tela |
+| GET | `/empresas/minhas` | As que aparecem na troca do alto da tela |
 | GET, POST, PUT | `/empresas`, `/empresas/{id}` | Cadastro de empresas (não há exclusão: desativa) |
-| GET, POST, PUT | `/lojas`, `/lojas/{id}` | Lojas da empresa atual |
-| GET, POST | `/transferencias` | Transferências feitas, e uma nova |
-| GET | `/transferencias/estoque?produtoId=` | Quanto do produto há em cada loja |
+| GET, POST | `/transferencias` | Transferências desta empresa, e uma nova |
+| GET | `/transferencias/destinos` | Empresas para onde dá para mandar |
+| GET | `/transferencias/correspondente?destinoId=&produtoId=` | Quanto há aqui e qual é o produto de lá |
+| GET | `/transferencias/produtos?destinoId=&busca=` | Produtos da empresa de destino |
 
-Toda chamada aceita os cabeçalhos `X-Empresa` e `X-Loja`. Sem eles, valem a primeira empresa da pessoa e a loja
-principal. Empresa não liberada ou loja que não existe devolve `403`.
+Toda chamada aceita o cabeçalho `X-Empresa`. Sem ele, vale a primeira empresa da pessoa. Empresa não liberada
+devolve `403`.
+
+### Vendas não finalizadas — `/vendas/espera`
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/vendas/espera`, `/vendas/espera/{id}` | As guardadas |
+| POST, PUT | `/vendas/espera`, `/vendas/espera/{id}` | Guarda um carrinho |
+| DELETE | `/vendas/espera/{id}` | Descarta |
+
+`POST /vendas` aceita `esperaId`: a venda em espera sai da lista na mesma transação.
 
 ### Entrada por nota — `/entradas`
 | Método | Rota | Descrição |

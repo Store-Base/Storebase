@@ -1,7 +1,6 @@
 import {
   Boxes,
   CirclePlus,
-  Gauge,
   History,
   ShoppingBag,
   SlidersHorizontal,
@@ -10,7 +9,6 @@ import {
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
-import { MinimosModal } from '../components/estoque/MinimosModal'
 import { MovimentoModal, type TipoMovimento } from '../components/estoque/MovimentoModal'
 import {
   Botao,
@@ -25,7 +23,6 @@ import {
 } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
-import { useLocal } from '../hooks/useLocal'
 import { consultarEstoque } from '../services/estoque'
 import type { ItemEstoque } from '../types'
 import { combinaComBusca } from '../utils/busca'
@@ -35,8 +32,6 @@ import { paginar } from '../utils/pagina'
 export function Estoque() {
   const navegar = useNavigate()
   const { pode } = useAcesso()
-  const comLojas = useLocal().lojas.length > 1
-  const [minimos, setMinimos] = useState<ItemEstoque>()
   const [situacao, setSituacao] = useState('')
   const [busca, setBusca] = useState('')
   const [paginaPedida, setPaginaPedida] = useState(0)
@@ -81,14 +76,6 @@ export function Estoque() {
           >
             <SlidersHorizontal aria-hidden className="size-4" /> Ajuste
           </Botao>
-          {comLojas && (
-            <BotaoIcone
-              icone={Gauge}
-              dica="Mínimo por loja"
-              alvo={item.nomeProduto}
-              onClick={() => setMinimos(item)}
-            />
-          )}
           {item.status !== 'OK' && pode('/pedidos-compra') && (
             <BotaoIcone
               icone={ShoppingBag}
@@ -180,17 +167,6 @@ export function Estoque() {
           />
         )}
       </Cartao>
-
-      {minimos && (
-        <MinimosModal
-          item={minimos}
-          aoFechar={() => setMinimos(undefined)}
-          aoSalvar={() => {
-            setMinimos(undefined)
-            recarregar()
-          }}
-        />
-      )}
 
       {movimento && (
         <MovimentoModal

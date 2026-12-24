@@ -86,8 +86,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private void entrar(Funcionario funcionario, HttpServletRequest request) {
         // Quem ainda vai trocar a senha nao trabalha em empresa nenhuma.
         if (!funcionario.isTrocarSenha()) {
-            Contexto.usar(empresaService.localDe(funcionario, request.getHeader("X-Empresa"),
-                    request.getHeader("X-Loja")));
+            Contexto.usar(empresaService.localDe(funcionario, request.getHeader("X-Empresa")));
         }
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 String.valueOf(funcionario.getId()), null, papeis(funcionario)));

@@ -66,7 +66,7 @@ class CancelamentoVendaTest extends ApiTestBase {
         ordem.verify(devolucaoRepository).travarVenda(30);
         ordem.verify(vendaRepository).buscarPorId(30);
         ordem.verify(vendaRepository).cancelar(30, 1, "cliente desistiu");
-        verify(produtoRepository).movimentarEstoque(1, 2, OrigemEstoque.cancelamento(30, "cliente desistiu", 1));
+        verify(produtoRepository).movimentarEstoque(1, 2, OrigemEstoque.cancelamento(30, "cliente desistiu"));
         verify(creditoRepository).registrar(7, Tipo.CANCELAMENTO, dec("40"), 30, null, 1, null);
     }
 

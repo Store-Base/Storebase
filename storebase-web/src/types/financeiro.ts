@@ -47,6 +47,8 @@ export interface Baixa {
   formaPagamento: string
   funcionario: string
   estornada: boolean
+  /** Feita pela venda paga na hora: só se desfaz pela própria venda. */
+  automatica: boolean
 }
 
 export interface BaixaEntrada {

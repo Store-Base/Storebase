@@ -3,20 +3,32 @@ package com.storebase.model;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Mercadoria que saiu de uma loja e entrou em outra, na mesma hora. */
-public record Transferencia(int id, LocalDateTime data, String origem, String destino, String funcionario,
+/**
+ * Mercadoria que saiu de uma empresa e entrou em outra, na mesma hora, vista por uma delas.
+ *
+ * @param enviada verdadeiro: saiu desta empresa; falso: chegou nela
+ */
+public record Transferencia(int id, LocalDateTime data, boolean enviada, String outraEmpresa, String funcionario,
                             String observacao, List<Item> itens) {
 
     public record Item(int produtoId, String produto, String codigo, int quantidade) {
     }
 
-    public record Pedido(Integer origemId, Integer destinoId, String observacao, List<ItemPedido> itens) {
+    public record Pedido(Integer destinoId, String observacao, List<ItemPedido> itens) {
     }
 
-    public record ItemPedido(Integer produtoId, Integer quantidade) {
+    /**
+     * @param destinoProdutoId o produto da empresa de destino; nulo, o de mesmo codigo de barras
+     * @param cadastrar        sem produto correspondente, cadastrar uma copia na empresa de destino
+     */
+    public record ItemPedido(Integer produtoId, Integer quantidade, Integer destinoProdutoId, boolean cadastrar) {
     }
 
-    /** Quanto de um produto ha em uma loja. */
-    public record NaLoja(int lojaId, String loja, int quantidade) {
+    /** Um produto da empresa de destino. */
+    public record Produto(int id, String nome, String codigo) {
+    }
+
+    /** @param destino nulo quando a outra empresa nao tem produto com o mesmo codigo de barras */
+    public record Correspondencia(int disponivel, Produto destino) {
     }
 }

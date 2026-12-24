@@ -66,10 +66,9 @@ public class RelatorioRepository {
         p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
         p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
-        p.setQuantidadeEstoque(rs.getInt("estoque_na_loja"));
+        p.setQuantidadeEstoque(rs.getInt("estoque_disponivel"));
         p.setAtivo(rs.getBoolean("ativo"));
         p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
-        p.setEstoqueMinimoNaLoja(rs.getInt("estoque_minimo_na_loja"));
         return p;
     };
 
@@ -116,7 +115,7 @@ public class RelatorioRepository {
 
     public List<Produto> listarEstoque() {
         String sql = "SELECT * FROM " + EstoqueSql.produtos()
-                + " WHERE ativo = true AND NOT kit ORDER BY estoque_na_loja ASC, nome ASC";
+                + " WHERE ativo = true AND NOT kit ORDER BY estoque_disponivel ASC, nome ASC";
         return jdbcTemplate.query(sql, PRODUTO_MAPPER);
     }
 

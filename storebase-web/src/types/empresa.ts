@@ -5,20 +5,6 @@ export interface Empresa {
   ativa: boolean
 }
 
-/** Loja de uma empresa, com o estoque separado. A de id 1 é a principal. */
-export interface Loja {
-  id: number
-  nome: string
-  endereco: string | null
-  ativa: boolean
-}
-
-export interface LojaEntrada {
-  nome: string
-  endereco: string
-  ativa: boolean
-}
-
 export interface ItemTransferencia {
   produtoId: number
   produto: string
@@ -26,26 +12,39 @@ export interface ItemTransferencia {
   quantidade: number
 }
 
+/** Uma transferência entre empresas, vista por uma delas. */
 export interface Transferencia {
   id: number
   /** Data e hora ISO, sem fuso. */
   data: string
-  origem: string
-  destino: string
+  /** Verdadeiro: saiu desta empresa. Falso: chegou nela. */
+  enviada: boolean
+  outraEmpresa: string
   funcionario: string
   observacao: string | null
   itens: ItemTransferencia[]
 }
 
 export interface TransferenciaEntrada {
-  origemId: number
   destinoId: number
   observacao: string
-  itens: { produtoId: number; quantidade: number }[]
+  itens: {
+    produtoId: number
+    quantidade: number
+    /** O produto da outra empresa. Sem ele, vale o de mesmo código de barras ou a cópia. */
+    destinoProdutoId?: number
+    cadastrar?: boolean
+  }[]
 }
 
-export interface EstoqueNaLoja {
-  lojaId: number
-  loja: string
-  quantidade: number
+export interface ProdutoDoDestino {
+  id: number
+  nome: string
+  codigo: string
+}
+
+export interface Correspondencia {
+  disponivel: number
+  /** Nulo quando a outra empresa não tem produto com o mesmo código de barras. */
+  destino: ProdutoDoDestino | null
 }

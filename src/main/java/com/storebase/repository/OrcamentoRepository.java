@@ -137,7 +137,7 @@ public class OrcamentoRepository {
     private List<ItemOrcamento> mapearItens(int orcamentoId) {
         String sql = "SELECT i.orcamento_id, i.quantidade, i.preco_unitario, i.desconto_unitario, " +
                      "p.id AS p_id, p.nome AS p_nome, p.codigo, p.preco_venda, p.custo, " +
-                     "p.categoria, " + EstoqueSql.naLoja("p") + " AS quantidade_estoque " +
+                     "p.categoria, " + EstoqueSql.disponivel("p") + " AS quantidade_estoque " +
                      "FROM item_orcamento i JOIN produto p ON i.produto_id = p.id " +
                      "WHERE i.orcamento_id = ?";
         return jdbcTemplate.query(sql, ITEM_MAPPER, orcamentoId);

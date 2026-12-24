@@ -29,4 +29,15 @@ public class ConfiguracaoVendaRepository {
                 + "ON CONFLICT (id) DO UPDATE SET desconto_por_item = EXCLUDED.desconto_por_item, "
                 + "regime_caixa = EXCLUDED.regime_caixa", descontoPorItem, regimeCaixa);
     }
+
+    /** Desligada ate alguem ligar em Configuracoes. */
+    public boolean transferenciaEmpresas() {
+        return jdbcTemplate.queryForList("SELECT transferencia_empresas FROM configuracao_venda WHERE id = 1",
+                Boolean.class).stream().findFirst().orElse(false);
+    }
+
+    /** Chamar depois de {@link #salvar}: a linha precisa existir. */
+    public void salvarTransferenciaEmpresas(boolean ligada) {
+        jdbcTemplate.update("UPDATE configuracao_venda SET transferencia_empresas = ? WHERE id = 1", ligada);
+    }
 }

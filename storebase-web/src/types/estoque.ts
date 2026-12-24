@@ -53,7 +53,6 @@ export interface MovimentoKardex {
   funcionario: string | null
   motivo: string | null
   /** Onde o estoque mudou. O saldo é o total da empresa. */
-  loja: string | null
 }
 
 export interface Kardex {

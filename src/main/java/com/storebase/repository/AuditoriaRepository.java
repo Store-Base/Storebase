@@ -50,6 +50,75 @@ public class AuditoriaRepository {
                 objectMapper.writeValueAsString(alteracoes));
     }
 
+    /**
+     * Os cadastros, gravados em auditoria, mais o que ja tem historico proprio: vendas, cancelamentos, devolucoes,
+     * estoque e credito. Nada e copiado, entao o que aconteceu antes desta consulta existir tambem aparece. O id
+     * ganha um digito por origem para nao repetir. A baixa de estoque da venda fica dentro da linha da venda.
+     */
+    private static final String REGISTROS = """
+            (SELECT r.*, u.nome AS funcionario FROM (
+                SELECT id * 10 AS id, data, usuario_id, entidade, registro_id, descricao, acao, alteracoes
+                FROM auditoria
+                UNION ALL
+                SELECT p.id * 10 + 1, p.data, p.usuario_id, 'VENDA', p.id::text,
+                    'Venda ' || lpad(p.id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'FINALIZADA',
+                    jsonb_build_array(
+                        jsonb_build_object('campo', 'valor', 'depois', p.valor_total),
+                        jsonb_build_object('campo', 'forma', 'depois', COALESCE((SELECT f.nome FROM forma_pagamento f
+                            WHERE f.codigo = p.forma_pagamento), p.forma_pagamento)),
+                        jsonb_build_object('campo', 'itens', 'depois', (SELECT string_agg(i.quantidade || 'x ' || pr.nome,
+                            ', ' ORDER BY pr.nome) FROM item_pedido i JOIN produto pr ON pr.id = i.produto_id
+                            WHERE i.pedido_id = p.id)))
+                FROM pedido p LEFT JOIN cliente c ON c.id = p.cliente_id
+                UNION ALL
+                SELECT p.id * 10 + 2, p.cancelada_em, p.cancelada_por, 'VENDA', p.id::text,
+                    'Venda ' || lpad(p.id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'CANCELADA',
+                    jsonb_build_array(
+                        jsonb_build_object('campo', 'valor', 'depois', p.valor_total),
+                        jsonb_build_object('campo', 'motivo', 'depois', p.motivo_cancelamento))
+                FROM pedido p LEFT JOIN cliente c ON c.id = p.cliente_id WHERE p.cancelada_em IS NOT NULL
+                UNION ALL
+                SELECT d.id * 10 + 3, d.data, d.usuario_id, 'VENDA', d.pedido_id::text,
+                    'Venda ' || lpad(d.pedido_id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'DEVOLVIDA',
+                    jsonb_build_array(
+                        jsonb_build_object('campo', 'valor', 'depois',
+                            d.valor_dinheiro + d.valor_credito + d.valor_abatido),
+                        jsonb_build_object('campo', 'itens', 'depois', (SELECT string_agg(i.quantidade || 'x ' || pr.nome
+                            || CASE WHEN i.voltou_estoque THEN '' ELSE ' (não voltou ao estoque)' END,
+                            ', ' ORDER BY pr.nome) FROM item_devolucao i JOIN produto pr ON pr.id = i.produto_id
+                            WHERE i.devolucao_id = d.id)),
+                        jsonb_build_object('campo', 'motivo', 'depois', d.motivo))
+                FROM devolucao d LEFT JOIN cliente c ON c.id = d.cliente_id
+                UNION ALL
+                SELECT m.id * 10 + 4, m.data, m.usuario_id, 'ESTOQUE', m.produto_id::text, pr.nome,
+                    CASE WHEN m.tipo = 'TRANSFERENCIA' THEN 'TRANSFERENCIA'
+                        WHEN m.tipo IN ('AJUSTE', 'EDICAO') THEN 'AJUSTE'
+                        WHEN m.quantidade < 0 THEN 'SAIDA' ELSE 'ENTRADA' END,
+                    jsonb_build_array(
+                        jsonb_build_object('campo', 'quantidade', 'depois', m.quantidade),
+                        -- a transferencia entre lojas, das versoes anteriores, nao mudava o total
+                        jsonb_build_object('campo', 'estoque_total',
+                            'antes', CASE WHEN m.transferencia_id IS NOT NULL THEN NULL ELSE m.saldo - m.quantidade END,
+                            'depois', CASE WHEN m.transferencia_id IS NOT NULL THEN NULL ELSE m.saldo END),
+                        jsonb_build_object('campo', 'motivo', 'depois', COALESCE(m.motivo,
+                            CASE m.tipo WHEN 'CADASTRO' THEN 'Cadastro do produto' WHEN 'ENTRADA_NOTA' THEN
+                                'Entrada por nota' END)))
+                FROM movimentacao_estoque m JOIN produto pr ON pr.id = m.produto_id
+                WHERE m.tipo NOT IN ('INICIAL', 'VENDA', 'CANCELAMENTO', 'DEVOLUCAO')
+                UNION ALL
+                SELECT m.id * 10 + 5, m.data, m.usuario_id, 'CREDITO', m.cliente_id::text, c.nome,
+                    CASE WHEN m.valor < 0 THEN 'SAIDA' ELSE 'ENTRADA' END,
+                    jsonb_build_array(
+                        jsonb_build_object('campo', 'valor', 'depois', abs(m.valor)),
+                        jsonb_build_object('campo', 'motivo', 'depois', concat_ws(': ',
+                            CASE m.tipo WHEN 'VENDA' THEN 'Usado na venda ' || lpad(m.pedido_id::text, 6, '0')
+                                WHEN 'DEVOLUCAO' THEN 'Devolução da venda ' || lpad(m.pedido_id::text, 6, '0')
+                                WHEN 'CANCELAMENTO' THEN 'Cancelamento da venda ' || lpad(m.pedido_id::text, 6, '0')
+                                ELSE 'Lançado à mão' END,
+                            m.observacao)))
+                FROM movimento_credito m JOIN cliente c ON c.id = m.cliente_id
+            ) r LEFT JOIN usuario u ON u.id = r.usuario_id) registros""";
+
     /** Do mais novo para o mais antigo. */
     public Pagina<RegistroAuditoria> listar(RegistroAuditoria.Filtro filtro, int page, int size) {
         List<String> condicoes = new ArrayList<>(List.of("TRUE"));
@@ -74,12 +143,11 @@ public class AuditoriaRepository {
             condicoes.add(BuscaSql.coluna("descricao"));
             parametros.add(BuscaSql.contem(filtro.texto()));
         }
-        String tabela = "(SELECT a.*, u.nome AS funcionario FROM auditoria a LEFT JOIN usuario u ON u.id = a.usuario_id) r";
         return Paginador.consultar(jdbcTemplate, (rs, rowNum) -> new RegistroAuditoria(rs.getLong("id"),
                 rs.getObject("data", LocalDateTime.class), rs.getString("funcionario"),
                 Entidade.valueOf(rs.getString("entidade")), rs.getString("registro_id"), rs.getString("descricao"),
                 Acao.valueOf(rs.getString("acao")),
                 List.of(objectMapper.readValue(rs.getString("alteracoes"), Alteracao[].class))),
-                tabela, String.join(" AND ", condicoes), "id DESC", parametros, page, size);
+                REGISTROS, String.join(" AND ", condicoes), "data DESC, id DESC", parametros, page, size);
     }
 }

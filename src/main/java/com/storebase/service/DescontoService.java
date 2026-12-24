@@ -41,12 +41,14 @@ public class DescontoService {
     }
 
     public ConfiguracaoVenda buscarConfiguracao() {
-        return new ConfiguracaoVenda(configuracaoRepository.descontoPorItem(), configuracaoRepository.regimeCaixa());
+        return new ConfiguracaoVenda(configuracaoRepository.descontoPorItem(), configuracaoRepository.regimeCaixa(),
+                configuracaoRepository.transferenciaEmpresas());
     }
 
     @Transactional
     public void salvarConfiguracao(ConfiguracaoVenda configuracao) {
-        if (configuracao.descontoPorItem() == null && configuracao.regimeCaixa() == null) {
+        if (configuracao.descontoPorItem() == null && configuracao.regimeCaixa() == null
+                && configuracao.transferenciaEmpresas() == null) {
             throw new IllegalArgumentException("Informe se o desconto é por item ou no total.");
         }
         ConfiguracaoVenda atual = buscarConfiguracao();
@@ -57,6 +59,9 @@ public class DescontoService {
         configuracaoRepository.salvar(
                 configuracao.descontoPorItem() == null ? atual.descontoPorItem() : configuracao.descontoPorItem(),
                 configuracao.regimeCaixa() == null ? atual.regimeCaixa() : configuracao.regimeCaixa());
+        if (configuracao.transferenciaEmpresas() != null) {
+            configuracaoRepository.salvarTransferenciaEmpresas(configuracao.transferenciaEmpresas());
+        }
         auditoria.registrar(antes);
     }
 

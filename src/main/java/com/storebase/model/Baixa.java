@@ -9,9 +9,11 @@ import java.util.List;
  *
  * @param valor    quanto abate da conta; o dinheiro que muda de mao e valor + juros - desconto
  * @param estornada a baixa lancada por engano continua no historico, sem valer
+ * @param automatica feita pela propria venda paga na hora; nao passou pelo caixa como recebimento
  */
 public record Baixa(long id, int contaId, LocalDateTime data, BigDecimal valor, BigDecimal juros, BigDecimal desconto,
-                    String formaPagamento, String funcionario, boolean estornada) {
+                    String formaPagamento, String funcionario, boolean estornada,
+                    boolean automatica) {
 
     public BigDecimal dinheiro() {
         return valor.add(juros).subtract(desconto);

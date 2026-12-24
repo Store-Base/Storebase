@@ -1,10 +1,8 @@
 package com.storebase.controller;
 
-import com.storebase.model.EstoqueMinimo;
 import com.storebase.model.Produto;
 import com.storebase.model.SituacaoEstoque;
 import com.storebase.security.Acesso;
-import com.storebase.service.EstoqueMinimoService;
 import com.storebase.service.ProdutoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,23 +17,6 @@ public class EstoqueController {
 
     @Autowired
     private ProdutoService produtoService;
-
-    @Autowired
-    private EstoqueMinimoService minimoService;
-
-    @GetMapping("/{produtoId}/minimos")
-    public EstoqueMinimo listarMinimos(@PathVariable int produtoId) {
-        return minimoService.buscar(produtoId);
-    }
-
-    public record Minimos(List<EstoqueMinimo.Escolha> minimos) {
-    }
-
-    @PutMapping("/{produtoId}/minimos")
-    public EstoqueMinimo salvarMinimos(@PathVariable int produtoId, @RequestBody Minimos dados) {
-        minimoService.salvar(produtoId, dados.minimos());
-        return minimoService.buscar(produtoId);
-    }
 
     @GetMapping
     public Map<String, Object> listarEstoque() {
@@ -56,7 +37,7 @@ public class EstoqueController {
             item.put("codigo",      p.getCodigo());
             item.put("categoria",   p.getCategoria());
             item.put("quantidade",  p.getQuantidadeEstoque());
-            item.put("estoqueMinimo", p.minimoDaLoja());
+            item.put("estoqueMinimo", p.getEstoqueMinimo());
             item.put("status",      status);
 
             items.add(item);

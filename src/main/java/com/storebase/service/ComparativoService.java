@@ -3,7 +3,6 @@ package com.storebase.service;
 import com.storebase.model.Comparativo;
 import com.storebase.model.Empresa;
 import com.storebase.model.Funcionario;
-import com.storebase.model.Loja;
 import com.storebase.repository.ComparativoRepository;
 import com.storebase.util.Contexto;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Empresas e lojas lado a lado. Sem transacao de proposito: cada consulta pega uma conexao nova, ja apontada para
+ * Empresas lado a lado. Sem transacao de proposito: cada consulta pega uma conexao nova, ja apontada para
  * as tabelas da empresa da vez.
  */
 @Service
@@ -26,9 +25,6 @@ public class ComparativoService {
 
     @Autowired
     private EmpresaService empresaService;
-
-    @Autowired
-    private LojaService lojaService;
 
     /** @param pedidas nulo ou vazio, todas as empresas em que a pessoa entra */
     public Comparativo gerar(Funcionario funcionario, List<Integer> pedidas, LocalDate inicio, LocalDate fim) {
@@ -45,14 +41,8 @@ public class ComparativoService {
         Contexto.Local antes = Contexto.atual();
         try {
             for (Empresa empresa : empresas) {
-                Contexto.usar(new Contexto.Local(empresa.id(), empresa.esquema(), Contexto.LOJA_PRINCIPAL));
-                for (Loja loja : lojaService.listar()) {
-                    Comparativo.Linha linha = repository.montar(empresa, loja, inicio, fim);
-                    // A loja desativada so aparece se teve venda no periodo.
-                    if (loja.ativa() || linha.vendas() > 0) {
-                        linhas.add(linha);
-                    }
-                }
+                Contexto.usar(new Contexto.Local(empresa.id(), empresa.esquema()));
+                linhas.add(repository.montar(empresa, inicio, fim));
             }
         } finally {
             Contexto.usar(antes);

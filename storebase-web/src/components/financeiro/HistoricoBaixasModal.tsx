@@ -54,6 +54,8 @@ export function HistoricoBaixasModal({
       celula: (baixa) =>
         baixa.estornada ? (
           <Etiqueta>Estornada</Etiqueta>
+        ) : baixa.automatica ? (
+          <Etiqueta>Da venda</Etiqueta>
         ) : (
           <BotaoIcone
             icone={Undo2}

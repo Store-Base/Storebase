@@ -23,8 +23,6 @@ export interface ItemVenda {
 export interface Venda {
   id: number
   /** Onde a venda foi feita. */
-  lojaId: number
-  loja: string
   /** Nulo na venda avulsa. */
   cliente: Cliente | null
   clienteNome: string
@@ -74,6 +72,8 @@ export interface ListaVendas {
 }
 
 export interface VendaEntrada {
+  /** A venda não finalizada que está sendo concluída: sai da lista junto. */
+  esperaId?: number
   /** Sem cliente, a venda é avulsa. */
   clienteId?: number | null
   formaPagamento: string

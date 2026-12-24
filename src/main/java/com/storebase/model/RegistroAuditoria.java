@@ -5,15 +5,16 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Uma mudanca num cadastro.
+ * Uma mudanca num cadastro, ou um acontecimento da loja (venda, estoque, credito).
  *
  * @param funcionario nulo quando foi o proprio sistema
- * @param alteracoes  vazia no cadastro e na exclusao
+ * @param alteracoes  vazia no cadastro e na exclusao; no acontecimento, os detalhes, quase sempre sem o "antes"
  */
 public record RegistroAuditoria(long id, LocalDateTime data, String funcionario, Entidade entidade, String registroId,
                                 String descricao, Acao acao, List<Alteracao> alteracoes) {
 
-    public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO }
+    public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO,
+                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA }
 
     public enum Entidade {
         PRODUTO("produto", "id::text", "nome"),
@@ -41,7 +42,11 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         ESTOQUE_MINIMO("estoque_minimo_loja", "produto_id || '-' || loja_id",
                 "(SELECT p.nome FROM produto p WHERE p.id = produto_id) || ' na ' "
                         + "|| (SELECT l.nome FROM loja l WHERE l.id = loja_id)"),
-        MODELO_DOCUMENTO("modelo_documento", "id::text", "'Comprovante e orçamento'");
+        MODELO_DOCUMENTO("modelo_documento", "id::text", "'Comprovante e orçamento'"),
+        // Acontecimentos: nao passam por fotografar, saem das tabelas proprias na consulta.
+        VENDA(null, null, null),
+        ESTOQUE(null, null, null),
+        CREDITO(null, null, null);
 
         private final String tabela;
         private final String chave;

@@ -42,4 +42,6 @@ export interface ConfiguracaoVenda {
   descontoPorItem: boolean
   /** A loja abre e fecha o caixa, e as telas dele aparecem. */
   regimeCaixa: boolean
+  /** Dá para mandar estoque desta empresa para outra. */
+  transferenciaEmpresas: boolean
 }

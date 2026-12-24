@@ -46,7 +46,7 @@ export default function Relatorios() {
   }
 
   function mudarEmpresa(id: number) {
-    consultar(id === empresaId ? undefined : { empresaId: id, lojaId: 1 })
+    consultar(id === empresaId ? undefined : { empresaId: id })
     // O produto escolhido no kardex é de outra empresa.
     if (parametros.size > 0) setParametros({}, { replace: true })
   }
@@ -137,11 +137,9 @@ export default function Relatorios() {
 
       {outra ? (
         <OutraEmpresa
-          // Outra empresa ou loja começa do zero, sem nada da anterior na tela.
-          key={`${outra.empresaId}-${outra.lojaId}`}
+          // Outra empresa começa do zero, sem nada da anterior na tela.
+          key={outra.empresaId}
           consultada={outra}
-          comLoja={pathname === '/relatorios/estoque'}
-          aoMudarLoja={(lojaId) => consultar({ ...outra, lojaId })}
         >
           {conteudo()}
         </OutraEmpresa>

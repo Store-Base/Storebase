@@ -22,16 +22,15 @@ public class MovimentacaoEstoqueRepository {
     private JdbcTemplate jdbcTemplate;
 
     public List<Kardex.Movimento> listar(int produtoId, LocalDate dataInicio, LocalDate dataFim) {
-        String sql = "SELECT m.*, u.nome AS funcionario, e.numero AS documento, l.nome AS loja "
-                + "FROM movimentacao_estoque m LEFT JOIN loja l ON l.id = m.loja_id "
-                + "LEFT JOIN usuario u ON u.id = m.usuario_id LEFT JOIN entrada_nota e ON e.id = m.entrada_id "
+        String sql = "SELECT m.*, u.nome AS funcionario, e.numero AS documento "
+                + "FROM movimentacao_estoque m LEFT JOIN usuario u ON u.id = m.usuario_id LEFT JOIN entrada_nota e ON e.id = m.entrada_id "
                 + "WHERE m.produto_id = ? AND DATE(m.data) BETWEEN ? AND ? ORDER BY m.id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> new Kardex.Movimento(rs.getLong("id"),
                 rs.getTimestamp("data").toLocalDateTime(), OrigemEstoque.Tipo.valueOf(rs.getString("tipo")),
                 rs.getInt("quantidade"), rs.getInt("saldo"), Dinheiro.ler(rs, "custo_unitario"),
                 rs.getObject("pedido_id", Integer.class), rs.getObject("devolucao_id", Integer.class),
                 rs.getObject("entrada_id", Integer.class), rs.getString("documento"), rs.getString("funcionario"),
-                rs.getString("motivo"), rs.getString("loja")), produtoId, Date.valueOf(dataInicio), Date.valueOf(dataFim));
+                rs.getString("motivo")), produtoId, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 
     /** Estoque no fim do dia anterior. Zero quando o historico ainda nao tinha comecado. */

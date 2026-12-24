@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import com.storebase.model.Empresa;
 import com.storebase.model.Transferencia;
 import com.storebase.security.Acesso;
 import com.storebase.service.TransferenciaService;
@@ -25,15 +26,31 @@ public class TransferenciaController {
         return transferenciaService.listar();
     }
 
-    @GetMapping("/estoque")
-    public List<Transferencia.NaLoja> estoquePorLoja(@RequestParam int produtoId) {
-        return transferenciaService.estoquePorLoja(produtoId);
+    @GetMapping("/destinos")
+    public List<Empresa> destinos(Authentication usuario) {
+        return transferenciaService.destinos(id(usuario));
+    }
+
+    @GetMapping("/correspondente")
+    public Transferencia.Correspondencia corresponder(@RequestParam int destinoId, @RequestParam int produtoId,
+                                                      Authentication usuario) {
+        return transferenciaService.corresponder(destinoId, produtoId, id(usuario));
+    }
+
+    @GetMapping("/produtos")
+    public List<Transferencia.Produto> produtosDoDestino(@RequestParam int destinoId, @RequestParam String busca,
+                                                         Authentication usuario) {
+        return transferenciaService.produtosDoDestino(destinoId, busca, id(usuario));
     }
 
     @PostMapping
     public ResponseEntity<Map<String, Integer>> transferir(@RequestBody Transferencia.Pedido pedido,
                                                            Authentication usuario) {
-        int id = transferenciaService.transferir(pedido, Integer.parseInt(usuario.getName()));
+        int id = transferenciaService.transferir(pedido, id(usuario));
         return ResponseEntity.status(201).body(Map.of("id", id));
+    }
+
+    private static int id(Authentication usuario) {
+        return Integer.parseInt(usuario.getName());
     }
 }

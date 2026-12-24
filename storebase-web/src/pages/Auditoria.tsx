@@ -21,6 +21,7 @@ import type {
   RegistroAuditoria,
 } from '../types'
 import {
+  EH_ACONTECIMENTO,
   formatarValorAuditoria,
   NOME_ACAO,
   NOME_ENTIDADE,
@@ -29,6 +30,13 @@ import {
 import { formatarDataHora } from '../utils/formatadores'
 
 const TONS: Record<AcaoAuditoria, TomEtiqueta> = {
+  FINALIZADA: 'sucesso',
+  CANCELADA: 'erro',
+  DEVOLVIDA: 'aviso',
+  ENTRADA: 'sucesso',
+  SAIDA: 'aviso',
+  AJUSTE: 'info',
+  TRANSFERENCIA: 'info',
   CADASTRO: 'sucesso',
   ALTERACAO: 'info',
   INATIVACAO: 'aviso',
@@ -43,7 +51,7 @@ const COLUNAS: Coluna<RegistroAuditoria>[] = [
     celula: ({ funcionario }) => <span className="font-medium">{funcionario ?? 'Sistema'}</span>,
   },
   {
-    titulo: 'Cadastro',
+    titulo: 'Registro',
     celula: ({ entidade, descricao }) => (
       <>
         {descricao}
@@ -53,14 +61,19 @@ const COLUNAS: Coluna<RegistroAuditoria>[] = [
   },
   { titulo: 'Ação', celula: ({ acao }) => <Etiqueta tom={TONS[acao]}>{NOME_ACAO[acao]}</Etiqueta> },
   {
-    titulo: 'O que mudou',
-    celula: ({ alteracoes }) => (
+    titulo: 'O que aconteceu',
+    celula: ({ entidade, alteracoes }) => (
       <ul className="flex min-w-64 flex-col gap-1">
-        {alteracoes.map(({ campo, antes, depois }) => (
+        {(EH_ACONTECIMENTO.includes(entidade)
+          ? alteracoes.filter(({ depois }) => depois !== null)
+          : alteracoes
+        ).map(({ campo, antes, depois }) => (
           <li key={campo}>
             <strong>{nomeCampo(campo)}:</strong>{' '}
             {campo === 'senha' ? (
               'trocada'
+            ) : EH_ACONTECIMENTO.includes(entidade) && antes == null ? (
+              formatarValorAuditoria(campo, depois)
             ) : (
               <>
                 de <span className="text-texto-suave">{formatarValorAuditoria(campo, antes)}</span>{' '}
@@ -100,8 +113,8 @@ export function Auditoria() {
   return (
     <Cartao>
       <p className="mb-4 text-sm text-texto-suave">
-        Quem mudou cada cadastro e configuração, com o valor antigo e o novo. O estoque e o crédito
-        dos clientes têm históricos próprios, no kardex e em Clientes.
+        Vendas, cancelamentos, devoluções, estoque, crédito dos clientes e mudanças em cadastros e
+        configurações, com quem fez e quando.
       </p>
       <div className="mb-4 flex flex-wrap items-end gap-4">
         <div className="min-w-60 flex-1">
@@ -114,9 +127,12 @@ export function Auditoria() {
           />
         </div>
         <Selecao
-          rotulo="Cadastro"
+          rotulo="Tipo"
           textoVazio="Todos"
-          opcoes={Object.entries(NOME_ENTIDADE).map(([valor, texto]) => ({ valor, texto }))}
+          opcoes={Object.entries(NOME_ENTIDADE)
+            // Tipos de versões com lojas: ficam só no que já foi registrado.
+            .filter(([valor]) => valor !== 'FILIAL' && valor !== 'ESTOQUE_MINIMO')
+            .map(([valor, texto]) => ({ valor, texto }))}
           value={entidade}
           onChange={(evento) =>
             filtrar(() => setEntidade(evento.target.value as EntidadeAuditoria | ''))
@@ -138,7 +154,7 @@ export function Auditoria() {
         />
       </div>
       <Tabela
-        legenda="Registro de alterações"
+        legenda="Registro de auditoria"
         colunas={COLUNAS}
         linhas={linhas}
         chave={({ id }) => id}
@@ -154,7 +170,7 @@ export function Auditoria() {
               }
             />
           ) : (
-            <Vazio icone={History} titulo="Nenhuma alteração encontrada" />
+            <Vazio icone={History} titulo="Nenhum registro encontrado" />
           )
         }
       />

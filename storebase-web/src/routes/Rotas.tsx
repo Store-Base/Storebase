@@ -21,7 +21,6 @@ import { Kits } from '../pages/Kits'
 import { ReajustePrecos } from '../pages/ReajustePrecos'
 import { Funcionarios } from '../pages/Funcionarios'
 import { Login } from '../pages/Login'
-import { Lojas } from '../pages/Lojas'
 import { MatrizTributaria } from '../pages/MatrizTributaria'
 import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
@@ -32,6 +31,7 @@ import { PedidosCompra } from '../pages/PedidosCompra'
 import { Produtos } from '../pages/Produtos'
 import { Transferencias } from '../pages/Transferencias'
 import { Vendas } from '../pages/Vendas'
+import { VendasEspera } from '../pages/VendasEspera'
 import { PrimeiroRelatorio } from './PrimeiroRelatorio'
 import { RotaPorTela } from './RotaPorTela'
 import { RotaProtegida } from './RotaProtegida'
@@ -66,6 +66,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/ordens-servico': OrdensServico,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
+  '/vendas/nao-finalizadas': VendasEspera,
   '/devolucoes': Devolucoes,
   '/caixa': Caixa,
   '/receber': ContasReceber,
@@ -91,7 +92,6 @@ const PAGINAS: Record<string, ComponentType> = {
   '/metas': Metas,
   '/matriz-tributaria': MatrizTributaria,
   '/empresas': Empresas,
-  '/lojas': Lojas,
   '/configuracoes': Configuracoes,
   '/auditoria': Auditoria,
 }

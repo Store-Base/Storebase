@@ -1,5 +1,4 @@
 import { useCallback } from 'react'
-import { useLocal } from '../../hooks/useLocal'
 import {
   relatorioEstoque,
   relatorioMaisVendidos,
@@ -31,9 +30,6 @@ const COLUNAS_ESTOQUE: Coluna<RelatorioEstoqueItem>[] = [
 ]
 
 export function RelatorioEstoqueAtual() {
-  const { lojas, lojaId } = useLocal()
-  // Com mais de uma loja, o papel precisa dizer de qual é a posição.
-  const daLoja = lojas.length > 1 ? `${lojas.find(({ id }) => id === lojaId)?.nome}. ` : ''
   return (
     <ResultadoConsulta consultar={relatorioEstoque}>
       {(itens) => {
@@ -46,7 +42,7 @@ export function RelatorioEstoqueAtual() {
                 arquivo={`relatorio-de-estoque-${dataIso(new Date())}`}
                 montar={() => ({
                   titulo: 'Relatório de estoque',
-                  recorte: `${daLoja}Posição em ${formatarData(dataIso(new Date()))}`,
+                  recorte: `Posição em ${formatarData(dataIso(new Date()))}`,
                   indicadores: [
                     { nome: 'Estoque OK', valor: String(contar('OK')) },
                     { nome: 'Estoque baixo', valor: String(contar('BAIXO')) },

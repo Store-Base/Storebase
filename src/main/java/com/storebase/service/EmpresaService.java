@@ -2,11 +2,9 @@ package com.storebase.service;
 
 import com.storebase.model.Empresa;
 import com.storebase.model.Funcionario;
-import com.storebase.model.Loja;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.FuncionarioRepository;
-import com.storebase.repository.LojaRepository;
 import com.storebase.util.Contexto;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,9 +25,6 @@ public class EmpresaService {
     private EmpresaRepository empresaRepository;
 
     @Autowired
-    private LojaRepository lojaRepository;
-
-    @Autowired
     private FuncionarioRepository funcionarioRepository;
 
     @Autowired
@@ -47,26 +42,18 @@ public class EmpresaService {
     }
 
     /**
-     * Onde a chamada vai trabalhar, conforme os cabecalhos X-Empresa e X-Loja. Sem eles, a primeira empresa da pessoa
-     * e a loja principal. Pedir o que nao pode e recusado com 403.
+     * Onde a chamada vai trabalhar, conforme o cabecalho X-Empresa. Sem ele, a primeira empresa da pessoa. Pedir o
+     * que nao pode e recusado com 403.
      */
-    public Contexto.Local localDe(Funcionario funcionario, String empresaPedida, String lojaPedida) {
-        Contexto.Local local = empresaPedida == null
+    public Contexto.Local localDe(Funcionario funcionario, String empresaPedida) {
+        return empresaPedida == null
                 ? primeiraDe(funcionario)
                 : localDaEmpresa(funcionario, numero(empresaPedida));
-        int loja = lojaPedida == null ? Contexto.LOJA_PRINCIPAL : numero(lojaPedida);
-        if (loja == Contexto.LOJA_PRINCIPAL) {
-            return local;
-        }
-        Contexto.usar(local); // a loja e conferida no cadastro da propria empresa
-        lojaRepository.buscar(loja).filter(Loja::ativa)
-                .orElseThrow(() -> new AccessDeniedException("Esta loja não está disponível."));
-        return local.naLoja(loja);
     }
 
     private Contexto.Local primeiraDe(Funcionario funcionario) {
         if (funcionario.entraNa(Contexto.EMPRESA_PRINCIPAL)) {
-            return new Contexto.Local(Contexto.EMPRESA_PRINCIPAL, null, Contexto.LOJA_PRINCIPAL);
+            return new Contexto.Local(Contexto.EMPRESA_PRINCIPAL, null);
         }
         return doFuncionario(funcionario).stream().findFirst().map(EmpresaService::local)
                 .orElseThrow(() -> new AccessDeniedException("Você não tem acesso a nenhuma empresa ativa."));
@@ -79,24 +66,24 @@ public class EmpresaService {
         }
         // A principal nao pode ser desativada: nao precisa consultar.
         if (id == Contexto.EMPRESA_PRINCIPAL) {
-            return new Contexto.Local(id, null, Contexto.LOJA_PRINCIPAL);
+            return new Contexto.Local(id, null);
         }
         return empresaRepository.buscar(id).filter(Empresa::ativa).map(EmpresaService::local)
                 .orElseThrow(() -> new AccessDeniedException(semAcesso));
     }
 
     private static Contexto.Local local(Empresa empresa) {
-        return new Contexto.Local(empresa.id(), empresa.esquema(), Contexto.LOJA_PRINCIPAL);
+        return new Contexto.Local(empresa.id(), empresa.esquema());
     }
 
     private static int numero(String texto) {
         if (!texto.matches("\\d{1,9}")) {
-            throw new AccessDeniedException("Empresa ou loja inválida.");
+            throw new AccessDeniedException("Empresa inválida.");
         }
         return Integer.parseInt(texto);
     }
 
-    /** Nasce vazia, so com a loja principal e as formas de pagamento. */
+    /** Nasce vazia, so com as formas de pagamento. */
     @Transactional
     public int cadastrar(String nome, int funcionarioId) {
         int id = empresaRepository.inserir(conferirNome(nome, null));

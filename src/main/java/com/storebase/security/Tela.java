@@ -21,6 +21,7 @@ public enum Tela {
     ORCAMENTOS("VENDEDOR"),
     ORDENS_SERVICO("VENDEDOR"),
     VENDAS("VENDEDOR"),
+    VENDAS_ESPERA("VENDEDOR"),
     DEVOLUCOES("VENDEDOR"),
     CAIXA("VENDEDOR"),
     DEBITO_CLIENTE(null),
@@ -49,7 +50,6 @@ public enum Tela {
     MATRIZ_TRIBUTARIA(null),
     CONFIGURACOES(null),
     EMPRESAS(null),
-    LOJAS(null),
     AUDITORIA(null);
 
     private final String cargoSugerido;
