@@ -8,6 +8,7 @@ import { Lixeira } from '../pages/Lixeira'
 import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
+import { Chat } from '../pages/Chat'
 import { AnaliseClientes } from '../pages/AnaliseClientes'
 import { Clientes } from '../pages/Clientes'
 import { FichaCliente } from '../pages/FichaCliente'
@@ -113,6 +114,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/auditoria': Auditoria,
   '/atalhos': Atalhos,
   '/agenda': Agenda,
+  '/chat': Chat,
   '/lixeira': Lixeira,
 }
 

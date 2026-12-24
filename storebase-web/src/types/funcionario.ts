@@ -50,6 +50,7 @@ export type CodigoTela =
   | 'CONFIGURACOES'
   | 'AUDITORIA'
   | 'AGENDA'
+  | 'CHAT'
   | 'LIXEIRA'
 
 /** A senha nunca volta da API. */

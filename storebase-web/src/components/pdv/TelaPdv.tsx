@@ -15,6 +15,7 @@ import type { RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
 import type { Retomada } from '../../utils/retomada'
 import { ConsultaPreco } from '../layout/ConsultaPreco'
+import { AvisoChat } from '../layout/AvisoChat'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, Confirmacao } from '../ui'
 import { JanelasDaVenda, LiberarDesconto } from '../vendas/JanelasDaVenda'
@@ -167,6 +168,7 @@ export function TelaPdv({
             Caixa fechado: a venda fica fora do caixa.
           </p>
         )}
+        <AvisoChat semLink />
         <ConsultaPreco grande />
         <Botao
           variante="discreto"

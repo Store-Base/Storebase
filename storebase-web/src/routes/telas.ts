@@ -9,6 +9,7 @@ import {
   Keyboard,
   Landmark,
   type LucideIcon,
+  MessageSquare,
   Package,
   Settings,
   ShoppingCart,
@@ -139,6 +140,12 @@ export const TELAS: Tela[] = [
     titulo: 'Agenda',
     codigo: 'AGENDA',
     icone: CalendarDays,
+  },
+  {
+    caminho: '/chat',
+    titulo: 'Chat',
+    codigo: 'CHAT',
+    icone: MessageSquare,
   },
   {
     caminho: '/orcamentos',
