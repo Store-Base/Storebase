@@ -282,6 +282,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Caixa',
   },
   {
+    caminho: '/relatorios/comparativo',
+    titulo: 'Comparativo de empresas e lojas',
+    codigo: 'RELATORIO_COMPARATIVO',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Comparativo',
+  },
+  {
     caminho: '/metas',
     titulo: 'Metas de venda',
     codigo: 'METAS',

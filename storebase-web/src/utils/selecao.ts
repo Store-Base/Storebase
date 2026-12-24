@@ -39,3 +39,14 @@ export function gravarSelecao(selecao: SelecaoLocal): void {
   sessionStorage.setItem(nome, JSON.stringify(selecao))
   localStorage.setItem(nome, JSON.stringify(selecao))
 }
+
+/** Empresa que um relatório está consultando, sem trocar a empresa de trabalho. */
+let consultada: SelecaoLocal | undefined
+
+export function consultarOutraEmpresa(selecao?: SelecaoLocal): void {
+  consultada = selecao
+}
+
+export function empresaConsultada(): SelecaoLocal | undefined {
+  return consultada
+}

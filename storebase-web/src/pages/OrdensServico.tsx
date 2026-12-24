@@ -1,6 +1,7 @@
-import { HandCoins, Pencil, Plus, Send, Wrench, XCircle } from 'lucide-react'
+import { HandCoins, Pencil, Plus, Printer, Send, Wrench, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { OpcoesImpressao } from '../components/documentos/OpcoesImpressao'
 import { EnviarModal } from '../components/envio/EnviarModal'
 import { EntregarOrdem } from '../components/ordens/EntregarOrdem'
 import { FormularioOrdem } from '../components/ordens/FormularioOrdem'
@@ -16,8 +17,10 @@ import {
   TabelaPaginada,
   type TomEtiqueta,
   Vazio,
+  Modal,
 } from '../components/ui'
 import { CLASSE_CONTROLE } from '../components/ui/controle'
+import { conteudoDaOrdem } from '../utils/pdf/documentos'
 import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { useParametro } from '../hooks/useParametro'
@@ -53,6 +56,7 @@ export function OrdensServico() {
   const [aEntregar, setAEntregar] = useState<OrdemServico>()
   const [aCancelar, setACancelar] = useState<OrdemServico>()
   const [aEnviar, setAEnviar] = useState<OrdemServico>()
+  const [aImprimir, setAImprimir] = useState<OrdemServico>()
   const [ocupado, setOcupado] = useState(false)
 
   async function mudar(ordem: OrdemServico, status: StatusOrdem) {
@@ -136,7 +140,13 @@ export function OrdensServico() {
                 )}
               </>
             )}
-            <BotaoIcone icone={Send} dica="Imprimir ou enviar" alvo={alvo} onClick={() => setAEnviar(ordem)} />
+            <BotaoIcone
+              icone={Printer}
+              dica="Imprimir"
+              alvo={alvo}
+              onClick={() => setAImprimir(ordem)}
+            />
+            <BotaoIcone icone={Send} dica="Enviar" alvo={alvo} onClick={() => setAEnviar(ordem)} />
             {!encerrada(ordem) && (
               <BotaoIcone icone={XCircle} dica="Cancelar ordem" alvo={alvo} onClick={() => setACancelar(ordem)} />
             )}
@@ -216,13 +226,28 @@ export function OrdensServico() {
           }}
         />
       )}
+      {aImprimir && (
+        <Modal
+          aberto
+          titulo={`Imprimir ordem ${formatarCodigo(aImprimir.id)}`}
+          aoFechar={() => setAImprimir(undefined)}
+        >
+          <OpcoesImpressao
+            documento="ordem"
+            arquivo={`ordem-de-servico-${formatarCodigo(aImprimir.id)}`}
+            conteudo={() => conteudoDaOrdem(aImprimir)}
+          />
+        </Modal>
+      )}
       {aEnviar && (
         <EnviarModal
           tipo="ordens-servico"
           id={aEnviar.id}
           clienteId={aEnviar.clienteId}
           total={aEnviar.total}
-          gerar={async () => (await import('../utils/pdf/documentos')).gerarPdfOrdem(aEnviar)}
+          gerar={async () =>
+            (await import('../utils/pdf/montar')).montarDocumento(() => conteudoDaOrdem(aEnviar))
+          }
           aoFechar={() => setAEnviar(undefined)}
         />
       )}

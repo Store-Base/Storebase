@@ -1,12 +1,15 @@
 import { Download, FileCode, Printer, ReceiptText } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useConsulta } from '../../hooks/useConsulta'
 import { baixarXmlNfce, buscarConfiguracaoNfce, buscarNfce, emitirNfce } from '../../services/nfce'
-import type { Nfce } from '../../types'
+import type { Nfce, Papel } from '../../types'
 import { formatarDataHora } from '../../utils/formatadores'
+import { imprimirOuBaixar } from '../../utils/imprimir'
+import { BOBINAS, gravarPapel, lerPapel, NOME_PAPEL } from '../../utils/papel'
 import { Botao } from '../ui'
+import { CLASSE_CONTROLE } from '../ui/controle'
 
 /**
  * A NFC-e simulada dentro do detalhe da venda, que é também a tela de "venda registrada".
@@ -25,6 +28,8 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
   )
   const { dados, recarregar } = useConsulta(consultar)
   const [ocupado, setOcupado] = useState(false)
+  const [bobina, setBobina] = useState<Papel>(() => lerPapel('cupom', BOBINAS) ?? 'BOBINA_80')
+  const idBobina = useId()
   const [nfce, ativa] = dados ?? []
 
   if (!nfce && (!ativa || cancelada)) return null
@@ -42,23 +47,12 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
     }
   }
 
-  async function danfe(nota: Nfce, imprimir: boolean) {
-    // Aberta no clique, antes de esperar o PDF, para o navegador não bloquear.
-    const janela = imprimir ? window.open('') : null
-    try {
-      const { gerarDanfe } = await import('../../utils/pdf/danfe')
-      const doc = gerarDanfe(nota)
-      if (janela) {
-        doc.autoPrint()
-        janela.location.href = String(doc.output('bloburl'))
-        return
-      }
-      doc.save(`danfe-nfce-${nota.numero}.pdf`)
-      if (imprimir) toast.info('O navegador bloqueou a janela de impressão. O PDF foi baixado.')
-    } catch {
-      janela?.close()
-      toast.error('Não foi possível gerar o DANFE.')
-    }
+  function danfe(nota: Nfce, imprimir: boolean) {
+    return imprimirOuBaixar(
+      async () => (await import('../../utils/pdf/danfe')).gerarDanfe(nota, bobina),
+      `danfe-nfce-${nota.numero}`,
+      imprimir,
+    )
   }
 
   async function xml(nota: Nfce) {
@@ -95,7 +89,27 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
               ))}
             </ul>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={idBobina} className="text-sm font-medium">
+              Papel do cupom
+            </label>
+            <div className="w-44">
+              <select
+                id={idBobina}
+                className={CLASSE_CONTROLE}
+                value={bobina}
+                onChange={(evento) => {
+                  setBobina(evento.target.value as Papel)
+                  gravarPapel('cupom', evento.target.value as Papel)
+                }}
+              >
+                {BOBINAS.map((papel) => (
+                  <option key={papel} value={papel}>
+                    {NOME_PAPEL[papel]}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Botao variante="secundario" onClick={() => void danfe(nfce, true)}>
               <Printer aria-hidden className="size-4" /> Imprimir DANFE
             </Botao>

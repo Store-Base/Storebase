@@ -1,5 +1,6 @@
 import type {
   ClienteCompras,
+  Comparativo,
   CurvaAbc,
   FaturamentoMes,
   Kardex,
@@ -55,6 +56,18 @@ export async function relatorioMaisVendidos(periodo: Periodo): Promise<ProdutoMa
   return (
     await http.get<ProdutoMaisVendido[]>('/relatorios/produtos-mais-vendidos', {
       params: periodo,
+    })
+  ).data
+}
+
+/** Sem empresas escolhidas, vêm todas as que a pessoa acessa. */
+export async function relatorioComparativo(
+  periodo: Periodo,
+  empresas: number[],
+): Promise<Comparativo> {
+  return (
+    await http.get<Comparativo>('/relatorios/comparativo', {
+      params: { ...periodo, empresas: empresas.join(',') || undefined },
     })
   ).data
 }

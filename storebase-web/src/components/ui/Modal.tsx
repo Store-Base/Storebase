@@ -9,10 +9,10 @@ interface ModalProps {
   children: ReactNode
   /** Botões de ação, alinhados à direita. */
   rodape?: ReactNode
-  largura?: 'pequena' | 'media' | 'grande'
+  largura?: 'pequena' | 'media' | 'grande' | 'cheia'
 }
 
-const LARGURAS = { pequena: 'max-w-md', media: 'max-w-xl', grande: 'max-w-4xl' }
+const LARGURAS = { pequena: 'max-w-md', media: 'max-w-xl', grande: 'max-w-4xl', cheia: 'max-w-6xl' }
 
 /** Usa o dialog do navegador, que prende o foco, fecha no Esc e devolve o foco ao sair. */
 export function Modal({ aberto, titulo, aoFechar, children, rodape, largura = 'media' }: ModalProps) {

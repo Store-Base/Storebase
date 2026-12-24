@@ -1,125 +1,118 @@
-import { jsPDF } from 'jspdf'
-import { autoTable } from 'jspdf-autotable'
-import type { Orcamento, OrdemServico } from '../../types'
+import type { Devolucao, Orcamento, OrdemServico, TextosDocumento } from '../../types'
+import { formatarDocumento } from '../documento'
 import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '../formatadores'
-import { AZUL, CINZA, fimDaTabela, MARGEM } from './comum'
+import type { Conteudo } from './modelo'
 
-const margin = { left: MARGEM, right: MARGEM, bottom: 20 }
+const SEM_TEXTOS: TextosDocumento = { titulo: '', mensagem: '', rodape: '' }
 
-/** Cabeçalho e os dados em duas colunas, comuns aos documentos entregues ao cliente. */
-function abrir(titulo: string, dados: [string, string][]): jsPDF {
-  const doc = new jsPDF()
-  const direita = doc.internal.pageSize.getWidth() - MARGEM
-  doc.setProperties({ title: titulo })
-  doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(AZUL).text('StoreBase', MARGEM, 22)
-  doc.setFontSize(12).text(titulo, direita, 22, { align: 'right' })
-  doc.setDrawColor(AZUL).line(MARGEM, 26, direita, 26)
-  autoTable(doc, {
-    startY: 30,
-    margin,
-    theme: 'plain',
-    styles: { cellPadding: 1 },
-    columnStyles: { 0: { textColor: CINZA, cellWidth: 30 } },
-    body: dados,
-  })
-  return doc
-}
-
-function itens(
-  doc: jsPDF,
-  linhas: { nome: string; quantidade: number; precoUnitario: number; total: number }[],
-  totais: [string, string][],
-) {
-  if (linhas.length > 0) {
-    autoTable(doc, {
-      startY: fimDaTabela(doc) + 5,
-      margin,
-      headStyles: { fillColor: AZUL },
-      head: [['Item', 'Quantidade', 'Preço', 'Total']],
-      body: linhas.map((linha) => [
-        linha.nome,
-        String(linha.quantidade),
-        formatarMoeda(linha.precoUnitario),
-        formatarMoeda(linha.total),
-      ]),
-      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
-    })
-  }
-  autoTable(doc, {
-    startY: fimDaTabela(doc) + 4,
-    margin: { ...margin, left: doc.internal.pageSize.getWidth() - MARGEM - 90 },
-    pageBreak: 'avoid',
-    theme: 'plain',
-    styles: { cellPadding: 1 },
-    columnStyles: { 1: { halign: 'right' } },
-    body: totais,
-  })
-}
-
-export function gerarPdfOrcamento(orcamento: Orcamento, nomePagamento: string): jsPDF {
-  const codigo = formatarCodigo(orcamento.id)
-  const doc = abrir(`Orçamento ${codigo}`, [
-    ['Data', orcamento.data ? formatarData(orcamento.data) : ''],
-    ['Cliente', orcamento.clienteNome],
-    ['Válido até', orcamento.venceEm ? formatarData(orcamento.venceEm) : ''],
-    [
-      'Pagamento',
-      nomePagamento +
-        (orcamento.parcelas > 1
-          ? ` em ${orcamento.parcelas}x de ${formatarMoeda(orcamento.valorParcela)}`
-          : ''),
+export function conteudoDoOrcamento(
+  orcamento: Orcamento,
+  nomePagamento: string,
+  textos: TextosDocumento,
+): Conteudo {
+  return {
+    titulo: 'Orçamento',
+    numero: formatarCodigo(orcamento.id),
+    textos,
+    dados: [
+      { chave: 'DATA', nome: 'Data', valor: orcamento.data ? formatarData(orcamento.data) : '' },
+      { chave: 'CLIENTE', nome: 'Cliente', valor: orcamento.clienteNome },
+      {
+        chave: 'VALIDADE',
+        nome: 'Válido até',
+        valor: orcamento.venceEm ? formatarData(orcamento.venceEm) : '',
+      },
+      {
+        chave: 'PAGAMENTO',
+        nome: 'Pagamento',
+        valor:
+          nomePagamento +
+          (orcamento.parcelas > 1
+            ? ` em ${orcamento.parcelas}x de ${formatarMoeda(orcamento.valorParcela)}`
+            : ''),
+      },
     ],
-  ])
-  itens(
-    doc,
-    orcamento.itens.map((item) => ({
+    itens: orcamento.itens.map((item) => ({
       nome: item.produto.nome,
       quantidade: item.quantidade,
-      precoUnitario: item.precoUnitario,
+      preco: item.precoUnitario,
+      descontoUnitario: item.descontoUnitario,
       total: item.subtotal - item.descontoUnitario * item.quantidade,
     })),
-    [
+    totais: [
       ...(orcamento.desconto > 0 && orcamento.itens.every((item) => item.descontoUnitario === 0)
-        ? [['Desconto', formatarMoeda(orcamento.desconto)] as [string, string]]
+        ? [{ nome: 'Desconto', valor: formatarMoeda(orcamento.desconto) }]
         : []),
       ...(orcamento.impostosSomados > 0
-        ? [['Impostos estimados', formatarMoeda(orcamento.impostosSomados)] as [string, string]]
+        ? [{ nome: 'Impostos estimados', valor: formatarMoeda(orcamento.impostosSomados) }]
         : []),
-      ['Total', formatarMoeda(orcamento.total)],
+      { nome: 'Total', valor: formatarMoeda(orcamento.total), destaque: true },
     ],
-  )
-  return doc
+  }
 }
 
-export function gerarPdfOrdem(ordem: OrdemServico): jsPDF {
-  const doc = abrir(`Ordem de serviço ${formatarCodigo(ordem.id)}`, [
-    ['Aberta em', formatarDataHora(ordem.abertaEm)],
-    ['Cliente', ordem.cliente],
-    ['Equipamento', ordem.equipamento],
-    ['Defeito', ordem.defeito],
-    ...(ordem.servico ? [['Serviço', ordem.servico] as [string, string]] : []),
-    ...(ordem.tecnico ? [['Responsável', ordem.tecnico] as [string, string]] : []),
-    ...(ordem.previsao ? [['Previsão', formatarData(ordem.previsao)] as [string, string]] : []),
-    ...(ordem.observacoes ? [['Observações', ordem.observacoes] as [string, string]] : []),
-  ])
-  itens(
-    doc,
-    ordem.itens.map((peca) => ({
+/** A ordem e a devolução usam o cabeçalho e o papel do modelo, sem os textos do comprovante. */
+export function conteudoDaOrdem(ordem: OrdemServico): Conteudo {
+  return {
+    titulo: 'Ordem de serviço',
+    numero: formatarCodigo(ordem.id),
+    textos: SEM_TEXTOS,
+    dados: [
+      { nome: 'Aberta em', valor: formatarDataHora(ordem.abertaEm) },
+      { nome: 'Cliente', valor: ordem.cliente },
+      { nome: 'Equipamento', valor: ordem.equipamento },
+      { nome: 'Defeito', valor: ordem.defeito },
+      ...(ordem.servico ? [{ nome: 'Serviço', valor: ordem.servico }] : []),
+      ...(ordem.tecnico ? [{ nome: 'Responsável', valor: ordem.tecnico }] : []),
+      ...(ordem.previsao ? [{ nome: 'Previsão', valor: formatarData(ordem.previsao) }] : []),
+      ...(ordem.observacoes ? [{ nome: 'Observações', valor: ordem.observacoes }] : []),
+    ],
+    itens: ordem.itens.map((peca) => ({
       nome: peca.nome,
       quantidade: peca.quantidade,
-      precoUnitario: peca.precoUnitario,
+      preco: peca.precoUnitario,
       total: peca.subtotal,
     })),
-    [
-      ['Mão de obra', formatarMoeda(ordem.valorServico)],
-      ['Peças', formatarMoeda(ordem.totalPecas)],
-      ['Total', formatarMoeda(ordem.total)],
+    totais: [
+      { nome: 'Mão de obra', valor: formatarMoeda(ordem.valorServico) },
+      { nome: 'Peças', valor: formatarMoeda(ordem.totalPecas) },
+      { nome: 'Total', valor: formatarMoeda(ordem.total), destaque: true },
     ],
-  )
-  // Espaço para o cliente assinar na entrega do aparelho.
-  const y = Math.min(fimDaTabela(doc) + 30, doc.internal.pageSize.getHeight() - 25)
-  doc.setDrawColor(CINZA).line(MARGEM, y, MARGEM + 80, y)
-  doc.setFontSize(9).setTextColor(CINZA).text('Assinatura do cliente', MARGEM, y + 5)
-  doc.text('Documento sem valor fiscal.', MARGEM, doc.internal.pageSize.getHeight() - 10)
-  return doc
+    assinar: true,
+    aviso: 'Documento sem valor fiscal.',
+  }
+}
+
+export function conteudoDaDevolucao(devolucao: Devolucao): Conteudo {
+  return {
+    titulo: 'Comprovante da devolução',
+    numero: formatarCodigo(devolucao.id),
+    textos: SEM_TEXTOS,
+    dados: [
+      { nome: 'Data', valor: formatarDataHora(devolucao.data) },
+      { nome: 'Venda', valor: formatarCodigo(devolucao.vendaId) },
+      { nome: 'Cliente', valor: devolucao.cliente ?? 'Avulso' },
+      ...(devolucao.documento
+        ? [{ nome: 'CPF ou CNPJ', valor: formatarDocumento(devolucao.documento) }]
+        : []),
+      { nome: 'Atendimento', valor: devolucao.funcionario },
+      ...(devolucao.motivo ? [{ nome: 'Motivo', valor: devolucao.motivo }] : []),
+    ],
+    itens: devolucao.itens.map((item) => ({
+      nome: item.nome,
+      referencia: item.codigo,
+      quantidade: item.quantidade,
+      total: item.valor,
+    })),
+    totais: [
+      ...(devolucao.valorAbatido > 0
+        ? [{ nome: 'Abatido do que devia', valor: formatarMoeda(devolucao.valorAbatido) }]
+        : []),
+      { nome: 'Devolvido em dinheiro', valor: formatarMoeda(devolucao.valorDinheiro) },
+      { nome: 'Virou crédito na loja', valor: formatarMoeda(devolucao.valorCredito) },
+      { nome: 'Total devolvido', valor: formatarMoeda(devolucao.valorTotal), destaque: true },
+    ],
+    assinar: true,
+    aviso: 'Documento sem valor fiscal.',
+  }
 }

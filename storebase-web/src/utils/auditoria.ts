@@ -23,6 +23,8 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONFIGURACAO_VENDA: 'Configuração de venda e caixa',
   CONFIGURACAO_TRIBUTARIA: 'Configuração de impostos',
   CONFIGURACAO_AVISO: 'Aviso de estoque por e-mail',
+  ESTOQUE_MINIMO: 'Estoque mínimo por loja',
+  MODELO_DOCUMENTO: 'Modelo do comprovante e do orçamento',
 }
 
 export const NOME_ACAO: Record<AcaoAuditoria, string> = {
@@ -118,6 +120,7 @@ const NOME_CAMPO: Record<string, string> = {
   logradouro: 'Logradouro',
   marca: 'Marca',
   maximo_parcelas: 'Máximo de parcelas',
+  minimo: 'Estoque mínimo da loja',
   mva_st: 'MVA do ICMS-ST',
   ncm: 'NCM',
   nome: 'Nome',
@@ -138,6 +141,7 @@ const NOME_CAMPO: Record<string, string> = {
   regime_caixa: 'Regime de caixa',
   regime_ibs_cbs: 'Regime do IBS e da CBS',
   regime_tributario: 'Regime tributário',
+  revisao: 'Versão do modelo',
   salario: 'Salário',
   senha: 'Senha',
   telas: 'Telas liberadas',

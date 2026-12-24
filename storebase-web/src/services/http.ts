@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { toast } from 'sonner'
 import type { ErroApi } from '../types'
-import { lerSelecao } from '../utils/selecao'
+import { empresaConsultada, lerSelecao } from '../utils/selecao'
 import { apagarSessao, lerSessao } from '../utils/sessao'
 
 declare module 'axios' {
@@ -32,6 +32,10 @@ export function definirAoExpirarSessao(acao: () => void): void {
   aoExpirarSessao = acao
 }
 
+/** O que um relatório de outra empresa pode ler. Fora daqui, e em qualquer gravação, vale a empresa atual. */
+const CONSULTA_DE_RELATORIO =
+  /^\/(relatorios\/|vendas\/\d|caixa\/\d|produtos|emitente$|modelo-documento$|formas-pagamento$|lojas\/ativas$)/
+
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
 })
@@ -40,7 +44,11 @@ http.interceptors.request.use((config) => {
   const sessao = lerSessao()
   if (sessao) config.headers.Authorization = `Bearer ${sessao.token}`
   // As duas listas que conferem a escolha não podem depender dela.
-  const selecao = lerSelecao()
+  const outra = empresaConsultada()
+  const selecao =
+    outra && config.method === 'get' && CONSULTA_DE_RELATORIO.test(config.url ?? '')
+      ? outra
+      : lerSelecao()
   if (selecao && config.url !== '/empresas/minhas') {
     config.headers['X-Empresa'] = selecao.empresaId
     if (config.url !== '/lojas/ativas') config.headers['X-Loja'] = selecao.lojaId
