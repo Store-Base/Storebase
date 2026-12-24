@@ -345,9 +345,11 @@ class BancoRealTest {
         }
         // O orcamento vencido segue gravado como aberto, mas nao conta.
         int abertos = JsonPath.read(ler("/dashboard/stats"), "$.orcamentosAbertos");
+        Object valorAberto = JsonPath.read(ler("/dashboard/stats"), "$.valorOrcamentosAbertos");
         jdbc.update("INSERT INTO orcamento (data, valor_total, status, cliente_id, usuario_id, nome_comprador, "
                 + "cpf_cnpj, validade_dias) VALUES (CURRENT_DATE - 30, 1, 'aberto', ?, 1, 'Vencido', 'N/A', 7)", cliente);
         assertEquals(abertos, JsonPath.<Integer>read(ler("/dashboard/stats"), "$.orcamentosAbertos"));
+        assertEquals(valorAberto, JsonPath.<Object>read(ler("/dashboard/stats"), "$.valorOrcamentosAbertos"));
         alterar("/configuracoes/venda", "{\"descontoPorItem\":true}");
 
 

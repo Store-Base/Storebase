@@ -9,6 +9,7 @@ export interface ResumoAdministrador {
   alertasBaixos: number
   alertasEstoque: number
   orcamentosAbertos: number
+  valorOrcamentosAbertos: number
   /** Apesar do nome, a API soma todas as vendas, sem filtrar o mês. */
   totalVendasMes: number
 }

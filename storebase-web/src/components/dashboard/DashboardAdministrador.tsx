@@ -39,7 +39,7 @@ export function DashboardAdministrador() {
               {
                 nome: 'Orçamentos abertos',
                 valor: resumo.orcamentosAbertos,
-                detalhe: `Receita total: ${formatarMoeda(resumo.totalVendasMes)}`,
+                detalhe: `Somam ${formatarMoeda(resumo.valorOrcamentosAbertos)}`,
                 icone: FileText,
               },
             ]}

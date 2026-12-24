@@ -26,6 +26,8 @@ public class DashboardRepository {
     /** O vencido segue gravado como aberto, mas nao pode mais virar venda. Vence no dia data + validade. */
     private static final String ORCAMENTOS_VALIDOS =
             "SELECT COUNT(*) FROM orcamento WHERE status = 'aberto' AND CAST(data AS date) + validade_dias >= ?";
+    private static final String VALOR_ORCAMENTOS_VALIDOS =
+            ORCAMENTOS_VALIDOS.replace("COUNT(*)", "COALESCE(SUM(valor_total),0)");
 
     public Map<String, Object> getAdminStats() {
         Map<String, Object> stats = new HashMap<>();
@@ -50,6 +52,8 @@ public class DashboardRepository {
 
         stats.put("orcamentosAbertos",
                 jdbcTemplate.queryForObject(ORCAMENTOS_VALIDOS, Integer.class, LocalDate.now()));
+        stats.put("valorOrcamentosAbertos",
+                jdbcTemplate.queryForObject(VALOR_ORCAMENTOS_VALIDOS, BigDecimal.class, LocalDate.now()));
         stats.put("totalVendasMes",
                 jdbcTemplate.queryForObject("SELECT COALESCE(SUM(valor_total - valor_devolvido),0) FROM pedido WHERE cancelada_em IS NULL", BigDecimal.class));
 
