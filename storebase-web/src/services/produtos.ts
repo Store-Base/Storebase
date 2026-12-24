@@ -48,8 +48,9 @@ export async function listarHistoricoPreco(id: number): Promise<HistoricoPreco[]
   return (await http.get<HistoricoPreco[]>(`/produtos/${id}/historico-preco`)).data
 }
 
-export async function cadastrarProduto(produto: ProdutoEntrada): Promise<void> {
-  await http.post('/produtos', produto)
+/** Devolve o número do produto criado. */
+export async function cadastrarProduto(produto: ProdutoEntrada): Promise<number> {
+  return (await http.post<{ id: number }>('/produtos', produto)).data.id
 }
 
 export async function atualizarProduto(id: number, produto: ProdutoEntrada): Promise<void> {
@@ -85,4 +86,14 @@ export interface Grade {
 
 export async function gerarVariacoes(id: number, grade: Grade): Promise<number> {
   return (await http.post<{ criadas: number }>(`/produtos/${id}/variacoes`, grade)).data.criadas
+}
+
+/** Nula quando o produto não tem foto. */
+export async function buscarFotoProduto(id: number): Promise<string | null> {
+  return (await http.get<{ imagem: string | null }>(`/produtos/${id}/foto`)).data.imagem
+}
+
+/** Nula tira a foto. */
+export async function salvarFotoProduto(id: number, imagem: string | null): Promise<void> {
+  await http.put(`/produtos/${id}/foto`, { imagem })
 }

@@ -7,7 +7,8 @@ import { type Conteudo, gerarDocumento } from './modelo'
 export async function montarDocumento(
   conteudo: (modelo: SituacaoModelo['modelo']) => Conteudo,
   papel?: Papel,
+  vias?: number,
 ): Promise<jsPDF> {
   const situacao = await buscarModeloDocumento()
-  return gerarDocumento(conteudo(situacao.modelo), situacao, papel)
+  return gerarDocumento(conteudo(situacao.modelo), situacao, papel, vias)
 }

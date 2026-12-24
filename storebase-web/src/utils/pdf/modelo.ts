@@ -52,7 +52,9 @@ const TEMAS = { LISTRADA: 'striped', GRADE: 'grid', SIMPLES: 'plain' } as const
 /** Pontos para milímetros, com a entrelinha. */
 const LINHA = 0.42
 
-export function gerarDocumento(conteudo: Conteudo, folha: Folha, papel?: Papel): jsPDF {
+const VIAS = ['VIA DO CLIENTE', 'VIA DA LOJA']
+
+export function gerarDocumento(conteudo: Conteudo, folha: Folha, papel?: Papel, vias = 1): jsPDF {
   const escolhido = papel ?? folha.modelo.papel
   const medidas = MEDIDAS[escolhido]
   const bobina = escolhido.startsWith('BOBINA')
@@ -63,19 +65,43 @@ export function gerarDocumento(conteudo: Conteudo, folha: Folha, papel?: Papel):
       // Sem isto, o jsPDF troca largura e altura de uma página mais larga que alta.
       orientation: altura >= medidas.largura ? 'portrait' : 'landscape',
     })
+  const nomes = vias > 1 ? VIAS.slice(0, vias) : [undefined]
   let doc = novo(medidas.altura)
-  const fim = desenhar(doc, conteudo, folha, escolhido)
   if (bobina) {
-    // A bobina sai numa página só, da altura que o conteúdo pede.
-    doc = novo(fim + medidas.margem * 2)
-    desenhar(doc, conteudo, folha, escolhido)
+    // Cada via da bobina é uma página só, da altura que o conteúdo pede.
+    const alturas = nomes.map(
+      (via) => desenhar(novo(medidas.altura), conteudo, folha, escolhido, via) + medidas.margem * 2,
+    )
+    doc = novo(alturas[0])
+    nomes.forEach((via, i) => {
+      if (i > 0) {
+        doc.addPage(
+          [medidas.largura, alturas[i]],
+          alturas[i] >= medidas.largura ? 'portrait' : 'landscape',
+        )
+      }
+      desenhar(doc, conteudo, folha, escolhido, via)
+    })
+  } else {
+    nomes.forEach((via, i) => {
+      if (i > 0) doc.addPage()
+      desenhar(doc, conteudo, folha, escolhido, via)
+    })
   }
   doc.setProperties({ title: `${conteudo.textos.titulo || conteudo.titulo} ${conteudo.numero}` })
   return doc
 }
 
 /** Devolve onde o desenho terminou. */
-function desenhar(doc: jsPDF, conteudo: Conteudo, folha: Folha, papel: Papel): number {
+function desenhar(
+  doc: jsPDF,
+  conteudo: Conteudo,
+  folha: Folha,
+  papel: Papel,
+  via?: string,
+): number {
+  // Com vias, cada uma numera as próprias páginas.
+  const primeira = doc.getNumberOfPages()
   const { modelo } = folha
   const { margem, letra: base } = MEDIDAS[papel]
   const bobina = papel.startsWith('BOBINA')
@@ -184,6 +210,10 @@ function desenhar(doc: jsPDF, conteudo: Conteudo, folha: Folha, papel: Papel): n
     y = Math.max(y, fimEsquerda, inicio + (logo?.altura ?? 0))
   }
   risco()
+  if (via) {
+    escrever(via, { negrito: true, alinhar: 'center' })
+    y += 1
+  }
   if (conteudo.alerta) {
     escrever(conteudo.alerta, { tamanho: letra * 1.2, negrito: true, cor: VERMELHO, alinhar: 'center' })
     y += 1
@@ -374,11 +404,12 @@ function desenhar(doc: jsPDF, conteudo: Conteudo, folha: Folha, papel: Papel): n
   }
   const paginas = doc.getNumberOfPages()
   doc.setFont(modelo.fonte, 'normal').setFontSize(letra * 0.9).setTextColor(suave)
-  for (let pagina = 1; pagina <= paginas; pagina++) {
+  for (let pagina = primeira; pagina <= paginas; pagina++) {
     doc.setPage(pagina)
     const linhas = doc.splitTextToSize(pe.join('  '), (direita - margem) * 0.75) as string[]
     doc.text(linhas, margem, altura - 8 - (linhas.length - 1) * letra * 0.9 * LINHA)
-    doc.text(`Página ${pagina} de ${paginas}`, direita, altura - 8, { align: 'right' })
+    const numero = `Página ${pagina - primeira + 1} de ${paginas - primeira + 1}`
+    doc.text(numero, direita, altura - 8, { align: 'right' })
   }
   return y
 }

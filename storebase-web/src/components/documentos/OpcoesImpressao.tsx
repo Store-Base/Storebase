@@ -1,5 +1,5 @@
 import { Download, Printer, SlidersHorizontal } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useAuth } from '../../hooks/useAuth'
 import { buscarModeloDocumento } from '../../services/modeloDocumento'
@@ -19,11 +19,27 @@ interface OpcoesImpressaoProps {
   conteudo: Parameters<typeof import('../../utils/pdf/montar').montarDocumento>[0]
   /** Comprovante e orçamento podem ser personalizados daqui, com este documento na prévia. */
   personalizar?: 'comprovante' | 'orcamento'
+  /** Põe o foco no botão Imprimir, para quem vende usar só o teclado. */
+  focar?: boolean
 }
 
 /** Escolha do papel na hora de imprimir: bobina ou folha. */
-export function OpcoesImpressao({ documento, arquivo, conteudo, personalizar }: OpcoesImpressaoProps) {
+export function OpcoesImpressao({
+  documento,
+  arquivo,
+  conteudo,
+  personalizar,
+  focar,
+}: OpcoesImpressaoProps) {
   const idPapel = useId()
+  const idVias = useId()
+  const refImprimir = useRef<HTMLButtonElement>(null)
+  // O documento chega depois de a janela abrir, então o foco vem daqui.
+  useEffect(() => {
+    if (focar) refImprimir.current?.focus()
+  }, [focar])
+  const chaveVias = `storebase.vias.${documento}`
+  const [vias, setVias] = useState(() => (localStorage.getItem(chaveVias) === '2' ? 2 : 1))
   const { sessao } = useAuth()
   const [escolhido, setEscolhido] = useState<Papel | undefined>(() => lerPapel(documento))
   const [ocupado, setOcupado] = useState<'imprimir' | 'baixar'>()
@@ -38,7 +54,7 @@ export function OpcoesImpressao({ documento, arquivo, conteudo, personalizar }: 
   async function gerar(imprimir: boolean) {
     setOcupado(imprimir ? 'imprimir' : 'baixar')
     await imprimirOuBaixar(
-      async () => (await import('../../utils/pdf/montar')).montarDocumento(conteudo, papel),
+      async () => (await import('../../utils/pdf/montar')).montarDocumento(conteudo, papel, vias),
       arquivo,
       imprimir,
     )
@@ -68,7 +84,25 @@ export function OpcoesImpressao({ documento, arquivo, conteudo, personalizar }: 
           ))}
         </select>
       </div>
+      <label htmlFor={idVias} className="text-sm font-medium">
+        Vias
+      </label>
+      <div className="w-44">
+        <select
+          id={idVias}
+          className={CLASSE_CONTROLE}
+          value={vias}
+          onChange={(evento) => {
+            setVias(Number(evento.target.value))
+            localStorage.setItem(chaveVias, evento.target.value)
+          }}
+        >
+          <option value={1}>1 via</option>
+          <option value={2}>2 (cliente e loja)</option>
+        </select>
+      </div>
       <Botao
+        ref={refImprimir}
         carregando={ocupado === 'imprimir'}
         disabled={ocupado !== undefined}
         onClick={() => void gerar(true)}

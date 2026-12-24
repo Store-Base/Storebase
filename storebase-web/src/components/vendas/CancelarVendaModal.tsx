@@ -1,9 +1,11 @@
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { useAuth } from '../../hooks/useAuth'
 import { useCaixaAberto } from '../../hooks/useCaixaAberto'
 import { cancelarVenda } from '../../services/vendas'
 import type { Venda } from '../../types'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
+import { SenhaGerente } from '../autorizacao/SenhaGerente'
 import { EscolhaFormaDevolucao } from '../caixa/EscolhaFormaDevolucao'
 import { AreaTexto, Botao, Modal } from '../ui'
 
@@ -23,6 +25,8 @@ export function CancelarVendaModal({
   const [forma, setForma] = useState('')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const administrador = useAuth().sessao?.cargo === 'ADMINISTRADOR'
+  const [pedindoSenha, setPedindoSenha] = useState(false)
   const pago = venda.total - venda.creditoUsado
   const comDinheiro = pago > 0
 
@@ -30,11 +34,17 @@ export function CancelarVendaModal({
     evento.preventDefault()
     setTentou(true)
     if (!motivo.trim()) return
+    if (administrador) void cancelar()
+    else setPedindoSenha(true)
+  }
+
+  async function cancelar(autorizacaoId?: number) {
     setSalvando(true)
     try {
       await cancelarVenda(venda.id, {
         motivo: motivo.trim(),
         formaDevolucao: (caixaAberto && comDinheiro && forma) || undefined,
+        autorizacaoId,
       })
       toast.success(`Venda ${formatarCodigo(venda.id)} cancelada.`)
       aoCancelar()
@@ -86,6 +96,18 @@ export function CancelarVendaModal({
           />
         )}
       </form>
+      {pedindoSenha && (
+        <SenhaGerente
+          pedido={{ acao: 'CANCELAR_VENDA', vendaId: venda.id }}
+          descricao={`Cancelar a venda ${formatarCodigo(venda.id)}, de ${formatarMoeda(venda.total)}`}
+          motivoInicial={motivo.trim()}
+          aoFechar={() => setPedindoSenha(false)}
+          aoAutorizar={(autorizacao) => {
+            setPedindoSenha(false)
+            void cancelar(autorizacao.id)
+          }}
+        />
+      )}
     </Modal>
   )
 }

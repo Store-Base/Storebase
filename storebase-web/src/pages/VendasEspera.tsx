@@ -11,7 +11,9 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../components/ui'
+import { SenhaGerente } from '../components/autorizacao/SenhaGerente'
 import { useAcesso } from '../hooks/useAcesso'
+import { useAutorizacoes } from '../hooks/useAutorizacoes'
 import { useConsulta } from '../hooks/useConsulta'
 import { descartarEspera, listarEspera } from '../services/vendasEspera'
 import type { VendaEspera } from '../types'
@@ -27,11 +29,13 @@ export function VendasEspera() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarEspera)
   const [aDescartar, setADescartar] = useState<VendaEspera>()
   const [ocupado, setOcupado] = useState(false)
+  const [pedindoSenha, setPedindoSenha] = useState<VendaEspera>()
+  const { configuracao, administrador } = useAutorizacoes()
 
-  async function descartar(venda: VendaEspera) {
+  async function descartar(venda: VendaEspera, autorizacaoId?: number) {
     setOcupado(true)
     try {
-      await descartarEspera(venda.id)
+      await descartarEspera(venda.id, autorizacaoId)
       toast.success('Venda descartada.')
     } catch {
       // O http.ts já mostrou o aviso.
@@ -115,8 +119,27 @@ export function VendasEspera() {
         perigo
         carregando={ocupado}
         aoCancelar={() => setADescartar(undefined)}
-        aoConfirmar={() => aDescartar && void descartar(aDescartar)}
+        aoConfirmar={() => {
+          if (!aDescartar) return
+          if (!configuracao.descartarVenda || administrador) {
+            void descartar(aDescartar)
+          } else {
+            setPedindoSenha(aDescartar)
+            setADescartar(undefined)
+          }
+        }}
       />
+      {pedindoSenha && (
+        <SenhaGerente
+          pedido={{ acao: 'DESCARTAR_VENDA', esperaId: pedindoSenha.id }}
+          descricao={`Descartar a venda em espera "${nomeDaEspera(pedindoSenha)}"`}
+          aoFechar={() => setPedindoSenha(undefined)}
+          aoAutorizar={(autorizacao) => {
+            setPedindoSenha(undefined)
+            void descartar(pedindoSenha, autorizacao.id)
+          }}
+        />
+      )}
     </Cartao>
   )
 }

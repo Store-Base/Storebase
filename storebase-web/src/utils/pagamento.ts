@@ -9,6 +9,7 @@ const NOMES_PADRAO: Record<string, string> = {
   CARTAO_DEBITO: 'Cartão de débito',
   BOLETO: 'Boleto',
   CREDITO_DO_CLIENTE: 'Crédito do cliente',
+  VARIAS: 'Várias formas',
 }
 
 /** Venda paga só com o crédito do cliente. Não está entre as formas do cadastro. */
@@ -25,9 +26,20 @@ export function nomeFormaPagamento(
 
 /** Forma, parcelas e o crédito usado, como "Boleto em 3x + crédito". */
 export function textoPagamento(
-  venda: { formaPagamento: string | null; parcelas: number; creditoUsado: number },
+  venda: {
+    formaPagamento: string | null
+    parcelas: number
+    creditoUsado: number
+    pagamentos?: { formaPagamento: string; valor: number }[]
+  },
   nomeForma: (codigo: string | null) => string,
 ): string {
+  if (venda.pagamentos?.length) {
+    const partes = venda.pagamentos
+      .map(({ formaPagamento, valor }) => `${nomeForma(formaPagamento)} ${formatarMoeda(valor)}`)
+      .join(' + ')
+    return venda.creditoUsado > 0 ? `${partes} + crédito` : partes
+  }
   const parcelas = venda.parcelas > 1 ? ` em ${venda.parcelas}x` : ''
   const credito =
     venda.creditoUsado > 0 && venda.formaPagamento !== FORMA_CREDITO ? ' + crédito' : ''

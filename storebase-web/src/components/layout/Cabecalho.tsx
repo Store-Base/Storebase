@@ -3,6 +3,7 @@ import type { Ref } from 'react'
 import { AlternarTema } from './AlternarTema'
 import { Ajuda } from './Ajuda'
 import { BuscaGeral } from './BuscaGeral'
+import { ConsultaPreco } from './ConsultaPreco'
 import { TrocaDeLocal } from './TrocaDeLocal'
 
 interface CabecalhoProps {
@@ -35,6 +36,7 @@ export function Cabecalho({
       </button>
       <h1 className="flex-1 truncate text-lg font-semibold">{titulo}</h1>
       <TrocaDeLocal />
+      <ConsultaPreco />
       <BuscaGeral />
       <Ajuda titulo={titulo} />
       <AlternarTema />

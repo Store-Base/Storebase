@@ -5,6 +5,7 @@ import {
   FileText,
   HandCoins,
   History,
+  Keyboard,
   Landmark,
   type LucideIcon,
   Package,
@@ -154,6 +155,13 @@ export const TELAS: Tela[] = [
     caminho: '/vendas/nova',
     titulo: 'Nova Venda',
     codigo: 'VENDAS',
+  },
+  {
+    caminho: '/pdv',
+    titulo: 'PDV',
+    codigo: 'PDV',
+    grupo: VENDAS,
+    nomeNoGrupo: 'PDV (tela cheia)',
   },
   {
     caminho: '/caixa',
@@ -326,6 +334,12 @@ export const TELAS: Tela[] = [
     titulo: 'Auditoria',
     codigo: 'AUDITORIA',
     icone: History,
+  },
+  {
+    caminho: '/atalhos',
+    titulo: 'Central de atalhos',
+    codigo: 'ATALHOS',
+    icone: Keyboard,
   },
 ]
 
