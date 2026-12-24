@@ -21,6 +21,7 @@ import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.FormaPagamentoRepository;
 import com.storebase.repository.NfceRepository;
+import com.storebase.repository.NfeRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +55,8 @@ public class NfceService {
 
     @Autowired
     private NfceRepository nfceRepository;
+    @Autowired
+    private NfeRepository nfeRepository;
     @Autowired
     private VendaService vendaService;
     @Autowired
@@ -130,6 +133,9 @@ public class NfceService {
         if (nfceRepository.buscarPorVenda(vendaId).isPresent()) {
             throw new IllegalArgumentException("Esta venda já tem NFC-e.");
         }
+        if (nfeRepository.buscarDaVenda(vendaId).filter(nota -> nota.canceladaEm() == null).isPresent()) {
+            throw new IllegalArgumentException("Esta venda já tem NF-e.");
+        }
 
         List<Produto> produtos = venda.getItens().stream().map(ItemVenda::getProduto)
                 .map(item -> produtoRepository.buscarPorId(item.getId()).orElseThrow()).toList();
@@ -140,7 +146,7 @@ public class NfceService {
 
         DadosNfce dados = new DadosNfce(emitenteService.buscar().orElse(LOJA_FICTICIA), config, venda, produtos,
                 rateio.dividirDesconto(venda), rateio.valoresPagos(venda), tributos, cliente, pagamentos(venda),
-                nfceRepository.reservarNumero(), sorteio.nextInt(100_000_000),
+                reservarNumero(config.serie()), sorteio.nextInt(100_000_000),
                 OffsetDateTime.now(ZoneId.of("America/Sao_Paulo")));
         MontadorNfce.Montada montada = MontadorNfce.montar(dados);
         String assinada = AssinadorNfce.assinar(montada.documento(), certificado.chaves());
@@ -152,8 +158,17 @@ public class NfceService {
         return completar(nfce);
     }
 
+    /** Pula os numeros inutilizados. */
+    private int reservarNumero(int serie) {
+        int numero = nfceRepository.reservarNumero();
+        while (nfeRepository.inutilizado(65, serie, numero)) {
+            numero = nfceRepository.reservarNumero();
+        }
+        return numero;
+    }
+
     /** O credito do cliente sai como "credito da loja"; o resto, na forma escolhida. */
-    private List<DadosNfce.Pagamento> pagamentos(Venda venda) {
+    List<DadosNfce.Pagamento> pagamentos(Venda venda) {
         List<DadosNfce.Pagamento> pagamentos = new ArrayList<>();
         BigDecimal credito = venda.getCreditoUsado();
         if (credito.signum() > 0) {

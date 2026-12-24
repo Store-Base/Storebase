@@ -23,6 +23,8 @@ public final class Acesso {
     public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";
     public static final String DEVOLUCOES = "hasAuthority('TELA_DEVOLUCOES')";
     public static final String CAIXA = "hasAuthority('TELA_CAIXA')";
+    public static final String NOTAS_FISCAIS = "hasAuthority('TELA_NOTAS_FISCAIS')";
+    public static final String DEVOLUCAO_FORNECEDOR = "hasAuthority('TELA_DEVOLUCAO_FORNECEDOR')";
     public static final String ESTOQUE = "hasAuthority('TELA_ESTOQUE')";
     public static final String ENTRADAS = "hasAuthority('TELA_ENTRADAS')";
     public static final String DEBITO_CLIENTE = "hasAuthority('TELA_DEBITO_CLIENTE')";
@@ -93,6 +95,9 @@ public final class Acesso {
     /** O detalhe da venda abre no historico do cliente e no relatorio de vendas. */
     public static final String LER_VENDA = LISTAR_VENDAS + " or " + VENDER + " or " + CLIENTES + " or " + RELATORIO_VENDAS;
     public static final String LER_CODIGOS_FISCAIS = PRODUTOS + " or " + ENTRADAS + " or " + VENDER + " or " + ORCAMENTOS;
+    /** O XML e o DANFE de uma NF-e, para quem chega a ela pela venda ou pela devolucao. */
+    public static final String LER_NFE = NOTAS_FISCAIS + " or " + DEVOLUCOES + " or " + DEVOLUCAO_FORNECEDOR
+            + " or " + LER_VENDA;
     public static final String SIMULAR_TRIBUTOS = VENDER + " or " + ORCAMENTOS;
     public static final String LER_CONFIGURACAO_TRIBUTARIA = SIMULAR_TRIBUTOS + " or " + CONFIGURACOES;
 

@@ -1192,3 +1192,121 @@ CREATE TABLE IF NOT EXISTS tarefa_google (
     removida BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (tarefa_id, usuario_id)
 );
+
+-- M77 feature/nfe-simulada: NF-e (modelo 55) de homologacao, sem envio a SEFAZ e sem valor fiscal. O endereco e a
+-- inscricao estadual da loja sao os mesmos da NFC-e. "prazos" aplica os prazos legais de cancelamento e de carta de
+-- correcao.
+CREATE TABLE IF NOT EXISTS configuracao_nfe (
+    id INT PRIMARY KEY CHECK (id = 1),
+    ativa BOOLEAN NOT NULL DEFAULT FALSE,
+    serie INT NOT NULL DEFAULT 1,
+    proximo_numero INT NOT NULL DEFAULT 1,
+    prazos BOOLEAN NOT NULL DEFAULT TRUE
+);
+INSERT INTO configuracao_nfe (id) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM configuracao_nfe);
+
+-- M78 feature/devolucao-fornecedor: a volta da mercadoria de uma entrada. Primeiro abate o que ainda se deve da nota;
+-- o que ja foi pago vira credito com o fornecedor.
+CREATE TABLE IF NOT EXISTS devolucao_fornecedor (
+    id SERIAL PRIMARY KEY,
+    entrada_id INT NOT NULL REFERENCES entrada_nota(id),
+    fornecedor_id INT NOT NULL REFERENCES fornecedor(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    valor_total DECIMAL(12,2) NOT NULL,
+    valor_abatido DECIMAL(12,2) NOT NULL DEFAULT 0,
+    valor_credito DECIMAL(12,2) NOT NULL DEFAULT 0,
+    motivo VARCHAR(255)
+);
+CREATE TABLE IF NOT EXISTS item_devolucao_fornecedor (
+    devolucao_id INT NOT NULL REFERENCES devolucao_fornecedor(id),
+    item_entrada_id INT NOT NULL REFERENCES item_entrada_nota(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    valor DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (devolucao_id, item_entrada_id)
+);
+CREATE TABLE IF NOT EXISTS credito_fornecedor (
+    id SERIAL PRIMARY KEY,
+    fornecedor_id INT NOT NULL REFERENCES fornecedor(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    valor DECIMAL(12,2) NOT NULL,
+    devolucao_id INT REFERENCES devolucao_fornecedor(id),
+    conta_pagar_id INT REFERENCES conta_pagar(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+
+-- M79 feature/nfe-simulada: as notas modelo 55, sua correcao e cancelamento e os numeros inutilizados.
+CREATE TABLE IF NOT EXISTS nfe (
+    id SERIAL PRIMARY KEY,
+    tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('VENDA', 'DEVOLUCAO_CLIENTE', 'DEVOLUCAO_FORNECEDOR')),
+    venda_id INT REFERENCES pedido(id),
+    devolucao_id INT REFERENCES devolucao(id),
+    devolucao_fornecedor_id INT REFERENCES devolucao_fornecedor(id),
+    serie INT NOT NULL,
+    numero INT NOT NULL,
+    chave CHAR(44) NOT NULL UNIQUE,
+    protocolo VARCHAR(17) NOT NULL,
+    parceiro VARCHAR(150),
+    valor DECIMAL(12,2) NOT NULL,
+    xml TEXT NOT NULL,
+    avisos TEXT,
+    emitida_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    funcionario_id INT NOT NULL REFERENCES usuario(id),
+    cancelada_em TIMESTAMP,
+    UNIQUE (serie, numero)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_nfe_venda ON nfe (venda_id) WHERE tipo = 'VENDA' AND cancelada_em IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_nfe_devolucao ON nfe (devolucao_id) WHERE cancelada_em IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_nfe_devolucao_fornecedor ON nfe (devolucao_fornecedor_id)
+    WHERE cancelada_em IS NULL;
+CREATE TABLE IF NOT EXISTS evento_fiscal (
+    id SERIAL PRIMARY KEY,
+    chave CHAR(44) NOT NULL,
+    tipo VARCHAR(12) NOT NULL CHECK (tipo IN ('CANCELAMENTO', 'CORRECAO')),
+    sequencia INT NOT NULL,
+    texto VARCHAR(1000) NOT NULL,
+    protocolo VARCHAR(17) NOT NULL,
+    xml TEXT NOT NULL,
+    data TIMESTAMP NOT NULL DEFAULT NOW(),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    UNIQUE (chave, tipo, sequencia)
+);
+CREATE TABLE IF NOT EXISTS inutilizacao_fiscal (
+    id SERIAL PRIMARY KEY,
+    modelo INT NOT NULL CHECK (modelo IN (55, 65)),
+    serie INT NOT NULL,
+    numero_inicial INT NOT NULL,
+    numero_final INT NOT NULL CHECK (numero_final >= numero_inicial),
+    justificativa VARCHAR(255) NOT NULL,
+    protocolo VARCHAR(17) NOT NULL,
+    xml TEXT NOT NULL,
+    data TIMESTAMP NOT NULL DEFAULT NOW(),
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+
+-- M80 feature/notas-recebidas: o XML das entradas importadas e os tributos de cada item, para a devolucao espelhar.
+ALTER TABLE entrada_nota ADD COLUMN IF NOT EXISTS xml TEXT;
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS base_icms DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS aliq_icms DECIMAL(7,4) NOT NULL DEFAULT 0;
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS valor_icms DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS base_st DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS valor_st DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS valor_ipi DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+-- M81 feature/fornecedor-endereco: a nota de devolucao ao fornecedor precisa do endereco e da inscricao dele.
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS inscricao_estadual VARCHAR(14);
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS cep VARCHAR(8);
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS logradouro VARCHAR(60);
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS numero VARCHAR(60);
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS bairro VARCHAR(60);
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS cidade VARCHAR(60);
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS uf VARCHAR(2);
+ALTER TABLE fornecedor ADD COLUMN IF NOT EXISTS codigo_ibge VARCHAR(7);
+
+-- M82 feature/ncm-brasilapi: copia local da tabela NCM, para buscar e conferir sem internet.
+CREATE TABLE IF NOT EXISTS ncm (
+    codigo VARCHAR(8) PRIMARY KEY,
+    descricao TEXT NOT NULL,
+    atualizado_em TIMESTAMP NOT NULL DEFAULT NOW()
+);

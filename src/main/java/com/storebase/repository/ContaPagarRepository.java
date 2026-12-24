@@ -56,6 +56,16 @@ public class ContaPagarRepository {
         jdbcTemplate.update("UPDATE conta_pagar SET valor_pago = valor_pago - ? WHERE id = ?", valor, id);
     }
 
+    public void reduzirValor(int id, BigDecimal valor) {
+        jdbcTemplate.update("UPDATE conta_pagar SET valor = valor - ? WHERE id = ?", valor, id);
+    }
+
+    /** As parcelas em aberto de uma entrada, da que vence antes para a que vence depois. */
+    public List<ContaPagar> listarDaEntrada(int entradaId) {
+        return jdbcTemplate.query(SELECT_BASE + "WHERE p.entrada_id = ? AND p.cancelada_em IS NULL "
+                + "ORDER BY p.vencimento, p.id FOR UPDATE OF p", MAPPER, entradaId);
+    }
+
     public void cancelar(int id) {
         jdbcTemplate.update("UPDATE conta_pagar SET cancelada_em = clock_timestamp() "
                 + "WHERE id = ? AND cancelada_em IS NULL", id);

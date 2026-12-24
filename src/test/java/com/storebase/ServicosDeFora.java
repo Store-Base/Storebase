@@ -57,7 +57,11 @@ class ServicosDeFora {
         Object resposta = Map.of();
         int status = 200;
 
-        if (caminho.startsWith("/v1/databases")) {
+        if (caminho.equals("/api/ncm/v1")) {
+            resposta = List.of(Map.of("codigo", "8471.30.12", "descricao", "Computadores portateis"),
+                    Map.of("codigo", "9608.10.00", "descricao", "Canetas esferograficas"),
+                    Map.of("codigo", "96.08", "descricao", "Capitulo que nao conta"));
+        } else if (caminho.startsWith("/v1/databases")) {
             resposta = Map.of("id", BANCO, "data_sources", List.of(Map.of("id", FONTE)));
         } else if (caminho.equals("/v1/data_sources/" + FONTE)) {
             resposta = Map.of("properties", Map.of("Tarefa", Map.of("type", "title"), "Coluna",

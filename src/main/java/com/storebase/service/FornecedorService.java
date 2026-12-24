@@ -4,12 +4,14 @@ import com.storebase.model.Fornecedor;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.FornecedorRepository;
 import com.storebase.util.DocumentoUtil;
+import com.storebase.util.MunicipioUtil;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -80,8 +82,7 @@ public class FornecedorService {
         }
         Fornecedor achado = porNome.get();
         if (documento != null) {
-            atualizar(achado.id(), new Fornecedor(achado.id(), achado.nome(), documento, achado.telefone(),
-                    achado.email(), achado.contato(), achado.observacao(), achado.ativo()));
+            atualizar(achado.id(), achado.comDocumento(documento));
         }
         return achado.id();
     }
@@ -107,6 +108,49 @@ public class FornecedorService {
         }
         return new Fornecedor(id, nome, documento.isEmpty() ? null : documento,
                 TextoUtil.limitar(fornecedor.telefone(), 20), email, TextoUtil.limitar(fornecedor.contato(), 80),
-                TextoUtil.limitar(fornecedor.observacao(), 500), fornecedor.ativo() == null || fornecedor.ativo());
+                TextoUtil.limitar(fornecedor.observacao(), 500), fornecedor.ativo() == null || fornecedor.ativo(),
+                inscricao(fornecedor.inscricaoEstadual()), cep(fornecedor.cep()),
+                TextoUtil.limitar(fornecedor.logradouro(), 60), TextoUtil.limitar(fornecedor.numero(), 60),
+                TextoUtil.limitar(fornecedor.bairro(), 60), TextoUtil.limitar(fornecedor.cidade(), 60),
+                uf(fornecedor.uf(), fornecedor.codigoIbge()), TextoUtil.limitar(fornecedor.codigoIbge(), 7));
+    }
+
+    private static String inscricao(String valor) {
+        String ie = valor == null ? "" : valor.replaceAll("[.\\s/-]", "").toUpperCase(Locale.ROOT);
+        if (!ie.isEmpty() && !ie.matches("\\d{2,14}|ISENTO")) {
+            throw new IllegalArgumentException("A inscrição estadual deve ter de 2 a 14 números, ou ISENTO.");
+        }
+        return ie.isEmpty() ? null : ie;
+    }
+
+    private static String cep(String valor) {
+        String cep = valor == null ? "" : valor.replaceAll("\\D", "");
+        if (!cep.isEmpty() && cep.length() != 8) {
+            throw new IllegalArgumentException("O CEP deve ter 8 números.");
+        }
+        return cep.isEmpty() ? null : cep;
+    }
+
+    private static String uf(String valor, String codigoIbge) {
+        String uf = TextoUtil.limitar(valor, 2);
+        if (uf != null) {
+            uf = uf.toUpperCase(Locale.ROOT);
+            MunicipioUtil.validarUf(uf);
+        }
+        if (codigoIbge != null && !codigoIbge.isBlank()) {
+            MunicipioUtil.validarCodigoIbge(codigoIbge.trim(), uf);
+        }
+        return uf;
+    }
+
+    /** Guarda o endereco da nota no cadastro que ainda nao tem um. */
+    @Transactional
+    public void completarEndereco(int id, Fornecedor lido) {
+        Fornecedor atual = buscar(id);
+        if (atual.logradouro() == null && lido.logradouro() != null) {
+            AuditoriaService.Foto antes = auditoria.fotografar(Entidade.FORNECEDOR, id);
+            fornecedorRepository.atualizar(id, atual.comEndereco(lido));
+            auditoria.registrar(antes);
+        }
     }
 }

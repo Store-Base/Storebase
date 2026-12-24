@@ -8,7 +8,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -43,9 +45,36 @@ public class EntradaNotaRepository {
     }
 
     public void inserirItem(int entradaId, int produtoId, EntradaNota.ItemPedido item) {
+        EntradaNota.Tributos t = item.tributos() == null ? new EntradaNota.Tributos(BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO) : item.tributos();
         jdbcTemplate.update("INSERT INTO item_entrada_nota (entrada_id, produto_id, codigo_fornecedor, descricao, "
-                + "quantidade, valor_total) VALUES (?, ?, ?, ?, ?, ?)", entradaId, produtoId, item.codigoFornecedor(),
-                item.descricao(), item.quantidade(), item.valorTotal());
+                + "quantidade, valor_total, base_icms, aliq_icms, valor_icms, base_st, valor_st, valor_ipi) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", entradaId, produtoId, item.codigoFornecedor(),
+                item.descricao(), item.quantidade(), item.valorTotal(), t.baseIcms(), t.aliqIcms(), t.valorIcms(),
+                t.baseSt(), t.valorSt(), t.valorIpi());
+    }
+
+    public Optional<String> chaveDe(int entradaId) {
+        return jdbcTemplate.queryForList("SELECT chave_acesso FROM entrada_nota WHERE id = ? "
+                + "AND chave_acesso IS NOT NULL", String.class, entradaId).stream().findFirst();
+    }
+
+    public record ImpostosDoItem(int quantidade, EntradaNota.Tributos tributos) {
+    }
+
+    /** Os impostos que a nota destacou, por item da entrada. */
+    public Map<Integer, ImpostosDoItem> impostos(int entradaId) {
+        Map<Integer, ImpostosDoItem> mapa = new HashMap<>();
+        jdbcTemplate.query("SELECT * FROM item_entrada_nota WHERE entrada_id = ?", rs -> {
+            mapa.put(rs.getInt("id"), new ImpostosDoItem(rs.getInt("quantidade"), new EntradaNota.Tributos(
+                    rs.getBigDecimal("base_icms"), rs.getBigDecimal("aliq_icms"), rs.getBigDecimal("valor_icms"),
+                    rs.getBigDecimal("base_st"), rs.getBigDecimal("valor_st"), rs.getBigDecimal("valor_ipi"))));
+        }, entradaId);
+        return mapa;
+    }
+
+    public void guardarXml(int entradaId, String xml) {
+        jdbcTemplate.update("UPDATE entrada_nota SET xml = ? WHERE id = ?", xml, entradaId);
     }
 
     public List<EntradaNota> listar() {

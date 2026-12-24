@@ -38,6 +38,9 @@ import com.storebase.repository.MatrizTributariaRepository;
 import com.storebase.repository.MetaRepository;
 import com.storebase.repository.ModeloEtiquetaRepository;
 import com.storebase.repository.NfceRepository;
+import com.storebase.repository.NfeRepository;
+import com.storebase.repository.DevolucaoFornecedorRepository;
+import com.storebase.repository.NcmRepository;
 import com.storebase.repository.MovimentacaoEstoqueRepository;
 import com.storebase.repository.OrcamentoRepository;
 import com.storebase.repository.PedidoCompraRepository;
@@ -170,6 +173,12 @@ public abstract class ApiTestBase {
     protected ModeloEtiquetaRepository modeloEtiquetaRepository;
     @MockitoBean
     protected NfceRepository nfceRepository;
+    @MockitoBean
+    protected NfeRepository nfeRepository;
+    @MockitoBean
+    protected DevolucaoFornecedorRepository devolucaoFornecedorRepository;
+    @MockitoBean
+    protected NcmRepository ncmRepository;
     @MockitoBean
     protected PedidoCompraRepository pedidoCompraRepository;
     @MockitoBean

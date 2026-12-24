@@ -1,5 +1,7 @@
 package com.storebase.service;
 
+import com.storebase.model.Fornecedor;
+import com.storebase.model.EntradaNota;
 import com.storebase.model.ContaPagar;
 import com.storebase.model.EntradaNota.ItemLido;
 import com.storebase.model.EntradaNota.Lida;
@@ -55,6 +57,18 @@ public class LeitorNotaXml {
                 avisos(raiz, nota, ide, documentoLoja), null, itens, lerDuplicatas(filho(nota, "cobr")));
     }
 
+    /** O nome, o documento, o endereco e a inscricao de quem emitiu a nota. */
+    public Fornecedor emitente(byte[] xml) {
+        Element raiz = abrir(xml);
+        Element nota = "infNFe".equals(raiz.getLocalName()) ? raiz : descendente(raiz, "infNFe");
+        Element emitente = filho(nota, "emit");
+        Element endereco = filho(emitente, "enderEmit");
+        return new Fornecedor(null, texto(emitente, "xNome"), documento(emitente), null, null, null, null, true,
+                texto(emitente, "IE"), texto(endereco, "CEP"), texto(endereco, "xLgr"), texto(endereco, "nro"),
+                texto(endereco, "xBairro"), texto(endereco, "xMun"), texto(endereco, "UF"),
+                texto(endereco, "cMun"));
+    }
+
     /** As parcelas de cobranca (cobr/dup). A que vem sem vencimento ou sem valor fica para ser digitada. */
     private static List<ContaPagar.Parcela> lerDuplicatas(Element cobranca) {
         List<ContaPagar.Parcela> parcelas = new ArrayList<>();
@@ -104,7 +118,10 @@ public class LeitorNotaXml {
                 barras != null && barras.matches("\\d{8,14}") ? barras : null,
                 ncm != null && ncm.matches("\\d{8}") ? ncm : null, texto(prod, "CEST"),
                 origem != null && origem.matches("[0-8]") ? Integer.parseInt(origem) : 0,
-                texto(prod, "uCom"), numero(prod, "qCom").stripTrailingZeros(), valor, null);
+                texto(prod, "uCom"), numero(prod, "qCom").stripTrailingZeros(), valor, null,
+                new EntradaNota.Tributos(numero(icms, "vBC"), numero(icms, "pICMS"), numero(icms, "vICMS"),
+                        numero(icms, "vBCST"), numero(icms, "vICMSST"),
+                        numero(filho(filho(imposto, "IPI"), "IPITrib"), "vIPI")));
     }
 
     private static List<String> avisos(Element raiz, Element nota, Element ide, String documentoLoja) {

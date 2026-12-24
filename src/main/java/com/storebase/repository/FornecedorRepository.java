@@ -17,7 +17,10 @@ public class FornecedorRepository {
 
     private static final RowMapper<Fornecedor> MAPPER = (rs, rowNum) -> new Fornecedor(rs.getInt("id"),
             rs.getString("nome"), rs.getString("documento"), rs.getString("telefone"), rs.getString("email"),
-            rs.getString("contato"), rs.getString("observacao"), rs.getBoolean("ativo"));
+            rs.getString("contato"), rs.getString("observacao"), rs.getBoolean("ativo"),
+            rs.getString("inscricao_estadual"), rs.getString("cep"), rs.getString("logradouro"),
+            rs.getString("numero"), rs.getString("bairro"), rs.getString("cidade"), rs.getString("uf"),
+            rs.getString("codigo_ibge"));
 
     public List<Fornecedor> listar() {
         return jdbcTemplate.query("SELECT * FROM fornecedor ORDER BY nome, id", MAPPER);
@@ -38,18 +41,21 @@ public class FornecedorRepository {
                 MAPPER, nome).stream().findFirst();
     }
 
-    public Integer inserir(Fornecedor fornecedor) {
+    public Integer inserir(Fornecedor f) {
         return jdbcTemplate.queryForObject("INSERT INTO fornecedor (nome, documento, telefone, email, contato, "
-                + "observacao, ativo) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class, fornecedor.nome(),
-                fornecedor.documento(), fornecedor.telefone(), fornecedor.email(), fornecedor.contato(),
-                fornecedor.observacao(), fornecedor.ativo());
+                + "observacao, ativo, inscricao_estadual, cep, logradouro, numero, bairro, cidade, uf, codigo_ibge) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class, f.nome(),
+                f.documento(), f.telefone(), f.email(), f.contato(), f.observacao(), f.ativo(),
+                f.inscricaoEstadual(), f.cep(), f.logradouro(), f.numero(), f.bairro(), f.cidade(), f.uf(),
+                f.codigoIbge());
     }
 
-    public void atualizar(int id, Fornecedor fornecedor) {
+    public void atualizar(int id, Fornecedor f) {
         jdbcTemplate.update("UPDATE fornecedor SET nome = ?, documento = ?, telefone = ?, email = ?, contato = ?, "
-                + "observacao = ?, ativo = ? WHERE id = ?", fornecedor.nome(), fornecedor.documento(),
-                fornecedor.telefone(), fornecedor.email(), fornecedor.contato(), fornecedor.observacao(),
-                fornecedor.ativo(), id);
+                + "observacao = ?, ativo = ?, inscricao_estadual = ?, cep = ?, logradouro = ?, numero = ?, "
+                + "bairro = ?, cidade = ?, uf = ?, codigo_ibge = ? WHERE id = ?", f.nome(), f.documento(),
+                f.telefone(), f.email(), f.contato(), f.observacao(), f.ativo(), f.inscricaoEstadual(), f.cep(),
+                f.logradouro(), f.numero(), f.bairro(), f.cidade(), f.uf(), f.codigoIbge(), id);
     }
 
     /** Se ja ha entrada, pedido de compra ou conta a pagar dele. */

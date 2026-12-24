@@ -12,7 +12,7 @@ public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Int
 
     /** INICIAL e o que ja estava no estoque quando o historico comecou (M28). */
     public enum Tipo {
-        INICIAL, CADASTRO, EDICAO, ENTRADA, ENTRADA_NOTA, AJUSTE, VENDA, CANCELAMENTO, DEVOLUCAO, TRANSFERENCIA
+        INICIAL, CADASTRO, EDICAO, ENTRADA, ENTRADA_NOTA, AJUSTE, VENDA, CANCELAMENTO, DEVOLUCAO, TRANSFERENCIA, DEVOLUCAO_FORNECEDOR
     }
 
     public static OrigemEstoque de(Tipo tipo) {
@@ -33,6 +33,10 @@ public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Int
 
     public static OrigemEstoque devolucao(int vendaId, int devolucaoId, String motivo) {
         return new OrigemEstoque(Tipo.DEVOLUCAO, vendaId, devolucaoId, null, null, motivo);
+    }
+
+    public static OrigemEstoque devolucaoAoFornecedor(int entradaId, String motivo) {
+        return new OrigemEstoque(Tipo.DEVOLUCAO_FORNECEDOR, null, null, entradaId, null, motivo);
     }
 
     public static OrigemEstoque nota(int entradaId, BigDecimal custo) {
