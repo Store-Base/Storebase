@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.6] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M61 a M63).
+
+### Adicionado
+- Plano de contas em árvore, com grupos e tipos editáveis e linhas calculadas (resultado bruto, resultado operacional e as que você criar).
+- Tipos automáticos em Configurações, inclusive por forma de pagamento. O tipo também pode ser escolhido na Nova Venda, na devolução e nas contas a pagar e a receber, e trocado depois.
+- DRE gerencial mês a mês, pelo faturamento ou pelo que foi pago, com detalhe de cada valor, gráfico comparando os meses, PDF, planilha e impressão. Não substitui o do contador.
+- Despesas fixas: a conta de cada mês entra sozinha em Baixa a pagar.
+- Telas novas DRE, Plano de contas e Despesas fixas no acesso por funcionário (só o administrador as vê até serem marcadas).
+
+### Como o que já existia entra no DRE
+- Vendas e contas antigas, sem tipo, entram no tipo automático atual.
+- O custo de venda antiga usa o custo atual do produto. Vendas novas gravam o custo do dia.
+- Compra de mercadoria não entra como despesa no DRE pelo faturamento: o custo entra quando o produto é vendido.
+
 ## [v3.5] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M57 a M60).

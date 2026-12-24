@@ -263,6 +263,13 @@ A **senha do gerente** libera desconto acima do limite da categoria e cancelamen
 administrador escolhe o que pede a senha e quem autoriza, além dele. Cada autorização fica na Auditoria.
 Retirar item e cancelar a venda ainda aberta são conferidos só pela tela, porque o carrinho não está no servidor.
 
+### Plano de contas, DRE e despesas fixas
+
+- **Plano de contas** (em Pagar/Receber): grupos e tipos numerados, como 100 Receitas com 101 Venda à vista. No fim da tela ficam as linhas calculadas do DRE, que somam e subtraem grupos, tipos ou linhas de cima.
+- **Tipos automáticos** (em Configurações): o tipo de cada lançamento quando ninguém escolhe outro, inclusive um por forma de pagamento.
+- **Despesas fixas**: a conta de cada mês é lançada até o mês atual quando o sistema abre Baixa a pagar, o DRE ou os alertas.
+- **DRE** (em Relatórios): pelo mês do faturamento (vendas no mês em que foram faturadas, contas pelo vencimento ou pelo mês escolhido) ou pelo que foi pago e recebido. É gerencial e não substitui o do contador. Sangrias e suprimentos do caixa não entram.
+
 ### Vendas não finalizadas
 
 Na Nova Venda, **Deixar em espera** (F8) guarda o carrinho para atender outro cliente. Ele fica em **Vendas, Não
@@ -622,6 +629,14 @@ A diferença é calculada contra o estoque do momento da última contagem de cad
 
 Toda chamada aceita o cabeçalho `X-Empresa`. Sem ele, vale a primeira empresa da pessoa. Empresa não liberada
 devolve `403`.
+
+### Plano de contas e DRE
+
+- `GET/POST /plano-contas`, `PUT/DELETE /plano-contas/{id}`
+- `GET/PUT /plano-contas/automaticos`, `GET/PUT /plano-contas/linhas`
+- `GET /dre?de=AAAA-MM&ate=AAAA-MM&base=faturamento|pagamento`, `GET /dre/lancamentos?contaId=&mes=&base=`
+- `GET/POST /despesas-fixas`, `PUT /despesas-fixas/{id}`
+- `GET/PUT /vendas/{id}/classificacao`, `/contas-pagar/{id}/classificacao`, `/contas-receber/{id}/classificacao`
 
 ### Vendas não finalizadas — `/vendas/espera`
 | Método | Rota | Descrição |
