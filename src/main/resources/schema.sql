@@ -1057,3 +1057,23 @@ CREATE TABLE IF NOT EXISTS clientes_diferentes (
     PRIMARY KEY (menor_id, maior_id),
     CHECK (menor_id < maior_id)
 );
+
+-- M71 feature/venda-perdida: por que o orcamento nao fechou. Os motivos sao de cada empresa e podem ser trocados em
+-- Configuracoes. O perdido fica com status 'perdido' e volta a 'aberto' se for reaberto.
+CREATE TABLE IF NOT EXISTS motivo_perda (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_motivo_perda_nome ON motivo_perda (LOWER(nome));
+INSERT INTO motivo_perda (nome)
+SELECT v.nome FROM (VALUES ('Preço'), ('Comprou em outra loja'), ('Prazo de entrega'), ('Produto em falta'),
+    ('Condição de pagamento'), ('Desistiu da compra'), ('Sem retorno do cliente'), ('Outro')) AS v (nome)
+WHERE NOT EXISTS (SELECT 1 FROM motivo_perda);
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS motivo_perda_id INT REFERENCES motivo_perda(id);
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS observacao_perda VARCHAR(500);
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS perdido_em TIMESTAMP;
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS perdido_por INT REFERENCES usuario(id);
+
+-- M72 feature/linha-do-tempo: a venda que saiu do orcamento. Os convertidos antes desta versao ficam sem a ligacao.
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS pedido_id INT REFERENCES pedido(id);

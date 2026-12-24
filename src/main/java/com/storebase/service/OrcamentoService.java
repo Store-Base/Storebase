@@ -25,6 +25,7 @@ import java.util.List;
 public class OrcamentoService {
 
     private static final String CONVERTIDO = "convertido";
+    private static final String PERDIDO = "perdido";
     private static final String SEM_DOCUMENTO = "N/A"; // a coluna cpf_cnpj nao aceita nulo
 
     @Autowired
@@ -74,6 +75,7 @@ public class OrcamentoService {
         if (CONVERTIDO.equals(existente.getStatus())) {
             throw new IllegalArgumentException("Orçamento já convertido em venda não pode ser alterado.");
         }
+        conferirNaoPerdido(existente);
         // O documento gravado e do cliente anterior: trocou o cliente, ele nao serve mais.
         boolean mesmoCliente = orcamento.getClienteId() == existente.getClienteId();
         orcamento.setCpfCnpj(prepararDocumento(orcamento.getCpfCnpj(),
@@ -170,6 +172,12 @@ public class OrcamentoService {
         auditoria.registrar(antes);
     }
 
+    private static void conferirNaoPerdido(Orcamento orcamento) {
+        if (PERDIDO.equals(orcamento.getStatus())) {
+            throw new IllegalArgumentException("Este orçamento está marcado como não fechado. Reabra antes de continuar.");
+        }
+    }
+
     public Orcamento buscarPorId(int id) {
         return orcamentoRepository.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Orcamento nao encontrado com id: " + id));
@@ -181,7 +189,9 @@ public class OrcamentoService {
 
     @Transactional
     public void adicionarItem(int orcamentoId, ItemOrcamento item) {
-        BigDecimal descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
+        Orcamento existente = buscarPorId(orcamentoId);
+        conferirNaoPerdido(existente);
+        BigDecimal descontoNoTotal = descontoNoTotal(existente);
         Produto produto = produtoService.buscarAtivoPorId(item.getProduto().getId());
 
         item.setOrcamentoId(orcamentoId);
@@ -200,7 +210,9 @@ public class OrcamentoService {
     /** Desfaz a remocao se o desconto passar do que sobrou. */
     @Transactional
     public void removerItem(int orcamentoId, int produtoId) {
-        BigDecimal descontoNoTotal = descontoNoTotal(buscarPorId(orcamentoId));
+        Orcamento existente = buscarPorId(orcamentoId);
+        conferirNaoPerdido(existente);
+        BigDecimal descontoNoTotal = descontoNoTotal(existente);
         orcamentoRepository.removerItem(orcamentoId, produtoId);
         atualizarTotal(orcamentoId, descontoNoTotal);
     }
@@ -234,6 +246,7 @@ public class OrcamentoService {
         if (CONVERTIDO.equals(orcamento.getStatus())) {
             throw new IllegalArgumentException("Orcamento " + orcamentoId + " ja foi convertido em venda.");
         }
+        conferirNaoPerdido(orcamento);
         if (orcamento.isVencido()) {
             throw new IllegalArgumentException("Orçamento vencido em "
                     + LocalDate.parse(orcamento.getVenceEm()).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
@@ -271,6 +284,7 @@ public class OrcamentoService {
 
         vendaService.registrarVendaDeOrcamento(venda, entrega, impostosConferidos);
         orcamentoRepository.atualizarStatus(orcamentoId, CONVERTIDO);
+        orcamentoRepository.ligarVenda(orcamentoId, venda.getId());
 
         return venda;
     }
