@@ -50,6 +50,9 @@ public final class Acesso {
     public static final String RELATORIO_CURVA_ABC = "hasAuthority('TELA_RELATORIO_CURVA_ABC')";
     public static final String RELATORIO_CAIXA = "hasAuthority('TELA_RELATORIO_CAIXA')";
 
+    public static final String RELATORIO_COMPARATIVO = "hasAuthority('TELA_RELATORIO_COMPARATIVO')";
+    public static final String PERSONALIZACAO = "hasAuthority('TELA_PERSONALIZACAO')";
+
     /** Converter faz uma venda: so com as duas telas. */
     public static final String CONVERTER_ORCAMENTO = ORCAMENTOS + " and " + VENDAS;
     /** Buscar e consultar produtos. */

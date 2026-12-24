@@ -48,6 +48,7 @@ public class ProdutoRepository {
         p.setCst(rs.getString("cst"));
         p.setAtivo(rs.getBoolean("ativo")); // Mapeamento da nova coluna!
         p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
+        p.setEstoqueMinimoNaLoja(rs.getInt("estoque_minimo_na_loja"));
         p.setCodigoBarras(rs.getString("codigo_barras"));
         p.setCest(rs.getString("cest"));
         p.setOrigem(rs.getInt("origem"));

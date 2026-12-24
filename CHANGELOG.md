@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.3] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M51 e M52).
+
+### Adicionado
+- Botão Personalizar no comprovante e no orçamento: logo, nome e dados da empresa, cores, fonte, tamanho da letra, papel, ordem dos blocos, campos visíveis e textos, com prévia. Um modelo por empresa.
+- Impressão em folha (A4 ou A5) ou em bobina (80 ou 58 mm) na venda, no orçamento, na ordem de serviço e na devolução. O DANFE da NFC-e simulada sai em bobina de 80 ou 58 mm.
+- Estoque mínimo por loja, na tela Estoque. Em branco, vale o do cadastro do produto.
+- Filtro por empresa nos relatórios, só para consulta, e o relatório Comparativo de empresas e lojas.
+- Telas novas Comparativo de empresas e lojas e Personalizar comprovante e orçamento, no acesso por funcionário. Começam só com o administrador.
+
+### Corrigido
+- O PDF do orçamento saía com "StoreBase" no cabeçalho em vez do nome da empresa.
+
 ## [v3.2] - 2026-12-23
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M49 e M50).

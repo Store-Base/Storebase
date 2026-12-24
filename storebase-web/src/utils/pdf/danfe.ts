@@ -1,22 +1,18 @@
 import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
 import QRCode from 'qrcode'
-import type { Nfce } from '../../types'
+import type { Nfce, Papel } from '../../types'
 import { formatarDocumento } from '../documento'
 import { formatarDataHora, formatarMoeda } from '../formatadores'
 import { fimDaTabela, VERMELHO } from './comum'
 
-/** Largura da bobina e margem, em milímetros. */
-const LARGURA = 80
-const BORDA = 4
-const UTIL = LARGURA - 2 * BORDA
-const CENTRO = LARGURA / 2
 const LADO_QR = 36
 
-/** O DANFE NFC-e em bobina de 80 mm. Sai com a altura que o conteúdo pede. */
-export function gerarDanfe(nfce: Nfce): jsPDF {
-  const altura = desenhar(new jsPDF({ unit: 'mm', format: [LARGURA, 2000] }), nfce)
-  const doc = new jsPDF({ unit: 'mm', format: [LARGURA, Math.max(altura + BORDA, LARGURA + 1)] })
+/** O DANFE NFC-e em bobina de 80 ou 58 mm. Sai com a altura que o conteúdo pede. */
+export function gerarDanfe(nfce: Nfce, papel: Papel = 'BOBINA_80'): jsPDF {
+  const largura = papel === 'BOBINA_58' ? 58 : 80
+  const altura = desenhar(new jsPDF({ unit: 'mm', format: [largura, 2000] }), nfce)
+  const doc = new jsPDF({ unit: 'mm', format: [largura, Math.max(altura + 4, largura + 1)] })
   desenhar(doc, nfce)
   doc.setProperties({ title: `DANFE NFC-e ${nfce.numero}` })
   return doc
@@ -24,6 +20,12 @@ export function gerarDanfe(nfce: Nfce): jsPDF {
 
 function desenhar(doc: jsPDF, nfce: Nfce): number {
   const { cupom } = nfce
+  // Largura e margem, em milímetros.
+  const LARGURA = doc.internal.pageSize.getWidth()
+  const estreita = LARGURA < 70
+  const BORDA = estreita ? 2.5 : 4
+  const UTIL = LARGURA - 2 * BORDA
+  const CENTRO = LARGURA / 2
   let y = BORDA + 2
 
   function escrever(texto: string, tamanho = 7.5, negrito = false) {
@@ -62,18 +64,24 @@ function desenhar(doc: jsPDF, nfce: Nfce): number {
     theme: 'plain',
     styles: { fontSize: 6.5, cellPadding: 0.4, textColor: '#000000' },
     headStyles: { fontStyle: 'bold', lineWidth: { bottom: 0.1 } },
-    columnStyles: {
-      1: { halign: 'right', cellWidth: 12 },
-      2: { halign: 'right', cellWidth: 15 },
-      3: { halign: 'right', cellWidth: 16 },
-    },
-    head: [['Item', 'Qtd', 'Unitário', 'Total']],
-    body: cupom.itens.map((item) => [
-      `${item.codigo} ${item.descricao}`,
-      `${item.quantidade} ${item.unidade}`,
-      formatarMoeda(item.valorUnitario),
-      formatarMoeda(item.valorTotal),
-    ]),
+    // Na bobina estreita a quantidade e o preço vão embaixo do nome.
+    columnStyles: estreita
+      ? { 1: { halign: 'right', cellWidth: 16 } }
+      : {
+          1: { halign: 'right', cellWidth: 12 },
+          2: { halign: 'right', cellWidth: 15 },
+          3: { halign: 'right', cellWidth: 16 },
+        },
+    head: [estreita ? ['Item', 'Total'] : ['Item', 'Qtd', 'Unitário', 'Total']],
+    body: cupom.itens.map((item) => {
+      const nome = `${item.codigo} ${item.descricao}`
+      const quantidade = `${item.quantidade} ${item.unidade}`
+      const unitario = formatarMoeda(item.valorUnitario)
+      const total = formatarMoeda(item.valorTotal)
+      return estreita
+        ? [`${nome}\n${quantidade} x ${unitario}`, total]
+        : [nome, quantidade, unitario, total]
+    }),
   })
   y = fimDaTabela(doc) + 4
   risco()
@@ -81,7 +89,7 @@ function desenhar(doc: jsPDF, nfce: Nfce): number {
   par('Quantidade de itens', String(cupom.itens.length))
   par('Valor dos produtos', formatarMoeda(cupom.valorProdutos))
   if (cupom.desconto > 0) par('Desconto', `- ${formatarMoeda(cupom.desconto)}`)
-  if (cupom.outros > 0) par('Acréscimos (juros e impostos)', formatarMoeda(cupom.outros))
+  if (cupom.outros > 0) par(estreita ? 'Acréscimos' : 'Acréscimos (juros e impostos)', formatarMoeda(cupom.outros))
   par('Valor a pagar', formatarMoeda(cupom.valorTotal), true)
   for (const pagamento of cupom.pagamentos) par(pagamento.nome, formatarMoeda(pagamento.valor))
   risco()

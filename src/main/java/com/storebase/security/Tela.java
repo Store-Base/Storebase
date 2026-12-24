@@ -43,6 +43,8 @@ public enum Tela {
     RELATORIO_MAIS_VENDIDOS(null),
     RELATORIO_CURVA_ABC(null),
     RELATORIO_CAIXA(null),
+    RELATORIO_COMPARATIVO(null),
+    PERSONALIZACAO(null),
     METAS(null),
     MATRIZ_TRIBUTARIA(null),
     CONFIGURACOES(null),

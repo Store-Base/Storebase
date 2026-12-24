@@ -37,7 +37,11 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         FILIAL("loja", "id::text", "nome"),
         CONFIGURACAO_VENDA("configuracao_venda", "id::text", "'Venda e caixa'"),
         CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'"),
-        CONFIGURACAO_AVISO("configuracao_aviso", "id::text", "'Aviso de estoque'");
+        CONFIGURACAO_AVISO("configuracao_aviso", "id::text", "'Aviso de estoque'"),
+        ESTOQUE_MINIMO("estoque_minimo_loja", "produto_id || '-' || loja_id",
+                "(SELECT p.nome FROM produto p WHERE p.id = produto_id) || ' na ' "
+                        + "|| (SELECT l.nome FROM loja l WHERE l.id = loja_id)"),
+        MODELO_DOCUMENTO("modelo_documento", "id::text", "'Comprovante e orçamento'");
 
         private final String tabela;
         private final String chave;
@@ -60,7 +64,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         /** Tabelas de uma linha so: a primeira gravacao e uma escolha, e nao um cadastro. */
         public boolean ehConfiguracao() {
             return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
-                    || this == CONFIGURACAO_AVISO;
+                    || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO;
         }
     }
 

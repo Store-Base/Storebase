@@ -565,6 +565,16 @@ calculado.
 | GET / POST | `/envios/{orcamentos, vendas ou ordens-servico}/{id}` | Histórico e envio por e-mail |
 | GET / PUT | `/ajuda/notas` | Anotações da loja na ajuda |
 
+### Impressão, mínimo por loja e comparativo
+
+| Método e caminho | O que faz |
+|---|---|
+| `GET /modelo-documento` | Modelo do comprovante e do orçamento da empresa atual |
+| `PUT /modelo-documento` | Salva o modelo (tela Personalizar) |
+| `GET /estoque/{produtoId}/minimos` | Estoque mínimo do produto em cada loja ativa |
+| `PUT /estoque/{produtoId}/minimos` | Troca os mínimos; nulo volta ao do produto |
+| `GET /relatorios/comparativo` | Vendas e estoque por empresa e loja (`dataInicio`, `dataFim`, `empresas`) |
+
 ### Estoque — `/estoque`
 | Método | Rota | Descrição |
 |---|---|---|

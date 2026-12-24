@@ -1,9 +1,8 @@
-import { Download } from 'lucide-react'
-import { useState } from 'react'
-import { toast } from 'sonner'
 import type { Devolucao } from '../../types'
 import { formatarCodigo, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { Botao, type Coluna, Modal, Tabela } from '../ui'
+import { conteudoDaDevolucao } from '../../utils/pdf/documentos'
+import { OpcoesImpressao } from '../documentos/OpcoesImpressao'
 
 const COLUNAS: Coluna<Devolucao['itens'][number]>[] = [
   { titulo: 'Produto', celula: ({ nome }) => nome },
@@ -22,20 +21,6 @@ export function DetalheDevolucaoModal({
   devolucao: Devolucao
   aoFechar: () => void
 }) {
-  const [baixando, setBaixando] = useState(false)
-
-  async function baixar() {
-    setBaixando(true)
-    try {
-      const { baixarComprovanteDevolucao } = await import('../../utils/pdf/devolucao')
-      baixarComprovanteDevolucao(devolucao)
-    } catch {
-      toast.error('Não foi possível gerar o comprovante.')
-    } finally {
-      setBaixando(false)
-    }
-  }
-
   return (
     <Modal
       aberto
@@ -46,13 +31,15 @@ export function DetalheDevolucaoModal({
           <Botao variante="secundario" onClick={aoFechar}>
             Fechar
           </Botao>
-          <Botao carregando={baixando} onClick={() => void baixar()}>
-            <Download aria-hidden className="size-4" /> Baixar comprovante
-          </Botao>
         </>
       }
     >
       <div className="flex flex-col gap-4">
+        <OpcoesImpressao
+          documento="devolucao"
+          arquivo={`devolucao-${formatarCodigo(devolucao.id)}`}
+          conteudo={() => conteudoDaDevolucao(devolucao)}
+        />
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {[
             ['Data', formatarDataHora(devolucao.data)],

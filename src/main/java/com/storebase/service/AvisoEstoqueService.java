@@ -192,7 +192,7 @@ public class AvisoEstoqueService {
         return criticos.stream()
                 .map(grupo -> (grupo.loja() == null ? "" : grupo.loja() + ":\n") + grupo.produtos().stream()
                         .map(produto -> "- " + produto.getNome() + " (" + produto.getCodigo() + "): "
-                                + produto.getQuantidadeEstoque() + " em estoque, mínimo de " + produto.getEstoqueMinimo())
+                                + produto.getQuantidadeEstoque() + " em estoque, mínimo de " + produto.minimoDaLoja())
                         .collect(Collectors.joining("\n")))
                 .collect(Collectors.joining("\n\n", "Produtos com menos da metade do estoque mínimo:\n\n",
                         "\n\nPara mudar ou desligar este aviso, abra Configurações no StoreBase.\n"));

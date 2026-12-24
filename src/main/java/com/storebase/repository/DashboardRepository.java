@@ -124,8 +124,8 @@ public class DashboardRepository {
         stats.put("produtosOK", situacoes.get(SituacaoEstoque.OK));
 
         List<Map<String, Object>> alertas = jdbcTemplate.query(
-                "SELECT id, nome, codigo, estoque_na_loja, estoque_minimo FROM " + EstoqueSql.produtos() + " " +
-                "WHERE ativo = true AND NOT kit AND estoque_na_loja < estoque_minimo ORDER BY estoque_na_loja",
+                "SELECT id, nome, codigo, estoque_na_loja, estoque_minimo_na_loja FROM " + EstoqueSql.produtos() + " " +
+                "WHERE ativo = true AND NOT kit AND estoque_na_loja < estoque_minimo_na_loja ORDER BY estoque_na_loja",
                 (rs, rowNum) -> {
                     Map<String, Object> a = new HashMap<>();
                     a.put("produtoId", rs.getInt("id"));
@@ -133,7 +133,7 @@ public class DashboardRepository {
                     a.put("codigo", rs.getString("codigo"));
                     int qty = rs.getInt("estoque_na_loja");
                     a.put("quantidade", qty);
-                    a.put("status", SituacaoEstoque.de(qty, rs.getInt("estoque_minimo")));
+                    a.put("status", SituacaoEstoque.de(qty, rs.getInt("estoque_minimo_na_loja")));
                     return a;
                 });
 
@@ -145,9 +145,9 @@ public class DashboardRepository {
     private Map<SituacaoEstoque, Integer> contarPorSituacao() {
         Map<SituacaoEstoque, Integer> total = new EnumMap<>(SituacaoEstoque.class);
         for (SituacaoEstoque situacao : SituacaoEstoque.values()) total.put(situacao, 0);
-        jdbcTemplate.query("SELECT estoque_na_loja, estoque_minimo FROM " + EstoqueSql.produtos() + " WHERE ativo = true AND NOT kit",
+        jdbcTemplate.query("SELECT estoque_na_loja, estoque_minimo_na_loja FROM " + EstoqueSql.produtos() + " WHERE ativo = true AND NOT kit",
                 (RowCallbackHandler) rs -> total.merge(
-                        SituacaoEstoque.de(rs.getInt("estoque_na_loja"), rs.getInt("estoque_minimo")),
+                        SituacaoEstoque.de(rs.getInt("estoque_na_loja"), rs.getInt("estoque_minimo_na_loja")),
                         1, Integer::sum));
         return total;
     }

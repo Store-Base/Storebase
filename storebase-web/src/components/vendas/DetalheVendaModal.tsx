@@ -1,17 +1,19 @@
-import { Ban, Download, Send, Undo2 } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { Ban, Send, Undo2 } from 'lucide-react'
+import { useCallback, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
+import { SomenteConsultaContext } from '../../contexts/ConsultaContext'
 import { useLocal } from '../../hooks/useLocal'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
-import type { ItemVenda, TributosVenda, Venda } from '../../types'
+import type { ItemVenda } from '../../types'
 import { textoCodigos } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
+import { conteudoDaVenda } from '../../utils/pdf/comprovante'
+import { OpcoesImpressao } from '../documentos/OpcoesImpressao'
 import { EnviarModal } from '../envio/EnviarModal'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { CancelarVendaModal } from './CancelarVendaModal'
@@ -78,29 +80,12 @@ export function DetalheVendaModal({
   const [venda, tributos] = dados ?? []
   const { nomeForma } = useFormasPagamento()
   const comLoja = useLocal().lojas.length > 1
+  const somenteConsulta = useContext(SomenteConsultaContext)
   const navegar = useNavigate()
   const { sessao } = useAuth()
   const { pode } = useAcesso()
   const [cancelando, setCancelando] = useState(false)
-  const [baixando, setBaixando] = useState(false)
   const [enviando, setEnviando] = useState(false)
-
-  async function baixar(vendaCarregada: Venda, tributosGravados: TributosVenda) {
-    setBaixando(true)
-    try {
-      // Só aqui, porque a biblioteca de PDF é grande.
-      const { baixarComprovante } = await import('../../utils/pdf/comprovante')
-      baixarComprovante(
-        vendaCarregada,
-        tributosGravados,
-        textoPagamento(vendaCarregada, nomeForma),
-      )
-    } catch {
-      toast.error('Não foi possível gerar o comprovante.')
-    } finally {
-      setBaixando(false)
-    }
-  }
 
   return (
     <Modal
@@ -114,7 +99,8 @@ export function DetalheVendaModal({
             Fechar
           </Botao>
           {/* Com devolução, o que resta também se desfaz por devolução. */}
-          {venda &&
+          {!somenteConsulta &&
+            venda &&
             sessao?.cargo === 'ADMINISTRADOR' &&
             !venda.cancelada &&
             venda.itens.every((item) => item.quantidadeDevolvida === 0) && (
@@ -122,21 +108,17 @@ export function DetalheVendaModal({
                 <Ban aria-hidden className="size-4" /> Cancelar venda
               </Botao>
             )}
-          {pode('/devolucoes') &&
+          {!somenteConsulta &&
+            pode('/devolucoes') &&
             !venda?.cancelada &&
             venda?.itens.some((item) => item.quantidadeDevolvida < item.quantidade) && (
               <Botao variante="secundario" onClick={() => navegar(`/devolucoes?venda=${id}`)}>
                 <Undo2 aria-hidden className="size-4" /> Devolver itens
               </Botao>
             )}
-          {venda && tributos && (
+          {!somenteConsulta && venda && tributos && (
             <Botao variante="secundario" onClick={() => setEnviando(true)}>
               <Send aria-hidden className="size-4" /> Enviar
-            </Botao>
-          )}
-          {venda && tributos && (
-            <Botao carregando={baixando} onClick={() => void baixar(venda, tributos)}>
-              <Download aria-hidden className="size-4" /> Baixar comprovante
             </Botao>
           )}
         </>
@@ -148,6 +130,14 @@ export function DetalheVendaModal({
         <Vazio titulo="Não foi possível carregar a venda" />
       ) : (
         <div className="flex flex-col gap-4">
+          <OpcoesImpressao
+            documento="venda"
+            arquivo={`comprovante-${formatarCodigo(venda.id)}`}
+            personalizar={somenteConsulta ? undefined : 'comprovante'}
+            conteudo={(modelo) =>
+              conteudoDaVenda(venda, tributos, textoPagamento(venda, nomeForma), modelo.comprovante)
+            }
+          />
           {venda.cancelada && (
             <p className="rounded-md bg-erro-fundo p-3 text-sm text-erro-texto">
               <strong>Venda cancelada</strong>
@@ -187,7 +177,9 @@ export function DetalheVendaModal({
           )}
           <ResumoPagamento {...resumoDaVenda(venda)} />
           {/* A chave refaz a consulta quando a venda é cancelada, que cancela a nota junto. */}
-          <NfceDaVenda key={String(venda.cancelada)} vendaId={id} cancelada={venda.cancelada} />
+          {!somenteConsulta && (
+            <NfceDaVenda key={String(venda.cancelada)} vendaId={id} cancelada={venda.cancelada} />
+          )}
           {tributos.totais && (
             <section className="flex flex-col gap-3 border-t border-borda pt-4">
               <h3 className="font-semibold">Tributos gravados na venda</h3>
@@ -209,10 +201,8 @@ export function DetalheVendaModal({
           clienteId={venda.cliente?.id ?? null}
           total={venda.total}
           gerar={async () =>
-            (await import('../../utils/pdf/comprovante')).gerarComprovante(
-              venda,
-              tributos,
-              textoPagamento(venda, nomeForma),
+            (await import('../../utils/pdf/montar')).montarDocumento((modelo) =>
+              conteudoDaVenda(venda, tributos, textoPagamento(venda, nomeForma), modelo.comprovante),
             )
           }
           aoFechar={() => setEnviando(false)}

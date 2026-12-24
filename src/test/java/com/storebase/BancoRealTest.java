@@ -915,6 +915,99 @@ class BancoRealTest {
         subirDeNovo();
     }
 
+    @Test
+    @Order(7)
+    void versao33() throws Exception {
+        empresa = null;
+        loja = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        // Minimo por loja: o produto padrao pede 10; a filial passa a pedir 2.
+        criar("/produtos", produto("MIN-1", 100, "").replace("\"estoqueMinimo\":2", "\"estoqueMinimo\":10"));
+        int produto = ultimo("produto");
+        chamar(HttpMethod.POST, "/transferencias", "{\"origemId\":1,\"destinoId\":2,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":3}]}", 201);
+        loja = 2;
+        assertEquals("CRITICO", situacao(produto));
+        chamar(HttpMethod.PUT, "/estoque/" + produto + "/minimos", "{\"minimos\":[{\"lojaId\":2,\"minimo\":2}]}", 200);
+        assertEquals("OK", situacao(produto));
+        assertEquals(10, JsonPath.<Integer>read(ler("/produtos/" + produto), "$.estoqueMinimo")); // o padrao nao muda
+        assertTrue(!ler("/pedidos-compra/sugestoes").contains("MIN-1"));
+        ler("/dashboard/stats");
+        ler("/alertas");
+        ler("/relatorios/estoque");
+        loja = null;
+        assertEquals("BAIXO", situacao(produto)); // 7 na principal, com o padrao
+        assertEquals(List.of(2), JsonPath.read(ler("/estoque/" + produto + "/minimos"), "$.lojas[?(@.minimo!=null)].minimo"));
+        chamar(HttpMethod.PUT, "/estoque/" + produto + "/minimos", "{\"minimos\":[{\"lojaId\":9,\"minimo\":2}]}", 400);
+        chamar(HttpMethod.PUT, "/estoque/" + produto + "/minimos", "{\"minimos\":[{\"lojaId\":2,\"minimo\":-1}]}", 400);
+        chamar(HttpMethod.PUT, "/estoque/" + produto + "/minimos", "{\"minimos\":[{\"lojaId\":2,\"minimo\":null}]}", 200);
+        assertEquals(0, contar("estoque_minimo_loja"));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE entidade = 'ESTOQUE_MINIMO'",
+                Integer.class));
+
+        // Modelo de documento: comeca no padrao, um por empresa.
+        String situacao = ler("/modelo-documento");
+        assertEquals("A4", JsonPath.read(situacao, "$.modelo.papel"));
+        assertEquals("Loja", JsonPath.read(situacao, "$.nomeEmpresa"));
+        String modelo = "{\"nome\":\"Minha Loja\",\"dados\":\"Rua A, 1\",\"logo\":\"data:image/png;base64,"
+                + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\","
+                + "\"posicaoLogo\":\"CENTRO\",\"alturaLogo\":20,\"corPrincipal\":\"#AA0000\",\"corTexto\":\"#333333\","
+                + "\"fonte\":\"times\",\"letra\":\"NORMAL\",\"papel\":\"BOBINA_80\",\"estiloTabela\":\"SIMPLES\","
+                + "\"blocos\":[\"ITENS\",\"NADA\"],\"ocultos\":[\"NCM\",\"NADA\"],"
+                + "\"comprovante\":{\"titulo\":\"Recibo\",\"mensagem\":\"Obrigado\",\"rodape\":\"\"},\"orcamento\":null}";
+        chamar(HttpMethod.PUT, "/modelo-documento", modelo.replace("#AA0000", "vermelho"), 400);
+        chamar(HttpMethod.PUT, "/modelo-documento", modelo.replace("data:image/png;base64,iVBOR", "data:image/png;base64,AAAAA"), 400);
+        chamar(HttpMethod.PUT, "/modelo-documento", modelo, 200);
+        chamar(HttpMethod.PUT, "/modelo-documento", modelo.replace("Obrigado", "Volte sempre"), 200);
+        situacao = ler("/modelo-documento");
+        assertEquals("Volte sempre", JsonPath.read(situacao, "$.modelo.comprovante.mensagem"));
+        assertEquals("ITENS", JsonPath.read(situacao, "$.modelo.blocos[0]"));
+        assertEquals(7, JsonPath.<Integer>read(situacao, "$.modelo.blocos.length()"));
+        assertEquals(List.of("NCM"), JsonPath.read(situacao, "$.modelo.ocultos"));
+        assertTrue(JsonPath.<String>read(situacao, "$.modelo.logo").startsWith("data:image/png"));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE entidade = 'MODELO_DOCUMENTO'",
+                Integer.class));
+        ler("/auditoria?page=0");
+        empresa = 2;
+        assertEquals("", JsonPath.read(ler("/modelo-documento"), "$.modelo.nome"));
+        assertEquals("Empresa 2", JsonPath.read(ler("/modelo-documento"), "$.nomeEmpresa"));
+        empresa = null;
+
+        // Comparativo: uma linha por loja de cada empresa, com os mesmos totais dos relatorios.
+        String periodo = "/relatorios/comparativo?dataInicio=2000-01-01&dataFim=2999-01-01";
+        String comparativo = ler(periodo);
+        List<Integer> empresas = JsonPath.read(comparativo, "$.linhas[*].empresaId");
+        assertEquals(List.of(1, 1, 2), empresas);
+        int vendas = JsonPath.<List<Integer>>read(comparativo, "$.linhas[?(@.empresaId==1)].vendas").stream()
+                .mapToInt(Integer::intValue).sum();
+        assertEquals(jdbc.queryForObject("SELECT COUNT(*) FROM pedido WHERE cancelada_em IS NULL", Integer.class), vendas);
+        assertEquals(1, JsonPath.<List<Integer>>read(ler(periodo + "&empresas=2"), "$.linhas[*].empresaId").size());
+        chamar(HttpMethod.GET, periodo + "&empresas=9", null, 403);
+        assertEquals("Empresa 1", JsonPath.read(ler("/empresas/minhas"), "$[0].nome")); // o contexto voltou
+
+        // Sem a tela: baixa o documento, mas nao personaliza nem compara. So ve a empresa dele.
+        criar("/funcionarios", "{\"nome\":\"Nina\",\"cargo\":\"VENDEDOR\",\"login\":\"nina\",\"senha\":\"senha-da-nina\"}");
+        jdbc.update("UPDATE usuario SET trocar_senha = FALSE WHERE login = 'nina'");
+        String dono = token;
+        token = JsonPath.read(entrar("nina", "senha-da-nina"), "$.token");
+        ler("/modelo-documento");
+        chamar(HttpMethod.PUT, "/modelo-documento", modelo, 403);
+        chamar(HttpMethod.GET, periodo, null, 403);
+        token = dono;
+        jdbc.update("UPDATE usuario SET telas = 'RELATORIO_COMPARATIVO,PERSONALIZACAO' WHERE login = 'nina'");
+        token = JsonPath.read(entrar("nina", "senha-da-nina"), "$.token");
+        chamar(HttpMethod.PUT, "/modelo-documento", modelo, 200);
+        assertEquals(List.of(1, 1), JsonPath.read(ler(periodo), "$.linhas[*].empresaId"));
+        chamar(HttpMethod.GET, periodo + "&empresas=2", null, 403);
+        token = dono;
+        subirDeNovo();
+    }
+
+    private String situacao(int produto) throws Exception {
+        return JsonPath.<List<String>>read(ler("/estoque"), "$.items[?(@.produtoId==" + produto + ")].status").get(0);
+    }
+
     private void conferirKits() throws Exception {
         criar("/produtos", produto("K-A", 10, ""));
         int a = ultimo("produto");

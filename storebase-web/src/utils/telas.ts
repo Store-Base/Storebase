@@ -52,12 +52,14 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['RELATORIO_MAIS_VENDIDOS', 'Mais vendidos'],
       ['RELATORIO_CURVA_ABC', 'Curva ABC'],
       ['RELATORIO_CAIXA', 'Caixa'],
+      ['RELATORIO_COMPARATIVO', 'Comparativo de empresas e lojas'],
     ],
   },
   {
     titulo: 'Administração',
     telas: [
       ['METAS', 'Metas de venda'],
+      ['PERSONALIZACAO', 'Personalizar comprovante e orçamento'],
       ['MATRIZ_TRIBUTARIA', 'Matriz tributária'],
       ['EMPRESAS', 'Empresas'],
       ['LOJAS', 'Lojas'],

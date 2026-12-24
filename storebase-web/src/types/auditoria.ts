@@ -20,6 +20,8 @@ export type EntidadeAuditoria =
   | 'CONFIGURACAO_VENDA'
   | 'CONFIGURACAO_TRIBUTARIA'
   | 'CONFIGURACAO_AVISO'
+  | 'ESTOQUE_MINIMO'
+  | 'MODELO_DOCUMENTO'
 
 export type AcaoAuditoria = 'CADASTRO' | 'ALTERACAO' | 'INATIVACAO' | 'REATIVACAO' | 'EXCLUSAO'
 
