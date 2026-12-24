@@ -13,6 +13,7 @@ export type CodigoTela =
   | 'ORCAMENTOS'
   | 'ORDENS_SERVICO'
   | 'VENDAS'
+  | 'VENDAS_ESPERA'
   | 'DEVOLUCOES'
   | 'CAIXA'
   | 'CONTAS_RECEBER'

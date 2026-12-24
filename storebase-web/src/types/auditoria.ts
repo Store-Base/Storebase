@@ -22,8 +22,23 @@ export type EntidadeAuditoria =
   | 'CONFIGURACAO_AVISO'
   | 'ESTOQUE_MINIMO'
   | 'MODELO_DOCUMENTO'
+  | 'VENDA'
+  | 'ESTOQUE'
+  | 'CREDITO'
 
-export type AcaoAuditoria = 'CADASTRO' | 'ALTERACAO' | 'INATIVACAO' | 'REATIVACAO' | 'EXCLUSAO'
+export type AcaoAuditoria =
+  | 'CADASTRO'
+  | 'ALTERACAO'
+  | 'INATIVACAO'
+  | 'REATIVACAO'
+  | 'EXCLUSAO'
+  | 'FINALIZADA'
+  | 'CANCELADA'
+  | 'DEVOLVIDA'
+  | 'ENTRADA'
+  | 'SAIDA'
+  | 'AJUSTE'
+  | 'TRANSFERENCIA'
 
 export type ValorAuditoria = string | number | boolean | null
 

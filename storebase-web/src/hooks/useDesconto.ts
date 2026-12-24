@@ -9,9 +9,11 @@ export function useDesconto(
   subtotal: number,
   { descontoPorItem, limites }: RegrasVenda,
   inicial = 0,
+  /** O que estava digitado numa venda retomada. */
+  rascunho?: { desconto: string; descontoEmPercentual: boolean },
 ) {
-  const [emPercentual, setEmPercentual] = useState(false)
-  const [digitado, setDigitado] = useState(inicial ? String(inicial) : '')
+  const [emPercentual, setEmPercentual] = useState(rascunho?.descontoEmPercentual ?? false)
+  const [digitado, setDigitado] = useState(rascunho?.desconto ?? (inicial ? String(inicial) : ''))
 
   // Em centavos, para a soma não acumular erro de arredondamento.
   const nosItens =

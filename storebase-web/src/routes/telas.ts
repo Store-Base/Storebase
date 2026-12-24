@@ -137,6 +137,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Venda',
   },
   {
+    caminho: '/vendas/nao-finalizadas',
+    titulo: 'Vendas não finalizadas',
+    codigo: 'VENDAS_ESPERA',
+    grupo: VENDAS,
+    nomeNoGrupo: 'Não finalizadas',
+  },
+  {
     caminho: '/devolucoes',
     titulo: 'Devolução de venda',
     codigo: 'DEVOLUCOES',

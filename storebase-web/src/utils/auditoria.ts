@@ -4,6 +4,9 @@ import { formatarData, formatarMoeda } from './formatadores'
 import { nomeTela } from './telas'
 
 export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
+  VENDA: 'Venda',
+  ESTOQUE: 'Estoque',
+  CREDITO: 'Crédito do cliente',
   PRODUTO: 'Produto',
   CLIENTE: 'Cliente',
   FUNCIONARIO: 'Funcionário',
@@ -33,10 +36,26 @@ export const NOME_ACAO: Record<AcaoAuditoria, string> = {
   INATIVACAO: 'Inativação',
   REATIVACAO: 'Reativação',
   EXCLUSAO: 'Exclusão',
+  FINALIZADA: 'Finalizada',
+  CANCELADA: 'Cancelada',
+  DEVOLVIDA: 'Devolução',
+  ENTRADA: 'Entrada',
+  SAIDA: 'Saída',
+  AJUSTE: 'Ajuste',
+  TRANSFERENCIA: 'Transferência',
 }
+
+/** Acontecimentos da loja: trazem detalhes, e não a comparação de um cadastro. */
+export const EH_ACONTECIMENTO: EntidadeAuditoria[] = ['VENDA', 'ESTOQUE', 'CREDITO']
 
 /** As colunas do banco. A que não estiver aqui aparece com o próprio nome. */
 const NOME_CAMPO: Record<string, string> = {
+  estoque_total: 'Estoque',
+  forma: 'Pagamento',
+  itens: 'Itens',
+  loja: 'Loja',
+  motivo: 'Motivo',
+  quantidade: 'Quantidade',
   altura: 'Altura (mm)',
   ativa: 'Ativa',
   colunas: 'Colunas',

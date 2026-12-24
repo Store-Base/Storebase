@@ -43,7 +43,11 @@ export const AJUDA: Record<string, string[]> = {
   ],
   '/vendas/nova': [
     'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',
-    'F2 finaliza a venda.',
+    'F2 finaliza a venda. F8 deixa a venda em espera para atender outro cliente.',
+  ],
+  '/vendas/nao-finalizadas': [
+    'Vendas deixadas em espera. Elas não baixam estoque nem entram nos relatórios até serem finalizadas.',
+    'Ao retomar, valem os preços e o estoque de hoje.',
   ],
   '/devolucoes': ['Escolha a venda e o que voltou. O valor pode virar crédito ou dinheiro de volta.'],
   '/caixa': ['Abra o caixa no começo do dia, registre reforços e retiradas e feche conferindo o dinheiro.'],
@@ -71,7 +75,10 @@ export const AJUDA: Record<string, string[]> = {
   '/configuracoes': [
     'Liga e ajusta o comportamento da loja: desconto, caixa, formas de pagamento, avisos, mensagens, dados fiscais e impostos.',
   ],
-  '/auditoria': ['Mostra quem mudou cada cadastro, quando e o que mudou.'],
+  '/auditoria': [
+    'Mostra vendas, cancelamentos, estoque, crédito dos clientes e mudanças em cadastros, com quem fez e quando.',
+    'Use o filtro Tipo para ver um assunto só.',
+  ],
 }
 
 /** Os relatórios funcionam do mesmo jeito. */

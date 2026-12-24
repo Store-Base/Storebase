@@ -1,27 +1,64 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ResultadoConsulta } from '../components/ui'
 import { DetalheVendaModal } from '../components/vendas/DetalheVendaModal'
 import { FormularioVenda } from '../components/vendas/FormularioVenda'
+import { useAcesso } from '../hooks/useAcesso'
 import { buscarRegrasVenda } from '../services/configuracaoVenda'
 import { formatarCodigo } from '../utils/formatadores'
+import { carregarRetomada } from '../utils/retomada'
 
 export function NovaVenda() {
-  /** A última venda registrada, também usada para limpar o formulário. */
+  /** A última venda registrada. */
   const [registrada, setRegistrada] = useState<number>()
   const [detalheAberto, setDetalheAberto] = useState(false)
+  /** Muda para começar outra venda do zero. */
+  const [vez, setVez] = useState(0)
+  const [parametros, setParametros] = useSearchParams()
+  const podeGuardar = useAcesso().pode('/vendas/nao-finalizadas')
+  const espera = podeGuardar ? Number(parametros.get('espera')) || undefined : undefined
+
+  const consultar = useCallback(async () => {
+    const [regras, retomada] = await Promise.all([
+      buscarRegrasVenda(),
+      espera === undefined ? undefined : carregarRetomada(espera),
+    ])
+    return { regras, retomada }
+  }, [espera])
+
+  function recomecar() {
+    setVez((atual) => atual + 1)
+    setParametros({}, { replace: true })
+  }
 
   return (
     <>
-      <ResultadoConsulta consultar={buscarRegrasVenda}>
-        {(regras) => (
-          <FormularioVenda
-            key={registrada}
-            regras={regras}
-            aoRegistrar={(id) => {
-              setRegistrada(id)
-              setDetalheAberto(true)
-            }}
-          />
+      {podeGuardar && (
+        <p className="mb-3 text-right text-sm">
+          <Link className="font-medium underline" to="/vendas/nao-finalizadas">
+            Ver vendas não finalizadas
+          </Link>
+        </p>
+      )}
+      <ResultadoConsulta key={`${espera} ${vez}`} consultar={consultar}>
+        {({ regras, retomada }) => (
+          <>
+            {retomada && retomada.fora.length > 0 && (
+              <p role="alert" className="mb-3 text-sm font-medium text-erro-texto">
+                Ficaram de fora por estarem inativos: {retomada.fora.join(', ')}.
+              </p>
+            )}
+            <FormularioVenda
+              regras={regras}
+              retomada={retomada}
+              aoGuardar={podeGuardar ? recomecar : undefined}
+              aoRegistrar={(id) => {
+                setRegistrada(id)
+                setDetalheAberto(true)
+                recomecar()
+              }}
+            />
+          </>
         )}
       </ResultadoConsulta>
       {registrada !== undefined && detalheAberto && (

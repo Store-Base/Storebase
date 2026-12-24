@@ -32,6 +32,7 @@ import { PedidosCompra } from '../pages/PedidosCompra'
 import { Produtos } from '../pages/Produtos'
 import { Transferencias } from '../pages/Transferencias'
 import { Vendas } from '../pages/Vendas'
+import { VendasEspera } from '../pages/VendasEspera'
 import { PrimeiroRelatorio } from './PrimeiroRelatorio'
 import { RotaPorTela } from './RotaPorTela'
 import { RotaProtegida } from './RotaProtegida'
@@ -66,6 +67,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/ordens-servico': OrdensServico,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
+  '/vendas/nao-finalizadas': VendasEspera,
   '/devolucoes': Devolucoes,
   '/caixa': Caixa,
   '/receber': ContasReceber,

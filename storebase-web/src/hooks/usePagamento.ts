@@ -19,17 +19,22 @@ export function usePagamento(
   inicial?: CondicaoGravada,
   /** Crédito que o cliente escolhido tem na loja. */
   saldoCredito = 0,
+  /** O que estava digitado numa venda retomada. */
+  rascunho?: { formaPagamento: string; parcelas: number; taxaJuros: string },
 ) {
   const [forma, setForma] = useState(() => {
     const ativas = formas.filter(({ ativo }) => ativo)
     return (
+      ativas.find(({ codigo }) => codigo === rascunho?.formaPagamento)?.codigo ??
       inicial?.formaPagamento ??
       (ativas.find(({ codigo }) => codigo === 'PIX') ?? ativas[0])?.codigo ??
       ''
     )
   })
-  const [parcelas, setParcelas] = useState(inicial?.parcelas ?? 1)
-  const [taxa, setTaxa] = useState(inicial?.taxaJuros ? String(inicial.taxaJuros) : '')
+  const [parcelas, setParcelas] = useState(rascunho?.parcelas ?? inicial?.parcelas ?? 1)
+  const [taxa, setTaxa] = useState(
+    rascunho?.taxaJuros ?? (inicial?.taxaJuros ? String(inicial.taxaJuros) : ''),
+  )
 
   const [credito, setCredito] = useState('')
 

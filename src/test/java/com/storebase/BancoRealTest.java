@@ -432,6 +432,7 @@ class BancoRealTest {
         conferirFinanceiro();
         conferirEtiquetas();
         conferirNfce();
+        conferirEsperaEFaturamento();
 
         token = daVera;
         chamar(HttpMethod.GET, "/produtos", null, 401);
@@ -564,6 +565,54 @@ class BancoRealTest {
             ler("/auditoria?entidade=" + entidade);
         }
         conferirMovimentacoes();
+    }
+
+    /** Guardar nao vende; finalizar fatura uma vez so; a paga na hora nasce quitada; a auditoria ve tudo. */
+    private void conferirEsperaEFaturamento() throws Exception {
+        criar("/clientes", "{\"nome\":\"Espera\",\"cpf\":\"39053344705\",\"email\":\"e@teste.com\"}");
+        int cliente = ultimo("cliente");
+        criar("/produtos", produto("ESP-1", 50, "7891000999996"));
+        int produto = ultimo("produto");
+        int vendas = contar("pedido");
+        int contas = contar("conta_receber");
+
+        String guardada = "{\"clienteId\":" + cliente + ",\"identificacao\":\"blusa\",\"conteudo\":{\"entrega\":false,"
+                + "\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":2}]}}";
+        int espera = JsonPath.read(criar("/vendas/espera", guardada), "$.id");
+        alterar("/vendas/espera/" + espera, guardada);
+        assertEquals(100.0, JsonPath.<Double>read(ler("/vendas/espera"), "$[0].valorItens"));
+        ler("/vendas/espera/" + espera);
+        assertEquals(vendas, contar("pedido"));
+        assertEquals(contas, contar("conta_receber"));
+        assertEquals(10, valor("SELECT quantidade_estoque FROM produto WHERE id = " + produto), 0.001);
+
+        String corpo = "{\"clienteId\":" + cliente + ",\"esperaId\":" + espera + ",\"formaPagamento\":\"CARTAO_CREDITO\","
+                + "\"parcelas\":3,\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":2}]}";
+        int venda = JsonPath.read(criar("/vendas", corpo), "$.id");
+        chamar(HttpMethod.POST, "/vendas", corpo, 400); // ja finalizada
+        assertEquals(vendas + 1, contar("pedido"));
+        assertEquals(contas + 1, contar("conta_receber"));
+        int conta = ultimo("conta_receber");
+        assertEquals(valor("SELECT valor_total FROM pedido WHERE id = " + venda),
+                valor("SELECT valor_pago FROM conta_receber WHERE id = " + conta), 0.001);
+        String baixas = ler("/contas-receber/" + conta + "/baixas");
+        assertEquals(true, JsonPath.read(baixas, "$[0].automatica"));
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + JsonPath.<Integer>read(baixas, "$[0].id") + "/estornar",
+                null, 400);
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar", "{\"motivo\":\"teste da auditoria\"}", 200);
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM conta_receber WHERE pedido_id = ? "
+                + "AND cancelada_em IS NULL", Integer.class, venda));
+
+        criar("/vendas/espera", guardada);
+        chamar(HttpMethod.DELETE, "/vendas/espera/" + ultimo("venda_espera"), null, 2);
+        assertEquals("[]", ler("/vendas/espera"));
+
+        chamar(HttpMethod.POST, "/clientes/" + cliente + "/credito", "{\"valor\":20}", 200);
+        String daVenda = ler("/auditoria?entidade=VENDA&search=Espera");
+        assertEquals(List.of("CANCELADA", "FINALIZADA"), JsonPath.read(daVenda, "$.content[*].acao"));
+        assertEquals("ENTRADA", JsonPath.read(ler("/auditoria?entidade=CREDITO"), "$.content[0].acao"));
+        ler("/auditoria?entidade=ESTOQUE");
+        ler("/auditoria?" + PERIODO + "&size=100");
     }
 
     /** Os dois modelos padrao, e o cadastro, a edicao e a exclusao de um modelo. */

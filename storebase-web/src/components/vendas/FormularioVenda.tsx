@@ -6,13 +6,15 @@ import { useDesconto } from '../../hooks/useDesconto'
 import { useImpostosVenda } from '../../hooks/useImpostosVenda'
 import { usePagamento } from '../../hooks/usePagamento'
 import { registrarVenda } from '../../services/vendas'
+import { guardarEspera } from '../../services/vendasEspera'
 import { descontoUnitario, type RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
 import { nomeFormaPagamento, textoPagamento } from '../../utils/pagamento'
+import type { Retomada } from '../../utils/retomada'
 import { AvisoCaixaFechado } from '../caixa/AvisoCaixaFechado'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
-import { AreaTexto, Botao, CaixaMarcar, Cartao, Confirmacao } from '../ui'
+import { AreaTexto, Botao, CaixaMarcar, Campo, Cartao, Confirmacao } from '../ui'
 import { CamposPagamento } from './CamposPagamento'
 import { ImpostosDaVenda } from './ImpostosDaVenda'
 import { ItensCarrinho } from './ItensCarrinho'
@@ -22,14 +24,23 @@ import { ResumoPagamento } from './ResumoPagamento'
 export function FormularioVenda({
   regras,
   aoRegistrar,
+  retomada,
+  aoGuardar,
 }: {
   regras: RegrasVenda
   aoRegistrar: (id: number) => void
+  /** A venda não finalizada que está sendo concluída. */
+  retomada?: Retomada
+  /** Só de quem tem a tela das não finalizadas: sem ela, não dá para retomar. */
+  aoGuardar?: () => void
 }) {
-  const { itens, subtotal, adicionar, mudarItem, remover } = useCarrinho()
-  const [cliente, setCliente] = useState<ClienteEscolhido | null>(null)
-  const [entrega, setEntrega] = useState(false)
-  const [observacoes, setObservacoes] = useState('')
+  const guardada = retomada?.venda.conteudo
+  const { itens, subtotal, adicionar, mudarItem, remover } = useCarrinho(retomada?.itens)
+  const [cliente, setCliente] = useState<ClienteEscolhido | null>(retomada?.cliente ?? null)
+  const [entrega, setEntrega] = useState(guardada?.entrega ?? false)
+  const [observacoes, setObservacoes] = useState(guardada?.observacoes ?? '')
+  const [identificacao, setIdentificacao] = useState(retomada?.venda.identificacao ?? '')
+  const [guardando, setGuardando] = useState(false)
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -49,7 +60,7 @@ export function FormularioVenda({
     cst: item.cst || null,
   }))
 
-  const desconto = useDesconto(itens, subtotal, regras)
+  const desconto = useDesconto(itens, subtotal, regras, 0, guardada)
   const tributos = useImpostosVenda(
     itens.length > 0 && !desconto.erro
       ? { clienteId: cliente?.id ?? null, entrega, desconto: desconto.valor, itens: itensDaVenda }
@@ -62,6 +73,7 @@ export function FormularioVenda({
     regras.formas,
     undefined,
     cliente?.saldoCredito,
+    guardada,
   )
   const { total, parcelas, formaPagamento } = pagamento.resumo
   const codigosErrados = tributos.codigos?.itens.some(({ erro }) => erro) ?? false
@@ -99,10 +111,51 @@ export function FormularioVenda({
     }
   })
 
+  async function guardar() {
+    if (!aoGuardar || itens.length === 0 || guardando) return
+    setGuardando(true)
+    try {
+      await guardarEspera(
+        {
+          clienteId: cliente?.id ?? null,
+          identificacao: identificacao.trim() || null,
+          conteudo: {
+            entrega,
+            observacoes,
+            formaPagamento: pagamento.campos.forma,
+            parcelas: pagamento.campos.parcelas,
+            taxaJuros: pagamento.campos.taxa,
+            desconto: desconto.digitado,
+            descontoEmPercentual: desconto.emPercentual,
+            itens: itens.map((item) => ({
+              produtoId: item.produtoId,
+              quantidade: item.quantidade,
+              desconto: item.desconto,
+              descontoEmPercentual: item.descontoEmPercentual,
+              cfop: item.cfop,
+              cst: item.cst,
+            })),
+          },
+        },
+        retomada?.venda.id,
+      )
+      toast.success('Venda guardada em Vendas não finalizadas.')
+      aoGuardar()
+    } catch {
+      // O http.ts já mostrou o aviso.
+      setGuardando(false)
+    }
+  }
+
+  useAtalho('F8', () => {
+    if (!confirmando && !document.querySelector('dialog[open]')) void guardar()
+  })
+
   async function finalizar() {
     setSalvando(true)
     try {
       const venda = await registrarVenda({
+        esperaId: retomada?.venda.id,
         clienteId: cliente?.id ?? null,
         ...pagamento.condicao,
         creditoUsado: pagamento.creditoUsado,
@@ -215,6 +268,25 @@ export function FormularioVenda({
           <Botao carregando={tributos.calculando} onClick={conferir}>
             Finalizar venda (F2)
           </Botao>
+          {aoGuardar && (
+            <>
+              <Campo
+                rotulo="Identificação para retomar (opcional)"
+                placeholder="Ex.: moça da blusa azul"
+                maxLength={80}
+                value={identificacao}
+                onChange={(evento) => setIdentificacao(evento.target.value)}
+              />
+              <Botao
+                variante="secundario"
+                carregando={guardando}
+                disabled={itens.length === 0}
+                onClick={() => void guardar()}
+              >
+                Deixar em espera (F8)
+              </Botao>
+            </>
+          )}
         </div>
       </Cartao>
 
