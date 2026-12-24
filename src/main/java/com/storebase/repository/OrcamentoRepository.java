@@ -25,6 +25,9 @@ public class OrcamentoRepository {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    private static final String SELECT_BASE = "SELECT o.*, m.nome AS motivo_perda FROM orcamento o "
+            + "LEFT JOIN motivo_perda m ON m.id = o.motivo_perda_id ";
+
     private static final RowMapper<Orcamento> MAPPER = (rs, rowNum) -> {
         Orcamento o = new Orcamento();
         o.setId(rs.getInt("id"));
@@ -42,6 +45,11 @@ public class OrcamentoRepository {
         o.setTaxaJuros(Dinheiro.ler(rs, "taxa_juros"));
         Timestamp ts = rs.getTimestamp("data");
         if (ts != null) o.setData(ts.toLocalDateTime().toLocalDate().toString());
+        Timestamp perda = rs.getTimestamp("perdido_em");
+        if (perda != null) {
+            o.setPerda(rs.getString("motivo_perda"), rs.getString("observacao_perda"),
+                    perda.toLocalDateTime().toString());
+        }
         return o;
     };
 
@@ -119,7 +127,7 @@ public class OrcamentoRepository {
     }
 
     public List<Orcamento> listarTodos() {
-        List<Orcamento> lista = jdbcTemplate.query("SELECT * FROM orcamento ORDER BY id DESC", MAPPER);
+        List<Orcamento> lista = jdbcTemplate.query(SELECT_BASE + "ORDER BY o.id DESC", MAPPER);
         for (Orcamento o : lista) {
             o.setItens(mapearItens(o.getId()));
         }
@@ -128,7 +136,7 @@ public class OrcamentoRepository {
 
     public Optional<Orcamento> buscarPorId(int id) {
         Optional<Orcamento> orcamento = jdbcTemplate
-                .query("SELECT * FROM orcamento WHERE id = ?", MAPPER, id)
+                .query(SELECT_BASE + "WHERE o.id = ?", MAPPER, id)
                 .stream().findFirst();
         orcamento.ifPresent(o -> o.setItens(mapearItens(o.getId())));
         return orcamento;
@@ -157,6 +165,11 @@ public class OrcamentoRepository {
 
     public void atualizarStatus(int id, String status) {
         jdbcTemplate.update("UPDATE orcamento SET status = ? WHERE id = ?", status, id);
+    }
+
+    /** A venda que saiu do orcamento, para a linha do tempo. */
+    public void ligarVenda(int id, int vendaId) {
+        jdbcTemplate.update("UPDATE orcamento SET pedido_id = ? WHERE id = ?", vendaId, id);
     }
 
     public void atualizarTotais(int orcamentoId, BigDecimal desconto, BigDecimal impostosSomados, BigDecimal valorTotal) {

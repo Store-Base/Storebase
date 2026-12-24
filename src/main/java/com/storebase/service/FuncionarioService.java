@@ -3,7 +3,9 @@ package com.storebase.service;
 import com.storebase.model.Empresa;
 import com.storebase.model.Funcionario;
 import com.storebase.model.RegistroAuditoria.Entidade;
+import com.storebase.repository.ChatRepository;
 import com.storebase.repository.EmpresaRepository;
+import com.storebase.util.UsuarioAtual;
 import com.storebase.repository.FuncionarioRepository;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +34,9 @@ public class FuncionarioService {
 
     @Autowired
     private EmpresaRepository empresaRepository;
+
+    @Autowired
+    private ChatRepository chatRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -92,6 +97,10 @@ public class FuncionarioService {
         funcionario.setVersaoSessao(existente.getVersaoSessao()
                 + (trocouSenha || trocouCargo || trocouTelas || trocouEmpresas ? 1 : 0));
         gravar(funcionario);
+        // Com a senha trocada por outra pessoa, quem entrar com ela nao pode ler a conversa que ja existia.
+        if (trocouSenha && !Objects.equals(UsuarioAtual.id(), funcionario.getId())) {
+            chatRepository.esconderHistorico(funcionario.getId());
+        }
     }
 
     @Transactional

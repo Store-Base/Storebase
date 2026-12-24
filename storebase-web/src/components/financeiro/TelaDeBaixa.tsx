@@ -8,6 +8,7 @@ import {
   type Conta,
   descreverConta,
   etiquetaConta,
+  pagaEmParte,
   resumoDasContas,
   situacaoConta,
   somarSaldos,
@@ -33,6 +34,7 @@ import { HistoricoBaixasModal } from './HistoricoBaixasModal'
 const FILTROS = [
   { valor: 'abertas', texto: 'Em aberto e vencidas' },
   { valor: 'vencida', texto: 'Só vencidas' },
+  { valor: 'parte', texto: 'Pagas em parte' },
   { valor: 'paga', texto: 'Pagas' },
   { valor: 'cancelada', texto: 'Canceladas' },
   { valor: '', texto: 'Todas' },
@@ -77,7 +79,11 @@ export function TelaDeBaixa({
   const encontradas = contas.filter(
     (conta) =>
       (filtro === '' ||
-        (filtro === 'abertas' ? conta.saldo > 0 : situacaoConta(conta) === filtro)) &&
+        (filtro === 'abertas'
+          ? conta.saldo > 0
+          : filtro === 'parte'
+            ? pagaEmParte(conta) && !conta.cancelada
+            : situacaoConta(conta) === filtro)) &&
       combinaComBusca(busca, conta.id, [conta.pessoa, conta.descricao, conta.origem]),
   )
   // Uma conta marcada que sumiu do filtro não é paga sem aparecer.
@@ -135,6 +141,7 @@ export function TelaDeBaixa({
       ),
     },
     { titulo: 'Valor', numerica: true, celula: ({ valor }) => formatarMoeda(valor) },
+    { titulo: 'Já pago', numerica: true, celula: ({ valorPago }) => formatarMoeda(valorPago) },
     { titulo: 'Saldo', numerica: true, celula: ({ saldo }) => formatarMoeda(saldo) },
     {
       titulo: 'Situação',

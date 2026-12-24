@@ -50,6 +50,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @SpringBootTest(properties = {
         "jwt.secret=" + ApiTestBase.SEGREDO,
+        "storebase.chat.chave-arquivo=target/chat-teste.chave",
         "storebase.admin.login=dono",
         "storebase.admin.senha=" + BancoRealTest.SENHA,
         "storebase.dados-exemplo=true"
@@ -1609,5 +1610,111 @@ class BancoRealTest {
 
     private static String texto(org.springframework.mock.web.MockHttpServletResponse resposta) {
         return new String(resposta.getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @Order(12)
+    void vendaPerdidaLinhaDoTempoEChatDaVersao39() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        conferirVendaPerdidaELinhaDoTempo();
+        conferirChat();
+    }
+
+    private void conferirVendaPerdidaELinhaDoTempo() throws Exception {
+        criar("/produtos", produto("V39-1", 100, "7891000990391"));
+        int produto = ultimo("produto");
+        chamar(HttpMethod.POST, "/estoque/entrada", "{\"produtoId\":" + produto + ",\"quantidade\":20}", 2);
+        criar("/clientes", "{\"nome\":\"Cliente 39\",\"cpf\":\"71428793860\",\"email\":\"c39@loja.com\"}");
+        int cliente = ultimo("cliente");
+        String orcamento = "{\"clienteId\":" + cliente + ",\"clienteNome\":\"Cliente 39\",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"precoUnitario\":100}]}";
+        criar("/orcamentos", orcamento);
+        int perdido = ultimo("orcamento");
+
+        // Motivos iniciais, um novo e um repetido
+        int preco = JsonPath.<List<Integer>>read(ler("/motivos-perda"), "$[?(@.nome=='Preço')].id").get(0);
+        chamar(HttpMethod.POST, "/motivos-perda", "{\"nome\":\"Frete caro\"}", 200);
+        chamar(HttpMethod.POST, "/motivos-perda", "{\"nome\":\"frete CARO\"}", 400);
+        int frete = ultimo("motivo_perda");
+        chamar(HttpMethod.PUT, "/motivos-perda/" + frete, "{\"nome\":\"Frete\",\"ativo\":false}", 200);
+        chamar(HttpMethod.POST, "/orcamentos/" + perdido + "/perder", "{\"motivoId\":" + frete + "}", 400);
+
+        chamar(HttpMethod.POST, "/orcamentos/" + perdido + "/perder",
+                "{\"motivoId\":" + preco + ",\"observacao\":\"achou mais barato\"}", 204);
+        assertEquals("PERDIDO", JsonPath.<List<String>>read(ler("/orcamentos"), "$[?(@.id==" + perdido + ")].status").get(0));
+        assertEquals("achou mais barato", JsonPath.read(ler("/orcamentos/" + perdido), "$.observacaoPerda"));
+        chamar(HttpMethod.PUT, "/orcamentos/" + perdido, orcamento, 400);
+        chamar(HttpMethod.POST, "/orcamentos/" + perdido + "/converter", null, 400);
+        chamar(HttpMethod.POST, "/orcamentos/" + perdido + "/perder", "{\"motivoId\":" + preco + "}", 400);
+        String relatorio = ler("/relatorios/vendas-perdidas?" + PERIODO);
+        assertEquals(1, JsonPath.<Integer>read(relatorio, "$.quantidade"));
+        assertEquals("Preço", JsonPath.read(relatorio, "$.motivos[0].motivo"));
+        chamar(HttpMethod.POST, "/orcamentos/" + perdido + "/reabrir", null, 204);
+        chamar(HttpMethod.POST, "/orcamentos/" + perdido + "/reabrir", null, 400);
+
+        // O reaberto vira venda a prazo, com pagamento parcial e devolucao
+        String venda = criar("/orcamentos/" + perdido + "/converter", null);
+        int vendaId = JsonPath.read(venda, "$.id");
+        assertEquals(vendaId, jdbc.queryForObject("SELECT pedido_id FROM orcamento WHERE id = ?", Integer.class, perdido));
+        String eventos = ler("/vendas/" + vendaId + "/linha-do-tempo");
+        assertEquals("ORCAMENTO", JsonPath.read(eventos, "$[0].tipo"));
+        assertTrue(JsonPath.<List<String>>read(eventos, "$[*].tipo").contains("PAGAMENTO"), eventos);
+
+        criar("/contas-receber", "{\"clienteId\":" + cliente + ",\"descricao\":\"Conserto\",\"valor\":50,"
+                + "\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int conta = ultimo("conta_receber");
+        criar("/contas-receber/baixas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"contaId\":" + conta + ",\"valor\":20}]}");
+        assertEquals("30.00", jdbc.queryForObject("SELECT (valor - valor_pago)::text FROM conta_receber WHERE id = ?",
+                String.class, conta));
+        chamar(HttpMethod.GET, "/vendas/999999/linha-do-tempo", null, 400);
+    }
+
+    private void conferirChat() throws Exception {
+        String dono = token;
+        criar("/funcionarios", funcionarioDoChat("ana39", "senha-da-ana"));
+        int ana = ultimo("usuario");
+        criar("/funcionarios", funcionarioDoChat("bia39", "senha-da-bia"));
+        int bia = ultimo("usuario");
+
+        token = JsonPath.read(entrar("ana39", "senha-da-ana"), "$.token");
+        chamar(HttpMethod.POST, "/chat/conversas/" + bia, "{\"texto\":\"segredo entre nós\"}", 201);
+        chamar(HttpMethod.POST, "/chat/conversas/" + ana, "{\"texto\":\"para mim\"}", 400);
+        // No banco, so o texto cifrado.
+        byte[] gravado = jdbc.queryForObject("SELECT conteudo FROM mensagem_chat WHERE de_id = ?", byte[].class, ana);
+        assertTrue(!new String(gravado, java.nio.charset.StandardCharsets.UTF_8).contains("segredo"));
+
+        token = JsonPath.read(entrar("bia39", "senha-da-bia"), "$.token");
+        assertEquals(1, JsonPath.<Integer>read(ler("/chat/nao-lidas"), "$.total"));
+        String conversa = ler("/chat/conversas/" + ana);
+        assertEquals("segredo entre nós", JsonPath.read(conversa, "$.mensagens[0].texto"));
+        int ultima = JsonPath.read(conversa, "$.mensagens[0].id");
+        chamar(HttpMethod.POST, "/chat/conversas/" + ana + "/lidas?ate=" + ultima, null, 204);
+        assertEquals(0, JsonPath.<Integer>read(ler("/chat/nao-lidas"), "$.total"));
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/chat/conversas"), "$[?(@.nome=='ana39')]").size());
+
+        // O administrador nao enxerga a conversa dos outros.
+        token = dono;
+        assertEquals(List.of(), JsonPath.read(ler("/chat/conversas/" + ana), "$.mensagens"));
+        assertEquals(List.of(), JsonPath.read(ler("/chat/conversas/" + bia), "$.mensagens"));
+
+        // Nem trocando a senha de alguem: o que ja existia deixa de aparecer para quem entra com a nova.
+        alterar("/funcionarios/" + bia, funcionarioDoChat("bia39", "senha-trocada-pelo-dono"));
+        token = JsonPath.read(entrar("bia39", "senha-trocada-pelo-dono"), "$.token");
+        assertEquals(List.of(), JsonPath.read(ler("/chat/conversas/" + ana), "$.mensagens"));
+        token = JsonPath.read(entrar("ana39", "senha-da-ana"), "$.token");
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/chat/conversas/" + bia), "$.mensagens").size());
+
+        // Trocar a propria senha nao esconde nada.
+        chamar(HttpMethod.PUT, "/funcionarios/minha-senha",
+                "{\"senhaAtual\":\"senha-da-ana\",\"novaSenha\":\"senha-nova-da-ana\"}", 200);
+        token = JsonPath.read(entrar("ana39", "senha-nova-da-ana"), "$.token");
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/chat/conversas/" + bia), "$.mensagens").size());
+        subirDeNovo();
+    }
+
+    private static String funcionarioDoChat(String login, String senha) {
+        return "{\"nome\":\"" + login + "\",\"cargo\":\"VENDEDOR\",\"login\":\"" + login + "\",\"senha\":\"" + senha
+                + "\",\"ativo\":true,\"telas\":[\"CHAT\"]}";
     }
 }

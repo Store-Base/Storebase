@@ -33,7 +33,8 @@ public class OrcamentoController {
         List<Orcamento> result = new ArrayList<>();
         for (Orcamento o : todos) {
             // Normaliza o status para o padrão usado pelo frontend (ABERTO/FECHADO)
-            String label = "aberto".equalsIgnoreCase(o.getStatus()) ? "ABERTO" : "FECHADO";
+            String label = "aberto".equalsIgnoreCase(o.getStatus()) ? "ABERTO"
+                    : "perdido".equalsIgnoreCase(o.getStatus()) ? "PERDIDO" : "FECHADO";
             o.setStatus(label);
             if (status == null || status.isBlank() || status.equalsIgnoreCase(label)) {
                 result.add(o);

@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 3.8.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 3.9.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -288,6 +288,26 @@ Retirar item e cancelar a venda ainda aberta são conferidos só pela tela, porq
 - **Agenda**: cada funcionário vê as suas tarefas; o administrador vê as de todos. Em Configurações se escolhe se um funcionário pode criar tarefa para um colega, a hora do aviso das tarefas sem hora e se contas e ordens de serviço aparecem no calendário. O botão **Google Agenda** só abre o Google com o evento preenchido; nada é sincronizado.
 - **Relatórios favoritos**: nas telas de relatório e no DRE, **Salvar como favorito** guarda os filtros, e o favorito aparece no menu Relatórios. Excluir um favorito é definitivo.
 - **Lixeira**: recupera o que foi excluído. Cada tipo de cadastro só aparece para quem tem a tela dele, e funcionários só para o administrador.
+
+### Chat entre funcionários
+
+Recados entre duas pessoas que têm a tela **Chat**, com aviso no alto. Não há grupos, e o sistema não mostra as
+conversas dos outros a ninguém, nem ao administrador. As mensagens ficam criptografadas no banco (AES-256-GCM).
+
+A chave é um arquivo criado pelo servidor na primeira mensagem, fora do projeto, do banco e do backup:
+`.storebase/chat.chave` na pasta do usuário que roda o sistema (no Windows, `C:\Users\<você>\.storebase`). A variável
+`CHAT_CHAVE_ARQUIVO` muda o lugar. **Guarde uma cópia:** sem a mesma chave, as mensagens antigas não abrem, mesmo
+com o banco restaurado. Não publique nem envie esse arquivo.
+
+O limite dessa proteção: quem tem acesso ao computador do servidor, ao banco e à chave ainda poderia ler. Se o
+administrador trocar a senha de alguém, as mensagens anteriores deixam de aparecer para essa pessoa.
+
+### Vendas perdidas, pagamento parcial, linha do tempo e leitura
+
+- **Não fechou** (em Orçamentos): guarda o motivo e uma observação. Os motivos se editam em Configurações, e o relatório **Vendas perdidas** soma por motivo.
+- **Pagamento parcial**: na baixa, informe um valor menor que o saldo. Com várias contas marcadas, o valor quita primeiro as que vencem antes.
+- **Linha do tempo** (no detalhe da venda): orçamento, ordem de serviço, contas, pagamentos, devoluções, nota e cancelamento. Orçamento convertido antes da versão 3.9 não aparece, porque a ligação não era guardada.
+- **Letras e contraste** (botão no alto): três tamanhos de letra e alto contraste, guardados em cada navegador.
 
 ### Clientes: ficha e análise do cadastro
 
@@ -682,6 +702,14 @@ devolve `403`.
 - `GET /agenda/lembretes`, `/agenda/responsaveis`, `/agenda/vinculos?tipo=&busca=`, `GET/PUT /agenda/configuracao`
 - `GET/POST /favoritos`, `PUT/DELETE /favoritos/{id}` (só os da própria pessoa)
 - `GET /lixeira`, `POST /lixeira/{entidade}/{id}/restaurar`
+
+### Vendas perdidas, chat e linha do tempo
+
+- `GET/POST /motivos-perda`, `PUT /motivos-perda/{id}`
+- `POST /orcamentos/{id}/perder`, `POST /orcamentos/{id}/reabrir`
+- `GET /relatorios/vendas-perdidas?dataInicio=&dataFim=`
+- `GET /chat/conversas`, `GET/POST /chat/conversas/{funcionarioId}`, `POST /chat/conversas/{funcionarioId}/lidas?ate=`, `GET /chat/nao-lidas`
+- `GET /vendas/{id}/linha-do-tempo`
 
 ### Ficha, análise de clientes, localização, aparência e backup
 

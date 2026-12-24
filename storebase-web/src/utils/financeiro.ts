@@ -24,6 +24,28 @@ export function situacaoConta(conta: Conta, hoje = dataIso(new Date())): Situaca
   return conta.vencimento < hoje ? 'vencida' : 'aberta'
 }
 
+export function pagaEmParte({ valorPago, saldo }: { valorPago: number; saldo: number }): boolean {
+  return valorPago > 0 && saldo > 0
+}
+
+/** Divide o valor pelas contas, da que vence primeiro para a última. A que não alcança fica em parte. */
+export function distribuir(
+  contas: { id: number; saldo: number; vencimento: string }[],
+  valor: number,
+): Map<number, number> {
+  let resta = Math.round(valor * 100)
+  const partes = new Map<number, number>()
+  for (const conta of [...contas].sort(
+    (a, b) => a.vencimento.localeCompare(b.vencimento) || a.id - b.id,
+  )) {
+    const parte = Math.min(resta, Math.round(conta.saldo * 100))
+    if (parte <= 0) continue
+    partes.set(conta.id, parte / 100)
+    resta -= parte
+  }
+  return partes
+}
+
 export function etiquetaConta(conta: Conta): {
   texto: string
   tom: 'neutro' | 'sucesso' | 'aviso' | 'erro'
@@ -31,8 +53,11 @@ export function etiquetaConta(conta: Conta): {
   const situacao = situacaoConta(conta)
   if (situacao === 'cancelada') return { texto: 'Cancelada', tom: 'neutro' }
   if (situacao === 'paga') return { texto: 'Paga', tom: 'sucesso' }
-  if (situacao === 'vencida') return { texto: 'Vencida', tom: 'erro' }
-  return { texto: conta.valorPago > 0 ? 'Paga em parte' : 'Em aberto', tom: 'aviso' }
+  const emParte = pagaEmParte(conta)
+  if (situacao === 'vencida') {
+    return { texto: emParte ? 'Vencida, paga em parte' : 'Vencida', tom: 'erro' }
+  }
+  return { texto: emParte ? 'Paga em parte' : 'Em aberto', tom: 'aviso' }
 }
 
 /** "Conserto (2/3)". */

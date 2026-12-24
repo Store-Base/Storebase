@@ -26,6 +26,10 @@ public class Orcamento {
     // Estimativa do dia em que o orcamento foi gravado: a venda convertida calcula de novo.
     private BigDecimal impostosSomados = Dinheiro.ZERO;
     private List<ItemOrcamento> itens;
+    // So quando marcado como nao fechado. Entram pelas rotas de venda perdida.
+    private String motivoPerda;
+    private String observacaoPerda;
+    private String perdidoEm;
 
     public Orcamento() {
         this.status = "aberto";
@@ -95,6 +99,15 @@ public class Orcamento {
 
     public BigDecimal getImpostosSomados() { return impostosSomados; }
     public void setImpostosSomados(BigDecimal impostosSomados) { this.impostosSomados = Dinheiro.aceitar(impostosSomados); }
+
+    public String getMotivoPerda() { return motivoPerda; }
+    public String getObservacaoPerda() { return observacaoPerda; }
+    public String getPerdidoEm() { return perdidoEm; }
+    public void setPerda(String motivo, String observacao, String quando) {
+        this.motivoPerda = motivo;
+        this.observacaoPerda = observacao;
+        this.perdidoEm = quando;
+    }
 
     /** Ultimo dia em que o orcamento vale, no formato AAAA-MM-DD. */
     public String getVenceEm() {

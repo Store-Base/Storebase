@@ -42,6 +42,7 @@ export type CodigoTela =
   | 'RELATORIO_CURVA_ABC'
   | 'RELATORIO_CAIXA'
   | 'RELATORIO_COMPARATIVO'
+  | 'RELATORIO_VENDAS_PERDIDAS'
   | 'PERSONALIZACAO'
   | 'ATALHOS'
   | 'METAS'
@@ -49,6 +50,7 @@ export type CodigoTela =
   | 'CONFIGURACOES'
   | 'AUDITORIA'
   | 'AGENDA'
+  | 'CHAT'
   | 'LIXEIRA'
 
 /** A senha nunca volta da API. */

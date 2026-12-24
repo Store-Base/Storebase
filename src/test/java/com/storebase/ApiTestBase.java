@@ -68,6 +68,7 @@ import static org.mockito.Mockito.when;
  */
 @SpringBootTest(properties = {
         "jwt.secret=" + ApiTestBase.SEGREDO,
+        "storebase.chat.chave-arquivo=target/chat-teste.chave",
         "spring.autoconfigure.exclude="
                 + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
                 + "org.springframework.boot.jdbc.autoconfigure.DataSourceInitializationAutoConfiguration"
@@ -83,6 +84,12 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @MockitoBean
+    protected com.storebase.repository.VendaPerdidaRepository vendaPerdidaRepository;
+    @MockitoBean
+    protected com.storebase.repository.ChatRepository chatRepository;
+    @MockitoBean
+    protected com.storebase.repository.LinhaDoTempoRepository linhaDoTempoRepository;
     @MockitoBean
     protected LixeiraRepository lixeiraRepository;
     @MockitoBean

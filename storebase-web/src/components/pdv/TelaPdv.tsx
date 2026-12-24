@@ -15,6 +15,8 @@ import type { RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
 import type { Retomada } from '../../utils/retomada'
 import { ConsultaPreco } from '../layout/ConsultaPreco'
+import { AvisoChat } from '../layout/AvisoChat'
+import { Leitura } from '../layout/Leitura'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, Confirmacao } from '../ui'
 import { JanelasDaVenda, LiberarDesconto } from '../vendas/JanelasDaVenda'
@@ -167,7 +169,9 @@ export function TelaPdv({
             Caixa fechado: a venda fica fora do caixa.
           </p>
         )}
+        <AvisoChat semLink />
         <ConsultaPreco grande />
+        <Leitura />
         <Botao
           variante="discreto"
           onClick={() => {
@@ -244,8 +248,11 @@ export function TelaPdv({
                 <span className="text-xs opacity-70">{tecla(acao)}</span>
               </Botao>
             ))}
+          </div>
+          {/* Com letras maiores a coluna rola, e o Finalizar fica à vista. */}
+          <div className="sticky -bottom-4 -mt-1 -mb-4 bg-superficie pt-1 pb-4">
             <Botao
-              className="col-span-2 min-h-16 text-xl"
+              className="min-h-16 w-full text-xl"
               disabled={itens.length === 0}
               onClick={abrirPagamento}
             >

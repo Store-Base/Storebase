@@ -8,6 +8,7 @@ import { Lixeira } from '../pages/Lixeira'
 import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
+import { Chat } from '../pages/Chat'
 import { AnaliseClientes } from '../pages/AnaliseClientes'
 import { Clientes } from '../pages/Clientes'
 import { FichaCliente } from '../pages/FichaCliente'
@@ -53,6 +54,7 @@ const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
 const Comparativo = lazy(() => import('../pages/Comparativo'))
 const Dre = lazy(() => import('../pages/Dre'))
+const VendasPerdidas = lazy(() => import('../pages/VendasPerdidas'))
 // Em pacote à parte, por causa da biblioteca de código de barras.
 const Etiquetas = lazy(() => import('../pages/Etiquetas'))
 // Em pacote à parte, por causa da biblioteca que lê planilhas.
@@ -104,6 +106,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/relatorios/curva-abc': Relatorios,
   '/relatorios/caixa': Relatorios,
   '/relatorios/comparativo': Comparativo,
+  '/relatorios/vendas-perdidas': VendasPerdidas,
   '/metas': Metas,
   '/matriz-tributaria': MatrizTributaria,
   '/empresas': Empresas,
@@ -111,6 +114,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/auditoria': Auditoria,
   '/atalhos': Atalhos,
   '/agenda': Agenda,
+  '/chat': Chat,
   '/lixeira': Lixeira,
 }
 

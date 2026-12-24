@@ -2,6 +2,27 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.9] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M71 a M73).
+
+### Adicionado
+- Motivo da venda perdida: botão "Não fechou" nos Orçamentos, motivos editáveis em Configurações e o relatório Vendas perdidas.
+- Chat entre funcionários, sempre entre duas pessoas, com aviso no topo e mensagens criptografadas. Nem o administrador lê as conversas dos outros.
+- Linha do tempo no detalhe da venda, do orçamento ao pagamento e à devolução.
+- Letras maiores e alto contraste, pelo botão no alto.
+- Telas novas Chat e Vendas perdidas no acesso por funcionário (só o administrador as vê até serem marcadas).
+
+### Mudado
+- Baixa com várias contas marcadas ou de uma fatura aceita valor parcial, quitando primeiro as que vencem antes. Com uma conta só, isso já existia.
+- Baixa a receber e a pagar mostram o que já foi pago e filtram as contas pagas em parte.
+
+### Corrigido
+- A ficha do cliente mostrava o orçamento convertido como "Aberto".
+
+### Chave do chat
+- O servidor cria o arquivo `.storebase/chat.chave` na pasta do usuário na primeira mensagem. Ele não vai no backup nem no repositório: guarde uma cópia.
+
 ## [v3.8] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M67 a M70).

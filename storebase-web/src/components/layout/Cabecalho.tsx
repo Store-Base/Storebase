@@ -2,7 +2,9 @@ import { Menu } from 'lucide-react'
 import type { Ref } from 'react'
 import { AlternarTema } from './AlternarTema'
 import { Ajuda } from './Ajuda'
+import { AvisoChat } from './AvisoChat'
 import { BuscaGeral } from './BuscaGeral'
+import { Leitura } from './Leitura'
 import { Lembretes } from './Lembretes'
 import { ConsultaPreco } from './ConsultaPreco'
 import { TrocaDeLocal } from './TrocaDeLocal'
@@ -38,9 +40,11 @@ export function Cabecalho({
       <h1 className="flex-1 truncate text-lg font-semibold">{titulo}</h1>
       <TrocaDeLocal />
       <ConsultaPreco />
+      <AvisoChat />
       <Lembretes />
       <BuscaGeral />
       <Ajuda titulo={titulo} />
+      <Leitura />
       <AlternarTema />
     </header>
   )

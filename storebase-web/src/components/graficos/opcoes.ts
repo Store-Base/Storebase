@@ -1,4 +1,4 @@
-import type { ChartOptions } from 'chart.js'
+import { Chart, type ChartOptions } from 'chart.js'
 
 /**
  * Cores fixas, e não as variáveis do index.css, porque o canvas não acompanha o CSS. O par
@@ -12,8 +12,16 @@ const CORES = {
 
 export type CorSerie = 'azul' | 'laranja' | 'verde' | 'amarelo' | 'roxo'
 
+/** As letras e o contraste escolhidos no alto também valem dentro do desenho. */
 export function coresDoGrafico(escuro: boolean) {
-  return escuro ? CORES.escuro : CORES.claro
+  const raiz = document.documentElement
+  const letra = raiz.dataset.letra
+  Chart.defaults.font.size = letra === 'maior' ? 15 : letra === 'grande' ? 13.5 : 12
+  const cores = escuro ? CORES.escuro : CORES.claro
+  if (!raiz.classList.contains('contraste')) return cores
+  return escuro
+    ? { ...cores, texto: '#ffffff', grade: '#777777', fundo: '#000000' }
+    : { ...cores, texto: '#000000', grade: '#767676' }
 }
 
 const MOEDA_CURTA = new Intl.NumberFormat('pt-BR', {

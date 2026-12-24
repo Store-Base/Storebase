@@ -66,6 +66,77 @@
   }
 }
 
+/*
+ * Letras maiores: o resto do sistema mede em rem e acompanha. Alto contraste: cores mais fortes e
+ * foco mais grosso. Os dois só na tela, e escolhidos no alto (utils/leitura.ts).
+ */
+@media screen {
+  html[data-letra='grande'] {
+    font-size: 112.5%;
+  }
+
+  html[data-letra='maior'] {
+    font-size: 125%;
+  }
+
+  :root.contraste {
+    --fundo: #ffffff;
+    --superficie: #ffffff;
+    --rebaixado: #ffffff;
+    --realce: #dfe5ee;
+    --borda: #3d3d3d;
+    --borda-campo: #000000;
+    --texto: #000000;
+    --texto-suave: #1f1f1f;
+    --primaria: #0b2a55;
+    --primaria-forte: #000f26;
+    --destaque: #0b2a55;
+    --perigo: #8a0f1c;
+    --perigo-forte: #5f0812;
+    --barra: #000000;
+    --barra-realce: #263a5c;
+    --foco: #b34700;
+    --sucesso-texto: #06300f;
+    --aviso-texto: #3d2800;
+    --erro-texto: #5f0812;
+    --info-texto: #001d45;
+    --roxo-texto: #21104a;
+  }
+
+  .dark.contraste {
+    --fundo: #000000;
+    --superficie: #000000;
+    --rebaixado: #000000;
+    --realce: #2b2b2b;
+    --borda: #b8b8b8;
+    --borda-campo: #ffffff;
+    --texto: #ffffff;
+    --texto-suave: #ececec;
+    --primaria: #1b5699;
+    --primaria-forte: #2467b3;
+    --destaque: #a8d4ff;
+    --perigo: #b01f30;
+    --perigo-forte: #c92c3e;
+    --barra: #000000;
+    --barra-realce: #2b3d5c;
+    --foco: #ffd400;
+    --sucesso-texto: #9ff5b8;
+    --sucesso-fundo: #08210f;
+    --aviso-texto: #ffd599;
+    --aviso-fundo: #2a1c08;
+    --erro-texto: #ffc2ca;
+    --erro-fundo: #2c0b10;
+    --info-texto: #c4e0ff;
+    --info-fundo: #0a1c33;
+    --roxo-texto: #ddccff;
+    --roxo-fundo: #1c1233;
+  }
+
+  .contraste :focus-visible {
+    outline-width: 3px;
+  }
+}
+
 @theme inline {
   --color-fundo: var(--fundo);
   --color-superficie: var(--superficie);

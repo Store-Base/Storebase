@@ -1,10 +1,21 @@
-import { FileText, Pencil, Plus, Printer, Send, ShoppingCart, Trash2 } from 'lucide-react'
+import {
+  FileText,
+  Pencil,
+  Plus,
+  Printer,
+  RotateCcw,
+  Send,
+  ShoppingCart,
+  ThumbsDown,
+  Trash2,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { OpcoesImpressao } from '../components/documentos/OpcoesImpressao'
 import { EnviarModal } from '../components/envio/EnviarModal'
 import { ConverterOrcamento, type OpcoesConversao } from '../components/orcamentos/ConverterOrcamento'
 import { FormularioOrcamento } from '../components/orcamentos/FormularioOrcamento'
+import { NaoFechouModal } from '../components/orcamentos/NaoFechouModal'
 import {
   Botao,
   BotaoIcone,
@@ -32,17 +43,19 @@ import {
   excluirOrcamento,
   listarOrcamentos,
 } from '../services/orcamentos'
+import { reabrirOrcamento } from '../services/vendaPerdida'
 import type { Orcamento } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import type { RegrasVenda } from '../utils/desconto'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
 import { paginar } from '../utils/pagina'
 
-type Situacao = 'aberto' | 'vencido' | 'convertido'
+type Situacao = 'aberto' | 'vencido' | 'convertido' | 'perdido'
 
 /** Depois de convertido, o vencimento não importa mais. */
 function situacaoDe(orcamento: Orcamento): Situacao {
   if (orcamento.status === 'FECHADO') return 'convertido'
+  if (orcamento.status === 'PERDIDO') return 'perdido'
   return orcamento.vencido ? 'vencido' : 'aberto'
 }
 
@@ -50,6 +63,7 @@ const ETIQUETAS = {
   aberto: <Etiqueta tom="info">Aberto</Etiqueta>,
   vencido: <Etiqueta tom="erro">Vencido</Etiqueta>,
   convertido: <Etiqueta tom="sucesso">Convertido</Etiqueta>,
+  perdido: <Etiqueta tom="neutro">Não fechou</Etiqueta>,
 }
 
 const buscarTodos = () => listarOrcamentos()
@@ -68,6 +82,7 @@ export function Orcamentos() {
   const [aConverter, setAConverter] = useState<Orcamento>()
   const [saldoCredito, setSaldoCredito] = useState(0)
   const [aExcluir, setAExcluir] = useState<Orcamento>()
+  const [aPerder, setAPerder] = useState<Orcamento>()
   const [aEnviar, setAEnviar] = useState<Orcamento>()
   const [aImprimir, setAImprimir] = useState<Orcamento>()
   const [ocupado, setOcupado] = useState(false)
@@ -125,6 +140,13 @@ export function Orcamentos() {
     }, () => setAConverter(undefined))
   }
 
+  function reabrir({ id }: Orcamento) {
+    return executar(async () => {
+      await reabrirOrcamento(id)
+      return 'Orçamento reaberto.'
+    }, () => undefined)
+  }
+
   function excluir({ id }: Orcamento) {
     return executar(async () => {
       await excluirOrcamento(id)
@@ -157,7 +179,20 @@ export function Orcamentos() {
       titulo: 'Vence em',
       celula: (orcamento) => orcamento.venceEm && formatarData(orcamento.venceEm),
     },
-    { titulo: 'Situação', celula: (orcamento) => ETIQUETAS[situacaoDe(orcamento)] },
+    {
+      titulo: 'Situação',
+      celula: (orcamento) => (
+        <>
+          {ETIQUETAS[situacaoDe(orcamento)]}
+          {orcamento.motivoPerda && (
+            <span className="mt-1 block text-xs text-texto-suave">
+              {orcamento.motivoPerda}
+              {orcamento.observacaoPerda && `: ${orcamento.observacaoPerda}`}
+            </span>
+          )}
+        </>
+      ),
+    },
     {
       titulo: 'Ações',
       celula: (orcamento) => {
@@ -180,6 +215,29 @@ export function Orcamentos() {
           </>
         )
         if (atual === 'convertido') return <div className="flex gap-1">{enviar}</div>
+        const excluirBotao = (
+          <BotaoIcone
+            icone={Trash2}
+            dica="Excluir"
+            alvo={alvo}
+            onClick={() => setAExcluir(orcamento)}
+          />
+        )
+        if (atual === 'perdido') {
+          return (
+            <div className="flex gap-1">
+              {enviar}
+              <BotaoIcone
+                icone={RotateCcw}
+                dica="Reabrir"
+                alvo={alvo}
+                disabled={ocupado}
+                onClick={() => void reabrir(orcamento)}
+              />
+              {excluirBotao}
+            </div>
+          )
+        }
         return (
           <div className="flex gap-1">
             {enviar}
@@ -203,11 +261,12 @@ export function Orcamentos() {
               onClick={() => void abrirFormulario(orcamento.id)}
             />
             <BotaoIcone
-              icone={Trash2}
-              dica="Excluir"
+              icone={ThumbsDown}
+              dica="Não fechou"
               alvo={alvo}
-              onClick={() => setAExcluir(orcamento)}
+              onClick={() => setAPerder(orcamento)}
             />
+            {excluirBotao}
           </div>
         )
       },
@@ -236,6 +295,7 @@ export function Orcamentos() {
             { valor: 'aberto', texto: 'Abertos' },
             { valor: 'vencido', texto: 'Vencidos' },
             { valor: 'convertido', texto: 'Convertidos' },
+            { valor: 'perdido', texto: 'Não fecharam' },
           ]}
           value={situacao}
           onChange={(evento) => {
@@ -289,6 +349,16 @@ export function Orcamentos() {
           aoFechar={() => setFormulario(undefined)}
           aoSalvar={() => {
             setFormulario(undefined)
+            recarregar()
+          }}
+        />
+      )}
+      {aPerder && (
+        <NaoFechouModal
+          orcamento={aPerder}
+          aoFechar={() => setAPerder(undefined)}
+          aoMarcar={() => {
+            setAPerder(undefined)
             recarregar()
           }}
         />

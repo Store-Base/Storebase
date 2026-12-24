@@ -38,6 +38,11 @@ export const AJUDA: Record<string, string[]> = {
     'Cadastra quem usa o sistema, em quais empresas entra e quais telas abre.',
     'Uma tela nova só aparece para quem já tinha telas escolhidas depois de marcada aqui.',
   ],
+  '/chat': [
+    'Recados entre duas pessoas que têm a tela Chat. Não há grupos, e o administrador não lê as conversas dos outros.',
+    'O aviso no alto mostra quantas mensagens novas chegaram. Ele é conferido a cada 15 segundos.',
+    'As mensagens são guardadas criptografadas. A chave fica num arquivo do servidor, fora do banco e do backup: guarde uma cópia dele, ou as mensagens antigas não abrem em outro computador.',
+  ],
   '/agenda': [
     'Anote o que precisa ser feito, com dia, hora, responsável e aviso. O sino no alto mostra as tarefas cujo aviso já chegou.',
     'Cada um vê as tarefas que faz e as que criou; o administrador vê todas. As contas e as ordens de serviço do mês aparecem junto, para quem tem essas telas.',
@@ -50,6 +55,7 @@ export const AJUDA: Record<string, string[]> = {
   '/orcamentos': [
     'Monte o orçamento com cliente, produtos, validade e pagamento.',
     'O botão de enviar baixa o PDF ou manda ao cliente. Aberto e dentro da validade, pode virar venda.',
+    '"Não fechou" guarda o motivo, para o relatório Vendas perdidas. "Reabrir" volta o orçamento para aberto.',
   ],
   '/ordens-servico': [
     'Abra a ordem com o cliente, o equipamento e o defeito. Acrescente peças e a mão de obra quando souber.',
@@ -58,6 +64,7 @@ export const AJUDA: Record<string, string[]> = {
   ],
   '/vendas': [
     'Lista as vendas. No detalhe ficam o comprovante, o envio ao cliente, o cancelamento e a devolução.',
+    '"Ver a linha do tempo", no detalhe, mostra o caminho da venda: orçamento, contas, pagamentos, devoluções e cancelamento.',
   ],
   '/vendas/nova': [
     'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',

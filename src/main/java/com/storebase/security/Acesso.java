@@ -57,6 +57,8 @@ public final class Acesso {
     public static final String RELATORIO_COMPARATIVO = "hasAuthority('TELA_RELATORIO_COMPARATIVO')";
     public static final String PERSONALIZACAO = "hasAuthority('TELA_PERSONALIZACAO')";
 
+    public static final String RELATORIO_VENDAS_PERDIDAS = "hasAuthority('TELA_RELATORIO_VENDAS_PERDIDAS')";
+    public static final String CHAT = "hasAuthority('TELA_CHAT')";
     public static final String AGENDA = "hasAuthority('TELA_AGENDA')";
     public static final String LIXEIRA = "hasAuthority('TELA_LIXEIRA')";
 

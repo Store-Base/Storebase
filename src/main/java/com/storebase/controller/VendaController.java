@@ -10,6 +10,8 @@ import com.storebase.model.Cliente;
 import com.storebase.model.Comprovante;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
+import com.storebase.model.LinhaDoTempo;
+import com.storebase.service.LinhaDoTempoService;
 import com.storebase.model.Produto;
 import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
@@ -37,6 +39,9 @@ public class VendaController {
 
     @Autowired
     private VendaService vendaService;
+
+    @Autowired
+    private LinhaDoTempoService linhaDoTempoService;
 
     @GetMapping
     @PreAuthorize(Acesso.LISTAR_VENDAS)
@@ -79,6 +84,12 @@ public class VendaController {
     @PreAuthorize(Acesso.LER_VENDA)
     public TributosVenda buscarTributos(@PathVariable int id) {
         return vendaService.buscarTributos(id);
+    }
+
+    @GetMapping("/{id}/linha-do-tempo")
+    @PreAuthorize(Acesso.LER_VENDA)
+    public List<LinhaDoTempo.Evento> linhaDoTempo(@PathVariable int id) {
+        return linhaDoTempoService.eventos(id);
     }
 
     @GetMapping("/cliente/{clienteId}")

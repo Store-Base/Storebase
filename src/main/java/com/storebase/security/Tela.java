@@ -49,6 +49,7 @@ public enum Tela {
     RELATORIO_CURVA_ABC(null),
     RELATORIO_CAIXA(null),
     RELATORIO_COMPARATIVO(null),
+    RELATORIO_VENDAS_PERDIDAS(null),
     PERSONALIZACAO(null),
     ATALHOS(null),
     DRE(null),
@@ -58,6 +59,7 @@ public enum Tela {
     EMPRESAS(null),
     AUDITORIA(null),
     AGENDA(null),
+    CHAT(null),
     LIXEIRA(null);
 
     private final String cargoSugerido;

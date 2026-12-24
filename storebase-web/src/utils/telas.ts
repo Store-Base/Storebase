@@ -59,6 +59,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['RELATORIO_CURVA_ABC', 'Curva ABC'],
       ['RELATORIO_CAIXA', 'Caixa'],
       ['RELATORIO_COMPARATIVO', 'Comparativo de empresas'],
+      ['RELATORIO_VENDAS_PERDIDAS', 'Vendas perdidas'],
     ],
   },
   {
@@ -72,6 +73,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ATALHOS', 'Central de atalhos'],
       ['AUDITORIA', 'Auditoria'],
       ['AGENDA', 'Agenda'],
+      ['CHAT', 'Chat entre funcionários'],
       ['LIXEIRA', 'Lixeira'],
     ],
   },
