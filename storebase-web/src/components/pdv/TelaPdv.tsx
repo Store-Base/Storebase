@@ -16,6 +16,7 @@ import { formatarMoeda } from '../../utils/formatadores'
 import type { Retomada } from '../../utils/retomada'
 import { ConsultaPreco } from '../layout/ConsultaPreco'
 import { AvisoChat } from '../layout/AvisoChat'
+import { Leitura } from '../layout/Leitura'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, Confirmacao } from '../ui'
 import { JanelasDaVenda, LiberarDesconto } from '../vendas/JanelasDaVenda'
@@ -170,6 +171,7 @@ export function TelaPdv({
         )}
         <AvisoChat semLink />
         <ConsultaPreco grande />
+        <Leitura />
         <Botao
           variante="discreto"
           onClick={() => {

@@ -4,6 +4,7 @@ import { AlternarTema } from './AlternarTema'
 import { Ajuda } from './Ajuda'
 import { AvisoChat } from './AvisoChat'
 import { BuscaGeral } from './BuscaGeral'
+import { Leitura } from './Leitura'
 import { Lembretes } from './Lembretes'
 import { ConsultaPreco } from './ConsultaPreco'
 import { TrocaDeLocal } from './TrocaDeLocal'
@@ -43,6 +44,7 @@ export function Cabecalho({
       <Lembretes />
       <BuscaGeral />
       <Ajuda titulo={titulo} />
+      <Leitura />
       <AlternarTema />
     </header>
   )

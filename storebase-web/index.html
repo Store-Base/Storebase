@@ -12,6 +12,10 @@
       if (tema === 'escuro' || (tema !== 'claro' && escuroNoSistema)) {
         document.documentElement.classList.add('dark')
       }
+      document.documentElement.dataset.letra = localStorage.getItem('storebase.letra') || 'normal'
+      if (localStorage.getItem('storebase.contraste') === 'alto') {
+        document.documentElement.classList.add('contraste')
+      }
     </script>
   </head>
   <body>

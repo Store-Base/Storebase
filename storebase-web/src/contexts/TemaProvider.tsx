@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { gravarLeitura, type Leitura, lerLeitura } from '../utils/leitura'
 import { gravarTema, lerTema, type Tema } from '../utils/tema'
 import { TemaContext } from './TemaContext'
 
@@ -11,6 +12,7 @@ function observarSistema(aoMudar: () => void) {
 
 export function TemaProvider({ children }: { children: ReactNode }) {
   const [tema, setTema] = useState(lerTema)
+  const [leitura, setLeitura] = useState(lerLeitura)
   const escuroNoSistema = useSyncExternalStore(observarSistema, () => sistemaEscuro.matches)
   const escuro = tema === 'escuro' || (tema === 'sistema' && escuroNoSistema)
 
@@ -23,5 +25,12 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     setTema(novo)
   }
 
-  return <TemaContext value={{ tema, escuro, mudarTema }}>{children}</TemaContext>
+  function mudarLeitura(nova: Leitura) {
+    gravarLeitura(nova)
+    setLeitura(nova)
+  }
+
+  return (
+    <TemaContext value={{ tema, escuro, mudarTema, leitura, mudarLeitura }}>{children}</TemaContext>
+  )
 }

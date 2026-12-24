@@ -64,6 +64,7 @@ export const AJUDA: Record<string, string[]> = {
   ],
   '/vendas': [
     'Lista as vendas. No detalhe ficam o comprovante, o envio ao cliente, o cancelamento e a devolução.',
+    '"Ver a linha do tempo", no detalhe, mostra o caminho da venda: orçamento, contas, pagamentos, devoluções e cancelamento.',
   ],
   '/vendas/nova': [
     'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',

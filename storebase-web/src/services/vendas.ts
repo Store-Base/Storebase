@@ -1,5 +1,6 @@
 import type {
   Comprovante,
+  EventoVenda,
   FiltroVendas,
   ListaVendas,
   RegistroCriado,
@@ -19,6 +20,10 @@ export async function buscarVenda(id: number): Promise<Venda> {
 
 export async function buscarTributosVenda(id: number): Promise<TributosVenda> {
   return (await http.get<TributosVenda>(`/vendas/${id}/tributos`)).data
+}
+
+export async function buscarLinhaDoTempo(id: number): Promise<EventoVenda[]> {
+  return (await http.get<EventoVenda[]>(`/vendas/${id}/linha-do-tempo`)).data
 }
 
 export async function listarVendasDoCliente(clienteId: number): Promise<Venda[]> {

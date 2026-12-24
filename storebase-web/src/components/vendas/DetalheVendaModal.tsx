@@ -1,4 +1,4 @@
-import { Ban, Send, Tags, Undo2 } from 'lucide-react'
+import { Ban, History, Send, Tags, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAcesso } from '../../hooks/useAcesso'
@@ -17,6 +17,7 @@ import { OpcoesImpressao } from '../documentos/OpcoesImpressao'
 import { EnviarModal } from '../envio/EnviarModal'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { CancelarVendaModal } from './CancelarVendaModal'
+import { LinhaDoTempo } from './LinhaDoTempo'
 import { NfceDaVenda } from './NfceDaVenda'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
@@ -92,6 +93,7 @@ export function DetalheVendaModal({
   const [cancelando, setCancelando] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [classificando, setClassificando] = useState(false)
+  const [verHistoria, setVerHistoria] = useState(false)
 
   return (
     <Modal
@@ -181,6 +183,19 @@ export function DetalheVendaModal({
             linhas={venda.itens}
             chave={(item) => item.produto.id}
           />
+          <section className="flex flex-col gap-3">
+            <Botao
+              variante="secundario"
+              className="self-start"
+              aria-expanded={verHistoria}
+              onClick={() => setVerHistoria(!verHistoria)}
+            >
+              <History aria-hidden className="size-4" />
+              {verHistoria ? 'Esconder a linha do tempo' : 'Ver a linha do tempo'}
+            </Botao>
+            {/* A chave refaz a consulta quando a venda é cancelada. */}
+            {verHistoria && <LinhaDoTempo key={String(venda.cancelada)} vendaId={id} />}
+          </section>
           {venda.observacoes && (
             <p className="rounded-md bg-rebaixado p-3 text-sm whitespace-pre-line">
               <strong>Observações:</strong> {venda.observacoes}
