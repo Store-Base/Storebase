@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.2] - 2026-12-24
+
+Versão fiscal, toda simulada. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M77 a M82).
+
+### Adicionado
+- NF-e simulada na venda, com destinatário, transporte, DANFE A4, XML, cancelamento e carta de correção.
+- Revisão antes da nota: o que falta ou não combina, com o link para corrigir.
+- NF-e de devolução de cliente (referencia a NFC-e ou a NF-e da venda) e a venda pode ser achada pela chave.
+- Devolução a fornecedor a partir da entrada, com NF-e, baixa do estoque, abatimento da conta a pagar e crédito com o fornecedor.
+- Central de notas emitidas e recebidas, com filtros, XML, PDF, séries e inutilização de numeração.
+- Tabela de NCM da BrasilAPI guardada no banco, busca no cadastro do produto e lista de NCM para revisar.
+- Endereço e inscrição estadual do fornecedor; o XML da entrada passa a ser guardado.
+- Telas novas Central de notas e Devolução a fornecedor no acesso por funcionário (só o administrador as vê até serem marcadas).
+
 ## [v4.1] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M74 a M76, e duas tabelas em `global.sql`).

@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 4.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 4.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -841,6 +841,23 @@ origem está no `ORIGEM.md` de lá. Sem os dados fiscais da loja, sai com uma lo
 - Para homologar de verdade são necessários CNPJ, inscrição estadual, certificado, credenciamento na SEFAZ do
   estado, o endereço oficial do QR Code e uma implementação de `AutorizadorNfce` que envie a nota.
 - O layout muda por notas técnicas. Confira a versão vigente no Portal da NF-e.
+
+### NF-e, devoluções e central de notas (simulado)
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, PUT | `/nfe/configuracao` | `ativa` (começa em `false`), série, próximo número e `prazos` |
+| GET | `/vendas/{id}/nota-revisao?modelo=55&clienteId=` | O que falta ou não combina antes da nota |
+| POST, GET | `/vendas/{id}/nfe`, `/devolucoes/{id}/nfe`, `/devolucoes-fornecedor/{id}/nfe` | Emite e consulta a NF-e |
+| GET | `/nfe/{id}/xml`, `/nfe/{id}/danfe` | XML e dados do DANFE |
+| GET, POST | `/devolucoes-fornecedor` | Devolução ao fornecedor a partir de uma entrada; baixa o estoque e abate a conta ou gera crédito |
+| POST | `/contas-pagar/{id}/usar-credito` | Usa o crédito com o fornecedor em uma conta |
+| GET | `/notas`, `/notas/{origem}/{id}/xml`, `/notas/series`, `/notas/inutilizacoes` | Central de notas emitidas e recebidas |
+| POST | `/notas/{chave}/cancelar`, `/notas/{chave}/correcao`, `/notas/inutilizacoes` | Eventos simulados |
+| GET, POST | `/ncm`, `/ncm/situacao`, `/ncm/problemas`, `/ncm/atualizar` | Cópia local da tabela de NCM, baixada da BrasilAPI |
+
+**Nada vai à SEFAZ e nenhuma nota tem valor fiscal.** Limites: o valor do frete não é cobrado (vai só a
+modalidade); DIFAL e alíquota interestadual não são calculados; o DANFE é simplificado, sem código de barras; os
+prazos de cancelamento e de carta de correção não foram validados por contador.
 
 ### Emitente — `/emitente`
 | Método | Rota | Descrição |
