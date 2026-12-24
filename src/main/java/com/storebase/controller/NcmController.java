@@ -27,7 +27,7 @@ public class NcmController {
     }
 
     @GetMapping("/situacao")
-    @PreAuthorize(Acesso.LER_CODIGOS_FISCAIS)
+    @PreAuthorize(Acesso.LER_CODIGOS_FISCAIS + " or " + Acesso.CONFIGURACOES)
     public Ncm.Situacao situacao() {
         return service.situacao();
     }
@@ -39,7 +39,7 @@ public class NcmController {
     }
 
     @PostMapping("/atualizar")
-    @PreAuthorize(Acesso.PRODUTOS)
+    @PreAuthorize(Acesso.PRODUTOS + " or " + Acesso.CONFIGURACOES)
     public Ncm.Situacao atualizar() {
         return service.atualizar();
     }

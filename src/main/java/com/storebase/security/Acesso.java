@@ -85,6 +85,8 @@ public final class Acesso {
     /** O que o cliente deve aparece nas tres telas de receber. */
     public static final String LER_CONTAS_RECEBER = CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or " + FATURAS;
     /** A entrada por nota recebe o pedido em aberto. */
+    /** A devolucao ao fornecedor comeca escolhendo a entrada. */
+    public static final String LER_ENTRADAS = ENTRADAS + " or " + DEVOLUCAO_FORNECEDOR;
     public static final String LER_PEDIDOS_COMPRA = PEDIDOS_COMPRA + " or " + ENTRADAS;
     public static final String LER_CLIENTES = CLIENTES + " or " + VENDER + " or " + ORCAMENTOS + " or " + DEVOLUCOES
             + " or " + LER_CONTAS_RECEBER
