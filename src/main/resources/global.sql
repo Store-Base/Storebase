@@ -45,3 +45,26 @@ CREATE TABLE IF NOT EXISTS favorito_relatorio (
     filtros TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_favorito_nome ON favorito_relatorio (usuario_id, LOWER(nome));
+
+-- M70 feature/backup-automatico. O backup e do banco inteiro, com todas as empresas: por isso fica aqui. Os dias vao
+-- de 1 (segunda) a 7 (domingo), separados por virgula. ligado_em marca desde quando os horarios sao cobrados.
+CREATE TABLE IF NOT EXISTS configuracao_backup (
+    id INT PRIMARY KEY CHECK (id = 1),
+    ligado BOOLEAN NOT NULL,
+    dias VARCHAR(20) NOT NULL,
+    hora TIME NOT NULL,
+    pasta VARCHAR(500) NOT NULL,
+    manter INT NOT NULL CHECK (manter BETWEEN 1 AND 365),
+    ligado_em TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS execucao_backup (
+    id SERIAL PRIMARY KEY,
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    sucesso BOOLEAN NOT NULL,
+    automatico BOOLEAN NOT NULL,
+    arquivo VARCHAR(700),
+    tamanho BIGINT,
+    erro VARCHAR(500),
+    usuario_id INT REFERENCES usuario(id)
+);

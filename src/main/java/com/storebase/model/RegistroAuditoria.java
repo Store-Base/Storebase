@@ -14,7 +14,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                                 String descricao, Acao acao, List<Alteracao> alteracoes) {
 
     public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO,
-                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA, RESTAURACAO }
+                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA, RESTAURACAO, JUNCAO }
 
     public enum Entidade {
         PRODUTO("produto", "id::text", "nome"),
@@ -49,6 +49,9 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                 "(SELECT p.nome FROM produto p WHERE p.id = produto_id) || ' na ' "
                         + "|| (SELECT l.nome FROM loja l WHERE l.id = loja_id)"),
         MODELO_DOCUMENTO("modelo_documento", "id::text", "'Comprovante e orçamento'"),
+        CONFIGURACAO_LOCALIZACAO("configuracao_localizacao", "id::text", "'Localização dos produtos'"),
+        CONFIGURACAO_APARENCIA("configuracao_aparencia", "id::text", "'Cores e logo'"),
+        CONFIGURACAO_BACKUP("configuracao_backup", "id::text", "'Backup automático'"),
         // Acontecimentos: nao passam por fotografar, saem das tabelas proprias na consulta.
         VENDA(null, null, null),
         ESTOQUE(null, null, null),
@@ -78,7 +81,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
             return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
                     || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO
                     || this == CONFIGURACAO_PLANO
-                    || this == CONFIGURACAO_AGENDA;
+                    || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
+                    || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP;
         }
     }
 

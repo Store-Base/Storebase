@@ -1,5 +1,6 @@
 import { type ComponentProps, type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { useNomesLocalizacao } from '../../hooks/useNomesLocalizacao'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarCategorias } from '../../services/categorias'
 import { listarCodigosFiscais } from '../../services/tributos'
@@ -46,6 +47,9 @@ function valoresIniciais(produto: Produto | null) {
     incideImpostoSeletivo: produto?.incideImpostoSeletivo ?? false,
     cfop: produto?.cfop ?? '',
     cst: produto?.cst ?? '',
+    corredor: produto?.corredor ?? '',
+    prateleira: produto?.prateleira ?? '',
+    gaveta: produto?.gaveta ?? '',
   }
 }
 
@@ -107,6 +111,7 @@ function validar(valores: Valores, ncmAtual: string, promocaoAtual: Promocao | n
 export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioProdutoProps) {
   const idForm = useId()
   const [valores, setValores] = useState(() => valoresIniciais(produto))
+  const nomesLocal = useNomesLocalizacao()
   const [aba, setAba] = useState<'dados' | 'impostos'>('dados')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -165,6 +170,9 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
       codigoBarras: valores.codigoBarras.trim(),
       categoria: valores.categoria,
       marca: valores.marca.trim(),
+      corredor: valores.corredor.trim(),
+      prateleira: valores.prateleira.trim(),
+      gaveta: valores.gaveta.trim(),
       precoVenda: preco,
       custo,
       promocao: {
@@ -296,6 +304,11 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                       {campo('estoqueMinimo', 'Estoque mínimo', { ...inteiro, required: true })}
                     </>
                   )}
+                  <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
+                    {campo('corredor', nomesLocal.corredor, { maxLength: 20 })}
+                    {campo('prateleira', nomesLocal.prateleira, { maxLength: 20 })}
+                    {campo('gaveta', nomesLocal.gaveta, { maxLength: 20 })}
+                  </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-4 sm:col-span-2">
                     <h3 className="font-semibold">Promoção</h3>
                     {temPromocao && (

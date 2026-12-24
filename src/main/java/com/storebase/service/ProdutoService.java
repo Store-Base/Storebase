@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.storebase.model.Localizacao;
 import com.storebase.model.OrigemEstoque;
 import com.storebase.model.OrigemEstoque.Tipo;
 import com.storebase.model.Pagina;
@@ -74,6 +75,17 @@ public class ProdutoService {
         prepararDadosFiscais(produto, new Produto());
         produto.setMarca(TextoUtil.limitar(produto.getMarca(), TAMANHO_MARCA));
         prepararPromocao(produto, null);
+        prepararLocalizacao(produto, new Produto());
+    }
+
+    private static void prepararLocalizacao(Produto produto, Produto existente) {
+        produto.setCorredor(lugar(produto.getCorredor(), existente.getCorredor()));
+        produto.setPrateleira(lugar(produto.getPrateleira(), existente.getPrateleira()));
+        produto.setGaveta(lugar(produto.getGaveta(), existente.getGaveta()));
+    }
+
+    private static String lugar(String informado, String atual) {
+        return informado == null ? atual : TextoUtil.limitar(informado, Localizacao.TAMANHO);
     }
 
     @Transactional
@@ -98,6 +110,7 @@ public class ProdutoService {
         produto.setMarca(produto.getMarca() == null
                 ? existente.getMarca() : TextoUtil.limitar(produto.getMarca(), TAMANHO_MARCA));
         prepararPromocao(produto, existente.getPromocao());
+        prepararLocalizacao(produto, existente);
         produto.setKit(existente.isKit());
         if (existente.isKit()) {
             // O custo vem dos componentes, e o kit nao tem estoque nem minimo.

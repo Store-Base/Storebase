@@ -1,5 +1,8 @@
 package com.storebase.controller;
 
+import com.storebase.model.FichaCliente;
+import com.storebase.service.FichaClienteService;
+import io.swagger.v3.oas.annotations.Operation;
 import com.storebase.model.Cliente;
 import com.storebase.model.Pagina;
 import com.storebase.model.Venda;
@@ -19,6 +22,9 @@ public class ClienteController {
 
     @Autowired
     private ClienteService clienteService;
+
+    @Autowired
+    private FichaClienteService fichaService;
 
     @GetMapping
     @PreAuthorize(Acesso.LER_CLIENTES)
@@ -69,6 +75,21 @@ public class ClienteController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(@PathVariable int id) {
         clienteService.deletar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Tudo sobre o cliente; cada parte so vem para quem tem a tela dela")
+    @GetMapping("/{id}/ficha")
+    public FichaCliente ficha(@PathVariable int id) {
+        return fichaService.buscar(id);
+    }
+
+    public record Observacoes(String observacoes) {
+    }
+
+    @PutMapping("/{id}/observacoes")
+    public ResponseEntity<Void> mudarObservacoes(@PathVariable int id, @RequestBody Observacoes dados) {
+        fichaService.mudarObservacoes(id, dados.observacoes());
         return ResponseEntity.noContent().build();
     }
 

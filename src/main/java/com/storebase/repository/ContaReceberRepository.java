@@ -42,6 +42,10 @@ public class ContaReceberRepository {
         return jdbcTemplate.query(SELECT_BASE + "WHERE r.id = ?", MAPPER, id).stream().findFirst();
     }
 
+    public List<ContaReceber> listarDoCliente(int clienteId) {
+        return jdbcTemplate.query(SELECT_BASE + "WHERE r.cliente_id = ? ORDER BY vence_em, r.id", MAPPER, clienteId);
+    }
+
     public List<ContaReceber> listarDaVenda(int vendaId) {
         return jdbcTemplate.query(SELECT_BASE + "WHERE r.pedido_id = ? ORDER BY r.vencimento, r.id", MAPPER, vendaId);
     }

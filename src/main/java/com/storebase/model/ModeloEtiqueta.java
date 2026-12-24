@@ -14,7 +14,7 @@ public record ModeloEtiqueta(Integer id, String nome, Folha folha, BigDecimal la
                              Integer colunas, Integer linhas, BigDecimal margemSuperior, BigDecimal margemEsquerda,
                              BigDecimal espacoHorizontal, BigDecimal espacoVertical, Integer fonte,
                              boolean mostrarLoja, boolean mostrarNome, boolean mostrarMarca, boolean mostrarPreco,
-                             boolean mostrarBarras, boolean mostrarCodigo, String texto) {
+                             boolean mostrarBarras, boolean mostrarCodigo, String texto, boolean mostrarLocalizacao) {
 
     public enum Folha { A4, ROLO }
 }

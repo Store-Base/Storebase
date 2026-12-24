@@ -13,6 +13,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['DEVOLUCOES', 'Devolução de venda'],
       ['CAIXA', 'Caixa'],
       ['CLIENTES', 'Clientes'],
+      ['ANALISE_CLIENTES', 'Análise do cadastro de clientes'],
       ['FORNECEDORES', 'Fornecedores'],
     ],
   },

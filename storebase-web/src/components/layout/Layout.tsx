@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { FavoritosProvider } from '../../contexts/FavoritosProvider'
+import { AparenciaProvider } from '../../contexts/AparenciaProvider'
 import { AtalhosProvider } from '../../contexts/AtalhosProvider'
 import { FormasPagamentoProvider } from '../../contexts/FormasPagamentoProvider'
 import { LocalProvider } from '../../contexts/LocalProvider'
@@ -15,11 +16,13 @@ const ID_MENU = 'menu-lateral'
 export function Provedores({ children }: { children: ReactNode }) {
   return (
     <LocalProvider>
-      <RegimeCaixaProvider>
-        <AtalhosProvider>
-          <FormasPagamentoProvider>{children}</FormasPagamentoProvider>
-        </AtalhosProvider>
-      </RegimeCaixaProvider>
+      <AparenciaProvider>
+        <RegimeCaixaProvider>
+          <AtalhosProvider>
+            <FormasPagamentoProvider>{children}</FormasPagamentoProvider>
+          </AtalhosProvider>
+        </RegimeCaixaProvider>
+      </AparenciaProvider>
     </LocalProvider>
   )
 }

@@ -48,6 +48,18 @@ public class Produto {
     private String cor;
     private boolean kit;
 
+    // Onde fica nesta empresa. Nulo numa chamada que nao quer mudar; vazio apaga.
+    private String corredor;
+    private String prateleira;
+    private String gaveta;
+
+    public String getCorredor() { return corredor; }
+    public void setCorredor(String corredor) { this.corredor = corredor; }
+    public String getPrateleira() { return prateleira; }
+    public void setPrateleira(String prateleira) { this.prateleira = prateleira; }
+    public String getGaveta() { return gaveta; }
+    public void setGaveta(String gaveta) { this.gaveta = gaveta; }
+
     public Integer getModeloId() { return modeloId; }
     public void setModeloId(Integer modeloId) { this.modeloId = modeloId; }
     public String getNomeModelo() { return nomeModelo; }

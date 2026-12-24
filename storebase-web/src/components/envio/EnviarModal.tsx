@@ -8,6 +8,7 @@ import { buscarAtendimento, enviarPorEmail, listarEnvios } from '../../services/
 import { http } from '../../services/http'
 import type { Cliente, ConfiguracaoAtendimento, TipoEnvio } from '../../types'
 import { formatarCodigo, formatarDataHora, formatarMoeda, soNumeros } from '../../utils/formatadores'
+import { numeroWhatsApp } from '../../utils/whatsapp'
 import { AreaTexto, Botao, Campo, Carregando, Modal, Vazio } from '../ui'
 
 interface EnviarModalProps {
@@ -34,13 +35,6 @@ async function procurarCliente(id: number | null): Promise<Cliente | null> {
   } catch {
     return null
   }
-}
-
-/** DDI 55 quando o número vem só com o DDD. */
-function numeroWhatsApp(cliente: Cliente | null): string {
-  const numero = soNumeros(cliente?.celular || cliente?.telefone || '')
-  if (!numero) return ''
-  return numero.length <= 11 ? `55${numero}` : numero
 }
 
 export function EnviarModal(props: EnviarModalProps) {

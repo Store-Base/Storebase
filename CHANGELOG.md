@@ -2,6 +2,18 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v3.8] - 2026-12-24
+
+Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M67 a M70).
+
+### Adicionado
+- Ficha do cliente em uma tela: compras, dívidas, crédito, ordens de serviço e observações internas, com atalhos de nova venda, receber e WhatsApp. Ela substitui o botão de histórico de compras.
+- Análise do cadastro de clientes: CPF ou CNPJ repetido ou inválido, contato faltando, nomes parecidos e junção de cadastros com confirmação.
+- Localização do produto (corredor, prateleira e gaveta) no Estoque, na consulta de preço, no inventário e na etiqueta.
+- Cor e logo do sistema por empresa.
+- Backup automático com dias, horário, pasta e quantidade, aviso no Dashboard e o botão Fazer backup agora. Começa desligado.
+- Tela nova Análise do cadastro no acesso por funcionário (só o administrador a vê até ser marcada).
+
 ## [v3.7] - 2026-12-24
 
 Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M64 a M66).

@@ -4,6 +4,7 @@ import { ResultadoConsulta } from '../components/ui'
 import { DetalheVendaModal } from '../components/vendas/DetalheVendaModal'
 import { FormularioVenda } from '../components/vendas/FormularioVenda'
 import { useAcesso } from '../hooks/useAcesso'
+import { buscarCliente } from '../services/clientes'
 import { buscarRegrasVenda } from '../services/configuracaoVenda'
 import { formatarCodigo } from '../utils/formatadores'
 import { carregarRetomada } from '../utils/retomada'
@@ -18,17 +19,20 @@ export function NovaVenda() {
   const podeGuardar = useAcesso().pode('/vendas/nao-finalizadas')
   const espera = podeGuardar ? Number(parametros.get('espera')) || undefined : undefined
 
+  const clienteId = Number(parametros.get('cliente')) || undefined
+
   const consultar = useCallback(async () => {
-    const [regras, retomada] = await Promise.all([
+    const [regras, retomada, cliente] = await Promise.all([
       buscarRegrasVenda(),
       espera === undefined ? undefined : carregarRetomada(espera),
+      clienteId === undefined || espera !== undefined ? undefined : buscarCliente(clienteId),
     ])
-    return { regras, retomada }
-  }, [espera])
+    return { regras, retomada, cliente: cliente?.ativo ? cliente : undefined }
+  }, [espera, clienteId])
 
   function recomecar() {
     // Só uma das duas mudanças: juntas, a venda que saiu da espera era buscada de novo.
-    if (parametros.has('espera')) setParametros({}, { replace: true })
+    if (parametros.has('espera') || parametros.has('cliente')) setParametros({}, { replace: true })
     else setVez((atual) => atual + 1)
   }
 
@@ -41,8 +45,8 @@ export function NovaVenda() {
           </Link>
         </p>
       )}
-      <ResultadoConsulta key={`${espera} ${vez}`} consultar={consultar}>
-        {({ regras, retomada }) => (
+      <ResultadoConsulta key={`${espera} ${clienteId} ${vez}`} consultar={consultar}>
+        {({ regras, retomada, cliente }) => (
           <>
             {retomada && retomada.fora.length > 0 && (
               <p role="alert" className="mb-3 text-sm font-medium text-erro-texto">
@@ -52,6 +56,7 @@ export function NovaVenda() {
             <FormularioVenda
               regras={regras}
               retomada={retomada}
+              clienteInicial={cliente}
               aoGuardar={podeGuardar ? recomecar : undefined}
               aoRegistrar={(id) => {
                 setRegistrada(id)

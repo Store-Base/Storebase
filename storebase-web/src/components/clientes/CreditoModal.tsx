@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
 import { consultarCredito, definirLimiteCredito, lancarCredito } from '../../services/clientes'
 import type { Cliente, CreditoCliente, MovimentoCredito } from '../../types'
+import { origemCredito } from '../../utils/credito'
 import { formatarCodigo, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import {
   Botao,
@@ -17,16 +18,9 @@ import {
   Vazio,
 } from '../ui'
 
-function origem({ tipo, valor, vendaId, devolucaoId, observacao }: MovimentoCredito): string {
-  if (tipo === 'VENDA') return `Usado na venda ${formatarCodigo(vendaId ?? 0)}`
-  if (tipo === 'CANCELAMENTO') return `Venda ${formatarCodigo(vendaId ?? 0)} cancelada`
-  if (tipo === 'DEVOLUCAO') return `Devolução ${formatarCodigo(devolucaoId ?? 0)}`
-  return (valor > 0 ? 'Crédito gerado' : 'Crédito retirado') + (observacao ? `: ${observacao}` : '')
-}
-
 const COLUNAS: Coluna<MovimentoCredito>[] = [
   { titulo: 'Data', celula: ({ data }) => formatarDataHora(data) },
-  { titulo: 'Movimento', celula: origem },
+  { titulo: 'Movimento', celula: origemCredito },
   { titulo: 'Funcionário', celula: ({ funcionario }) => funcionario },
   { titulo: 'Valor', numerica: true, celula: ({ valor }) => formatarMoeda(valor) },
 ]

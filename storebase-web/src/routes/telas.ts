@@ -109,6 +109,19 @@ export const TELAS: Tela[] = [
     codigo: 'CLIENTES',
     grupo: CLIENTES,
   },
+  // Fora do menu: abre pela lista de clientes, pela busca geral e pela análise.
+  {
+    caminho: '/clientes/ficha',
+    titulo: 'Ficha do cliente',
+    codigo: 'CLIENTES',
+  },
+  {
+    caminho: '/clientes/analise',
+    titulo: 'Análise do cadastro de clientes',
+    codigo: 'ANALISE_CLIENTES',
+    grupo: CLIENTES,
+    nomeNoGrupo: 'Análise do cadastro',
+  },
   {
     caminho: '/fornecedores',
     titulo: 'Fornecedores',

@@ -13,6 +13,7 @@ public final class Acesso {
     public static final String PRODUTOS = "hasAuthority('TELA_PRODUTOS')";
     public static final String CATEGORIAS = "hasAuthority('TELA_CATEGORIAS')";
     public static final String CLIENTES = "hasAuthority('TELA_CLIENTES')";
+    public static final String ANALISE_CLIENTES = "hasAuthority('TELA_ANALISE_CLIENTES')";
     public static final String ORCAMENTOS = "hasAuthority('TELA_ORCAMENTOS')";
     public static final String VENDAS = "hasAuthority('TELA_VENDAS')";
     /** Registrar venda: pela Nova Venda ou pelo PDV. */

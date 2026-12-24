@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { buscarConfiguracaoAutorizacao } from '../services/autorizacoes'
 import { listarFuncionarios } from '../services/funcionarios'
+import { ConfiguracaoAparencia } from '../components/configuracoes/ConfiguracaoAparencia'
+import { ConfiguracaoBackup } from '../components/configuracoes/ConfiguracaoBackup'
+import { ConfiguracaoLocalizacao } from '../components/configuracoes/ConfiguracaoLocalizacao'
 import { ConfiguracaoAgenda } from '../components/configuracoes/ConfiguracaoAgenda'
 import { ConfiguracaoAtendimento } from '../components/configuracoes/ConfiguracaoAtendimento'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
@@ -15,6 +19,9 @@ import { ConfiguracaoTransferencia } from '../components/configuracoes/Configura
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
 import { Cartao, ResultadoConsulta } from '../components/ui'
+import { buscarAparencia } from '../services/aparencia'
+import { buscarBackup } from '../services/backup'
+import { buscarNomesLocalizacao } from '../services/localizacao'
 import { buscarConfiguracaoAgenda } from '../services/agenda'
 import { buscarAtendimento } from '../services/atendimento'
 import { buscarAvisoEstoque } from '../services/avisoEstoque'
@@ -41,9 +48,36 @@ async function consultarSenhaGerente() {
 export function Configuracoes() {
   const administrador = useAuth().sessao?.cargo === 'ADMINISTRADOR'
   const [versaoAviso, setVersaoAviso] = useState(0)
+  const { hash } = useLocation()
+  // O aviso do Dashboard traz direto para o backup. A ref rola quando o bloco aparece.
+  const irPara = useCallback(
+    (elemento: HTMLDivElement | null) => {
+      if (hash === '#backup') elemento?.scrollIntoView()
+    },
+    [hash],
+  )
 
   return (
     <div className="flex flex-col gap-4">
+      <Cartao titulo="Cor e logo desta empresa">
+        <ResultadoConsulta consultar={buscarAparencia}>
+          {(inicial) => <ConfiguracaoAparencia inicial={inicial} />}
+        </ResultadoConsulta>
+      </Cartao>
+      {administrador && (
+        <div id="backup" ref={irPara}>
+          <Cartao titulo="Backup automático">
+            <ResultadoConsulta consultar={buscarBackup}>
+              {(inicial) => <ConfiguracaoBackup inicial={inicial} />}
+            </ResultadoConsulta>
+          </Cartao>
+        </div>
+      )}
+      <Cartao titulo="Localização dos produtos">
+        <ResultadoConsulta consultar={buscarNomesLocalizacao}>
+          {(inicial) => <ConfiguracaoLocalizacao inicial={inicial} />}
+        </ResultadoConsulta>
+      </Cartao>
       <Cartao titulo="Desconto">
         <ResultadoConsulta consultar={buscarConfiguracaoVenda}>
           {({ descontoPorItem }) => <ConfiguracaoDesconto porItemInicial={descontoPorItem} />}

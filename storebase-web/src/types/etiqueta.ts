@@ -20,6 +20,8 @@ export interface ModeloEtiqueta {
   mostrarPreco: boolean
   mostrarBarras: boolean
   mostrarCodigo: boolean
+  /** Corredor, prateleira e gaveta do produto. */
+  mostrarLocalizacao: boolean
   /** Linha livre, igual em todas as etiquetas. */
   texto: string | null
 }

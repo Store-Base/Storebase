@@ -2,6 +2,7 @@ import { FileText, ShoppingCart, TriangleAlert, Users } from 'lucide-react'
 import { buscarResumoAdministrador, listarUltimasVendas } from '../../services/dashboard'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Indicadores, ResultadoConsulta } from '../ui'
+import { CartaoBackup } from './CartaoBackup'
 import { CartaoMeta } from './CartaoMeta'
 import { PainelFiscal } from './PainelFiscal'
 import { PainelVendas } from './PainelVendas'
@@ -13,6 +14,7 @@ export function DashboardAdministrador() {
     <ResultadoConsulta consultar={consultar}>
       {([resumo, vendas]) => (
         <>
+          <CartaoBackup />
           <Indicadores
             itens={[
               {

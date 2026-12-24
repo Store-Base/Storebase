@@ -1,9 +1,11 @@
 import { ChevronDown, KeyRound, LogOut, Star, Store } from 'lucide-react'
 import { use, useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { AparenciaContext } from '../../contexts/AparenciaContext'
 import { FavoritosContext } from '../../contexts/FavoritosContext'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
+import { useLocal } from '../../hooks/useLocal'
 import type { GrupoMenu, Tela } from '../../routes/telas'
 import { NOME_CARGO } from '../../utils/cargo'
 import { TrocarSenhaModal } from '../funcionarios/TrocarSenhaModal'
@@ -25,6 +27,9 @@ interface MenuLateralProps {
 export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
   const { sessao, sair } = useAuth()
   const { telas: liberadas } = useAcesso()
+  const { logo } = use(AparenciaContext)
+  const { empresas, empresaId } = useLocal()
+  const empresa = empresas.find(({ id }) => id === empresaId)?.nome
   const [trocandoSenha, setTrocandoSenha] = useState(false)
   if (!sessao) return null
 
@@ -39,11 +44,22 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
         to="/dashboard"
         onClick={aoNavegar}
         title="Voltar ao Dashboard"
-        className="flex h-15 items-center gap-2 px-5 text-lg font-bold hover:bg-barra-realce focus-visible:-outline-offset-2 focus-visible:outline-white"
+        className="flex min-h-15 items-center gap-2 px-5 py-2 text-lg font-bold hover:bg-barra-realce focus-visible:-outline-offset-2 focus-visible:outline-white"
       >
-        <Store aria-hidden className="size-6" />
-        StoreBase
+        {logo ? (
+          <img src={logo} alt="StoreBase" className="max-h-11 max-w-full rounded-sm object-contain" />
+        ) : (
+          <>
+            <Store aria-hidden className="size-6" />
+            StoreBase
+          </>
+        )}
       </Link>
+      {empresas.length > 1 && empresa && (
+        <p className="truncate border-b border-white/20 px-5 pb-2 text-sm font-semibold" title={empresa}>
+          {empresa}
+        </p>
+      )}
 
       <nav aria-label="Principal" className="flex-1 overflow-y-auto p-3">
         <ul className="flex flex-col gap-1">

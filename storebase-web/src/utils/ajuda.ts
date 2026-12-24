@@ -22,7 +22,16 @@ export const AJUDA: Record<string, string[]> = {
   ],
   '/clientes': [
     'Cadastra os clientes. O CPF ou CNPJ, o e-mail e o celular são usados na venda e no envio de documentos.',
-    'Na linha do cliente ficam o histórico de compras e o crédito a favor dele.',
+    'Na linha do cliente ficam a ficha, o crédito a favor, a edição e a exclusão. O nome também abre a ficha.',
+  ],
+  '/clientes/ficha': [
+    'Mostra compras, contas em aberto, ordens de serviço, orçamentos, crédito e observações de um cliente.',
+    'Cada parte aparece conforme as telas liberadas para quem está usando.',
+  ],
+  '/clientes/analise': [
+    'Aponta cadastros que parecem ser da mesma pessoa e cadastros com dados faltando.',
+    'Para juntar, compare os dois, escolha o que fica e confirme. O outro vai para a Lixeira.',
+    'Se forem pessoas diferentes, marque assim e o par não volta a ser sugerido.',
   ],
   '/fornecedores': ['Cadastra quem vende para a loja. A entrada por nota também cria o cadastro.'],
   '/funcionarios': [

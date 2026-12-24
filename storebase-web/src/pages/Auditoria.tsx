@@ -39,6 +39,7 @@ const TONS: Record<AcaoAuditoria, TomEtiqueta> = {
   TRANSFERENCIA: 'info',
   AUTORIZADA: 'roxo',
   RESTAURACAO: 'sucesso',
+  JUNCAO: 'roxo',
   CADASTRO: 'sucesso',
   ALTERACAO: 'info',
   INATIVACAO: 'aviso',

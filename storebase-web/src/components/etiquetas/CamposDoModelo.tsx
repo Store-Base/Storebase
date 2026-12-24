@@ -19,6 +19,7 @@ type CampoMarcado =
   | 'mostrarPreco'
   | 'mostrarBarras'
   | 'mostrarCodigo'
+  | 'mostrarLocalizacao'
 
 const NUMEROS: [CampoNumerico, string][] = [
   ['largura', 'Largura (mm)'],
@@ -39,6 +40,7 @@ const MARCADOS: [CampoMarcado, string][] = [
   ['mostrarCodigo', 'Número do código'],
   ['mostrarMarca', 'Marca'],
   ['mostrarLoja', 'Nome da loja'],
+  ['mostrarLocalizacao', 'Localização'],
 ]
 
 const SO_NA_FOLHA: CampoNumerico[] = ['linhas', 'espacoVertical']
