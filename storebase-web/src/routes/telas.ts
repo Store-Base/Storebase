@@ -6,7 +6,6 @@ import {
   FileText,
   HandCoins,
   History,
-  Keyboard,
   Landmark,
   type LucideIcon,
   MessageSquare,
@@ -14,7 +13,7 @@ import {
   Settings,
   ShoppingCart,
   Target,
-  Trash2,
+  ToolCase,
   UserCheck,
   Users,
   Wallet,
@@ -51,6 +50,7 @@ const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 const FINANCEIRO: GrupoMenu = { titulo: 'Pagar/Receber', icone: HandCoins }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
+const UTILITARIOS: GrupoMenu = { titulo: 'Utilitários', icone: ToolCase }
 
 /**
  * Fonte única das rotas e do menu. O administrador escolhe as telas de cada funcionário;
@@ -77,25 +77,11 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Categoria',
   },
   {
-    caminho: '/etiquetas',
-    titulo: 'Etiquetas',
-    codigo: 'ETIQUETAS',
-    grupo: PRODUTOS,
-    nomeNoGrupo: 'Etiquetas',
-  },
-  {
     caminho: '/kits',
     titulo: 'Kits e combos',
     codigo: 'KITS',
     grupo: PRODUTOS,
     nomeNoGrupo: 'Kits',
-  },
-  {
-    caminho: '/importar-produtos',
-    titulo: 'Importar produtos',
-    codigo: 'IMPORTACAO_PRODUTOS',
-    grupo: PRODUTOS,
-    nomeNoGrupo: 'Importar',
   },
   {
     caminho: '/reajuste-precos',
@@ -115,13 +101,6 @@ export const TELAS: Tela[] = [
     caminho: '/clientes/ficha',
     titulo: 'Ficha do cliente',
     codigo: 'CLIENTES',
-  },
-  {
-    caminho: '/clientes/analise',
-    titulo: 'Análise do cadastro de clientes',
-    codigo: 'ANALISE_CLIENTES',
-    grupo: CLIENTES,
-    nomeNoGrupo: 'Análise do cadastro',
   },
   {
     caminho: '/fornecedores',
@@ -378,6 +357,44 @@ export const TELAS: Tela[] = [
     icone: Building2,
   },
   {
+    caminho: '/etiquetas',
+    titulo: 'Etiquetas',
+    codigo: 'ETIQUETAS',
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/importar-produtos',
+    titulo: 'Importar produtos',
+    codigo: 'IMPORTACAO_PRODUTOS',
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/clientes/analise',
+    titulo: 'Análise do cadastro de clientes',
+    codigo: 'ANALISE_CLIENTES',
+    grupo: UTILITARIOS,
+    nomeNoGrupo: 'Análise do cadastro',
+  },
+  {
+    caminho: '/atalhos',
+    titulo: 'Central de atalhos',
+    codigo: 'ATALHOS',
+    grupo: UTILITARIOS,
+  },
+  // Abre Configurações já no bloco do backup, que só o administrador vê.
+  {
+    caminho: '/backup',
+    titulo: 'Backup',
+    soAdministrador: true,
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/lixeira',
+    titulo: 'Lixeira',
+    codigo: 'LIXEIRA',
+    grupo: UTILITARIOS,
+  },
+  {
     caminho: '/configuracoes',
     titulo: 'Configurações',
     codigo: 'CONFIGURACOES',
@@ -388,18 +405,6 @@ export const TELAS: Tela[] = [
     titulo: 'Auditoria',
     codigo: 'AUDITORIA',
     icone: History,
-  },
-  {
-    caminho: '/atalhos',
-    titulo: 'Central de atalhos',
-    codigo: 'ATALHOS',
-    icone: Keyboard,
-  },
-  {
-    caminho: '/lixeira',
-    titulo: 'Lixeira',
-    codigo: 'LIXEIRA',
-    icone: Trash2,
   },
 ]
 

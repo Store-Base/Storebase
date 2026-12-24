@@ -116,6 +116,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/agenda': Agenda,
   '/chat': Chat,
   '/lixeira': Lixeira,
+  '/backup': () => <Navigate to="/configuracoes#backup" replace />,
 }
 
 /** O PDV ocupa a tela toda: sem menu nem cabeçalho. */
