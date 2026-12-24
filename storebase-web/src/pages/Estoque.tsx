@@ -61,12 +61,31 @@ export function Estoque() {
   const colunas: Coluna<ItemEstoque>[] = [
     {
       titulo: 'Código',
-      celula: (item) => <span className="tabular-nums">{formatarCodigo(item.produtoId)}</span>,
+      celula: (item) => (
+        <>
+          <span className="tabular-nums">{formatarCodigo(item.produtoId)}</span>
+          <span className="block text-xs whitespace-nowrap text-texto-suave">{item.codigo}</span>
+        </>
+      ),
     },
-    { titulo: 'Produto', celula: (item) => <span className="font-medium">{item.nomeProduto}</span> },
-    { titulo: 'Referência', celula: (item) => item.codigo },
+    {
+      titulo: 'Produto e lugar',
+      celula: (item) => (
+        <div className="min-w-40">
+          <span className="font-medium">{item.nomeProduto}</span>
+          <button
+            type="button"
+            aria-label={`Localização: ${item.nomeProduto}`}
+            onClick={() => setLocalizando(item)}
+            className="flex items-center gap-1 text-left text-xs text-texto-suave hover:underline"
+          >
+            <MapPin aria-hidden className="size-3 shrink-0" />
+            {textoLocal(item, nomes) || 'Informar o lugar'}
+          </button>
+        </div>
+      ),
+    },
     { titulo: 'Categoria', celula: (item) => item.categoria },
-    { titulo: 'Localização', celula: (item) => textoLocal(item, nomes) },
     { titulo: 'Quantidade', numerica: true, celula: (item) => item.quantidade },
     { titulo: 'Mínimo', numerica: true, celula: (item) => item.estoqueMinimo },
     { titulo: 'Situação', celula: (item) => <EtiquetaSituacao situacao={item.status} /> },
@@ -88,12 +107,6 @@ export function Estoque() {
           >
             <SlidersHorizontal aria-hidden className="size-4" /> Ajuste
           </Botao>
-          <BotaoIcone
-            icone={MapPin}
-            dica="Localização"
-            alvo={item.nomeProduto}
-            onClick={() => setLocalizando(item)}
-          />
           {item.status !== 'OK' && pode('/pedidos-compra') && (
             <BotaoIcone
               icone={ShoppingBag}
