@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 3.7.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 3.8.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -203,6 +203,19 @@ Abra `http://localhost:5173`. Mais detalhes em [`storebase-web/README.md`](store
 
 ## Backup do banco
 
+### Automático
+
+Em **Configurações, Backup automático** (só o administrador) se escolhem os dias, o horário, a pasta e quantos
+arquivos guardar. Ele começa desligado. Só roda com o computador e o servidor ligados: se o horário passar, é feito
+pouco depois de o sistema abrir. O Dashboard avisa quando falha ou atrasa, e há o botão **Fazer backup agora**.
+
+A limpeza apaga só os arquivos `storebase-auto-*` mais antigos. O sistema usa o `pg_dump` do PostgreSQL, procurado
+no `PATH` e em `C:\Program Files\PostgreSQL`; se não achar, informe o caminho na propriedade
+`storebase.backup.pg-dump`. Um backup no mesmo computador não protege contra defeito no disco: aponte a pasta para
+um HD externo ou copie os arquivos para outro lugar.
+
+### Pelo script
+
 Com as variáveis do passo 2.1 definidas, na pasta do projeto:
 
 ```powershell
@@ -275,6 +288,25 @@ Retirar item e cancelar a venda ainda aberta são conferidos só pela tela, porq
 - **Agenda**: cada funcionário vê as suas tarefas; o administrador vê as de todos. Em Configurações se escolhe se um funcionário pode criar tarefa para um colega, a hora do aviso das tarefas sem hora e se contas e ordens de serviço aparecem no calendário. O botão **Google Agenda** só abre o Google com o evento preenchido; nada é sincronizado.
 - **Relatórios favoritos**: nas telas de relatório e no DRE, **Salvar como favorito** guarda os filtros, e o favorito aparece no menu Relatórios. Excluir um favorito é definitivo.
 - **Lixeira**: recupera o que foi excluído. Cada tipo de cadastro só aparece para quem tem a tela dele, e funcionários só para o administrador.
+
+### Clientes: ficha e análise do cadastro
+
+Clicar no nome do cliente abre a **ficha**: compras, dívidas, crédito, ordens de serviço e observações internas
+(não saem em comprovante). Cada parte aparece conforme as telas do funcionário.
+
+**Clientes, Análise do cadastro** lista CPF ou CNPJ repetido ou inválido, contato faltando e nomes parecidos.
+Juntar dois cadastros move compras, contas, crédito e ordens para o que fica; o outro vai para a Lixeira, e
+restaurá-lo não traz o histórico de volta. Nada é junto sem confirmação.
+
+### Localização do produto
+
+Corredor, prateleira e gaveta, com nomes editáveis por empresa em Configurações. Aparecem no Estoque, na consulta
+de preço, no inventário (em ordem de prateleira) e, se marcado no modelo, na etiqueta.
+
+### Cor e logo por empresa
+
+Em Configurações, **Cor e logo desta empresa** muda a cor do sistema e o logo do menu, para saber em qual empresa
+se está. Só são aceitas cores em que o texto branco continua legível.
 
 ### Vendas não finalizadas
 
@@ -650,6 +682,14 @@ devolve `403`.
 - `GET /agenda/lembretes`, `/agenda/responsaveis`, `/agenda/vinculos?tipo=&busca=`, `GET/PUT /agenda/configuracao`
 - `GET/POST /favoritos`, `PUT/DELETE /favoritos/{id}` (só os da própria pessoa)
 - `GET /lixeira`, `POST /lixeira/{entidade}/{id}/restaurar`
+
+### Ficha, análise de clientes, localização, aparência e backup
+
+- `GET /clientes/{id}/ficha`, `PUT /clientes/{id}/observacoes`
+- `GET /analise-clientes`, `POST /analise-clientes/juntar`, `POST /analise-clientes/diferentes`
+- `GET/PUT /localizacao/nomes`, `PUT /estoque/{id}/localizacao`
+- `GET/PUT /aparencia`
+- `GET/PUT /backup`, `POST /backup/executar` (só o administrador)
 
 ### Vendas não finalizadas — `/vendas/espera`
 | Método | Rota | Descrição |
