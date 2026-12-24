@@ -9,6 +9,8 @@ Versão de revisão das telas. O banco não muda.
 ### Mudado
 - Menu novo Utilitários, com Etiquetas, Importar produtos, Análise do cadastro, Central de atalhos, Backup e Lixeira. Os endereços e o acesso por funcionário continuam os mesmos.
 - Backup abre Configurações direto no bloco do backup e só aparece para o administrador.
+- O cartão Orçamentos abertos, no Dashboard, mostra a soma deles no lugar do faturamento de todo o período.
+- Em Produtos, a referência vai embaixo do nome, que deixa de quebrar em várias linhas.
 
 ### Corrigido
 - Quem tinha só a tela Vendas não finalizadas via o item no menu e recebia "sem permissão" ao abrir. Agora ela pede também Vendas ou PDV, como o servidor.
