@@ -17,3 +17,6 @@ CLAUDE.md
 # Backups do banco: têm os dados dos clientes
 backups/
 *.backup
+
+# Registro do sistema ligado pelos scripts
+logs/
