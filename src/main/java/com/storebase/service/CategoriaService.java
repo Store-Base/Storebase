@@ -22,6 +22,9 @@ public class CategoriaService {
     @Autowired
     private CategoriaRepository categoriaRepository;
 
+    @Autowired
+    private LixeiraService lixeira;
+
     public List<Categoria> listar() {
         return categoriaRepository.listar();
     }
@@ -48,6 +51,7 @@ public class CategoriaService {
                     + ", contando os inativos. Troque a categoria deles antes de excluir.");
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CATEGORIA, id);
+        lixeira.guardar(Entidade.CATEGORIA, id);
         categoriaRepository.excluir(id);
         auditoria.registrar(antes);
     }

@@ -3,6 +3,7 @@ import type { Ref } from 'react'
 import { AlternarTema } from './AlternarTema'
 import { Ajuda } from './Ajuda'
 import { BuscaGeral } from './BuscaGeral'
+import { Lembretes } from './Lembretes'
 import { ConsultaPreco } from './ConsultaPreco'
 import { TrocaDeLocal } from './TrocaDeLocal'
 
@@ -37,6 +38,7 @@ export function Cabecalho({
       <h1 className="flex-1 truncate text-lg font-semibold">{titulo}</h1>
       <TrocaDeLocal />
       <ConsultaPreco />
+      <Lembretes />
       <BuscaGeral />
       <Ajuda titulo={titulo} />
       <AlternarTema />

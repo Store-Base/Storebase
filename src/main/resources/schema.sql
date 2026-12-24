@@ -990,3 +990,39 @@ CREATE TABLE IF NOT EXISTS despesa_fixa (
 ALTER TABLE conta_pagar ADD COLUMN IF NOT EXISTS despesa_fixa_id INT REFERENCES despesa_fixa(id);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_conta_pagar_despesa_fixa ON conta_pagar (despesa_fixa_id, competencia)
     WHERE despesa_fixa_id IS NOT NULL;
+
+-- M64 feature/lixeira: o que foi apagado de vez fica guardado aqui, com os itens, para poder voltar. Produto,
+-- cliente e funcionario so ficam inativos e a Lixeira os le das proprias tabelas.
+CREATE TABLE IF NOT EXISTS lixeira (
+    entidade VARCHAR(40) NOT NULL,
+    registro_id INT NOT NULL,
+    descricao VARCHAR(255) NOT NULL,
+    dados JSONB NOT NULL,
+    usuario_id INT REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (entidade, registro_id)
+);
+
+-- M65 feature/agenda: tarefas e lembretes de cada funcionario, na empresa em que foram criadas.
+CREATE TABLE IF NOT EXISTS tarefa (
+    id SERIAL PRIMARY KEY,
+    titulo VARCHAR(120) NOT NULL,
+    descricao VARCHAR(1000),
+    responsavel_id INT NOT NULL REFERENCES usuario(id),
+    criada_por INT NOT NULL REFERENCES usuario(id),
+    data DATE NOT NULL,
+    hora TIME,
+    lembrete_minutos INT CHECK (lembrete_minutos BETWEEN 0 AND 43200),
+    vinculo_tipo VARCHAR(20),
+    vinculo_id INT,
+    concluida_em TIMESTAMP,
+    concluida_por INT REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_tarefa_responsavel ON tarefa (responsavel_id, data);
+CREATE TABLE IF NOT EXISTS configuracao_agenda (
+    id INT PRIMARY KEY CHECK (id = 1),
+    tarefa_para_colega BOOLEAN NOT NULL,
+    hora_sem_horario TIME NOT NULL,
+    mostrar_contas BOOLEAN NOT NULL,
+    mostrar_ordens BOOLEAN NOT NULL
+);

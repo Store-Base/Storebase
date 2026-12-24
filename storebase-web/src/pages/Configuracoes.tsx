@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { buscarConfiguracaoAutorizacao } from '../services/autorizacoes'
 import { listarFuncionarios } from '../services/funcionarios'
+import { ConfiguracaoAgenda } from '../components/configuracoes/ConfiguracaoAgenda'
 import { ConfiguracaoAtendimento } from '../components/configuracoes/ConfiguracaoAtendimento'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
@@ -14,6 +15,7 @@ import { ConfiguracaoTransferencia } from '../components/configuracoes/Configura
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
 import { Cartao, ResultadoConsulta } from '../components/ui'
+import { buscarConfiguracaoAgenda } from '../services/agenda'
 import { buscarAtendimento } from '../services/atendimento'
 import { buscarAvisoEstoque } from '../services/avisoEstoque'
 import { buscarConfiguracaoVenda } from '../services/configuracaoVenda'
@@ -84,6 +86,11 @@ export function Configuracoes() {
               aoSalvar={() => setVersaoAviso(versaoAviso + 1)}
             />
           )}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Agenda">
+        <ResultadoConsulta consultar={buscarConfiguracaoAgenda}>
+          {(inicial) => <ConfiguracaoAgenda inicial={inicial} />}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Alertas do Dashboard e mensagens ao cliente">

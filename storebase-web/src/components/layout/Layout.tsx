@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { FavoritosProvider } from '../../contexts/FavoritosProvider'
 import { AtalhosProvider } from '../../contexts/AtalhosProvider'
 import { FormasPagamentoProvider } from '../../contexts/FormasPagamentoProvider'
 import { LocalProvider } from '../../contexts/LocalProvider'
@@ -42,6 +43,7 @@ export function Layout() {
 
   return (
     <Provedores>
+      <FavoritosProvider>
       <div className="flex min-h-dvh">
         <title>{`${titulo} | StoreBase`}</title>
         <a
@@ -73,6 +75,7 @@ export function Layout() {
           </main>
         </div>
       </div>
+      </FavoritosProvider>
     </Provedores>
   )
 }

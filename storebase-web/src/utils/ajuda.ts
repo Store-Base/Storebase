@@ -29,6 +29,15 @@ export const AJUDA: Record<string, string[]> = {
     'Cadastra quem usa o sistema, em quais empresas entra e quais telas abre.',
     'Uma tela nova só aparece para quem já tinha telas escolhidas depois de marcada aqui.',
   ],
+  '/agenda': [
+    'Anote o que precisa ser feito, com dia, hora, responsável e aviso. O sino no alto mostra as tarefas cujo aviso já chegou.',
+    'Cada um vê as tarefas que faz e as que criou; o administrador vê todas. As contas e as ordens de serviço do mês aparecem junto, para quem tem essas telas.',
+    '"Google Agenda" abre o Google com a tarefa preenchida, para você salvar lá. Não há sincronização: se mudar a tarefa aqui, o Google não muda sozinho.',
+  ],
+  '/lixeira': [
+    'Mostra o que foi excluído ou inativado e devolve com "Restaurar". Nada é apagado de vez.',
+    'Cada tipo só aparece para quem também tem a tela dele. O que foi apagado antes da versão 3.7 não volta, exceto produtos, clientes e funcionários.',
+  ],
   '/orcamentos': [
     'Monte o orçamento com cliente, produtos, validade e pagamento.',
     'O botão de enviar baixa o PDF ou manda ao cliente. Aberto e dentro da validade, pode virar venda.',

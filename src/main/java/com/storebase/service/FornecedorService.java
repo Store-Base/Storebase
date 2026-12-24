@@ -21,6 +21,9 @@ public class FornecedorService {
     @Autowired
     private AuditoriaService auditoria;
 
+    @Autowired
+    private LixeiraService lixeira;
+
     public List<Fornecedor> listar() {
         return fornecedorRepository.listar();
     }
@@ -53,6 +56,7 @@ public class FornecedorService {
                     + " tem entradas, pedidos ou contas. Deixe o cadastro inativo em vez de excluir.");
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.FORNECEDOR, id);
+        lixeira.guardar(Entidade.FORNECEDOR, id);
         fornecedorRepository.excluir(id);
         auditoria.registrar(antes);
     }

@@ -1,18 +1,23 @@
 import { useCallback, useMemo, useState } from 'react'
+import { Favoritos } from '../components/relatorios/Favoritos'
 import { BotoesRelatorio } from '../components/relatorios/BotoesRelatorio'
 import {
   CaixaMarcar,
   Cartao,
   type Coluna,
   DatasPeriodo,
+  Selecao,
   Indicadores,
   ResultadoConsulta,
   Tabela,
   Vazio,
 } from '../components/ui'
+import { useFavoritoAberto } from '../hooks/useFavoritoAberto'
 import { useLocal } from '../hooks/useLocal'
 import { relatorioComparativo } from '../services/relatorios'
 import type { LinhaComparativo, Periodo } from '../types'
+import type { Recorte } from '../types/favorito'
+import { periodoDe, RECORTES } from '../utils/recorte'
 import { dataIso, erroPeriodo } from '../utils/datas'
 import { formatarMoeda, formatarParticipacao, textoPeriodo } from '../utils/formatadores'
 
@@ -119,6 +124,15 @@ export default function Comparativo() {
     return { dataInicio: `${hoje.getFullYear()}-01-01`, dataFim: dataIso(hoje) }
   })
   const [fora, setFora] = useState<number[]>([])
+  const [recorte, setRecorte] = useState<Recorte>('ESTE_ANO')
+
+  useFavoritoAberto((filtros) => {
+    setRecorte(filtros.recorte ?? 'ESTE_ANO')
+    if (filtros.recorte === 'FIXO') {
+      setPeriodo({ dataInicio: filtros.dataInicio ?? '', dataFim: filtros.dataFim ?? '' })
+    } else setPeriodo(periodoDe(filtros.recorte ?? 'ESTE_ANO'))
+    setFora(filtros.fora ?? [])
+  })
   const escolhidas = useMemo(
     () => empresas.filter(({ id }) => !fora.includes(id)).map(({ id }) => id),
     [empresas, fora],
@@ -130,7 +144,23 @@ export default function Comparativo() {
     <div className="flex flex-col gap-4">
       <Cartao className="print:hidden">
         <div className="flex flex-wrap items-end gap-6">
-          <DatasPeriodo periodo={periodo} aoMudar={setPeriodo} />
+          <Selecao
+            rotulo="Período"
+            opcoes={RECORTES}
+            value={recorte}
+            onChange={(evento) => {
+              const novo = evento.target.value as Recorte
+              setRecorte(novo)
+              if (novo !== 'FIXO') setPeriodo(periodoDe(novo))
+            }}
+          />
+          <DatasPeriodo
+            periodo={periodo}
+            aoMudar={(novo) => {
+              setRecorte('FIXO')
+              setPeriodo(novo)
+            }}
+          />
           {empresas.length > 1 && (
             <fieldset className="flex flex-wrap items-center gap-4">
               <legend className="text-sm font-medium">Empresas</legend>
@@ -148,6 +178,16 @@ export default function Comparativo() {
               ))}
             </fieldset>
           )}
+          <div className="ml-auto">
+            <Favoritos
+              perguntarSeAcompanha={recorte !== 'FIXO'}
+              filtros={(fixo) =>
+                fixo || recorte === 'FIXO'
+                  ? { recorte: 'FIXO', ...periodo, fora }
+                  : { recorte, fora }
+              }
+            />
+          </div>
         </div>
       </Cartao>
 

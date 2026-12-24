@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 3.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 3.7.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -269,6 +269,12 @@ Retirar item e cancelar a venda ainda aberta são conferidos só pela tela, porq
 - **Tipos automáticos** (em Configurações): o tipo de cada lançamento quando ninguém escolhe outro, inclusive um por forma de pagamento.
 - **Despesas fixas**: a conta de cada mês é lançada até o mês atual quando o sistema abre Baixa a pagar, o DRE ou os alertas.
 - **DRE** (em Relatórios): pelo mês do faturamento (vendas no mês em que foram faturadas, contas pelo vencimento ou pelo mês escolhido) ou pelo que foi pago e recebido. É gerencial e não substitui o do contador. Sangrias e suprimentos do caixa não entram.
+
+### Agenda, favoritos e Lixeira
+
+- **Agenda**: cada funcionário vê as suas tarefas; o administrador vê as de todos. Em Configurações se escolhe se um funcionário pode criar tarefa para um colega, a hora do aviso das tarefas sem hora e se contas e ordens de serviço aparecem no calendário. O botão **Google Agenda** só abre o Google com o evento preenchido; nada é sincronizado.
+- **Relatórios favoritos**: nas telas de relatório e no DRE, **Salvar como favorito** guarda os filtros, e o favorito aparece no menu Relatórios. Excluir um favorito é definitivo.
+- **Lixeira**: recupera o que foi excluído. Cada tipo de cadastro só aparece para quem tem a tela dele, e funcionários só para o administrador.
 
 ### Vendas não finalizadas
 
@@ -637,6 +643,13 @@ devolve `403`.
 - `GET /dre?de=AAAA-MM&ate=AAAA-MM&base=faturamento|pagamento`, `GET /dre/lancamentos?contaId=&mes=&base=`
 - `GET/POST /despesas-fixas`, `PUT /despesas-fixas/{id}`
 - `GET/PUT /vendas/{id}/classificacao`, `/contas-pagar/{id}/classificacao`, `/contas-receber/{id}/classificacao`
+
+### Agenda, favoritos e Lixeira
+
+- `GET /agenda?mes=AAAA-MM&pessoa=`, `POST /agenda`, `PUT/DELETE /agenda/{id}`, `PUT /agenda/{id}/conclusao`
+- `GET /agenda/lembretes`, `/agenda/responsaveis`, `/agenda/vinculos?tipo=&busca=`, `GET/PUT /agenda/configuracao`
+- `GET/POST /favoritos`, `PUT/DELETE /favoritos/{id}` (só os da própria pessoa)
+- `GET /lixeira`, `POST /lixeira/{entidade}/{id}/restaurar`
 
 ### Vendas não finalizadas — `/vendas/espera`
 | Método | Rota | Descrição |

@@ -55,7 +55,9 @@ public enum Tela {
     MATRIZ_TRIBUTARIA(null),
     CONFIGURACOES(null),
     EMPRESAS(null),
-    AUDITORIA(null);
+    AUDITORIA(null),
+    AGENDA(null),
+    LIXEIRA(null);
 
     private final String cargoSugerido;
 

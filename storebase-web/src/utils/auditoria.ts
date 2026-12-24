@@ -12,6 +12,9 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CLIENTE: 'Cliente',
   FUNCIONARIO: 'Funcionário',
   CATEGORIA: 'Categoria',
+  ORCAMENTO: 'Orçamento',
+  TAREFA: 'Tarefa da agenda',
+  CONFIGURACAO_AGENDA: 'Configuração da agenda',
   FORNECEDOR: 'Fornecedor',
   CONTA_RECEBER: 'Conta a receber',
   CONTA_PAGAR: 'Conta a pagar',
@@ -48,6 +51,7 @@ export const NOME_ACAO: Record<AcaoAuditoria, string> = {
   AJUSTE: 'Ajuste',
   TRANSFERENCIA: 'Transferência',
   AUTORIZADA: 'Autorizada',
+  RESTAURACAO: 'Restauração',
 }
 
 /** Acontecimentos da loja: trazem detalhes, e não a comparação de um cadastro. */
@@ -55,6 +59,18 @@ export const EH_ACONTECIMENTO: EntidadeAuditoria[] = ['VENDA', 'ESTOQUE', 'CREDI
 
 /** As colunas do banco. A que não estiver aqui aparece com o próprio nome. */
 const NOME_CAMPO: Record<string, string> = {
+  titulo: 'O que fazer',
+  data: 'Dia',
+  responsavel_id: 'Responsável (código)',
+  lembrete_minutos: 'Aviso (minutos antes)',
+  concluida_em: 'Concluída em',
+  concluida_por: 'Concluída por (código)',
+  vinculo_tipo: 'Ligada a',
+  vinculo_id: 'Código ligado',
+  tarefa_para_colega: 'Criar tarefa para colega',
+  hora_sem_horario: 'Aviso das tarefas sem hora',
+  mostrar_contas: 'Mostrar contas',
+  mostrar_ordens: 'Mostrar ordens de serviço',
   estoque_total: 'Estoque',
   forma: 'Pagamento',
   itens: 'Itens',
@@ -132,7 +148,7 @@ const NOME_CAMPO: Record<string, string> = {
   endereco: 'Endereço',
   estoque_minimo: 'Estoque mínimo',
   finalidade_compra: 'Finalidade da compra',
-  hora: 'Hora do envio',
+  hora: 'Hora',
   icms: 'ICMS',
   incide_imposto_seletivo: 'Incide Imposto Seletivo',
   indicador_ie: 'Indicador da inscrição estadual',

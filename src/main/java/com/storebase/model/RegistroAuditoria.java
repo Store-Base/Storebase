@@ -14,7 +14,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                                 String descricao, Acao acao, List<Alteracao> alteracoes) {
 
     public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO,
-                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA }
+                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA, RESTAURACAO }
 
     public enum Entidade {
         PRODUTO("produto", "id::text", "nome"),
@@ -40,6 +40,9 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         EMPRESA("empresa", "id::text", "nome"),
         FILIAL("loja", "id::text", "nome"),
         CONFIGURACAO_VENDA("configuracao_venda", "id::text", "'Venda e caixa'"),
+        ORCAMENTO("orcamento", "id::text", "'Orçamento ' || lpad(id::text, 6, '0')"),
+        TAREFA("tarefa", "id::text", "titulo"),
+        CONFIGURACAO_AGENDA("configuracao_agenda", "id::text", "'Agenda'"),
         CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos na venda'"),
         CONFIGURACAO_AVISO("configuracao_aviso", "id::text", "'Aviso de estoque'"),
         ESTOQUE_MINIMO("estoque_minimo_loja", "produto_id || '-' || loja_id",
@@ -74,7 +77,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         public boolean ehConfiguracao() {
             return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
                     || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO
-                    || this == CONFIGURACAO_PLANO;
+                    || this == CONFIGURACAO_PLANO
+                    || this == CONFIGURACAO_AGENDA;
         }
     }
 

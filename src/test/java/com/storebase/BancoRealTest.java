@@ -413,7 +413,7 @@ class BancoRealTest {
         assertTrue(daEquipe.contains("\"campo\":\"telas\""));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE alteracoes::text LIKE '%$2%'", Integer.class));
         assertEquals(List.of("CATEGORIA", "CLIENTE", "CONFIGURACAO_AVISO", "CONFIGURACAO_TRIBUTARIA", "CONFIGURACAO_VENDA", "FORMA_PAGAMENTO", "FORNECEDOR",
-                "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "META", "PRODUTO"),
+                "FUNCIONARIO", "LOJA", "MATRIZ_TRIBUTARIA", "META", "ORCAMENTO", "PRODUTO"),
                 jdbc.queryForList("SELECT DISTINCT entidade FROM auditoria ORDER BY 1", String.class));
         ler("/auditoria?funcionarioId=" + vera);
         token = daVeraAntes;
@@ -1330,6 +1330,128 @@ class BancoRealTest {
     private static String json(Map<String, Object> mapa) {
         return mapa.entrySet().stream().map(e -> "\"" + e.getKey() + "\":" + e.getValue())
                 .collect(java.util.stream.Collectors.joining(",", "{", "}"));
+    }
+
+    @Test
+    @Order(9)
+    void lixeiraAgendaEFavoritosDaVersao37() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        conferirLixeira();
+        conferirAgenda();
+        conferirFavoritos();
+    }
+
+    private void conferirLixeira() throws Exception {
+        // Apagados de vez: voltam com o mesmo numero e os itens.
+        int fornecedor = JsonPath.read(criar("/fornecedores", "{\"nome\":\"Some e volta\"}"), "$.id");
+        chamar(HttpMethod.DELETE, "/fornecedores/" + fornecedor, null, 2);
+        criar("/categorias", "{\"nome\":\"Passageira\",\"limiteDesconto\":10}");
+        int categoria = ultimo("categoria");
+        chamar(HttpMethod.DELETE, "/categorias/" + categoria, null, 2);
+        int cliente = jdbc.queryForObject("SELECT MIN(id) FROM cliente WHERE ativo", Integer.class);
+        int produto = jdbc.queryForObject("SELECT MIN(id) FROM produto WHERE ativo", Integer.class);
+        criar("/orcamentos", orcamento(cliente, produto, 2));
+        int orcamento = ultimo("orcamento");
+        chamar(HttpMethod.DELETE, "/orcamentos/" + orcamento, null, 2);
+        int semNada = JsonPath.read(criar("/fornecedores", "{\"nome\":\"Fica\"}"), "$.id");
+
+        String lista = ler("/lixeira");
+        for (String tipo : List.of("FORNECEDOR", "CATEGORIA", "ORCAMENTO")) {
+            assertTrue(lista.contains("\"entidade\":\"" + tipo + "\""), lista);
+        }
+        assertTrue(lista.contains("Some e volta"), lista);
+
+        chamar(HttpMethod.POST, "/lixeira/FORNECEDOR/" + fornecedor + "/restaurar", null, 2);
+        chamar(HttpMethod.POST, "/lixeira/ORCAMENTO/" + orcamento + "/restaurar", null, 2);
+        assertEquals(1, contar("fornecedor WHERE id = " + fornecedor));
+        assertEquals(1, contar("item_orcamento WHERE orcamento_id = " + orcamento));
+        chamar(HttpMethod.POST, "/lixeira/FORNECEDOR/" + fornecedor + "/restaurar", null, 400);
+        assertEquals(1, contar("fornecedor WHERE id = " + semNada));
+
+        // Nome ocupado por outro cadastro: fica na lixeira, com a explicacao.
+        criar("/categorias", "{\"nome\":\"passageira\"}");
+        chamar(HttpMethod.POST, "/lixeira/CATEGORIA/" + categoria + "/restaurar", null, 400);
+        chamar(HttpMethod.DELETE, "/categorias/" + ultimo("categoria"), null, 2);
+        chamar(HttpMethod.POST, "/lixeira/CATEGORIA/" + categoria + "/restaurar", null, 2);
+        assertEquals(1, contar("categoria WHERE id = " + categoria + " AND limite_desconto = 10"));
+
+        // So inativados: os excluidos antes desta versao tambem aparecem.
+        jdbc.update("UPDATE produto SET ativo = FALSE WHERE id = ?", produto);
+        assertTrue(ler("/lixeira").contains("\"entidade\":\"PRODUTO\""));
+        chamar(HttpMethod.POST, "/lixeira/PRODUTO/" + produto + "/restaurar", null, 2);
+        assertEquals(1, contar("produto WHERE ativo AND id = " + produto));
+        assertEquals(4, contar("auditoria WHERE acao = 'RESTAURACAO'"));
+    }
+
+    private void conferirAgenda() throws Exception {
+        String hoje = LocalDate.now().toString();
+        String mes = hoje.substring(0, 7);
+        int dono = jdbc.queryForObject("SELECT id FROM usuario WHERE login = 'dono'", Integer.class);
+        int cliente = jdbc.queryForObject("SELECT MIN(id) FROM cliente WHERE ativo", Integer.class);
+        int tarefa = JsonPath.read(criar("/agenda", "{\"titulo\":\"Ligar\",\"data\":\"" + hoje
+                + "\",\"lembreteMinutos\":0,\"hora\":\"00:00\",\"vinculoTipo\":\"CLIENTE\",\"vinculoId\":"
+                + cliente + "}"), "$.id");
+        String doMes = ler("/agenda?mes=" + mes);
+        assertTrue(doMes.contains("Ligar") && doMes.contains("\"vinculo\":\""), doMes);
+        assertTrue(ler("/agenda?mes=" + mes + "&pessoa=" + dono).contains("Ligar"));
+        assertTrue(ler("/agenda/lembretes").contains("Ligar"));
+        for (String tipo : List.of("CLIENTE", "FORNECEDOR", "ORDEM_SERVICO", "CONTA_PAGAR", "CONTA_RECEBER")) {
+            ler("/agenda/vinculos?tipo=" + tipo + "&busca=a");
+        }
+        alterar("/agenda/" + tarefa + "/conclusao", "{\"concluida\":true}");
+        assertEquals("[]", ler("/agenda/lembretes"));
+        alterar("/agenda/" + tarefa + "/conclusao", "{\"concluida\":false}");
+
+        alterar("/agenda/configuracao", "{\"tarefaParaColega\":false,\"horaSemHorario\":\"07:30\","
+                + "\"mostrarContas\":false,\"mostrarOrdens\":false}");
+        assertTrue(ler("/agenda?mes=" + mes).contains("\"eventos\":[]"));
+
+        // O vendedor com a Agenda so ve a propria e nao cria para outro.
+        criar("/funcionarios", "{\"nome\":\"Vera\",\"cargo\":\"VENDEDOR\",\"login\":\"vera37\","
+                + "\"senha\":\"senha-da-vera-37\",\"telas\":[\"AGENDA\",\"LIXEIRA\"]}");
+        int vera = jdbc.queryForObject("SELECT id FROM usuario WHERE login = 'vera37'", Integer.class);
+        jdbc.update("UPDATE usuario SET trocar_senha = FALSE WHERE id = ?", vera);
+        String doDono = token;
+        token = JsonPath.read(entrar("vera37", "senha-da-vera-37"), "$.token");
+        assertTrue(!ler("/agenda?mes=" + mes).contains("Ligar"));
+        chamar(HttpMethod.PUT, "/agenda/" + tarefa + "/conclusao", "{\"concluida\":true}", 400);
+        chamar(HttpMethod.POST, "/agenda", "{\"titulo\":\"X\",\"data\":\"" + hoje
+                + "\",\"responsavelId\":" + dono + "}", 400);
+        // A lixeira mostra so o que as telas dela alcancam: nada de fornecedor.
+        assertTrue(!ler("/lixeira").contains("FORNECEDOR"));
+        chamar(HttpMethod.POST, "/lixeira/FORNECEDOR/1/restaurar", null, 400);
+        token = doDono;
+
+        chamar(HttpMethod.DELETE, "/agenda/" + tarefa, null, 2);
+        assertTrue(ler("/lixeira").contains("\"entidade\":\"TAREFA\""));
+        chamar(HttpMethod.POST, "/lixeira/TAREFA/" + tarefa + "/restaurar", null, 2);
+        assertTrue(ler("/agenda?mes=" + mes).contains("Ligar"));
+
+        // Funcionario excluido volta e entra de novo com a mesma senha.
+        chamar(HttpMethod.DELETE, "/funcionarios/" + vera, null, 2);
+        assertTrue(ler("/lixeira").contains("Vera"));
+        chamar(HttpMethod.POST, "/lixeira/FUNCIONARIO/" + vera + "/restaurar", null, 2);
+        token = null;
+        entrar("vera37", "senha-da-vera-37");
+        token = doDono;
+    }
+
+    private void conferirFavoritos() throws Exception {
+        int favorito = JsonPath.read(criar("/favoritos", "{\"tela\":\"/relatorios/vendas\",\"nome\":\"Do mês\","
+                + "\"filtros\":{\"periodo\":\"ESTE_MES\",\"fora\":[2]}}"), "$.id");
+        chamar(HttpMethod.POST, "/favoritos", "{\"tela\":\"/relatorios/vendas\",\"nome\":\"do mês\"}", 400);
+        chamar(HttpMethod.POST, "/favoritos", "{\"tela\":\"/funcionarios\",\"nome\":\"X\"}", 400);
+        alterar("/favoritos/" + favorito, "{\"nome\":\"Mês passado\",\"filtros\":{\"periodo\":\"MES_PASSADO\"}}");
+        assertTrue(ler("/favoritos").contains("MES_PASSADO"));
+        String doDono = token;
+        token = JsonPath.read(entrar("vera37", "senha-da-vera-37"), "$.token");
+        assertEquals("[]", ler("/favoritos"));
+        chamar(HttpMethod.DELETE, "/favoritos/" + favorito, null, 2);
+        token = doDono;
+        assertTrue(ler("/favoritos").contains("Mês passado"));
+        chamar(HttpMethod.DELETE, "/favoritos/" + favorito, null, 2);
+        assertEquals("[]", ler("/favoritos"));
     }
 
     private void subirDeNovo() {
