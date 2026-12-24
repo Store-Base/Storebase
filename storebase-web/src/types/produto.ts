@@ -49,6 +49,10 @@ export interface Produto {
   nomeModelo: string | null
   tamanho: string | null
   cor: string | null
+  /** Onde fica na empresa. Vazio apaga; nulo mantém. */
+  corredor: string | null
+  prateleira: string | null
+  gaveta: string | null
 }
 
 export type ProdutoEntrada = Omit<

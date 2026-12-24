@@ -15,7 +15,7 @@ const ESPERA_MS = 300
 
 const GRUPOS: Record<TipoAchado, { titulo: string; destino: (achado: Achado) => string }> = {
   PRODUTO: { titulo: 'Produtos', destino: ({ titulo, detalhe }) => `/produtos?busca=${encodeURIComponent(detalhe || titulo)}` },
-  CLIENTE: { titulo: 'Clientes', destino: ({ titulo }) => `/clientes?busca=${encodeURIComponent(titulo)}` },
+  CLIENTE: { titulo: 'Clientes', destino: ({ id }) => `/clientes/ficha?cliente=${id}` },
   FORNECEDOR: {
     titulo: 'Fornecedores',
     destino: ({ titulo }) => `/fornecedores?busca=${encodeURIComponent(titulo)}`,

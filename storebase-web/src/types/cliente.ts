@@ -49,7 +49,7 @@ export interface Cliente extends EnderecoCliente {
   /** Saldo máximo. Nulo quando não há limite. */
   limiteCredito: number | null
   ativo: boolean
-  /** Vem vazio nas listagens. Para as compras, use listarHistoricoCliente. */
+  /** Vem vazio nas listagens. As compras vêm pela ficha do cliente. */
   historicoCompras: Venda[]
 }
 

@@ -4,9 +4,11 @@ import { useAtalho } from '../../hooks/useAtalho'
 import { useAtalhos } from '../../hooks/useAtalhos'
 import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useNomesLocalizacao } from '../../hooks/useNomesLocalizacao'
 import { buscarFotoProduto } from '../../services/produtos'
 import type { Produto } from '../../types'
 import { formatarData, formatarMoeda } from '../../utils/formatadores'
+import { textoLocal } from '../../utils/localizacao'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Modal } from '../ui'
 
@@ -74,6 +76,7 @@ function Resultado({ produto }: { produto: Produto }) {
   const consultar = useCallback(() => buscarFotoProduto(produto.id), [produto.id])
   const { dados: foto } = useConsulta(consultar)
   const emPromocao = produto.precoVigente < produto.precoVenda
+  const local = textoLocal(produto, useNomesLocalizacao())
 
   return (
     <div role="status" className="flex flex-wrap items-center gap-4 border-t border-borda pt-4">
@@ -97,6 +100,7 @@ function Resultado({ produto }: { produto: Produto }) {
           </p>
         )}
         <p className="text-sm text-texto-suave">{produto.quantidadeEstoque} em estoque</p>
+        {local && <p className="text-sm font-medium">{local}</p>}
       </div>
     </div>
   )

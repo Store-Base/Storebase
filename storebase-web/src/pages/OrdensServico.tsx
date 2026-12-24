@@ -15,7 +15,6 @@ import {
   Etiqueta,
   Selecao,
   TabelaPaginada,
-  type TomEtiqueta,
   Vazio,
   Modal,
 } from '../components/ui'
@@ -28,15 +27,7 @@ import { listarOrdens, mudarStatusOrdem } from '../services/ordens'
 import type { OrdemServico, StatusOrdem } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
-
-const SITUACOES: Record<StatusOrdem, { texto: string; tom: TomEtiqueta }> = {
-  ABERTA: { texto: 'Aberta', tom: 'info' },
-  EM_ANDAMENTO: { texto: 'Em andamento', tom: 'roxo' },
-  AGUARDANDO: { texto: 'Aguardando', tom: 'aviso' },
-  PRONTA: { texto: 'Pronta', tom: 'sucesso' },
-  ENTREGUE: { texto: 'Entregue', tom: 'neutro' },
-  CANCELADA: { texto: 'Cancelada', tom: 'erro' },
-}
+import { SITUACOES_ORDEM as SITUACOES } from '../utils/ordem'
 
 /** As que se escolhem na lista. Entregar e cancelar têm botão próprio. */
 const PASSOS: StatusOrdem[] = ['ABERTA', 'EM_ANDAMENTO', 'AGUARDANDO', 'PRONTA']

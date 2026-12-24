@@ -1,6 +1,7 @@
 import { Ban, HandCoins, History, ReceiptText, Tags } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
+import { useParametro } from '../../hooks/useParametro'
 import { cancelarConta, type Lado } from '../../services/financeiro'
 import { combinaComBusca } from '../../utils/busca'
 import {
@@ -62,7 +63,7 @@ export function TelaDeBaixa({
   /** Botões a mais no alto da lista. */
   acoes?: ReactNode
 }) {
-  const [busca, setBusca] = useState('')
+  const [busca, setBusca] = useState(useParametro('busca'))
   const [filtro, setFiltro] = useState('abertas')
   const [marcadas, setMarcadas] = useState<number[]>([])
   const [aBaixar, setABaixar] = useState<ContaNaTela[]>()

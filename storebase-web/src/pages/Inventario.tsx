@@ -15,6 +15,7 @@ import {
   Vazio,
 } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
+import { useNomesLocalizacao } from '../hooks/useNomesLocalizacao'
 import { listarCategorias } from '../services/categorias'
 import {
   abrirInventario,
@@ -28,6 +29,7 @@ import {
   removerContagem,
 } from '../services/inventario'
 import { formatarDataHora } from '../utils/formatadores'
+import { textoLocal } from '../utils/localizacao'
 
 const STATUS = { ABERTO: 'Aberto', APLICADO: 'Aplicado', CANCELADO: 'Cancelado' }
 
@@ -138,6 +140,7 @@ function Contagem({ id, aoMudar }: { id: number; aoMudar: () => void }) {
   const { dados, ultimosDados, recarregar } = useConsulta(consultar)
   const [confirmando, setConfirmando] = useState<'aplicar' | 'cancelar'>()
   const [ocupado, setOcupado] = useState(false)
+  const nomes = useNomesLocalizacao()
   const detalhe = dados ?? ultimosDados
   if (!detalhe) return null
   const { inventario, itens, naoContados } = detalhe
@@ -177,6 +180,7 @@ function Contagem({ id, aoMudar }: { id: number; aoMudar: () => void }) {
   const colunas: Coluna<ItemInventario>[] = [
     { titulo: 'Referência', celula: ({ codigo }) => codigo },
     { titulo: 'Produto', celula: ({ nome }) => <span className="font-medium">{nome}</span> },
+    { titulo: 'Localização', celula: ({ local }) => textoLocal(local, nomes) },
     { titulo: 'No sistema', numerica: true, celula: ({ sistema }) => sistema },
     {
       titulo: 'Contado',
@@ -263,6 +267,7 @@ function Contagem({ id, aoMudar }: { id: number; aoMudar: () => void }) {
               <li key={produto.produtoId} className="flex flex-wrap items-center gap-2">
                 <span>
                   {produto.codigo} · {produto.nome} ({produto.sistema})
+                  {textoLocal(produto.local, nomes) && ` · ${textoLocal(produto.local, nomes)}`}
                 </span>
                 <Botao
                   variante="discreto"

@@ -10,6 +10,7 @@ export type CodigoTela =
   | 'REAJUSTE_PRECOS'
   | 'INVENTARIO'
   | 'CLIENTES'
+  | 'ANALISE_CLIENTES'
   | 'ORCAMENTOS'
   | 'ORDENS_SERVICO'
   | 'VENDAS'

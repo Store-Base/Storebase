@@ -1,3 +1,4 @@
+import type { Localizacao } from '../types'
 import { http } from './http'
 
 export interface Inventario {
@@ -19,13 +20,14 @@ export interface ItemInventario {
   contado: number
   /** O que o sistema tinha quando o produto foi contado. */
   sistema: number
+  local: Localizacao
 }
 
 export interface DetalheInventario {
   inventario: Inventario
   itens: ItemInventario[]
   /** Com estoque na loja e ainda sem contagem. */
-  naoContados: { produtoId: number; nome: string; codigo: string; sistema: number }[]
+  naoContados: { produtoId: number; nome: string; codigo: string; sistema: number; local: Localizacao }[]
 }
 
 export async function listarInventarios(): Promise<Inventario[]> {

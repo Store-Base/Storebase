@@ -22,6 +22,8 @@ export interface OpcoesVenda {
   aoRegistrar: (id: number) => void
   /** A venda não finalizada que está sendo concluída. */
   retomada?: Retomada
+  /** O cliente escolhido antes de a venda abrir, como pela ficha dele. */
+  clienteInicial?: ClienteEscolhido
   /** Só de quem tem a tela das não finalizadas: sem ela, não dá para retomar. */
   aoGuardar?: () => void
   /** O PDV abre a janela de pagamento no atalho de finalizar, no lugar da confirmação. */
@@ -40,13 +42,16 @@ export function useVenda({
   regras,
   aoRegistrar,
   retomada,
+  clienteInicial,
   aoGuardar,
   aoPedirFinalizar,
 }: OpcoesVenda) {
   const guardada = retomada?.venda.conteudo
   const carrinho = useCarrinho(retomada?.itens)
   const { itens, subtotal } = carrinho
-  const [cliente, setCliente] = useState<ClienteEscolhido | null>(retomada?.cliente ?? null)
+  const [cliente, setCliente] = useState<ClienteEscolhido | null>(
+    retomada?.cliente ?? clienteInicial ?? null,
+  )
   const [entrega, setEntrega] = useState(guardada?.entrega ?? false)
   const [observacoes, setObservacoes] = useState(guardada?.observacoes ?? '')
   const [planoContaId, setPlanoContaId] = useState<number | null>(null)

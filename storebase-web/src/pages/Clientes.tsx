@@ -1,9 +1,9 @@
-import { History, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
+import { FileUser, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { CreditoModal } from '../components/clientes/CreditoModal'
 import { FormularioCliente } from '../components/clientes/FormularioCliente'
-import { HistoricoComprasModal } from '../components/clientes/HistoricoComprasModal'
 import {
   Botao,
   BotaoIcone,
@@ -26,7 +26,7 @@ import { formatarCodigo, formatarMoeda, formatarTelefone } from '../utils/format
 export function Clientes() {
   /** Cliente em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Cliente | 'novo'>()
-  const [historico, setHistorico] = useState<Cliente>()
+  const navegar = useNavigate()
   const [credito, setCredito] = useState<Cliente>()
   const [aExcluir, setAExcluir] = useState<Cliente>()
   const [ocupado, setOcupado] = useState(false)
@@ -62,9 +62,11 @@ export function Clientes() {
     },
     {
       titulo: 'Nome',
-      celula: ({ nome, saldoCredito }) => (
+      celula: ({ id, nome, saldoCredito }) => (
         <>
-          <span className="font-medium">{nome}</span>
+          <Link className="font-medium hover:underline" to={`/clientes/ficha?cliente=${id}`}>
+            {nome}
+          </Link>
           {saldoCredito > 0 && (
             <span className="block text-xs whitespace-nowrap text-sucesso-texto">
               crédito {formatarMoeda(saldoCredito)}
@@ -108,10 +110,10 @@ export function Clientes() {
       celula: (cliente) => (
         <div className="flex gap-1">
           <BotaoIcone
-            icone={History}
-            dica="Histórico de compras"
+            icone={FileUser}
+            dica="Ficha do cliente"
             alvo={cliente.nome}
-            onClick={() => setHistorico(cliente)}
+            onClick={() => navegar(`/clientes/ficha?cliente=${cliente.id}`)}
           />
           <BotaoIcone
             icone={Wallet}
@@ -185,9 +187,6 @@ export function Clientes() {
             recarregar()
           }}
         />
-      )}
-      {historico && (
-        <HistoricoComprasModal cliente={historico} aoFechar={() => setHistorico(undefined)} />
       )}
       {credito && (
         <CreditoModal

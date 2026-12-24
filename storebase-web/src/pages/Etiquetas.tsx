@@ -18,6 +18,7 @@ import {
   Vazio,
 } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
+import { useNomesLocalizacao } from '../hooks/useNomesLocalizacao'
 import { buscarEmitente } from '../services/emitente'
 import { listarEntradas } from '../services/entradas'
 import {
@@ -62,6 +63,7 @@ async function itensDoEndereco(produto: string | null, entrada: string | null): 
 export default function Etiquetas() {
   const modelos = useConsulta(listarModelosEtiqueta)
   const emitente = useConsulta(buscarEmitente)
+  const nomesLocal = useNomesLocalizacao()
   const [parametros] = useSearchParams()
   const produtoInicial = parametros.get('produto')
   const entradaInicial = parametros.get('entrada')
@@ -114,7 +116,7 @@ export default function Etiquetas() {
   const amostra = itens[0]?.produto
   const desenhos =
     erros.length === 0
-      ? itens.map(({ produto }) => desenharEtiqueta(modelo, produto, loja, medirTexto))
+      ? itens.map(({ produto }) => desenharEtiqueta(modelo, produto, loja, medirTexto, nomesLocal))
       : []
   const avisos = [...new Set(desenhos.flatMap((desenho) => desenho.avisos))]
   const paginas = erros.length
@@ -149,7 +151,7 @@ export default function Etiquetas() {
     setOcupado(true)
     try {
       const { gerarEtiquetas } = await import('../utils/pdf/etiquetas')
-      const doc = gerarEtiquetas(modelo, porEtiqueta, loja, comecarNa)
+      const doc = gerarEtiquetas(modelo, porEtiqueta, loja, comecarNa, nomesLocal)
       if (janela) {
         doc.autoPrint()
         janela.location.href = String(doc.output('bloburl'))

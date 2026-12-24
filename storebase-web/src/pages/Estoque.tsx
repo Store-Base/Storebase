@@ -2,6 +2,7 @@ import {
   Boxes,
   CirclePlus,
   History,
+  MapPin,
   ShoppingBag,
   SlidersHorizontal,
   TriangleAlert,
@@ -9,6 +10,7 @@ import {
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
+import { LocalizacaoModal } from '../components/estoque/LocalizacaoModal'
 import { MovimentoModal, type TipoMovimento } from '../components/estoque/MovimentoModal'
 import {
   Botao,
@@ -23,10 +25,12 @@ import {
 } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
+import { useNomesLocalizacao } from '../hooks/useNomesLocalizacao'
 import { consultarEstoque } from '../services/estoque'
 import type { ItemEstoque } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarCodigo } from '../utils/formatadores'
+import { textoLocal } from '../utils/localizacao'
 import { paginar } from '../utils/pagina'
 
 export function Estoque() {
@@ -36,12 +40,19 @@ export function Estoque() {
   const [busca, setBusca] = useState('')
   const [paginaPedida, setPaginaPedida] = useState(0)
   const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; item: ItemEstoque }>()
+  const [localizando, setLocalizando] = useState<ItemEstoque>()
+  const nomes = useNomesLocalizacao()
   const { dados, carregando, falhou, recarregar } = useConsulta(consultarEstoque)
 
   const encontrados = (dados?.items ?? []).filter(
     (item) =>
       (!situacao || item.status === situacao) &&
-      combinaComBusca(busca, item.produtoId, [item.nomeProduto, item.codigo, item.categoria]),
+      combinaComBusca(busca, item.produtoId, [
+        item.nomeProduto,
+        item.codigo,
+        item.categoria,
+        textoLocal(item, nomes),
+      ]),
   )
   const { linhas, pagina, totalPaginas } = paginar(encontrados, paginaPedida)
   const criticos = (dados?.alertas ?? []).filter((item) => item.status === 'CRITICO')
@@ -55,6 +66,7 @@ export function Estoque() {
     { titulo: 'Produto', celula: (item) => <span className="font-medium">{item.nomeProduto}</span> },
     { titulo: 'Referência', celula: (item) => item.codigo },
     { titulo: 'Categoria', celula: (item) => item.categoria },
+    { titulo: 'Localização', celula: (item) => textoLocal(item, nomes) },
     { titulo: 'Quantidade', numerica: true, celula: (item) => item.quantidade },
     { titulo: 'Mínimo', numerica: true, celula: (item) => item.estoqueMinimo },
     { titulo: 'Situação', celula: (item) => <EtiquetaSituacao situacao={item.status} /> },
@@ -76,6 +88,12 @@ export function Estoque() {
           >
             <SlidersHorizontal aria-hidden className="size-4" /> Ajuste
           </Botao>
+          <BotaoIcone
+            icone={MapPin}
+            dica="Localização"
+            alvo={item.nomeProduto}
+            onClick={() => setLocalizando(item)}
+          />
           {item.status !== 'OK' && pode('/pedidos-compra') && (
             <BotaoIcone
               icone={ShoppingBag}
@@ -113,7 +131,7 @@ export function Estoque() {
             <Campo
               rotulo="Buscar"
               type="search"
-              placeholder="Nome, código, referência ou categoria"
+              placeholder="Nome, código, referência, categoria ou lugar"
               value={busca}
               onChange={(evento) => {
                 setBusca(evento.target.value)
@@ -168,6 +186,17 @@ export function Estoque() {
         )}
       </Cartao>
 
+      {localizando && (
+        <LocalizacaoModal
+          item={localizando}
+          nomes={nomes}
+          aoFechar={() => setLocalizando(undefined)}
+          aoSalvar={() => {
+            setLocalizando(undefined)
+            recarregar()
+          }}
+        />
+      )}
       {movimento && (
         <MovimentoModal
           {...movimento}

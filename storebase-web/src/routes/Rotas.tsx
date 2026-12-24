@@ -8,7 +8,9 @@ import { Lixeira } from '../pages/Lixeira'
 import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
+import { AnaliseClientes } from '../pages/AnaliseClientes'
 import { Clientes } from '../pages/Clientes'
+import { FichaCliente } from '../pages/FichaCliente'
 import { Configuracoes } from '../pages/Configuracoes'
 import { ContasPagar } from '../pages/ContasPagar'
 import { ContasReceber } from '../pages/ContasReceber'
@@ -67,6 +69,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/reajuste-precos': ReajustePrecos,
   '/inventario': Inventario,
   '/clientes': Clientes,
+  '/clientes/ficha': FichaCliente,
+  '/clientes/analise': AnaliseClientes,
   '/fornecedores': Fornecedores,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,

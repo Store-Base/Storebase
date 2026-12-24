@@ -1,6 +1,7 @@
 import JsBarcode from 'jsbarcode'
-import type { ModeloEtiquetaEntrada, Produto } from '../types'
+import type { ModeloEtiquetaEntrada, NomesLocalizacao, Produto } from '../types'
 import { formatarMoeda } from './formatadores'
+import { textoLocal } from './localizacao'
 
 /**
  * O desenho da etiqueta, em milímetros. A prévia da tela e o PDF usam o mesmo desenho,
@@ -93,6 +94,7 @@ export function desenharEtiqueta(
   produto: Produto,
   loja: string,
   medir: Medir,
+  nomesLocal?: NomesLocalizacao,
 ): Desenho {
   const util = modelo.largura - 2 * BORDA
   const base = modelo.fonte * MM_POR_PONTO
@@ -107,6 +109,7 @@ export function desenharEtiqueta(
   if (modelo.mostrarLoja && loja) juntar(loja, 1, base * 0.85)
   if (modelo.mostrarNome) juntar(produto.nome, 2, base, true)
   if (modelo.mostrarMarca && produto.marca) juntar(produto.marca, 1, base * 0.85)
+  if (modelo.mostrarLocalizacao) juntar(textoLocal(produto, nomesLocal), 1, base * 0.85)
   if (modelo.texto) juntar(modelo.texto, 1, base * 0.85)
   if (modelo.mostrarPreco) juntar(formatarMoeda(produto.precoVigente), 1, base * 1.8, true)
 

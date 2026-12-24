@@ -32,6 +32,9 @@ export type EntidadeAuditoria =
   | 'ORCAMENTO'
   | 'TAREFA'
   | 'CONFIGURACAO_AGENDA'
+  | 'CONFIGURACAO_LOCALIZACAO'
+  | 'CONFIGURACAO_APARENCIA'
+  | 'CONFIGURACAO_BACKUP'
 
 export type AcaoAuditoria =
   | 'CADASTRO'
@@ -48,6 +51,7 @@ export type AcaoAuditoria =
   | 'TRANSFERENCIA'
   | 'AUTORIZADA'
   | 'RESTAURACAO'
+  | 'JUNCAO'
 
 export type ValorAuditoria = string | number | boolean | null
 

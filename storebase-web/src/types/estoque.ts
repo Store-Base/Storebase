@@ -8,6 +8,9 @@ export interface ItemEstoque {
   quantidade: number
   estoqueMinimo: number
   status: SituacaoEstoque
+  corredor: string | null
+  prateleira: string | null
+  gaveta: string | null
 }
 
 export interface PosicaoEstoque {
