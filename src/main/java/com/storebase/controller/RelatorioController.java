@@ -1,16 +1,20 @@
 package com.storebase.controller;
 
+import com.storebase.model.Comparativo;
 import com.storebase.model.CurvaAbc;
 import com.storebase.model.Produto;
 import com.storebase.model.RelatorioVendas;
 import com.storebase.security.Acesso;
+import com.storebase.service.ComparativoService;
 import com.storebase.service.CurvaAbcService;
+import com.storebase.service.FuncionarioService;
 import com.storebase.service.RelatorioService;
 import com.storebase.service.RelatorioVendasService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -32,6 +36,23 @@ public class RelatorioController {
 
     @Autowired
     private CurvaAbcService curvaAbcService;
+
+    @Autowired
+    private ComparativoService comparativoService;
+
+    @Autowired
+    private FuncionarioService funcionarioService;
+
+    @GetMapping("/comparativo")
+    @PreAuthorize(Acesso.RELATORIO_COMPARATIVO)
+    public Comparativo compararLojas(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam(required = false) List<Integer> empresas,
+            Authentication usuario) {
+        return comparativoService.gerar(funcionarioService.buscarPorId(Integer.parseInt(usuario.getName())), empresas,
+                dataInicio, dataFim);
+    }
 
     @GetMapping("/vendas")
     @PreAuthorize(Acesso.RELATORIO_VENDAS)

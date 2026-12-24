@@ -30,7 +30,7 @@ public class AuditoriaService {
     /** Estoque e credito tem historico proprio; os outros sao controle interno. */
     private static final Set<String> IGNORADOS =
             Set.of("id", "quantidade_estoque", "saldo_credito", "versao_sessao", "trocar_senha",
-                    "ultimo_envio", "ultimo_erro", "esquema");
+                    "ultimo_envio", "ultimo_erro", "esquema", "conteudo", "logo");
 
     @Autowired
     private AuditoriaRepository auditoriaRepository;

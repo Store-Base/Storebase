@@ -32,8 +32,15 @@ final class EstoqueSql {
         return naLoja(produto, Contexto.loja());
     }
 
-    /** A tabela produto com a coluna estoque_na_loja, para usar no FROM. */
+    /** O minimo proprio da loja ou, sem ele, o do produto. */
+    static String minimoNaLoja(String produto, int loja) {
+        return "COALESCE((SELECT em.minimo FROM estoque_minimo_loja em WHERE em.produto_id = " + produto
+                + ".id AND em.loja_id = " + loja + "), " + produto + ".estoque_minimo)";
+    }
+
+    /** A tabela produto com as colunas estoque_na_loja e estoque_minimo_na_loja, para usar no FROM. */
     static String produtos() {
-        return "(SELECT pr.*, " + naLoja("pr") + " AS estoque_na_loja FROM produto pr) produto";
+        return "(SELECT pr.*, " + naLoja("pr") + " AS estoque_na_loja, " + minimoNaLoja("pr", Contexto.loja())
+                + " AS estoque_minimo_na_loja FROM produto pr) produto";
     }
 }

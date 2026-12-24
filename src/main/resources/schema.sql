@@ -768,3 +768,20 @@ CREATE TABLE IF NOT EXISTS ajuda_nota (
     tela VARCHAR(60) PRIMARY KEY,
     texto VARCHAR(2000) NOT NULL
 );
+
+-- M51 feature/personalizar-documentos: como o comprovante e o orcamento saem no papel, um modelo por empresa.
+-- revisao conta as gravacoes: a auditoria mostra quem mudou sem guardar o texto inteiro nem o logo.
+CREATE TABLE IF NOT EXISTS modelo_documento (
+    id INT PRIMARY KEY CHECK (id = 1),
+    revisao INT NOT NULL DEFAULT 1,
+    conteudo TEXT NOT NULL,
+    logo TEXT
+);
+
+-- M52 feature/estoque-minimo-por-loja: so as lojas com minimo proprio; sem linha, vale o do produto.
+CREATE TABLE IF NOT EXISTS estoque_minimo_loja (
+    produto_id INT NOT NULL REFERENCES produto(id),
+    loja_id INT NOT NULL REFERENCES loja(id),
+    minimo INT NOT NULL CHECK (minimo >= 0),
+    PRIMARY KEY (produto_id, loja_id)
+);

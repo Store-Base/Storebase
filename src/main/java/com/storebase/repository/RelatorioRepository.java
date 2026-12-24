@@ -69,6 +69,7 @@ public class RelatorioRepository {
         p.setQuantidadeEstoque(rs.getInt("estoque_na_loja"));
         p.setAtivo(rs.getBoolean("ativo"));
         p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
+        p.setEstoqueMinimoNaLoja(rs.getInt("estoque_minimo_na_loja"));
         return p;
     };
 
