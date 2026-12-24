@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.model.Autorizacao;
 import com.storebase.model.Produto;
 import com.storebase.model.VendaEspera;
 import com.storebase.repository.ProdutoRepository;
@@ -33,6 +34,9 @@ public class VendaEsperaService {
     @Autowired
     private ClienteService clienteService;
 
+    @Autowired
+    private AutorizacaoService autorizacaoService;
+
     public List<VendaEspera> listar() {
         return esperaRepository.listar();
     }
@@ -55,6 +59,15 @@ public class VendaEsperaService {
                 resumo.valorItens(), pedido.conteudo(), funcionarioId) == 0) {
             throw new IllegalArgumentException(JA_SAIU);
         }
+    }
+
+    /** Cancelada antes de virar venda: com a senha do gerente ligada, quem nao e administrador precisa dela. */
+    @Transactional
+    public void descartar(int id, Integer autorizacaoId, int funcionarioId, boolean administrador) {
+        if (!administrador && autorizacaoService.buscarConfiguracao().pede(Autorizacao.Acao.DESCARTAR_VENDA)) {
+            autorizacaoService.usar(autorizacaoId, Autorizacao.Acao.DESCARTAR_VENDA, funcionarioId, null, null, id, null);
+        }
+        concluir(id);
     }
 
     /** Descartada pela lista ou finalizada como venda. */

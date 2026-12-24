@@ -3,6 +3,7 @@ package com.storebase.repository;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.Cliente;
+import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
@@ -43,6 +44,7 @@ public class VendaRepository {
         v.setCanceladaEm(rs.getObject("cancelada_em", LocalDateTime.class));
         v.setCanceladaPor(rs.getString("cancelada_por"));
         v.setMotivoCancelamento(rs.getString("motivo_cancelamento"));
+        v.setValorRecebido(rs.getBigDecimal("valor_recebido"));
         int cId = rs.getInt("c_id");
         if (!rs.wasNull()) {
             Cliente c = new Cliente();
@@ -84,7 +86,7 @@ public class VendaRepository {
 
     private static final String SELECT_BASE =
             "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, v.observacoes, " +
-            "v.credito_usado, v.valor_devolvido, v.impostos_somados, v.cancelada_em, v.motivo_cancelamento, " +
+            "v.valor_recebido, v.credito_usado, v.valor_devolvido, v.impostos_somados, v.cancelada_em, v.motivo_cancelamento, " +
             "(SELECT nome FROM usuario WHERE id = v.cancelada_por) AS cancelada_por, " +
             "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
             "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
@@ -95,7 +97,7 @@ public class VendaRepository {
      * amarra pedido + itens fica em VendaService.registrarVenda (@Transactional).
      */
     public int inserirPedido(Venda venda) {
-        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes, credito_usado, impostos_somados) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes, credito_usado, impostos_somados, valor_recebido) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -114,6 +116,7 @@ public class VendaRepository {
             stmt.setString(9, venda.getObservacoes());
             stmt.setBigDecimal(10, venda.getCreditoUsado());
             stmt.setBigDecimal(11, venda.getImpostosSomados());
+            stmt.setBigDecimal(12, venda.getValorRecebido());
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
@@ -125,6 +128,26 @@ public class VendaRepository {
         jdbcTemplate.update(sql, vendaId, item.getProduto().getId(), item.getQuantidade(),
                 Dinheiro.dividir(item.getSubtotal(), item.getQuantidade()), item.getDescontoUnitario(),
                 item.getCfop(), item.getCst(), item.getImpostosSomados());
+    }
+
+    public void inserirPagamento(int vendaId, Venda.Pagamento pagamento) {
+        jdbcTemplate.update("INSERT INTO pagamento_venda (pedido_id, forma_pagamento, valor) VALUES (?, ?, ?)",
+                vendaId, pagamento.formaPagamento(), pagamento.valor());
+    }
+
+    /** Dinheiro primeiro: e dele que sai o troco e, na devolucao, o que volta antes. */
+    private List<Venda.Pagamento> carregarPagamentos(int vendaId) {
+        return jdbcTemplate.query("SELECT forma_pagamento, valor FROM pagamento_venda WHERE pedido_id = ? "
+                        + "ORDER BY (forma_pagamento <> 'DINHEIRO'), forma_pagamento",
+                (rs, rowNum) -> new Venda.Pagamento(rs.getString("forma_pagamento"), Dinheiro.ler(rs, "valor")),
+                vendaId);
+    }
+
+    private void completar(Venda venda) {
+        venda.setItens(carregarItens(venda.getId()));
+        if (FormaPagamento.VARIAS.equals(venda.getFormaPagamento())) {
+            venda.setPagamentos(carregarPagamentos(venda.getId()));
+        }
     }
 
     /** Quem chama ja travou e conferiu a venda (VendaService.cancelar). */
@@ -139,7 +162,7 @@ public class VendaRepository {
                 "JOIN usuario u ON v.usuario_id = u.id " +
                 "WHERE v.id = ?";
         Optional<Venda> venda = jdbcTemplate.query(sql, MAPPER, id).stream().findFirst();
-        venda.ifPresent(v -> v.setItens(carregarItens(v.getId())));
+        venda.ifPresent(this::completar);
         return venda;
     }
 
@@ -149,9 +172,7 @@ public class VendaRepository {
                 "JOIN usuario u ON v.usuario_id = u.id " +
                 "ORDER BY v.data DESC";
         List<Venda> lista = jdbcTemplate.query(sql, MAPPER);
-        for (Venda v : lista) {
-            v.setItens(carregarItens(v.getId()));
-        }
+        lista.forEach(this::completar);
         return lista;
     }
 
@@ -161,9 +182,7 @@ public class VendaRepository {
                 "JOIN usuario u ON v.usuario_id = u.id " +
                 "WHERE v.cliente_id = ? ORDER BY v.data DESC";
         List<Venda> lista = jdbcTemplate.query(sql, MAPPER, clienteId);
-        for (Venda v : lista) {
-            v.setItens(carregarItens(v.getId()));
-        }
+        lista.forEach(this::completar);
         return lista;
     }
 

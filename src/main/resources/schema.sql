@@ -826,3 +826,51 @@ CREATE TABLE IF NOT EXISTS item_transferencia_empresa (
     quantidade INT NOT NULL CHECK (quantidade > 0),
     PRIMARY KEY (transferencia_id, produto_id)
 );
+
+-- M57 feature/central-de-atalhos: so as teclas trocadas; sem linha, vale a padrao (model/Atalho.java).
+CREATE TABLE IF NOT EXISTS atalho (
+    acao VARCHAR(40) PRIMARY KEY,
+    tecla VARCHAR(20) NOT NULL
+);
+
+-- M58 feature/senha-do-gerente: o que pede a senha, quem pode dar e cada autorizacao dada. A autorizacao vale uma
+-- vez: usada_em marca o uso. Desligado, o comportamento e o de antes.
+CREATE TABLE IF NOT EXISTS configuracao_autorizacao (
+    id INT PRIMARY KEY CHECK (id = 1),
+    desconto BOOLEAN NOT NULL,
+    cancelar_venda BOOLEAN NOT NULL,
+    cancelar_item BOOLEAN NOT NULL,
+    descartar_venda BOOLEAN NOT NULL
+);
+CREATE TABLE IF NOT EXISTS autorizador (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id)
+);
+CREATE TABLE IF NOT EXISTS autorizacao (
+    id SERIAL PRIMARY KEY,
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    acao VARCHAR(30) NOT NULL,
+    solicitante_id INT NOT NULL REFERENCES usuario(id),
+    autorizador_id INT NOT NULL REFERENCES usuario(id),
+    motivo VARCHAR(255) NOT NULL,
+    detalhe VARCHAR(500),
+    -- o que foi autorizado: outra venda, outro desconto ou outro item pede nova senha
+    chave VARCHAR(2000) NOT NULL,
+    pedido_id INT REFERENCES pedido(id),
+    usada_em TIMESTAMP
+);
+
+-- M59 feature/varias-formas-de-pagamento: so a venda paga em mais de uma forma tem linhas aqui, e o pedido fica com
+-- forma_pagamento VARIAS. valor_recebido e o dinheiro entregue pelo cliente, para o troco.
+CREATE TABLE IF NOT EXISTS pagamento_venda (
+    pedido_id INT NOT NULL REFERENCES pedido(id),
+    forma_pagamento VARCHAR(30) NOT NULL,
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
+    PRIMARY KEY (pedido_id, forma_pagamento)
+);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS valor_recebido DECIMAL(12,2);
+
+-- M60 feature/foto-do-produto: em tabela a parte, para nao pesar nas listas.
+CREATE TABLE IF NOT EXISTS produto_foto (
+    produto_id INT PRIMARY KEY REFERENCES produto(id),
+    imagem TEXT NOT NULL
+);

@@ -71,23 +71,32 @@ public class DescontoService {
      * @param informado desconto total enviado; com o desconto por item, pode vir zerado ou com a soma dos itens
      */
     public BigDecimal conferir(BigDecimal informado, List<Item> itens) {
+        return conferir(informado, itens, false);
+    }
+
+    /** @param autorizado com a senha do gerente, o limite da categoria nao vale */
+    public BigDecimal conferir(BigDecimal informado, List<Item> itens, boolean autorizado) {
         BigDecimal nosItens = somar(itens);
         if (!configuracaoRepository.descontoPorItem()) {
             if (nosItens.signum() > 0) {
                 throw new IllegalArgumentException("O desconto da loja é no total da venda, e não por item.");
             }
-            conferirLimites(informado, itens);
+            conferirLimites(informado, itens, autorizado);
             return informado;
         }
         if (informado.signum() != 0 && informado.compareTo(nosItens) != 0) {
             throw new IllegalArgumentException("O desconto da loja é por item, e não no total da venda.");
         }
-        conferirLimites(Dinheiro.ZERO, itens);
+        conferirLimites(Dinheiro.ZERO, itens, autorizado);
         return nosItens;
     }
 
     /** @param noTotal parte do desconto que nao esta em nenhum item */
     public void conferirLimites(BigDecimal noTotal, List<Item> itens) {
+        conferirLimites(noTotal, itens, false);
+    }
+
+    private void conferirLimites(BigDecimal noTotal, List<Item> itens, boolean autorizado) {
         BigDecimal somaItens = Dinheiro.somar(itens,
                 item -> Dinheiro.vezes(item.precoUnitario(), item.quantidade()));
         CondicaoPagamento.validarDesconto(noTotal, somaItens);
@@ -97,7 +106,7 @@ public class DescontoService {
                         + " deve ficar entre zero e o preço do produto.");
             }
         }
-        if (noTotal.signum() == 0 && somar(itens).signum() == 0) {
+        if (autorizado || (noTotal.signum() == 0 && somar(itens).signum() == 0)) {
             return;
         }
 

@@ -64,8 +64,12 @@ public class AuditoriaRepository {
                     'Venda ' || lpad(p.id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'FINALIZADA',
                     jsonb_build_array(
                         jsonb_build_object('campo', 'valor', 'depois', p.valor_total),
-                        jsonb_build_object('campo', 'forma', 'depois', COALESCE((SELECT f.nome FROM forma_pagamento f
-                            WHERE f.codigo = p.forma_pagamento), p.forma_pagamento)),
+                        jsonb_build_object('campo', 'forma', 'depois', CASE WHEN p.forma_pagamento = 'VARIAS'
+                            THEN (SELECT string_agg(COALESCE(f.nome, g.forma_pagamento), ' + ' ORDER BY 1)
+                                FROM pagamento_venda g LEFT JOIN forma_pagamento f ON f.codigo = g.forma_pagamento
+                                WHERE g.pedido_id = p.id)
+                            ELSE COALESCE((SELECT f.nome FROM forma_pagamento f
+                                WHERE f.codigo = p.forma_pagamento), p.forma_pagamento) END),
                         jsonb_build_object('campo', 'itens', 'depois', (SELECT string_agg(i.quantidade || 'x ' || pr.nome,
                             ', ' ORDER BY pr.nome) FROM item_pedido i JOIN produto pr ON pr.id = i.produto_id
                             WHERE i.pedido_id = p.id)))
@@ -117,6 +121,18 @@ public class AuditoriaRepository {
                                 ELSE 'Lançado à mão' END,
                             m.observacao)))
                 FROM movimento_credito m JOIN cliente c ON c.id = m.cliente_id
+                UNION ALL
+                SELECT a.id * 10 + 6, a.data, a.solicitante_id, 'AUTORIZACAO', a.id::text,
+                    CASE a.acao WHEN 'DESCONTO' THEN 'Desconto acima do limite'
+                        WHEN 'CANCELAR_VENDA' THEN 'Cancelamento de venda registrada'
+                        WHEN 'CANCELAR_ITEM' THEN 'Retirada de item da venda'
+                        ELSE 'Cancelamento de venda não finalizada' END
+                        || COALESCE(', venda ' || lpad(a.pedido_id::text, 6, '0'), ''), 'AUTORIZADA',
+                    jsonb_build_array(
+                        jsonb_build_object('campo', 'autorizador', 'depois', g.nome),
+                        jsonb_build_object('campo', 'motivo', 'depois', a.motivo),
+                        jsonb_build_object('campo', 'detalhe', 'depois', a.detalhe))
+                FROM autorizacao a JOIN usuario g ON g.id = a.autorizador_id
             ) r LEFT JOIN usuario u ON u.id = r.usuario_id) registros""";
 
     /** Do mais novo para o mais antigo. */

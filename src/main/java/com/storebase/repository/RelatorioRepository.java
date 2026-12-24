@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -85,6 +86,7 @@ public class RelatorioRepository {
                      "ORDER BY v.data DESC, v.id DESC";
         List<Venda> vendas = jdbcTemplate.query(sql, VENDA_MAPPER, Date.valueOf(dataInicio), Date.valueOf(dataFim));
         carregarItens(vendas, dataInicio, dataFim);
+        carregarPagamentos(vendas, dataInicio, dataFim);
         return vendas;
     }
 
@@ -111,6 +113,17 @@ public class RelatorioRepository {
             item.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
             venda.getItens().add(item);
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
+    }
+
+    private void carregarPagamentos(List<Venda> vendas, LocalDate dataInicio, LocalDate dataFim) {
+        Map<Integer, List<Venda.Pagamento>> porId = new HashMap<>();
+        jdbcTemplate.query("SELECT g.pedido_id, g.forma_pagamento, g.valor FROM pagamento_venda g "
+                        + "JOIN pedido v ON g.pedido_id = v.id WHERE DATE(v.data) BETWEEN ? AND ? "
+                        + "ORDER BY g.pedido_id, g.forma_pagamento",
+                (RowCallbackHandler) rs -> porId.computeIfAbsent(rs.getInt("pedido_id"), id -> new ArrayList<>())
+                        .add(new Venda.Pagamento(rs.getString("forma_pagamento"), Dinheiro.ler(rs, "valor"))),
+                Date.valueOf(dataInicio), Date.valueOf(dataFim));
+        vendas.forEach(venda -> venda.setPagamentos(porId.get(venda.getId())));
     }
 
     public List<Produto> listarEstoque() {

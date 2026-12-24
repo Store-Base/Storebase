@@ -6,18 +6,40 @@ import com.storebase.model.Pagina;
 import com.storebase.model.Produto;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.security.Acesso;
+import com.storebase.service.ProdutoFotoService;
 import com.storebase.service.ProdutoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.List;
 
 @RestController
 @RequestMapping("/produtos")
 @PreAuthorize(Acesso.PRODUTOS)
 public class ProdutoController {
+
+    @Autowired
+    private ProdutoFotoService fotoService;
+
+    /** @param imagem PNG ou JPEG em data URL; nula, sem foto */
+    public record Foto(String imagem) {
+    }
+
+    @GetMapping("/{id}/foto")
+    @PreAuthorize(Acesso.LER_PRODUTOS)
+    public Foto buscarFoto(@PathVariable int id) {
+        return new Foto(fotoService.buscar(id));
+    }
+
+    @PutMapping("/{id}/foto")
+    @PreAuthorize(Acesso.PRODUTOS)
+    public ResponseEntity<Void> salvarFoto(@PathVariable int id, @RequestBody Foto foto) {
+        fotoService.salvar(id, foto.imagem());
+        return ResponseEntity.noContent().build();
+    }
 
     @Autowired
     private ProdutoService produtoService;
@@ -69,7 +91,7 @@ public class ProdutoController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> cadastrar(@RequestBody Produto produto) {
+    public ResponseEntity<Map<String, Integer>> cadastrar(@RequestBody Produto produto) {
         // Kit e variacao tem rotas proprias.
         produto.setKit(false);
         produto.setModeloId(null);
@@ -77,7 +99,8 @@ public class ProdutoController {
         produto.setTamanho(null);
         produto.setCor(null);
         produtoService.cadastrar(produto);
-        return ResponseEntity.status(201).build();
+        // O numero do produto, para a tela gravar a foto dele em seguida.
+        return ResponseEntity.status(201).body(Map.of("id", produto.getId()));
     }
 
     @PutMapping("/{id}")

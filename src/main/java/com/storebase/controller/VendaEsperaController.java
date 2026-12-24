@@ -3,6 +3,7 @@ package com.storebase.controller;
 import com.storebase.model.VendaEspera;
 import com.storebase.security.Acesso;
 import com.storebase.service.VendaEsperaService;
+import com.storebase.util.UsuarioAtual;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -23,7 +25,7 @@ import java.util.Map;
 /** Guardar e de quem vende; ver, retomar e descartar pede tambem a tela das nao finalizadas. */
 @RestController
 @RequestMapping("/vendas/espera")
-@PreAuthorize(Acesso.VENDAS)
+@PreAuthorize(Acesso.VENDER)
 public class VendaEsperaController {
 
     @Autowired
@@ -58,8 +60,10 @@ public class VendaEsperaController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize(Acesso.VENDAS_ESPERA)
-    public ResponseEntity<Void> descartar(@PathVariable int id) {
-        esperaService.concluir(id);
+    public ResponseEntity<Void> descartar(@PathVariable int id,
+                                          @RequestParam(required = false) Integer autorizacaoId,
+                                          Authentication usuario) {
+        esperaService.descartar(id, autorizacaoId, Integer.parseInt(usuario.getName()), UsuarioAtual.ehAdministrador(usuario));
         return ResponseEntity.noContent().build();
     }
 }
