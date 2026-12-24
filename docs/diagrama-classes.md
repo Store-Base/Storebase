@@ -213,6 +213,9 @@ classDiagram
         Double taxaJuros
         String status
         double impostosSomados
+        String motivoPerda
+        String observacaoPerda
+        String perdidoEm
     }
     class ItemOrcamento {
         int orcamentoId
@@ -250,6 +253,21 @@ classDiagram
     Caixa_Movimento "*" ..> "0..1" Venda
     Caixa_Movimento "*" ..> "0..1" Devolucao
     RegistroAuditoria "*" ..> "0..1" Funcionario
+    class MotivoPerda {
+        int id
+        String nome
+        boolean ativo
+    }
+    class MensagemChat {
+        long id
+        int deId
+        int paraId
+        LocalDateTime enviadaEm
+        boolean lida
+        byte[] conteudo
+    }
+    Orcamento "*" ..> "0..1" MotivoPerda
+    MensagemChat "*" ..> "2" Funcionario : de e para
 ```
 
 ## Compras, financeiro, etiquetas e NFC-e
