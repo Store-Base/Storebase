@@ -1,4 +1,4 @@
-import { Ban, Download, Undo2 } from 'lucide-react'
+import { Ban, Download, Send, Undo2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import type { ItemVenda, TributosVenda, Venda } from '../../types'
 import { textoCodigos } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
+import { EnviarModal } from '../envio/EnviarModal'
 import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { CancelarVendaModal } from './CancelarVendaModal'
 import { NfceDaVenda } from './NfceDaVenda'
@@ -82,6 +83,7 @@ export function DetalheVendaModal({
   const { pode } = useAcesso()
   const [cancelando, setCancelando] = useState(false)
   const [baixando, setBaixando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
   async function baixar(vendaCarregada: Venda, tributosGravados: TributosVenda) {
     setBaixando(true)
@@ -127,6 +129,11 @@ export function DetalheVendaModal({
                 <Undo2 aria-hidden className="size-4" /> Devolver itens
               </Botao>
             )}
+          {venda && tributos && (
+            <Botao variante="secundario" onClick={() => setEnviando(true)}>
+              <Send aria-hidden className="size-4" /> Enviar
+            </Botao>
+          )}
           {venda && tributos && (
             <Botao carregando={baixando} onClick={() => void baixar(venda, tributos)}>
               <Download aria-hidden className="size-4" /> Baixar comprovante
@@ -194,6 +201,22 @@ export function DetalheVendaModal({
             </section>
           )}
         </div>
+      )}
+      {venda && tributos && enviando && (
+        <EnviarModal
+          tipo="vendas"
+          id={venda.id}
+          clienteId={venda.cliente?.id ?? null}
+          total={venda.total}
+          gerar={async () =>
+            (await import('../../utils/pdf/comprovante')).gerarComprovante(
+              venda,
+              tributos,
+              textoPagamento(venda, nomeForma),
+            )
+          }
+          aoFechar={() => setEnviando(false)}
+        />
       )}
       {venda && cancelando && (
         <CancelarVendaModal

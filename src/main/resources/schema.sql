@@ -710,3 +710,61 @@ CREATE TABLE IF NOT EXISTS item_inventario (
     sistema INT NOT NULL,
     PRIMARY KEY (inventario_id, produto_id)
 );
+
+-- M49 feature/ordem-de-servico. O preco da peca e o do dia em que ela entrou na ordem. Ao entregar, as pecas viram
+-- uma venda (pedido_id) e a mao de obra vira conta a receber (conta_receber_id).
+CREATE TABLE IF NOT EXISTS ordem_servico (
+    id SERIAL PRIMARY KEY,
+    loja_id INT NOT NULL DEFAULT 1 REFERENCES loja(id),
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    equipamento VARCHAR(160) NOT NULL,
+    defeito VARCHAR(1000) NOT NULL,
+    servico VARCHAR(1000),
+    observacoes VARCHAR(1000),
+    tecnico_id INT REFERENCES usuario(id),
+    previsao DATE,
+    valor_servico DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (valor_servico >= 0),
+    status VARCHAR(20) NOT NULL DEFAULT 'ABERTA'
+        CHECK (status IN ('ABERTA', 'EM_ANDAMENTO', 'AGUARDANDO', 'PRONTA', 'ENTREGUE', 'CANCELADA')),
+    aberta_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    aberta_por INT NOT NULL REFERENCES usuario(id),
+    encerrada_em TIMESTAMP,
+    encerrada_por INT REFERENCES usuario(id),
+    pedido_id INT REFERENCES pedido(id),
+    conta_receber_id INT REFERENCES conta_receber(id)
+);
+CREATE TABLE IF NOT EXISTS item_ordem_servico (
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    preco_unitario DECIMAL(10,2) NOT NULL CHECK (preco_unitario >= 0),
+    PRIMARY KEY (ordem_id, produto_id)
+);
+
+-- M50 feature/atendimento: alertas do Dashboard, textos das mensagens, envios por e-mail e notas da ajuda.
+CREATE TABLE IF NOT EXISTS configuracao_atendimento (
+    id INT PRIMARY KEY CHECK (id = 1),
+    alerta_receber BOOLEAN NOT NULL,
+    alerta_pagar BOOLEAN NOT NULL,
+    alerta_estoque BOOLEAN NOT NULL,
+    alerta_orcamentos BOOLEAN NOT NULL,
+    alerta_ordens BOOLEAN NOT NULL,
+    dias_contas INT NOT NULL CHECK (dias_contas BETWEEN 0 AND 90),
+    dias_orcamentos INT NOT NULL CHECK (dias_orcamentos BETWEEN 0 AND 90),
+    mensagem_orcamento VARCHAR(1000) NOT NULL,
+    mensagem_venda VARCHAR(1000) NOT NULL,
+    mensagem_ordem VARCHAR(1000) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS envio (
+    id BIGSERIAL PRIMARY KEY,
+    tipo VARCHAR(20) NOT NULL,
+    documento_id INT NOT NULL,
+    destino VARCHAR(255) NOT NULL,
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_envio_documento ON envio (tipo, documento_id);
+CREATE TABLE IF NOT EXISTS ajuda_nota (
+    tela VARCHAR(60) PRIMARY KEY,
+    texto VARCHAR(2000) NOT NULL
+);

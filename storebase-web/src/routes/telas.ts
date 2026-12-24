@@ -15,6 +15,7 @@ import {
   UserCheck,
   Users,
   Wallet,
+  Wrench,
 } from 'lucide-react'
 import type { CodigoTela, Sessao } from '../types'
 
@@ -121,6 +122,12 @@ export const TELAS: Tela[] = [
     titulo: 'Orçamentos',
     codigo: 'ORCAMENTOS',
     icone: FileText,
+  },
+  {
+    caminho: '/ordens-servico',
+    titulo: 'Ordens de serviço',
+    codigo: 'ORDENS_SERVICO',
+    icone: Wrench,
   },
   {
     caminho: '/vendas',

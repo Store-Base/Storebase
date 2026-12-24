@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ConfiguracaoAtendimento } from '../components/configuracoes/ConfiguracaoAtendimento'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
@@ -7,6 +8,7 @@ import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/Configuraca
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
 import { Cartao, ResultadoConsulta } from '../components/ui'
+import { buscarAtendimento } from '../services/atendimento'
 import { buscarAvisoEstoque } from '../services/avisoEstoque'
 import { buscarConfiguracaoVenda } from '../services/configuracaoVenda'
 import { buscarEmitente } from '../services/emitente'
@@ -44,6 +46,11 @@ export function Configuracoes() {
               aoSalvar={() => setVersaoAviso(versaoAviso + 1)}
             />
           )}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Alertas do Dashboard e mensagens ao cliente">
+        <ResultadoConsulta consultar={buscarAtendimento}>
+          {({ configuracao }) => <ConfiguracaoAtendimento inicial={configuracao} />}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Dados fiscais e regime da loja">

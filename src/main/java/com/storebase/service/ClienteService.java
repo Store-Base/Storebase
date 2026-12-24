@@ -19,6 +19,7 @@ import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ContaReceberRepository;
 import com.storebase.repository.VendaRepository;
+import com.storebase.repository.OrdemServicoRepository;
 import com.storebase.util.DocumentoUtil;
 
 @Service
@@ -38,6 +39,9 @@ public class ClienteService {
             .map(RegimeTributario::name).collect(Collectors.toSet());
     private static final int TAMANHO_CNAE = 7;
     private static final int TAMANHO_INSCRICAO_MUNICIPAL = 15; // campo IM da NF-e
+
+    @Autowired
+    private OrdemServicoRepository ordemRepository;
 
     @Autowired
     private ContaReceberRepository contaReceberRepository;
@@ -93,6 +97,9 @@ public class ClienteService {
         if (contaReceberRepository.clienteDeve(id)) {
             throw new IllegalArgumentException(
                     "Este cliente tem conta em aberto. Receba ou cancele a conta antes de excluir.");
+        }
+        if (ordemRepository.clienteTemOrdem(id)) {
+            throw new IllegalArgumentException("Este cliente tem ordem de serviço e não pode ser excluído.");
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CLIENTE, id);
         clienteRepository.deletar(id);

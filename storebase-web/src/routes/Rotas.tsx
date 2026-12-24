@@ -27,6 +27,7 @@ import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
+import { OrdensServico } from '../pages/OrdensServico'
 import { PedidosCompra } from '../pages/PedidosCompra'
 import { Produtos } from '../pages/Produtos'
 import { Transferencias } from '../pages/Transferencias'
@@ -61,6 +62,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/fornecedores': Fornecedores,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,
+  '/ordens-servico': OrdensServico,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
   '/devolucoes': Devolucoes,

@@ -15,6 +15,7 @@ import {
   Vazio,
 } from '../components/ui'
 import { DetalheVendaModal } from '../components/vendas/DetalheVendaModal'
+import { useParametro } from '../hooks/useParametro'
 import { useConsulta } from '../hooks/useConsulta'
 import { useFormasPagamento } from '../hooks/useFormasPagamento'
 import { useLocal } from '../hooks/useLocal'
@@ -35,7 +36,9 @@ export function Vendas() {
   const [formaPagamento, setFormaPagamento] = useState('')
   const [cliente, setCliente] = useState('')
   const [paginaPedida, setPaginaPedida] = useState(0)
-  const [detalhe, setDetalhe] = useState<number>()
+  const [detalhe, setDetalhe] = useState<number | undefined>(
+    Number(useParametro('abrir')) || undefined,
+  )
 
   const consultar = useCallback(
     () =>

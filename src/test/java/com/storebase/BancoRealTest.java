@@ -823,6 +823,98 @@ class BancoRealTest {
         conferirMovimentacoes();
     }
 
+    @Test
+    @Order(6)
+    void atendimentoDaVersao32() throws Exception {
+        empresa = null;
+        loja = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        criar("/produtos", produto("OS-1", 50, ""));
+        int peca = ultimo("produto");
+        int cliente = jdbc.queryForObject("SELECT MIN(id) FROM cliente", Integer.class);
+        String ontem = LocalDate.now().minusDays(1).toString();
+        String ordem = "{\"clienteId\":" + cliente + ",\"equipamento\":\"Notebook\",\"defeito\":\"Não liga\","
+                + "\"previsao\":\"" + ontem + "\",\"valorServico\":80,\"itens\":[{\"produtoId\":" + peca
+                + ",\"quantidade\":2}]}";
+        criar("/ordens-servico", ordem);
+        int id = ultimo("ordem_servico");
+        assertEquals(180.0, JsonPath.<Double>read(ler("/ordens-servico/" + id), "$.total"));
+        ler("/ordens-servico");
+        ler("/ordens-servico/tecnicos");
+
+        // O preco da peca fica o combinado, mesmo que o produto mude.
+        alterar("/produtos/" + peca, produto("OS-1", 70, ""));
+        alterar("/ordens-servico/" + id, ordem);
+        assertEquals(180.0, JsonPath.<Double>read(ler("/ordens-servico/" + id), "$.total"));
+
+        assertTrue(ler("/alertas").contains("ORDENS_ATRASADAS"));
+        chamar(HttpMethod.PATCH, "/ordens-servico/" + id + "/status?status=PRONTA", null, 2);
+        assertTrue(ler("/alertas").contains("ORDENS_PRONTAS"));
+        chamar(HttpMethod.PATCH, "/ordens-servico/" + id + "/status?status=ENTREGUE", null, 400);
+
+        // Forma inexistente desfaz tudo: nem venda, nem conta.
+        int vendas = contar("pedido");
+        int contas = contar("conta_receber");
+        chamar(HttpMethod.POST, "/ordens-servico/" + id + "/entrega",
+                "{\"formaPagamento\":\"NADA\",\"maoDeObraRecebida\":true}", 400);
+        assertEquals(vendas, contar("pedido"));
+        assertEquals(contas, contar("conta_receber"));
+
+        int antes = estoque(peca);
+        String entregue = chamar(HttpMethod.POST, "/ordens-servico/" + id + "/entrega",
+                "{\"formaPagamento\":\"PIX\",\"maoDeObraRecebida\":true}", 200);
+        assertEquals("ENTREGUE", JsonPath.read(entregue, "$.status"));
+        assertEquals(antes - 2, estoque(peca));
+        int venda = JsonPath.read(entregue, "$.pedidoId");
+        int conta = JsonPath.read(entregue, "$.contaReceberId");
+        assertEquals(100.0, JsonPath.<Double>read(ler("/vendas/" + venda), "$.itens[0].subtotal"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM conta_receber WHERE id = ? AND valor_pago < valor",
+                Integer.class, conta));
+        chamar(HttpMethod.POST, "/ordens-servico/" + id + "/entrega", "{\"formaPagamento\":\"PIX\"}", 400);
+        chamar(HttpMethod.DELETE, "/clientes/" + cliente, null, 400);
+        conferirMovimentacoes();
+
+        // Mao de obra a prazo, sem pecas: so a conta, em aberto, que aparece no alerta.
+        criar("/ordens-servico", "{\"clienteId\":" + cliente + ",\"equipamento\":\"TV\",\"defeito\":\"Imagem\","
+                + "\"valorServico\":30,\"itens\":[]}");
+        chamar(HttpMethod.POST, "/ordens-servico/" + ultimo("ordem_servico") + "/entrega",
+                "{\"maoDeObraRecebida\":false,\"vencimento\":\"" + HOJE + "\"}", 200);
+        assertTrue(ler("/alertas").contains("RECEBER_VENCENDO"));
+
+        // Busca: acha em cada lugar, e o codigo com um digito tambem.
+        List<String> tipos = JsonPath.read(ler("/busca?q=notebook"), "$[*].tipo");
+        assertTrue(tipos.contains("ORDEM"), tipos.toString());
+        assertTrue(ler("/busca?q=os-1").contains("PRODUTO"));
+        ler("/busca?q=teste");
+        ler("/busca?q=1");
+
+        // Configuracao e notas da ajuda
+        String configuracao = "{\"alertaReceber\":false,\"alertaPagar\":true,\"alertaEstoque\":true,"
+                + "\"alertaOrcamentos\":true,\"alertaOrdens\":false,\"diasContas\":10,\"diasOrcamentos\":5,"
+                + "\"mensagemOrcamento\":\"a\",\"mensagemVenda\":\"b\",\"mensagemOrdem\":\"c\"}";
+        alterar("/atendimento/configuracao", configuracao);
+        alterar("/atendimento/configuracao", configuracao);
+        assertEquals(10, JsonPath.<Integer>read(ler("/atendimento/configuracao"), "$.configuracao.diasContas"));
+        String alertas = ler("/alertas");
+        assertTrue(!alertas.contains("RECEBER") && !alertas.contains("ORDENS"), alertas);
+        alterar("/ajuda/notas", "{\"tela\":\"/ordens-servico\",\"texto\":\"Pedir a senha do aparelho\"}");
+        assertTrue(ler("/ajuda/notas").contains("senha do aparelho"));
+        alterar("/ajuda/notas", "{\"tela\":\"/ordens-servico\",\"texto\":\"\"}");
+        assertEquals("[]", ler("/ajuda/notas"));
+        ler("/envios/ordens-servico/" + id);
+        chamar(HttpMethod.POST, "/envios/ordens-servico/" + id,
+                "{\"destino\":\"a@b.com\",\"mensagem\":\"x\",\"arquivo\":\"JVBERi0=\"}", 400); // sem servidor de e-mail
+
+        empresa = 2;
+        for (String rota : List.of("/ordens-servico", "/alertas", "/busca?q=teste", "/atendimento/configuracao",
+                "/ajuda/notas")) {
+            ler(rota);
+        }
+        empresa = null;
+        subirDeNovo();
+    }
+
     private void conferirKits() throws Exception {
         criar("/produtos", produto("K-A", 10, ""));
         int a = ultimo("produto");

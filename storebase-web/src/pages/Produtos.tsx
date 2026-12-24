@@ -20,6 +20,7 @@ import {
   Vazio,
 } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
+import { useParametro } from '../hooks/useParametro'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import {
   buscarProduto,
@@ -33,6 +34,7 @@ import { formatarCodigo, formatarMoeda } from '../utils/formatadores'
 
 export function Produtos() {
   const [inativos, setInativos] = useState(false)
+  const buscaPedida = useParametro('busca')
   /** Produto em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Produto | 'novo'>()
   const [historico, setHistorico] = useState<Produto>()
@@ -43,7 +45,10 @@ export function Produtos() {
   const navegar = useNavigate()
 
   const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
-    useListaPaginada(inativos ? listarPaginaProdutosInativos : listarPaginaProdutos)
+    useListaPaginada(
+      inativos ? listarPaginaProdutosInativos : listarPaginaProdutos,
+      buscaPedida,
+    )
 
   async function editar(id: number) {
     try {

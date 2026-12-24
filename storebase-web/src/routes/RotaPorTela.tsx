@@ -1,12 +1,19 @@
 import { Lock } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Carregando, Vazio } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
 import type { Tela } from './telas'
 
 export function RotaPorTela({ tela, children }: { tela: Tela; children: ReactNode }) {
   const { pode, carregandoRegime } = useAcesso()
-  if (pode(tela.caminho)) return children
+  const [parametros] = useSearchParams()
+  // Um novo pedido da busca geral recomeça a tela, mesmo que ela já esteja aberta.
+  if (pode(tela.caminho)) {
+    return (
+      <Fragment key={`${parametros.get('busca')} ${parametros.get('abrir')}`}>{children}</Fragment>
+    )
+  }
   if (tela.regimeCaixa && carregandoRegime) return <Carregando />
   return (
     <Vazio
