@@ -68,3 +68,19 @@ CREATE TABLE IF NOT EXISTS execucao_backup (
     erro VARCHAR(500),
     usuario_id INT REFERENCES usuario(id)
 );
+
+-- M73 feature/chat: conversa entre duas pessoas, de qualquer empresa. O conteudo vai cifrado (AES-GCM) com uma chave
+-- que fica num arquivo fora do banco e do backup. chat_desde e marcado quando outra pessoa troca a senha de alguem:
+-- as mensagens anteriores deixam de aparecer para quem entra com a senha nova.
+CREATE TABLE IF NOT EXISTS mensagem_chat (
+    id BIGSERIAL PRIMARY KEY,
+    de_id INT NOT NULL REFERENCES usuario(id),
+    para_id INT NOT NULL REFERENCES usuario(id),
+    enviada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    lida_em TIMESTAMP,
+    conteudo BYTEA NOT NULL,
+    CHECK (de_id <> para_id)
+);
+CREATE INDEX IF NOT EXISTS ix_mensagem_chat_de ON mensagem_chat (de_id, para_id, id);
+CREATE INDEX IF NOT EXISTS ix_mensagem_chat_para ON mensagem_chat (para_id, de_id, id);
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS chat_desde TIMESTAMP;
