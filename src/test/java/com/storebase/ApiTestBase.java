@@ -95,6 +95,10 @@ public abstract class ApiTestBase {
     @MockitoBean
     protected AgendaRepository agendaRepository;
     @MockitoBean
+    protected com.storebase.repository.QuadroRepository quadroRepository;
+    @MockitoBean
+    protected com.storebase.repository.IntegracaoRepository integracaoRepository;
+    @MockitoBean
     protected FavoritoRepository favoritoRepository;
     @MockitoBean
     protected com.storebase.repository.PlanoContaRepository planoContaRepository;

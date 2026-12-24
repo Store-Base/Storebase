@@ -1,0 +1,130 @@
+package com.storebase;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Um Notion e um Google de mentira, so com o que o sistema chama. Nada sai para a internet. */
+class ServicosDeFora {
+
+    static final String BANCO = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    static final String FONTE = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    private final ObjectMapper json = new ObjectMapper();
+    final Map<String, Map<String, Object>> paginas = new ConcurrentHashMap<>();
+    final Map<String, Map<String, Object>> eventos = new ConcurrentHashMap<>();
+    final List<String> chamadas = new ArrayList<>();
+    private int contador;
+    private final HttpServer servidor;
+
+    ServicosDeFora() {
+        try {
+            servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        servidor.createContext("/", this::atender);
+        servidor.start();
+    }
+
+    String endereco() {
+        return "http://127.0.0.1:" + servidor.getAddress().getPort();
+    }
+
+    void parar() {
+        servidor.stop(0);
+    }
+
+    @SuppressWarnings("unchecked")
+    private synchronized void atender(HttpExchange troca) throws IOException {
+        String caminho = troca.getRequestURI().getPath();
+        String metodo = troca.getRequestMethod();
+        String corpo = new String(troca.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        chamadas.add(metodo + " " + caminho);
+        Map<String, Object> pedido = corpo.startsWith("{") ? json.readValue(corpo, Map.class) : Map.of();
+        String ultimo = URLDecoder.decode(caminho.substring(caminho.lastIndexOf('/') + 1), StandardCharsets.UTF_8);
+        Object resposta = Map.of();
+        int status = 200;
+
+        if (caminho.startsWith("/v1/databases")) {
+            resposta = Map.of("id", BANCO, "data_sources", List.of(Map.of("id", FONTE)));
+        } else if (caminho.equals("/v1/data_sources/" + FONTE)) {
+            resposta = Map.of("properties", Map.of("Tarefa", Map.of("type", "title"), "Coluna",
+                    Map.of("type", "select"), "Prazo", Map.of("type", "date"), "Prioridade", Map.of("type", "select"),
+                    "Etiquetas", Map.of("type", "multi_select"), "Descrição", Map.of("type", "rich_text"),
+                    "Ligado a", Map.of("type", "rich_text")));
+        } else if (caminho.endsWith("/query")) {
+            resposta = Map.of("results", paginas.values().stream()
+                    .filter(p -> !Boolean.TRUE.equals(p.get("in_trash"))).toList(), "has_more", false);
+        } else if (caminho.equals("/v1/pages")) {
+            String id = "pagina" + ++contador;
+            paginas.put(id, pagina(id, (Map<String, Object>) pedido.get("properties")));
+            resposta = paginas.get(id);
+        } else if (caminho.startsWith("/v1/pages/")) {
+            Map<String, Object> pagina = paginas.get(ultimo);
+            if (metodo.equals("PATCH")) {
+                if (pedido.containsKey("properties")) {
+                    ((Map<String, Object>) pagina.get("properties"))
+                            .putAll((Map<String, Object>) pedido.get("properties"));
+                }
+                pagina.put("in_trash", Boolean.TRUE.equals(pedido.get("in_trash")));
+                pagina.put("last_edited_time", Instant.now().toString());
+            }
+            resposta = pagina;
+        } else if (caminho.equals("/token")) {
+            resposta = Map.of("refresh_token", "renovar", "access_token", "acesso");
+        } else if (caminho.equals("/calendars")) {
+            resposta = Map.of("id", "agenda-storebase");
+        } else if (caminho.endsWith("/events") && metodo.equals("GET")) {
+            resposta = Map.of("items", eventos.values());
+        } else if (caminho.endsWith("/events")) {
+            Map<String, Object> evento = new LinkedHashMap<>(pedido);
+            evento.put("id", "evento" + ++contador);
+            evento.put("updated", Instant.now().toString());
+            eventos.put((String) evento.get("id"), evento);
+            resposta = evento;
+        } else if (caminho.contains("/events/")) {
+            if (metodo.equals("DELETE")) {
+                eventos.get(ultimo).put("status", "cancelled");
+            } else {
+                eventos.get(ultimo).putAll(pedido);
+                eventos.get(ultimo).put("updated", Instant.now().toString());
+                resposta = eventos.get(ultimo);
+            }
+        } else if (!caminho.equals("/v1/users/me") && !caminho.equals("/revoke")) {
+            status = 404;
+        }
+        byte[] saida = json.writeValueAsBytes(resposta);
+        troca.getResponseHeaders().add("Content-Type", "application/json");
+        troca.sendResponseHeaders(status, saida.length);
+        troca.getResponseBody().write(saida);
+        troca.close();
+    }
+
+    private static Map<String, Object> pagina(String id, Map<String, Object> propriedades) {
+        Map<String, Object> pagina = new LinkedHashMap<>();
+        pagina.put("id", id);
+        pagina.put("url", "https://app.notion.com/p/" + id);
+        pagina.put("last_edited_time", Instant.now().toString());
+        pagina.put("in_trash", false);
+        pagina.put("properties", new LinkedHashMap<>(propriedades));
+        return pagina;
+    }
+
+    /** Um cartao criado direto no Notion. */
+    void escreverNoNotion(String id, String titulo, String coluna) {
+        paginas.put(id, pagina(id, Map.of("Tarefa", Map.of("title", List.of(Map.of("plain_text", titulo))),
+                "Coluna", Map.of("select", Map.of("name", coluna)))));
+    }
+}
