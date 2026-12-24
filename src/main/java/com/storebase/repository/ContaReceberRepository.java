@@ -100,6 +100,13 @@ public class ContaReceberRepository {
                 funcionarioId);
     }
 
+    /** Venda paga na hora: a conta nasce quitada, com a baixa marcada como automatica. */
+    public void quitarNaVenda(int contaId, BigDecimal valor, String forma, int funcionarioId) {
+        jdbcTemplate.update("UPDATE conta_receber SET valor_pago = valor WHERE id = ?", contaId);
+        jdbcTemplate.update("INSERT INTO baixa (conta_receber_id, valor, forma_pagamento, usuario_id, automatica) "
+                + "VALUES (?, ?, ?, ?, TRUE)", contaId, valor, forma, funcionarioId);
+    }
+
     public List<Baixa> listarBaixas(int contaId) {
         return consultarBaixas("b.conta_receber_id = ?", contaId);
     }
@@ -119,6 +126,7 @@ public class ContaReceberRepository {
                 + "WHERE " + filtro + " ORDER BY b.id", (rs, rowNum) -> new Baixa(rs.getLong("id"),
                 rs.getInt("conta_receber_id"), rs.getTimestamp("data").toLocalDateTime(), Dinheiro.ler(rs, "valor"),
                 Dinheiro.ler(rs, "juros"), Dinheiro.ler(rs, "desconto"), rs.getString("forma_pagamento"),
-                rs.getString("funcionario"), rs.getTimestamp("estornada_em") != null), parametro);
+                rs.getString("funcionario"), rs.getTimestamp("estornada_em") != null, rs.getBoolean("automatica")),
+                parametro);
     }
 }

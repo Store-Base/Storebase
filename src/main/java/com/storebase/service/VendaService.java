@@ -56,6 +56,9 @@ public class VendaService {
     @Autowired
     private ContaReceberService contaReceberService;
 
+    @Autowired
+    private VendaEsperaService vendaEsperaService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -64,6 +67,15 @@ public class VendaService {
      */
     @Transactional
     public void registrarVenda(Venda venda, boolean entrega, BigDecimal impostosConferidos) {
+        registrar(venda, false, entrega, impostosConferidos);
+    }
+
+    /** A venda retomada sai da lista das nao finalizadas na mesma transacao, para nao ser faturada duas vezes. */
+    @Transactional
+    public void registrarVenda(Venda venda, boolean entrega, BigDecimal impostosConferidos, Integer esperaId) {
+        if (esperaId != null) {
+            vendaEsperaService.concluir(esperaId);
+        }
         registrar(venda, false, entrega, impostosConferidos);
     }
 
@@ -147,11 +159,28 @@ public class VendaService {
             }
         }
         tributosService.gravar(vendaId, tributos);
-        formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).ifPresent(forma ->
-                contaReceberService.gerarDaVenda(vendaId, venda.getCliente().getId(),
-                        venda.getValorTotal().subtract(venda.getCreditoUsado()), venda.getParcelas(), forma,
-                        venda.getFuncionario().getId()));
+        faturar(venda);
         caixaService.registrarVenda(venda);
+    }
+
+    /**
+     * Toda venda com cliente vira conta a receber: em aberto na venda a prazo, ja quitada na paga na hora. A venda
+     * avulsa nao tem de quem cobrar e fica fora.
+     */
+    private void faturar(Venda venda) {
+        if (venda.getCliente() == null) {
+            return;
+        }
+        BigDecimal valor = venda.getValorTotal().subtract(venda.getCreditoUsado());
+        int clienteId = venda.getCliente().getId();
+        int funcionarioId = venda.getFuncionario().getId();
+        String forma = venda.getFormaPagamento() == null ? "DINHEIRO" : venda.getFormaPagamento();
+        formaPagamentoService.buscarAPrazo(forma).ifPresentOrElse(
+                aPrazo -> contaReceberService.gerarDaVenda(venda.getId(), clienteId, valor, venda.getParcelas(),
+                        aPrazo, funcionarioId),
+                () -> contaReceberService.faturarPaga(venda.getId(), clienteId, valor, venda.getParcelas(),
+                        forma, formaPagamentoService.nome(forma),
+                        funcionarioId));
     }
 
     /** O credito abate antes dos juros, que so correm sobre o que falta pagar. */

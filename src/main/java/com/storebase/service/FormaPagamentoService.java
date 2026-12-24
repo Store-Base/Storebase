@@ -69,6 +69,11 @@ public class FormaPagamentoService {
         auditoria.registrar(antes);
     }
 
+    /** O nome para mostrar; o proprio codigo, se a forma nao esta no cadastro. */
+    public String nome(String codigo) {
+        return formaRepository.buscar(codigo).map(FormaPagamento::nome).orElse(codigo);
+    }
+
     /** A forma a prazo, ou vazio para a forma a vista e para o que nao esta no cadastro. */
     public Optional<FormaPagamento> buscarAPrazo(String codigo) {
         return Optional.ofNullable(codigo).flatMap(formaRepository::buscar)

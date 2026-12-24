@@ -785,3 +785,22 @@ CREATE TABLE IF NOT EXISTS estoque_minimo_loja (
     minimo INT NOT NULL CHECK (minimo >= 0),
     PRIMARY KEY (produto_id, loja_id)
 );
+
+-- M53 feature/venda-em-espera: o carrinho guardado para depois. Nao e venda: nao baixa estoque nem entra em soma
+-- nenhuma. conteudo e o que a tela precisa para remontar o carrinho (JSON); o preco e sempre o do dia em que retoma.
+CREATE TABLE IF NOT EXISTS venda_espera (
+    id SERIAL PRIMARY KEY,
+    loja_id INT NOT NULL DEFAULT 1 REFERENCES loja(id),
+    cliente_id INT REFERENCES cliente(id) ON DELETE SET NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    identificacao VARCHAR(80),
+    unidades INT NOT NULL,
+    valor_itens DECIMAL(12,2) NOT NULL,
+    conteudo TEXT NOT NULL,
+    criada_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizada_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- M54 feature/faturar-venda: a venda paga na hora entra em Contas a receber ja baixada. A baixa automatica nao
+-- passa pelo caixa (a venda ja passou) e so se desfaz cancelando ou devolvendo a venda.
+ALTER TABLE baixa ADD COLUMN IF NOT EXISTS automatica BOOLEAN NOT NULL DEFAULT FALSE;

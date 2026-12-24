@@ -43,6 +43,7 @@ import com.storebase.repository.ReajusteRepository;
 import com.storebase.repository.InventarioRepository;
 import com.storebase.repository.RelatorioRepository;
 import com.storebase.repository.TributoVendaRepository;
+import com.storebase.repository.VendaEsperaRepository;
 import com.storebase.repository.VendaRepository;
 import com.storebase.security.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,6 +83,8 @@ public abstract class ApiTestBase {
     protected AtendimentoRepository atendimentoRepository;
     @MockitoBean
     protected OrdemServicoRepository ordemServicoRepository;
+    @MockitoBean
+    protected VendaEsperaRepository vendaEsperaRepository;
     @MockitoBean
     protected AuditoriaRepository auditoriaRepository;
     @MockitoBean
