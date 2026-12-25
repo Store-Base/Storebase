@@ -12,6 +12,9 @@ import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import com.storebase.model.Bloqueio;
+import com.storebase.service.LiberacaoService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -30,12 +33,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @Autowired
+    private LiberacaoService liberacaoService;
+
     private static final String ERRO_INTERNO = "Ocorreu um erro interno. Tente novamente ou contate o suporte.";
     private static final String REQUISICAO_INVALIDA = "Requisição inválida. Confira os dados enviados.";
 
     private static final Pattern MES = Pattern.compile("\\d{2}/\\d{4}");
 
     /** Regra de negocio violada: a mensagem foi escrita para o usuario. */
+    /** A transacao da acao ja foi desfeita: o pedido e gravado agora, para a tela pedir a liberacao. */
+    @ExceptionHandler(BloqueioException.class)
+    public ResponseEntity<Map<String, Object>> handleBloqueio(BloqueioException e) {
+        Bloqueio.Liberacao pedido = liberacaoService.registrar(e);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "message", pedido.tipo().nome() + ". " + pedido.descricao(),
+                "bloqueio", Map.of("id", pedido.id(), "titulo", pedido.tipo().nome(),
+                        "descricao", pedido.descricao(), "soAviso", pedido.soAviso(),
+                        "enviado", pedido.situacao() == Bloqueio.Situacao.PENDENTE)));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
         String mensagem = e.getMessage() != null ? e.getMessage() : REQUISICAO_INVALIDA;

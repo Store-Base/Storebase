@@ -7,6 +7,8 @@ import com.storebase.model.Cliente;
 import com.storebase.model.Pagina;
 import com.storebase.model.Venda;
 import com.storebase.security.Acesso;
+import com.storebase.repository.AcessoDadoRepository;
+import com.storebase.util.UsuarioAtual;
 import com.storebase.service.ClienteService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +28,9 @@ public class ClienteController {
     @Autowired
     private FichaClienteService fichaService;
 
+    @Autowired
+    private AcessoDadoRepository acessos;
+
     @GetMapping
     @PreAuthorize(Acesso.LER_CLIENTES)
     public List<Cliente> listarTodos() {
@@ -44,7 +49,7 @@ public class ClienteController {
     @GetMapping("/{id}")
     @PreAuthorize(Acesso.LER_CLIENTES)
     public ResponseEntity<Cliente> buscarPorId(@PathVariable int id) {
-        return ResponseEntity.ok(clienteService.buscarPorId(id));
+        return ResponseEntity.ok(abrir(clienteService.buscarPorId(id), "Cadastro do cliente"));
     }
 
     @GetMapping("/buscar")
@@ -56,7 +61,7 @@ public class ClienteController {
     @GetMapping("/cpf/{cpf}")
     @PreAuthorize(Acesso.LER_CLIENTES)
     public ResponseEntity<Cliente> buscarPorCpf(@PathVariable String cpf) {
-        return ResponseEntity.ok(clienteService.buscarPorCpf(cpf));
+        return ResponseEntity.ok(abrir(clienteService.buscarPorCpf(cpf), "Busca por CPF"));
     }
 
     @PostMapping
@@ -81,7 +86,9 @@ public class ClienteController {
     @Operation(summary = "Tudo sobre o cliente; cada parte so vem para quem tem a tela dela")
     @GetMapping("/{id}/ficha")
     public FichaCliente ficha(@PathVariable int id) {
-        return fichaService.buscar(id);
+        FichaCliente ficha = fichaService.buscar(id);
+        abrir(clienteService.buscarPorId(id), "Ficha do cliente");
+        return ficha;
     }
 
     public record Observacoes(String observacoes) {
@@ -91,6 +98,15 @@ public class ClienteController {
     public ResponseEntity<Void> mudarObservacoes(@PathVariable int id, @RequestBody Observacoes dados) {
         fichaService.mudarObservacoes(id, dados.observacoes());
         return ResponseEntity.noContent().build();
+    }
+
+    /** Quem abriu o que e de quem fica na Auditoria. */
+    private Cliente abrir(Cliente cliente, String tela) {
+        Integer usuario = UsuarioAtual.id();
+        if (usuario != null && cliente != null) {
+            acessos.registrar(usuario, cliente.getId(), cliente.getNome(), tela);
+        }
+        return cliente;
     }
 
     @GetMapping("/{id}/historico")

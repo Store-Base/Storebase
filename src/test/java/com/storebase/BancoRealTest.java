@@ -2437,4 +2437,113 @@ class BancoRealTest {
                 "{\"senha\":\"" + SENHA + "\",\"motivo\":\"fim do teste\"}", 200);
         ler("/fechamentos");
     }
+
+    @Test
+    @Order(100)
+    void bloqueiosCentralDeLiberacoesERegistroDeAcessoDaVersao46() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String dono = token;
+        criar("/funcionarios", "{\"nome\":\"Lia 46\",\"cargo\":\"VENDEDOR\",\"login\":\"lia46\","
+                + "\"senha\":\"senha-da-lia-46\",\"telas\":[\"VENDAS\",\"CLIENTES\",\"CAIXA\"]}");
+        int lia = ultimo("usuario");
+        jdbc.update("UPDATE usuario SET trocar_senha = FALSE WHERE id = ?", lia);
+        criar("/produtos", produto("BAR-46", 10, "7891000104606"));
+        int produto = ultimo("produto");
+        jdbc.update("UPDATE produto SET quantidade_estoque = 50, custo = 8 WHERE id = ?", produto);
+        criar("/clientes", "{\"nome\":\"Devedor 46\",\"cpf\":\"50753662361\",\"email\":\"d46@teste.com\"}");
+        int cliente = ultimo("cliente");
+
+        String barata = "{\"clienteId\":null,\"formaPagamento\":\"PIX\",\"desconto\":4,"
+                + "\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":1}]}";
+        alterar("/liberacoes/regras", regras("BLOQUEAR", "null"));
+        token = JsonPath.read(entrar("lia46", "senha-da-lia-46"), "$.token");
+        String vendedora = token;
+        chamar(HttpMethod.PUT, "/liberacoes/regras", regras("DESLIGADO", "null"), 403);
+
+        // Abaixo do custo: barrada, nada gravado; pedida a central e aprovada, passa uma vez so.
+        int antes = contar("pedido");
+        String recusa = chamar(HttpMethod.POST, "/vendas", barata, 409);
+        assertEquals(antes, contar("pedido"));
+        assertEquals(50, estoque(produto));
+        int pedido = JsonPath.read(recusa, "$.bloqueio.id");
+        assertEquals(pedido, JsonPath.<Integer>read(chamar(HttpMethod.POST, "/vendas", barata, 409), "$.bloqueio.id"));
+        chamar(HttpMethod.POST, "/liberacoes/" + pedido + "/confirmar", "{\"motivo\":\"x\"}", 400);
+        chamar(HttpMethod.POST, "/liberacoes/" + pedido + "/pedir", "{\"motivo\":\"queima\"}", 200);
+        chamar(HttpMethod.POST, "/liberacoes/" + pedido + "/decidir", "{\"aprovar\":true}", 403);
+        token = dono;
+        assertEquals(1, JsonPath.<Integer>read(ler("/liberacoes/avisos"), "$.pendentes"));
+        assertTrue(ler("/liberacoes?situacao=PENDENTE").contains("BAR-46") );
+        chamar(HttpMethod.POST, "/liberacoes/" + pedido + "/decidir", "{\"aprovar\":true}", 200);
+        token = vendedora;
+        criar("/vendas", barata);
+        chamar(HttpMethod.POST, "/vendas", barata, 409);
+
+        // So aviso: a propria pessoa confirma com o motivo.
+        token = dono;
+        alterar("/liberacoes/regras", regras("AVISAR", "null"));
+        token = vendedora;
+        String outra = barata.replace("\"desconto\":4", "\"desconto\":5");
+        int aviso = JsonPath.read(chamar(HttpMethod.POST, "/vendas", outra, 409), "$.bloqueio.id");
+        chamar(HttpMethod.POST, "/liberacoes/" + aviso + "/confirmar", "{\"motivo\":\"ponta de estoque\"}", 200);
+        criar("/vendas", outra);
+
+        // Inadimplente: a prazo barra, a vista passa; liberado com a senha na propria tela.
+        jdbc.update("INSERT INTO conta_receber (cliente_id, descricao, valor, vencimento, usuario_id) "
+                + "VALUES (?, 'Atrasada', 30, CURRENT_DATE - 20, ?)", cliente, lia);
+        jdbc.update("INSERT INTO forma_pagamento (codigo, nome, a_prazo) SELECT 'FIADO46', 'Fiado 46', TRUE "
+                + "WHERE NOT EXISTS (SELECT 1 FROM forma_pagamento WHERE codigo = 'FIADO46')");
+        String prazo = "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"FIADO46\",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":1}]}";
+        criar("/vendas", prazo.replace("FIADO46", "PIX"));
+        int fiado = JsonPath.read(chamar(HttpMethod.POST, "/vendas", prazo, 409), "$.bloqueio.id");
+        chamar(HttpMethod.POST, "/liberacoes/" + fiado + "/liberar",
+                "{\"login\":\"lia46\",\"senha\":\"senha-da-lia-46\",\"motivo\":\"x\"}", 400);
+        chamar(HttpMethod.POST, "/liberacoes/" + fiado + "/liberar",
+                "{\"login\":\"dono\",\"senha\":\"" + SENHA + "\",\"motivo\":\"cliente antigo\"}", 200);
+        criar("/vendas", prazo);
+        token = dono;
+        alterar("/liberacoes/excecoes/" + cliente, "{\"motivo\":\"combinado\"}");
+        token = vendedora;
+        criar("/vendas", prazo);
+
+        // Limites do dia: desconto e cancelamento.
+        token = dono;
+        alterar("/liberacoes/limites", "{\"funcionarioId\":" + lia + ",\"cancelamentos\":0,\"desconto\":10}");
+        token = vendedora;
+        String comDesconto = barata.replace("\"desconto\":4", "\"desconto\":1.5");
+        assertTrue(chamar(HttpMethod.POST, "/vendas", comDesconto, 409).contains("Limite de desconto"));
+        token = dono;
+        assertTrue(ler("/liberacoes/alertas").contains("Lia 46"));
+
+        // Registro de quem abriu dados do cliente, dentro da Auditoria.
+        token = vendedora;
+        ler("/clientes/" + cliente);
+        ler("/clientes/" + cliente + "/ficha");
+        ler("/clientes/" + cliente + "/ficha");
+        assertEquals(2.0, valor("SELECT COUNT(*) FROM acesso_dado WHERE usuario_id = " + lia), 0.001);
+        token = dono;
+        String acessos = ler("/auditoria?entidade=ACESSO&page=0&size=20");
+        assertTrue(acessos.contains("Ficha do cliente"), acessos);
+        assertTrue(ler("/auditoria?entidade=LIBERACAO&page=0&size=20").contains("cliente antigo"));
+
+        criar2("/perfis-acesso", "{\"nome\":\"Balcao\",\"telas\":[\"VENDAS\"]}");
+        criar2("/perfis-acesso", "{\"nome\":\"balcao\",\"telas\":[\"VENDAS\",\"CAIXA\"]}");
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/perfis-acesso"), "$").size());
+        chamar(HttpMethod.DELETE, "/perfis-acesso/" + ultimo("perfil_acesso"), null, 200);
+        alterar("/liberacoes/limites", "{\"funcionarioId\":" + lia + "}");
+        chamar(HttpMethod.DELETE, "/liberacoes/excecoes/" + cliente, null, 200);
+        subirDeNovo();
+    }
+
+    private void criar2(String rota, String corpo) throws Exception {
+        chamar(HttpMethod.POST, rota, corpo, 200);
+    }
+
+    private static String regras(String custo, String cancelamentos) {
+        return "{\"abaixoCusto\":\"" + custo + "\",\"liquidacaoLivre\":true,\"inadimplencia\":true,"
+                + "\"toleranciaDias\":5,\"valorMinimo\":0,\"limiteCancelamentos\":" + cancelamentos
+                + ",\"avisoPercentual\":80,\"vezesNormal\":2,\"avisoTelegram\":false}";
+    }
+
 }

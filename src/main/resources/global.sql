@@ -195,3 +195,12 @@ CREATE TABLE IF NOT EXISTS teste_restauracao (
 
 -- M103 feature/o-que-mudou: ate que versao cada pessoa ja viu as novidades.
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS versao_vista VARCHAR(20);
+
+-- M108 feature/perfis-de-acesso: os perfis que a loja salvou. O perfil so marca as telas no cadastro; quem vale e a
+-- lista de telas de cada funcionario.
+CREATE TABLE IF NOT EXISTS perfil_acesso (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    telas VARCHAR(2000) NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_perfil_acesso_nome ON perfil_acesso (LOWER(nome));
