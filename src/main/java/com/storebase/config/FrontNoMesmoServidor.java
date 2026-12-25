@@ -52,7 +52,10 @@ public class FrontNoMesmoServidor {
         protected void doFilterInternal(HttpServletRequest pedido, HttpServletResponse resposta, FilterChain cadeia)
                 throws ServletException, IOException {
             String caminho = pedido.getRequestURI().substring(pedido.getContextPath().length());
-            if (caminho.startsWith("/api/")) {
+            // A API de consulta (chave) e a unica que ja nasce em /api/v1: passa como veio.
+            if (caminho.equals("/api/v1") || caminho.startsWith("/api/v1/")) {
+                cadeia.doFilter(pedido, resposta);
+            } else if (caminho.startsWith("/api/")) {
                 cadeia.doFilter(semPrefixo(pedido), resposta);
             } else if ("GET".equals(pedido.getMethod()) || "HEAD".equals(pedido.getMethod())) {
                 entregar(pedido, resposta);
