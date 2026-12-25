@@ -46,13 +46,43 @@ public class ProgramaRestauracao {
         try {
             Matcher partes = programa.endereco();
             List<String> comando = new ArrayList<>(programa.conexaoPara("pg_restore", partes));
-            comando.addAll(List.of("--no-owner", "--no-privileges", "--exit-on-error", "--dbname", nome,
-                    arquivo.toString()));
-            programa.rodar("pg_restore", comando);
+            comando.addAll(List.of("--no-owner", "--no-privileges", "--dbname", nome, arquivo.toString()));
+            try {
+                programa.rodar("pg_restore", comando);
+            } catch (IllegalStateException e) {
+                if (!soOTempoDeTransacao(e.getMessage())) {
+                    throw e;
+                }
+            }
             return impressao(partes, nome);
         } finally {
             apagar(dados, nome);
         }
+    }
+
+    /**
+     * Um pg_restore do PostgreSQL 17 em diante manda "SET transaction_timeout = 0" a um servidor mais antigo, que nao
+     * conhece o ajuste. Nada do backup se perde com isso. Qualquer outro erro continua reprovando o teste, e os dados
+     * ainda sao comparados depois.
+     */
+    static boolean soOTempoDeTransacao(String saida) {
+        int erros = 0;
+        String aviso = null;
+        for (String linha : saida.lines().toList()) {
+            int inicio = linha.indexOf("pg_restore: ");
+            if (inicio < 0) {
+                continue;
+            }
+            String resto = linha.substring(inicio + "pg_restore: ".length());
+            if (resto.startsWith("error:") && resto.contains("transaction_timeout")) {
+                erros++;
+            } else if (resto.startsWith("warning: errors ignored on restore: ") && aviso == null) {
+                aviso = resto.substring(resto.lastIndexOf(' ') + 1);
+            } else {
+                return false;
+            }
+        }
+        return erros > 0 && String.valueOf(erros).equals(aviso);
     }
 
     private Map<String, String> impressao(Matcher partes, String nome) {

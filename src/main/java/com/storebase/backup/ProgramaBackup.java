@@ -131,6 +131,11 @@ public class ProgramaBackup {
     void rodar(String nome, List<String> comando) {
         ProcessBuilder processo = new ProcessBuilder(comando);
         processo.environment().put("PGPASSWORD", senha());
+        if (nome.equals("pg_restore")) {
+            // Em ingles, para o teste de restauracao reconhecer o que o pg_restore escreve.
+            processo.environment().put("LC_MESSAGES", "C");
+            processo.environment().put("LANGUAGE", "C");
+        }
         Path saida = null;
         try {
             saida = Files.createTempFile(nome, ".log");
