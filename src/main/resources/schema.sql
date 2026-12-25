@@ -1554,3 +1554,65 @@ CREATE TABLE IF NOT EXISTS configuracao_entrada (
     id INT PRIMARY KEY CHECK (id = 1),
     alerta_custo DECIMAL(5,2) NOT NULL CHECK (alerta_custo >= 0)
 );
+
+-- M105 feature/bloqueios: o que trava uma acao na hora e quem libera. Sem a linha, vale o padrao do sistema.
+CREATE TABLE IF NOT EXISTS configuracao_bloqueio (
+    id INT PRIMARY KEY CHECK (id = 1),
+    abaixo_custo VARCHAR(10) NOT NULL CHECK (abaixo_custo IN ('DESLIGADO', 'AVISAR', 'BLOQUEAR')),
+    liquidacao_livre BOOLEAN NOT NULL,
+    inadimplencia BOOLEAN NOT NULL,
+    tolerancia_dias INT NOT NULL CHECK (tolerancia_dias >= 0),
+    valor_minimo DECIMAL(12,2) NOT NULL CHECK (valor_minimo >= 0),
+    limite_cancelamentos INT CHECK (limite_cancelamentos >= 0),
+    limite_desconto DECIMAL(12,2) CHECK (limite_desconto >= 0),
+    limite_sangria DECIMAL(12,2) CHECK (limite_sangria >= 0),
+    aviso_percentual INT NOT NULL CHECK (aviso_percentual BETWEEN 1 AND 100),
+    vezes_normal DECIMAL(4,1) NOT NULL CHECK (vezes_normal >= 1),
+    aviso_telegram BOOLEAN NOT NULL
+);
+-- Limite proprio de uma pessoa; o que ficar nulo segue o geral.
+CREATE TABLE IF NOT EXISTS limite_funcionario (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id),
+    cancelamentos INT CHECK (cancelamentos >= 0),
+    desconto DECIMAL(12,2) CHECK (desconto >= 0),
+    sangria DECIMAL(12,2) CHECK (sangria >= 0)
+);
+CREATE TABLE IF NOT EXISTS excecao_inadimplencia (
+    cliente_id INT PRIMARY KEY REFERENCES cliente(id),
+    motivo VARCHAR(255) NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+
+-- M106 feature/central-de-liberacoes: cada acao barrada vira uma linha. BLOQUEADA ainda nao foi pedida a ninguem.
+-- A chave diz exatamente o que foi barrado: mudando a venda, a liberacao nao serve.
+CREATE TABLE IF NOT EXISTS liberacao (
+    id SERIAL PRIMARY KEY,
+    tipo VARCHAR(30) NOT NULL,
+    solicitante_id INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    descricao VARCHAR(500) NOT NULL,
+    valor DECIMAL(12,2),
+    chave VARCHAR(2000) NOT NULL,
+    so_aviso BOOLEAN NOT NULL DEFAULT FALSE,
+    situacao VARCHAR(10) NOT NULL DEFAULT 'BLOQUEADA'
+        CHECK (situacao IN ('BLOQUEADA', 'PENDENTE', 'APROVADA', 'NEGADA', 'USADA')),
+    motivo VARCHAR(255),
+    decidida_por INT REFERENCES usuario(id),
+    decidida_em TIMESTAMP,
+    resposta VARCHAR(255),
+    usada_em TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_liberacao_solicitante ON liberacao (solicitante_id, tipo, situacao);
+CREATE INDEX IF NOT EXISTS ix_liberacao_situacao ON liberacao (situacao, criada_em);
+
+-- M107 feature/registro-de-acesso: quem abriu o cadastro ou a ficha de um cliente, onde estao o CPF e o historico.
+CREATE TABLE IF NOT EXISTS acesso_dado (
+    id BIGSERIAL PRIMARY KEY,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    cliente_id INT NOT NULL,
+    nome VARCHAR(255) NOT NULL,
+    tela VARCHAR(60) NOT NULL,
+    quando TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_acesso_dado_usuario ON acesso_dado (usuario_id, cliente_id, quando DESC);

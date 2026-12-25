@@ -133,6 +133,24 @@ public class AuditoriaRepository {
                         jsonb_build_object('campo', 'motivo', 'depois', a.motivo),
                         jsonb_build_object('campo', 'detalhe', 'depois', a.detalhe))
                 FROM autorizacao a JOIN usuario g ON g.id = a.autorizador_id
+                UNION ALL
+                SELECT l.id * 10 + 7, l.decidida_em, l.solicitante_id, 'LIBERACAO', l.id::text,
+                    CASE l.tipo WHEN 'ABAIXO_CUSTO' THEN 'Venda abaixo do custo'
+                        WHEN 'INADIMPLENCIA' THEN 'Cliente com conta vencida'
+                        WHEN 'LIMITE_CANCELAMENTOS' THEN 'Limite de cancelamentos'
+                        WHEN 'LIMITE_DESCONTO' THEN 'Limite de desconto'
+                        ELSE 'Limite de sangria' END,
+                    CASE WHEN l.situacao = 'NEGADA' THEN 'NEGADA' ELSE 'AUTORIZADA' END,
+                    jsonb_build_array(
+                        jsonb_build_object('campo', 'autorizador', 'depois', g.nome),
+                        jsonb_build_object('campo', 'motivo', 'depois', l.motivo),
+                        jsonb_build_object('campo', 'resposta', 'depois', l.resposta),
+                        jsonb_build_object('campo', 'detalhe', 'depois', l.descricao))
+                FROM liberacao l JOIN usuario g ON g.id = l.decidida_por
+                UNION ALL
+                SELECT a.id * 10 + 8, a.quando, a.usuario_id, 'ACESSO', a.cliente_id::text, a.nome, 'ABERTURA',
+                    jsonb_build_array(jsonb_build_object('campo', 'tela', 'depois', a.tela))
+                FROM acesso_dado a
             ) r LEFT JOIN usuario u ON u.id = r.usuario_id) registros""";
 
     /** Do mais novo para o mais antigo. */

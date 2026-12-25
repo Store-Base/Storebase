@@ -63,15 +63,19 @@ public class AutorizacaoService {
         }
         // Mesmo limite de tentativas do login.
         Funcionario gerente = funcionarioService.autenticar(pedido.login(), pedido.senha());
-        boolean administrador = "ADMINISTRADOR".equals(gerente.getCargo());
-        if (gerente.isTrocarSenha() || !(administrador || (configuracao.autorizadores().contains(gerente.getId())
-                && daEmpresa(gerente)))) {
+        if (gerente.isTrocarSenha() || !podeAutorizar(gerente)) {
             throw new IllegalArgumentException(gerente.getNome() + " não pode autorizar nesta empresa.");
         }
         int id = autorizacaoRepository.inserir(pedido.acao(), solicitanteId, gerente.getId(), motivo,
                 detalhe(pedido), chave(pedido.acao(), pedido.desconto(), pedido.itens(),
                         pedido.acao() == Acao.DESCARTAR_VENDA ? pedido.esperaId() : pedido.vendaId()));
         return new Autorizacao.Dada(id, gerente.getNome());
+    }
+
+    /** Administrador, ou quem foi escolhido em Configuracoes e trabalha nesta empresa. */
+    public boolean podeAutorizar(Funcionario funcionario) {
+        return "ADMINISTRADOR".equals(funcionario.getCargo())
+                || (buscarConfiguracao().autorizadores().contains(funcionario.getId()) && daEmpresa(funcionario));
     }
 
     /** Consome a autorizacao. Roda na transacao de quem usa: se a acao falhar, ela continua valendo. */

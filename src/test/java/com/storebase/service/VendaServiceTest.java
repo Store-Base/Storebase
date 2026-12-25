@@ -55,6 +55,9 @@ class VendaServiceTest {
     @Mock
     private CaixaService caixaService;
 
+    @Mock
+    private BloqueioService bloqueioService;
+
     @InjectMocks
     private VendaService vendaService;
 

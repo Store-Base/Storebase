@@ -46,6 +46,12 @@ export type EntidadeAuditoria =
   | 'RECEITA'
   | 'FECHAMENTO'
   | 'PRODUCAO'
+  | 'CONFIGURACAO_BLOQUEIO'
+  | 'LIMITE_FUNCIONARIO'
+  | 'EXCECAO_INADIMPLENCIA'
+  | 'PERFIL_ACESSO'
+  | 'LIBERACAO'
+  | 'ACESSO'
 
 export type AcaoAuditoria =
   | 'CADASTRO'
@@ -66,6 +72,8 @@ export type AcaoAuditoria =
   | 'FECHAMENTO'
   | 'REABERTURA'
   | 'PRODUZIDA'
+  | 'NEGADA'
+  | 'ABERTURA'
 
 export type ValorAuditoria = string | number | boolean | null
 

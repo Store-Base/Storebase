@@ -15,7 +15,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
 
     public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO,
                        FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA, RESTAURACAO, JUNCAO,
-                       FECHAMENTO, REABERTURA, PRODUZIDA }
+                       FECHAMENTO, REABERTURA, PRODUZIDA, NEGADA, ABERTURA }
 
     public enum Entidade {
         PRODUTO("produto", "id::text", "nome"),
@@ -62,6 +62,12 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         EXPORTACAO("exportacao", "id::text", "descricao"),
         CONFIGURACAO_ENTRADA("configuracao_entrada", "id::text", "'Alerta de custo na entrada'"),
         RECEITA("receita", "id::text", "(SELECT p.nome FROM produto p WHERE p.id = produto_id)"),
+        CONFIGURACAO_BLOQUEIO("configuracao_bloqueio", "id::text", "'Regras de bloqueio'"),
+        LIMITE_FUNCIONARIO("limite_funcionario", "usuario_id::text",
+                "'Limites de ' || (SELECT u.nome FROM usuario u WHERE u.id = usuario_id)"),
+        EXCECAO_INADIMPLENCIA("excecao_inadimplencia", "cliente_id::text",
+                "'Exceção de inadimplência: ' || (SELECT c.nome FROM cliente c WHERE c.id = cliente_id)"),
+        PERFIL_ACESSO("perfil_acesso", "id::text", "nome"),
         // Gravados direto, sem fotografia.
         FECHAMENTO(null, null, null),
         PRODUCAO(null, null, null),
@@ -69,6 +75,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         VENDA(null, null, null),
         ESTOQUE(null, null, null),
         CREDITO(null, null, null),
+        LIBERACAO(null, null, null),
+        ACESSO(null, null, null),
         AUTORIZACAO(null, null, null);
 
         private final String tabela;
@@ -96,7 +104,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                     || this == CONFIGURACAO_PLANO
                     || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
                     || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP || this == CONFIGURACAO_INTEGRACOES
-                    || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS || this == CONFIGURACAO_ENTRADA;
+                    || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS || this == CONFIGURACAO_ENTRADA
+                    || this == CONFIGURACAO_BLOQUEIO;
         }
     }
 

@@ -73,6 +73,9 @@ public class VendaService {
     @Autowired
     private PlanoContaService planoService;
 
+    @Autowired
+    private BloqueioService bloqueioService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -164,6 +167,7 @@ public class VendaService {
         planoService.conferirTipo(venda.getPlanoContaId());
         prepararPagamento(venda, Dinheiro.arredondar(somaItens.subtract(venda.getDesconto()).add(venda.getImpostosSomados())),
                 deOrcamento);
+        bloqueioService.conferirVenda(venda, somaItens);
 
         int vendaId = vendaRepository.inserirPedido(venda);
         venda.setId(vendaId);
@@ -335,6 +339,7 @@ public class VendaService {
             throw new IllegalArgumentException("Esta venda já tem devolução e não pode ser cancelada. "
                     + "Devolva o restante dos itens.");
         }
+        bloqueioService.conferirCancelamento(id, venda.getValorTotal(), funcionarioId);
         vendaRepository.cancelar(id, funcionarioId, texto);
         for (ItemVenda item : venda.getItens()) {
             produtoRepository.movimentarEstoque(item.getProduto().getId(), item.getQuantidade(),

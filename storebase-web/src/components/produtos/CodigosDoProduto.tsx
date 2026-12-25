@@ -18,6 +18,7 @@ export function CodigosDoProduto({ codigos, cfop, cst, aoMudar }: CodigosDoProdu
     <>
       <Selecao
         rotulo="CFOP"
+        dica="Tipo de operação: 5 dentro do estado, 6 para fora."
         textoVazio="Automático"
         opcoes={comGravado(codigos.cfops, cfop)}
         value={cfop}
@@ -30,6 +31,7 @@ export function CodigosDoProduto({ codigos, cfop, cst, aoMudar }: CodigosDoProdu
       />
       <Selecao
         rotulo={nomeCst}
+        dica="Se o ICMS é tributado, isento, reduzido ou por substituição."
         textoVazio="Automático"
         opcoes={comGravado(csts, cst)}
         value={cst}

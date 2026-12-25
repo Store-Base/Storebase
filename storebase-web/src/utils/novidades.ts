@@ -7,6 +7,18 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '4.6',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/liberacoes', texto: 'Central de liberações: pedidos, alertas do dia e regras de bloqueio.' },
+      { caminho: '/vendas/nova', texto: 'Venda abaixo do custo e cliente com conta vencida podem pedir motivo ou liberação.' },
+      { caminho: '/liberacoes', texto: 'Limites por funcionário para cancelamentos, descontos e sangrias.' },
+      { caminho: '/auditoria', texto: 'A Auditoria mostra quem abriu o cadastro ou a ficha de um cliente.' },
+      { caminho: '/funcionarios', texto: 'Perfis de acesso prontos, e os da própria loja, para marcar as telas de uma vez.' },
+      { texto: 'Ajuda ao lado em cada tela, com passo a passo, campos e busca.' },
+    ],
+  },
+  {
     versao: '4.5',
     data: '2026-12-25',
     itens: [

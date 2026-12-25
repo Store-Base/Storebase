@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
 /**
@@ -137,6 +138,21 @@ public class TelegramService {
     public void testar() {
         TelegramRepository.Gravada g = exigirGravada();
         enviar(g, montar(g, LocalDate.now()));
+    }
+
+    /** Manda sem segurar quem esta na tela. Desligado ou com falha, nada acontece alem do registro do erro. */
+    public void avisarDepois(String texto) {
+        TelegramRepository.Gravada g = repository.buscar().filter(TelegramRepository.Gravada::ligado).orElse(null);
+        if (g == null) {
+            return;
+        }
+        CompletableFuture.runAsync(() -> {
+            try {
+                enviar(g, texto);
+            } catch (RuntimeException e) {
+                log.warn("Falha ao avisar pelo Telegram: {}", e.getMessage());
+            }
+        });
     }
 
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT5M")

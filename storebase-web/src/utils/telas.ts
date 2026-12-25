@@ -77,6 +77,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ATALHOS', 'Central de atalhos'],
       ['AUDITORIA', 'Auditoria'],
       ['AGENDA', 'Agenda'],
+      ['LIBERACOES', 'Central de liberações'],
       ['QUADRO', 'Quadro de tarefas'],
       ['CHAT', 'Chat entre funcionários'],
       ['LIXEIRA', 'Lixeira'],
@@ -119,3 +120,29 @@ export function nomeTela(codigo: string): string {
   }
   return codigo
 }
+
+const dosGrupos = (...titulos: string[]): CodigoTela[] =>
+  GRUPOS_TELAS.filter(({ titulo }) => titulos.includes(titulo)).flatMap(({ telas }) => telas.map(([codigo]) => codigo))
+
+/** Perfis que vêm com o sistema. Só preenchem as telas: o acesso continua sendo de cada funcionário. */
+export const PERFIS_PRONTOS: { nome: string; telas: CodigoTela[] }[] = [
+  { nome: 'Caixa', telas: ['VENDAS', 'PDV', 'VENDAS_ESPERA', 'CAIXA', 'CLIENTES'] },
+  { nome: 'Vendedor', telas: TELAS_SUGERIDAS.VENDEDOR },
+  { nome: 'Estoquista', telas: TELAS_SUGERIDAS.GERENTE_ESTOQUE },
+  {
+    nome: 'Financeiro',
+    telas: [...dosGrupos('Pagar/Receber'), 'CLIENTES', 'DRE', 'RELATORIO_FATURAMENTO', 'RELATORIO_CAIXA'],
+  },
+  {
+    nome: 'Gerente',
+    telas: [
+      ...dosGrupos('Loja', 'Pagar/Receber', 'Produtos e estoque', 'Relatórios'),
+      'METAS',
+      'AGENDA',
+      'QUADRO',
+      'CHAT',
+      'AUDITORIA',
+      'LIBERACOES',
+    ],
+  },
+]

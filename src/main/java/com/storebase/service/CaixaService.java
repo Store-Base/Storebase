@@ -42,6 +42,9 @@ public class CaixaService {
     @Autowired
     private FormaPagamentoService formaPagamentoService;
 
+    @Autowired
+    private BloqueioService bloqueioService;
+
     public Optional<Caixa> buscarAberto() {
         return caixaRepository.buscarAberto().map(this::detalhar);
     }
@@ -84,6 +87,7 @@ public class CaixaService {
                 throw new IllegalArgumentException("A retirada passa do dinheiro do caixa, que é de "
                         + Dinheiro.formatar(disponivel) + ".");
             }
+            bloqueioService.conferirSangria(arredondado, funcionarioId);
         }
         caixaRepository.movimentar(id, tipo, DINHEIRO, tipo == Tipo.RETIRADA ? arredondado.negate() : arredondado,
                 null, null, funcionarioId, texto);

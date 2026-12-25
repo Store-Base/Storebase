@@ -61,6 +61,7 @@ public enum Tela {
     EMPRESAS(null),
     AUDITORIA(null),
     AGENDA(null),
+    LIBERACOES(null),
     FECHAMENTO(null),
     PRODUCAO(null),
     SAUDE(null),

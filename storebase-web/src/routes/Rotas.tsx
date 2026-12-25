@@ -5,6 +5,7 @@ import { Carregando } from '../components/ui'
 import { Agenda } from '../pages/Agenda'
 import { Atalhos } from '../pages/Atalhos'
 import { Lixeira } from '../pages/Lixeira'
+import { Liberacoes } from '../pages/Liberacoes'
 import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
@@ -132,6 +133,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/empresas': Empresas,
   '/configuracoes': Configuracoes,
   '/auditoria': Auditoria,
+  '/liberacoes': Liberacoes,
   '/atalhos': Atalhos,
   '/agenda': Agenda,
   '/chat': Chat,

@@ -1,6 +1,8 @@
 /** Corpo de todo erro devolvido pela API. */
 export interface ErroApi {
   message: string
+  /** A ação foi barrada e pode ser liberada. */
+  bloqueio?: import('./liberacao').Bloqueio
 }
 
 /** Resposta das listagens quando o parâmetro page é enviado. */

@@ -31,6 +31,9 @@ public class OrdemServicoService {
     private static final BigDecimal MAIOR_VALOR = new BigDecimal("9999999999.99");
 
     @Autowired
+    private BloqueioService bloqueioService;
+
+    @Autowired
     private OrdemServicoRepository ordemRepository;
 
     @Autowired
@@ -143,6 +146,10 @@ public class OrdemServicoService {
     private int cobrarServico(OrdemServico ordem, OrdemServico.Entrega entrega, int funcionarioId) {
         LocalDate vencimento = entrega.maoDeObraRecebida() || entrega.vencimento() == null
                 ? LocalDate.now() : entrega.vencimento();
+        if (!entrega.maoDeObraRecebida()) {
+            bloqueioService.conferirAPrazo(ordem.clienteId(), ordem.valorServico(), funcionarioId,
+                    "mão de obra em aberto");
+        }
         String descricao = "Ordem de serviço " + codigo(ordem.id()) + ", mão de obra";
         int contaId = contaReceberService.lancarDebito(new ContaReceber.Debito(ordem.clienteId(), descricao,
                 ordem.valorServico(), 1, vencimento, 30), funcionarioId).get(0);
