@@ -49,6 +49,12 @@ export function ConfiguracaoNfe({ inicial }: { inicial: Configuracao }) {
         checked={dados.prazos}
         onChange={(evento) => setDados({ ...dados, prazos: evento.target.checked })}
       />
+      <CaixaMarcar
+        rotulo="Calcular o DIFAL e o FCP"
+        dica="Na NF-e para consumidor não contribuinte de outro estado. Loja do Simples ou MEI não destaca."
+        checked={dados.difal}
+        onChange={(evento) => setDados({ ...dados, difal: evento.target.checked })}
+      />
       <p className="text-sm text-texto-suave">
         O emitente e o endereço são os da NFC-e e de “Dados fiscais e regime da loja”.
       </p>

@@ -1,9 +1,11 @@
 package com.storebase.controller;
 
 import com.storebase.model.Danfe;
+import com.storebase.model.Difal;
 import com.storebase.model.NotaFiscal;
 import com.storebase.security.Acesso;
 import com.storebase.service.CentralNotasService;
+import com.storebase.service.DifalService;
 import com.storebase.service.NfeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -11,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +34,8 @@ public class NfeController {
     private NfeService nfeService;
     @Autowired
     private CentralNotasService centralService;
+    @Autowired
+    private DifalService difalService;
 
     @GetMapping("/nfe/configuracao")
     @PreAuthorize(Acesso.VENDER + " or " + Acesso.CONFIGURACOES + " or " + Acesso.NOTAS_FISCAIS)
@@ -44,11 +50,38 @@ public class NfeController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/nfe/aliquotas-uf")
+    @PreAuthorize(Acesso.CONFIGURACOES)
+    public List<Difal.Aliquota> aliquotas() {
+        return difalService.listar();
+    }
+
+    @PutMapping("/nfe/aliquotas-uf")
+    @PreAuthorize(Acesso.CONFIGURACOES)
+    public ResponseEntity<Void> salvarAliquota(@RequestBody Difal.Aliquota aliquota) {
+        difalService.salvar(aliquota);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/nfe/aliquotas-uf/{uf}/{ncm}")
+    @PreAuthorize(Acesso.CONFIGURACOES)
+    public ResponseEntity<Void> excluirAliquota(@PathVariable String uf, @PathVariable String ncm) {
+        difalService.excluir(uf, ncm);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/nfe/difal")
+    @PreAuthorize(Acesso.NOTAS_FISCAIS)
+    public List<Difal.Resumo> resumoDifal(@RequestParam LocalDate inicio, @RequestParam LocalDate fim) {
+        return nfeService.resumoDifal(inicio, fim);
+    }
+
     @GetMapping("/vendas/{id}/nota-revisao")
     @PreAuthorize(Acesso.VENDER)
     public List<NotaFiscal.Pendencia> revisar(@PathVariable int id, @RequestParam(defaultValue = "65") int modelo,
-                                              @RequestParam(required = false) Integer clienteId) {
-        return nfeService.revisar(id, modelo, clienteId);
+                                              @RequestParam(required = false) Integer clienteId,
+                                              @RequestParam(defaultValue = "false") boolean retirada) {
+        return nfeService.revisar(id, modelo, clienteId, retirada);
     }
 
     @PostMapping("/vendas/{id}/nfe")

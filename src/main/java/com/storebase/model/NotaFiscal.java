@@ -29,11 +29,14 @@ public record NotaFiscal(int id, String tipo, Integer vendaId, Integer devolucao
      * @param ativa  liga a emissao de NF-e
      * @param prazos aplica os prazos legais de cancelamento (24 horas; NFC-e, 30 minutos) e de correcao (30 dias)
      */
-    public record Configuracao(boolean ativa, Integer serie, Integer proximoNumero, boolean prazos) {
+    public record Configuracao(boolean ativa, Integer serie, Integer proximoNumero, boolean prazos, Boolean difal) {
     }
 
-    /** @param clienteId destinatario, so na venda avulsa */
-    public record Emissao(Integer clienteId, Transporte transporte) {
+    /**
+     * @param clienteId destinatario, so na venda avulsa
+     * @param retirada  o consumidor de outro estado comprou e levou na loja: a operacao e interna, sem DIFAL
+     */
+    public record Emissao(Integer clienteId, Transporte transporte, boolean retirada) {
     }
 
     /**
