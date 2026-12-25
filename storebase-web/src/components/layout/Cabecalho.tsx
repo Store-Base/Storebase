@@ -5,6 +5,7 @@ import { Ajuda } from './Ajuda'
 import { AvisoChat } from './AvisoChat'
 import { BuscaGeral } from './BuscaGeral'
 import { Leitura } from './Leitura'
+import { AvisoLiberacoes } from './AvisoLiberacoes'
 import { Lembretes } from './Lembretes'
 import { ConsultaPreco } from './ConsultaPreco'
 import { TrocaDeLocal } from './TrocaDeLocal'
@@ -41,6 +42,7 @@ export function Cabecalho({
       <TrocaDeLocal />
       <ConsultaPreco />
       <AvisoChat />
+      <AvisoLiberacoes />
       <Lembretes />
       <BuscaGeral />
       <Ajuda titulo={titulo} />

@@ -49,6 +49,12 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   RECEITA: 'Receita de produção',
   FECHAMENTO: 'Fechamento do mês',
   PRODUCAO: 'Produção',
+  CONFIGURACAO_BLOQUEIO: 'Regras de bloqueio',
+  LIMITE_FUNCIONARIO: 'Limite por funcionário',
+  EXCECAO_INADIMPLENCIA: 'Exceção de inadimplência',
+  PERFIL_ACESSO: 'Perfil de acesso',
+  LIBERACAO: 'Liberação',
+  ACESSO: 'Abertura de dados sensíveis',
 }
 
 export const NOME_ACAO: Record<AcaoAuditoria, string> = {
@@ -70,6 +76,8 @@ export const NOME_ACAO: Record<AcaoAuditoria, string> = {
   FECHAMENTO: 'Fechamento',
   REABERTURA: 'Reabertura',
   PRODUZIDA: 'Produção',
+  NEGADA: 'Negada',
+  ABERTURA: 'Abriu',
 }
 
 /** Acontecimentos da loja: trazem detalhes, e não a comparação de um cadastro. */
@@ -80,6 +88,8 @@ export const EH_ACONTECIMENTO: EntidadeAuditoria[] = [
   'AUTORIZACAO',
   'FECHAMENTO',
   'PRODUCAO',
+  'LIBERACAO',
+  'ACESSO',
 ]
 
 /** As colunas do banco. A que não estiver aqui aparece com o próprio nome. */
@@ -101,6 +111,21 @@ const NOME_CAMPO: Record<string, string> = {
   itens: 'Itens',
   loja: 'Loja',
   motivo: 'Motivo',
+  resposta: 'Resposta',
+  tela: 'Tela',
+  abaixo_custo: 'Venda abaixo do custo',
+  liquidacao_livre: 'Liquidação fica de fora',
+  inadimplencia: 'Bloqueio por inadimplência',
+  tolerancia_dias: 'Dias de tolerância',
+  valor_minimo: 'Valor vencido mínimo',
+  limite_cancelamentos: 'Cancelamentos por dia',
+  limite_sangria: 'Sangria por dia',
+  aviso_percentual: 'Avisar a partir de (% do limite)',
+  vezes_normal: 'Vezes o normal para alertar',
+  aviso_telegram: 'Avisar no Telegram',
+  cancelamentos: 'Cancelamentos por dia',
+  sangria: 'Sangria por dia',
+  desconto: 'Desconto',
   autorizador: 'Autorizado por',
   detalhe: 'Detalhe',
   quantidade: 'Quantidade',
@@ -182,7 +207,7 @@ const NOME_CAMPO: Record<string, string> = {
   inscricao_municipal: 'Inscrição municipal',
   ipi: 'IPI',
   limite_credito: 'Limite de crédito',
-  limite_desconto: 'Limite de desconto (%)',
+  limite_desconto: 'Limite de desconto',
   login: 'Login',
   logradouro: 'Logradouro',
   marca: 'Marca',

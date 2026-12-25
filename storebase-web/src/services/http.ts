@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { toast } from 'sonner'
-import type { ErroApi } from '../types'
+import type { Bloqueio, ErroApi } from '../types'
 import { empresaConsultada, lerSelecao } from '../utils/selecao'
 import { apagarSessao, lerSessao } from '../utils/sessao'
 
@@ -30,6 +30,13 @@ let aoExpirarSessao: () => void = () => {}
 /** Registra o que fazer quando o servidor recusar o token (401). */
 export function definirAoExpirarSessao(acao: () => void): void {
   aoExpirarSessao = acao
+}
+
+let aoBloquear: ((bloqueio: Bloqueio) => Promise<boolean>) | null = null
+
+/** Registra quem pede a liberação. Verdadeiro na resposta, a chamada barrada é repetida. */
+export function definirAoBloquear(acao: ((bloqueio: Bloqueio) => Promise<boolean>) | null): void {
+  aoBloquear = acao
 }
 
 /** O que um relatório de outra empresa pode ler. Fora daqui, e em qualquer gravação, vale a empresa atual. */
@@ -64,6 +71,14 @@ http.interceptors.response.use(undefined, (erro: unknown) => {
   const mensagem = erro.response
     ? erro.response.data?.message || 'Erro no servidor. Tente novamente em instantes.'
     : 'Sem resposta do servidor. Confira a conexão e tente novamente.'
+
+  const bloqueio = erro.response?.data?.bloqueio
+  const original = erro.config
+  if (status === 409 && bloqueio && original && aoBloquear) {
+    return aoBloquear(bloqueio).then((liberado) =>
+      liberado ? http.request(original) : Promise.reject(new FalhaApi(mensagem, status)),
+    )
+  }
 
   const esperado = status === 404 && erro.config?.semAviso404
   if (!erro.config?.erroNaTela && !esperado) {

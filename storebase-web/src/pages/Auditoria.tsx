@@ -43,6 +43,8 @@ const TONS: Record<AcaoAuditoria, TomEtiqueta> = {
   FECHAMENTO: 'info',
   REABERTURA: 'aviso',
   PRODUZIDA: 'sucesso',
+  NEGADA: 'erro',
+  ABERTURA: 'info',
   CADASTRO: 'sucesso',
   ALTERACAO: 'info',
   INATIVACAO: 'aviso',

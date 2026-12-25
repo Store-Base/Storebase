@@ -55,6 +55,7 @@ export type CodigoTela =
   | 'CONFIGURACOES'
   | 'AUDITORIA'
   | 'AGENDA'
+  | 'LIBERACOES'
   | 'QUADRO'
   | 'CHAT'
   | 'EXPORTAR_CONTATOS'
