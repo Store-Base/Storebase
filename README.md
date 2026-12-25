@@ -214,6 +214,20 @@ no `PATH` e em `C:\Program Files\PostgreSQL`; se não achar, informe o caminho n
 `storebase.backup.pg-dump`. Um backup no mesmo computador não protege contra defeito no disco: aponte a pasta para
 um HD externo ou copie os arquivos para outro lugar.
 
+### Teste de restauração
+
+No mesmo bloco, **Testar agora** restaura o backup num banco separado, compara os dados de cada tabela com os do
+momento do backup e apaga esse banco. O banco em uso não é alterado. Se o último backup tiver mais de 7 dias, o teste
+faz um novo antes. A segunda cópia, quando há, também é conferida. Há a opção de testar sozinho uma vez por mês
+(começa desligada), e o Dashboard do administrador avisa quando um teste falha.
+
+O usuário do banco precisa poder criar bancos. Se o teste falhar por falta de permissão, rode uma vez no `psql`, como
+administrador do PostgreSQL, trocando pelo usuário do `DB_USER`:
+
+```sql
+ALTER ROLE seu_usuario CREATEDB;
+```
+
 ### Pelo script
 
 Com as variáveis do passo 2.1 definidas, na pasta do projeto:
@@ -360,6 +374,57 @@ A mensagem não leva nomes de clientes nem de fornecedores, a menos que você ma
 
 Com senha, a cópia é um `.backup.zip`: abra com o [7-Zip](https://www.7-zip.org) e restaure o `.backup` de dentro com o
 `pg_restore`, como no item "Backup do banco".
+
+### API do StoreBase, Google Planilhas e Stripe
+
+As três telas ficam em **Utilitários** e começam só com o administrador.
+
+#### API para outros programas
+
+Só leitura (produtos, estoque, clientes, vendas e contas). Em **API do StoreBase**, crie uma chave para cada programa,
+marcando o que ele pode consultar. A chave aparece uma vez só; o sistema guarda apenas um resumo dela (hash). Cada
+chave vale para uma empresa, tem limite de pedidos por minuto, pode ser cancelada, e os acessos dos últimos 90 dias
+ficam registrados. Dados pessoais dos clientes só saem se a chave permitir. A própria tela traz os endereços e exemplos.
+
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8080/api/v1/produtos" -Headers @{ Authorization = "Bearer SUA_CHAVE" }
+```
+
+Sem link público, só consegue chamar quem está no computador do sistema ou na sua rede privada (Tailscale).
+
+#### Google Planilhas
+
+Envio só de ida das vendas e do estoque, na hora, de hora em hora ou uma vez por dia. Usa o mesmo cliente OAuth do
+Google Agenda (acima).
+
+1. No projeto em <https://console.cloud.google.com/>, ative a **Google Sheets API**.
+2. No cliente OAuth, adicione como URI de redirecionamento o endereço que a tela mostra, terminado em
+   `/planilhas/google` (um para cada forma de abrir o sistema).
+3. Deixe o app publicado ("Em produção"). Em modo de teste, o Google faz o acesso vencer em 7 dias.
+4. Se ainda não houver cliente OAuth, informe o ID e a chave secreta na tela. Depois clique em **Ligar conta Google**.
+
+O sistema pede o acesso `drive.file`: só enxerga a planilha que ele criou. Sem marcar a opção, o nome do cliente não
+é enviado.
+
+#### Stripe (só modo de teste)
+
+Cobrança por link ou QR Code no PDV (janela de pagamento) e em **Contas a receber**. Nenhum dinheiro de verdade é
+cobrado, e chave real (`sk_live_`) é recusada.
+
+1. Crie uma conta em <https://dashboard.stripe.com/register>, com o Brasil como país. Não é preciso ativar a conta
+   para usar o modo de teste.
+2. No painel, entre no modo de teste (ou "sandbox") e abra **Developers, API keys**
+   (<https://dashboard.stripe.com/test/apikeys>).
+3. Copie a **Secret key**, que começa com `sk_test_`. Não a envie a ninguém.
+4. No StoreBase, **Utilitários, Cobranças Stripe (teste)**: cole a chave, escolha a forma usada na baixa, marque
+   **Oferecer cobrança** e **Salvar**.
+5. Para aparecer o Pix na página de pagamento, ative-o nas formas de pagamento do painel. Segundo a documentação do
+   Stripe, o Pix atende empresas do Brasil, a partir de R$ 0,50; se a sua conta não o oferecer, fica só o cartão.
+6. Para simular o pagamento com cartão, use `4242 4242 4242 4242`, validade futura e qualquer código.
+
+**Atenção:** quando um link de uma conta a receber é pago no teste, a conta é baixada de verdade no sistema. Experimente
+com uma conta de teste (dá para estornar a baixa depois). O sistema consulta o Stripe a cada minuto; não é preciso
+endereço público. Os nomes das telas do Stripe e do Google podem mudar com o tempo.
 
 ### Chat entre funcionários
 
@@ -798,6 +863,14 @@ devolve `403`.
 - `GET/PUT /localizacao/nomes`, `PUT /estoque/{id}/localizacao`
 - `GET/PUT /aparencia`
 - `GET/PUT /backup`, `PUT /backup/copia`, `POST /backup/executar` (só o administrador)
+- `GET/PUT /backup/teste`, `POST /backup/teste/executar` (só o administrador)
+
+### API por chave, Planilhas e Stripe
+
+- `GET/POST /chaves-api`, `GET /chaves-api/acessos`, `DELETE /chaves-api/{id}`
+- `GET /api/v1` e abaixo (só com chave de API, ver a tela)
+- `GET/PUT /planilha-google`, `PUT /planilha-google/credenciais`, `POST /planilha-google/autorizar`, `/retorno`, `/enviar`, `DELETE /planilha-google/conta`
+- `GET/POST /cobrancas-stripe`, `GET /cobrancas-stripe/situacao`, `PUT /cobrancas-stripe/configuracao`, `POST /cobrancas-stripe/contas/{id}`, `/{id}/verificar`, `/{id}/cancelar`, `/{id}/venda`
 
 ### Integrações
 

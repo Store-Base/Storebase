@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.4] - 2026-12-25
+
+API de consulta, Google Planilhas, Stripe em modo de teste e teste de restauração do backup. Antes de atualizar, faça o
+backup (`scripts\backup.ps1`): o banco muda (M96 a M99).
+
+### Adicionado
+- API de consulta por chave (`/api/v1`): uma chave por programa e empresa, com permissões, limite de uso, cancelamento,
+  registro de acessos e documentação na própria tela.
+- Envio das vendas e do estoque para o Google Planilhas, manual ou agendado, sem nomes de clientes por padrão.
+- Cobrança por link ou QR Code pelo Stripe, só em modo de teste, no PDV e em Contas a receber, com baixa automática.
+- Teste de restauração do backup num banco separado, por botão ou mensal, com aviso no Dashboard.
+- Telas novas API do StoreBase, Google Planilhas e Cobranças Stripe no acesso por funcionário (só o administrador as vê
+  até serem marcadas).
+
 ## [v4.3] - 2026-12-25
 
 Integrações sem custo. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M90 a M95).
