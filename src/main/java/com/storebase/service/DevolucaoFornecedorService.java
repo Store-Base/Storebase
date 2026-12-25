@@ -118,6 +118,7 @@ public class DevolucaoFornecedorService {
 
     private void abater(List<ContaPagar> contas, BigDecimal valor) {
         BigDecimal falta = valor;
+        repository.permitirAbatimento();
         for (ContaPagar conta : contas) {
             BigDecimal parte = falta.min(conta.saldo());
             if (parte.signum() <= 0) {

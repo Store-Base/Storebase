@@ -48,10 +48,13 @@ public class EntradaNotaRepository {
         EntradaNota.Tributos t = item.tributos() == null ? new EntradaNota.Tributos(BigDecimal.ZERO, BigDecimal.ZERO,
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO) : item.tributos();
         jdbcTemplate.update("INSERT INTO item_entrada_nota (entrada_id, produto_id, codigo_fornecedor, descricao, "
-                + "quantidade, valor_total, base_icms, aliq_icms, valor_icms, base_st, valor_st, valor_ipi) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", entradaId, produtoId, item.codigoFornecedor(),
+                + "quantidade, valor_total, base_icms, aliq_icms, valor_icms, base_st, valor_st, valor_ipi, unidade, quantidade_nota, "
+                + "fator) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", entradaId, produtoId, item.codigoFornecedor(),
                 item.descricao(), item.quantidade(), item.valorTotal(), t.baseIcms(), t.aliqIcms(), t.valorIcms(),
-                t.baseSt(), t.valorSt(), t.valorIpi());
+                t.baseSt(), t.valorSt(), t.valorIpi(), item.compra() == null ? null : item.compra().unidade(),
+                item.compra() == null ? null : item.compra().quantidade(),
+                item.compra() == null ? null : item.compra().fator());
     }
 
     public Optional<String> chaveDe(int entradaId) {
@@ -93,6 +96,7 @@ public class EntradaNotaRepository {
                 + "JOIN produto p ON i.produto_id = p.id WHERE i.entrada_id = ? ORDER BY i.id",
                 (rs, rowNum) -> new EntradaNota.Item(rs.getInt("produto_id"), rs.getString("nome"),
                         rs.getString("codigo"), rs.getString("codigo_fornecedor"), rs.getString("descricao"),
-                        rs.getInt("quantidade"), Dinheiro.ler(rs, "valor_total")), entradaId);
+                        rs.getInt("quantidade"), Dinheiro.ler(rs, "valor_total"), rs.getString("unidade"),
+                        rs.getBigDecimal("quantidade_nota"), rs.getBigDecimal("fator")), entradaId);
     }
 }

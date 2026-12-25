@@ -80,6 +80,8 @@ public class ContaReceberRepository {
 
     /** Devolucao: a conta passa a valer menos; sem nada a pagar nem pago, fica cancelada. */
     public void abater(int id, BigDecimal valor) {
+        // A devolucao e um fato de hoje: pode diminuir a conta de um mes fechado (M100).
+        jdbcTemplate.queryForList("SELECT set_config('storebase.abatimento', 'on', true)");
         jdbcTemplate.update("UPDATE conta_receber SET valor = valor - ? WHERE id = ?", valor, id);
         jdbcTemplate.update("UPDATE conta_receber SET cancelada_em = clock_timestamp() "
                 + "WHERE id = ? AND valor = 0 AND cancelada_em IS NULL", id);

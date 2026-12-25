@@ -119,6 +119,16 @@ public class FuncionarioService {
         return funcionarioRepository.listarTodos();
     }
 
+    /** Para as acoes que pedem a senha de novo, como reabrir um mes. Errar muitas vezes bloqueia, como no login. */
+    public void conferirSenha(int id, String senha) {
+        Funcionario funcionario = buscarPorId(id);
+        limiteTentativas.registrar(funcionario.getLogin());
+        if (senha == null || !passwordEncoder.matches(senha, funcionario.getSenha())) {
+            throw new IllegalArgumentException("A senha não confere.");
+        }
+        limiteTentativas.limpar(funcionario.getLogin());
+    }
+
     public Funcionario autenticar(String login, String senha) {
         if (login == null || login.isBlank() || senha == null || senha.isEmpty()) {
             throw new IllegalArgumentException(LOGIN_INVALIDO);

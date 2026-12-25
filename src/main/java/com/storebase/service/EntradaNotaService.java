@@ -5,6 +5,10 @@ import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
 import com.storebase.model.Emitente;
 import com.storebase.model.EntradaNota;
+import com.storebase.model.EntradaNota.Compra;
+import com.storebase.repository.ConversaoRepository;
+import com.storebase.security.Tela;
+import com.storebase.util.Permissao;
 import com.storebase.model.EntradaNota.ItemLido;
 import com.storebase.model.EntradaNota.ItemPedido;
 import com.storebase.model.EntradaNota.Lida;
@@ -32,6 +36,9 @@ public class EntradaNotaService {
 
     @Autowired
     private EntradaNotaRepository entradaRepository;
+
+    @Autowired
+    private ConversaoRepository conversaoRepository;
 
     @Autowired
     private ProdutoService produtoService;
@@ -95,6 +102,15 @@ public class EntradaNotaService {
                     : conferirExistente(item.produtoId(), custo, nota.atualizarCusto());
             produtoService.registrarEntrada(produtoId, item.quantidade(), OrigemEstoque.nota(id, custo));
             entradaRepository.inserirItem(id, produtoId, item);
+            if (item.compra() != null && item.compra().lembrar()) {
+                conversaoRepository.gravar(produtoId, fornecedorId, item.compra().unidade(), item.compra().fator());
+            }
+            if (item.novoPreco() != null && item.produtoId() != null) {
+                if (!Permissao.temAlguma(Tela.PRODUTOS, Tela.REAJUSTE_PRECOS)) {
+                    throw new IllegalArgumentException("Para mudar o preço de venda é preciso ter a tela Produtos.");
+                }
+                produtoService.atualizarPreco(produtoService.buscarPorId(produtoId), item.novoPreco());
+            }
         }
         if (nota.pedidoCompraId() != null) {
             pedidoCompraService.receber(nota.pedidoCompraId(), id);
@@ -118,6 +134,21 @@ public class EntradaNotaService {
         }
         entradaRepository.guardarXml(entradaId, nota.xml());
         fornecedorService.completarEndereco(fornecedorId, leitor.emitente(bytes));
+    }
+
+    /** A quantidade que entra no estoque tem que ser a da nota vezes o fator. */
+    private static Compra compra(ItemPedido item) {
+        Compra c = item.compra();
+        if (c == null) {
+            return null;
+        }
+        BigDecimal fator = ConversaoService.fator(c.fator());
+        if (c.quantidade() == null || c.quantidade().signum() <= 0
+                || c.quantidade().multiply(fator).compareTo(BigDecimal.valueOf(item.quantidade())) != 0) {
+            throw new IllegalArgumentException("A conversão de unidade não fecha: confira a quantidade e o fator. "
+                    + "O estoque só aceita unidades inteiras.");
+        }
+        return new Compra(ConversaoService.unidade(c.unidade()), c.quantidade(), fator, c.lembrar());
     }
 
     private static Tributos tributos(Tributos t) {
@@ -188,7 +219,8 @@ public class EntradaNotaService {
             }
             itens.add(new ItemPedido(item.produtoId(), item.novoProduto(),
                     TextoUtil.limitar(item.codigoFornecedor(), 60), TextoUtil.limitar(item.descricao(), 120),
-                    item.quantidade(), Dinheiro.arredondar(item.valorTotal()), tributos(item.tributos())));
+                    item.quantidade(), Dinheiro.arredondar(item.valorTotal()), tributos(item.tributos()),
+                    compra(item), item.novoPreco()));
         }
         return new Pedido(numero.replaceFirst("^0+(?=\\d)", ""), TextoUtil.limitar(nota.serie(), 5),
                 chave.isEmpty() ? null : chave, fornecedor, documento.isEmpty() ? null : documento,

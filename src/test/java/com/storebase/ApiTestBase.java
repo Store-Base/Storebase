@@ -238,6 +238,19 @@ public abstract class ApiTestBase {
     @MockitoBean
     protected com.storebase.repository.BackupRepository backupRepository;
 
+    @MockitoBean
+    protected com.storebase.repository.FechamentoRepository fechamentoRepository;
+    @MockitoBean
+    protected com.storebase.repository.ProducaoRepository producaoRepository;
+    @MockitoBean
+    protected com.storebase.repository.ConversaoRepository conversaoRepository;
+    @MockitoBean
+    protected com.storebase.repository.SaudeRepository saudeRepository;
+    @MockitoBean
+    protected com.storebase.repository.ConfiguracaoEntradaRepository configuracaoEntradaRepository;
+    @MockitoBean
+    protected com.storebase.repository.NovidadesRepository novidadesRepository;
+
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach
     void formasDePagamentoPadrao() {

@@ -57,7 +57,8 @@ public class DespesaFixaRepository {
                 + "(m.mes + INTERVAL '1 month' - INTERVAL '1 day')::date)), d.usuario_id, d.plano_conta_id, "
                 + "m.mes::date, d.id FROM despesa_fixa d CROSS JOIN LATERAL generate_series(d.inicio::timestamp, "
                 + "LEAST(COALESCE(d.fim, CURRENT_DATE), CURRENT_DATE)::timestamp, INTERVAL '1 month') AS m(mes) "
-                + "WHERE d.ativo ON CONFLICT (despesa_fixa_id, competencia) WHERE despesa_fixa_id IS NOT NULL "
+                + "WHERE d.ativo AND NOT EXISTS (SELECT 1 FROM fechamento f WHERE f.mes = m.mes::date "
+                + "AND f.reaberto_em IS NULL) ON CONFLICT (despesa_fixa_id, competencia) WHERE despesa_fixa_id IS NOT NULL "
                 + "DO NOTHING");
     }
 }

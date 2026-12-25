@@ -12,13 +12,19 @@ public record PedidoCompra(int id, int fornecedorId, String fornecedor, String d
 
     public enum Status { ABERTO, RECEBIDO, CANCELADO }
 
-    public record Item(int produtoId, String nome, String codigo, int quantidade, BigDecimal custoUnitario) {
+    public record Item(int produtoId, String nome, String codigo, int quantidade, BigDecimal custoUnitario,
+                       String unidade, BigDecimal fator) {
     }
 
     public record Entrada(Integer fornecedorId, LocalDate previsao, String observacao, List<ItemEntrada> itens) {
     }
 
-    public record ItemEntrada(int produtoId, int quantidade, BigDecimal custoUnitario) {
+    public record ItemEntrada(int produtoId, int quantidade, BigDecimal custoUnitario, String unidade,
+                              BigDecimal fator) {
+
+        public ItemEntrada(int produtoId, int quantidade, BigDecimal custoUnitario) {
+            this(produtoId, quantidade, custoUnitario, null, null);
+        }
     }
 
     /**

@@ -1432,3 +1432,125 @@ CREATE TABLE IF NOT EXISTS cobranca_stripe (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS cobranca_stripe_conta_aberta ON cobranca_stripe (conta_receber_id)
     WHERE situacao = 'PENDENTE';
+
+-- M100 feature/fechamento-do-mes: o mes fechado fica so para consulta. A foto guarda como estava cada lancamento no
+-- fechamento, para mostrar o que mudou depois de reaberto.
+CREATE TABLE IF NOT EXISTS fechamento (
+    mes DATE PRIMARY KEY CHECK (EXTRACT(DAY FROM mes) = 1),
+    fechado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    fechado_por INT NOT NULL REFERENCES usuario(id),
+    reaberto_em TIMESTAMP,
+    reaberto_por INT REFERENCES usuario(id),
+    motivo VARCHAR(255),
+    foto JSONB NOT NULL
+);
+-- A trava fica no banco para valer por qualquer caminho. O corpo vai entre aspas simples porque o Spring separa os
+-- comandos por ponto e virgula. Argumentos: as colunas da data (vale a primeira preenchida) e as colunas protegidas.
+CREATE OR REPLACE FUNCTION travar_periodo() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS '
+DECLARE
+    antes jsonb;
+    depois jsonb;
+    linha jsonb;
+    coluna text;
+    valor text;
+    mudou boolean := TG_OP <> ''UPDATE'';
+BEGIN
+    IF TG_OP <> ''INSERT'' THEN antes := to_jsonb(OLD); END IF;
+    IF TG_OP <> ''DELETE'' THEN depois := to_jsonb(NEW); END IF;
+    IF TG_OP = ''UPDATE'' THEN
+        IF current_setting(''storebase.abatimento'', true) = ''on'' THEN RETURN NEW; END IF;
+        FOREACH coluna IN ARRAY string_to_array(TG_ARGV[1], '','') LOOP
+            IF (antes -> coluna) IS DISTINCT FROM (depois -> coluna) THEN mudou := true; END IF;
+        END LOOP;
+    END IF;
+    IF mudou THEN
+        FOREACH linha IN ARRAY ARRAY[antes, depois] LOOP
+            CONTINUE WHEN linha IS NULL;
+            valor := NULL;
+            FOREACH coluna IN ARRAY string_to_array(TG_ARGV[0], '','') LOOP
+                valor := COALESCE(valor, linha ->> coluna);
+            END LOOP;
+            IF EXISTS (SELECT 1 FROM fechamento f WHERE f.reaberto_em IS NULL
+                    AND f.mes = date_trunc(''month'', valor::timestamp)::date) THEN
+                RAISE EXCEPTION USING ERRCODE = ''SB001'', MESSAGE = to_char(valor::timestamp, ''MM/YYYY'');
+            END IF;
+        END LOOP;
+    END IF;
+    IF TG_OP = ''DELETE'' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END';
+DROP TRIGGER IF EXISTS periodo_pedido ON pedido;
+CREATE TRIGGER periodo_pedido BEFORE INSERT OR UPDATE OR DELETE ON pedido FOR EACH ROW EXECUTE FUNCTION
+    travar_periodo('data', 'data,valor_total,desconto,forma_pagamento,cancelada_em,plano_conta_id,cliente_id,impostos_somados');
+DROP TRIGGER IF EXISTS periodo_devolucao ON devolucao;
+CREATE TRIGGER periodo_devolucao BEFORE INSERT OR UPDATE OR DELETE ON devolucao FOR EACH ROW EXECUTE FUNCTION
+    travar_periodo('data', 'data,valor_dinheiro,valor_credito,valor_abatido,plano_conta_id');
+DROP TRIGGER IF EXISTS periodo_conta_receber ON conta_receber;
+CREATE TRIGGER periodo_conta_receber BEFORE INSERT OR UPDATE OR DELETE ON conta_receber FOR EACH ROW EXECUTE FUNCTION
+    travar_periodo('competencia,emissao', 'valor,cancelada_em,cliente_id,plano_conta_id,competencia,emissao,vencimento,descricao');
+DROP TRIGGER IF EXISTS periodo_conta_pagar ON conta_pagar;
+CREATE TRIGGER periodo_conta_pagar BEFORE INSERT OR UPDATE OR DELETE ON conta_pagar FOR EACH ROW EXECUTE FUNCTION
+    travar_periodo('competencia,vencimento', 'valor,cancelada_em,fornecedor_id,plano_conta_id,competencia,emissao,vencimento,descricao');
+DROP TRIGGER IF EXISTS periodo_baixa ON baixa;
+CREATE TRIGGER periodo_baixa BEFORE INSERT OR UPDATE OR DELETE ON baixa FOR EACH ROW EXECUTE FUNCTION
+    travar_periodo('data', 'data,valor,juros,desconto,forma_pagamento,estornada_em');
+DROP TRIGGER IF EXISTS periodo_caixa_movimento ON caixa_movimento;
+CREATE TRIGGER periodo_caixa_movimento BEFORE INSERT OR UPDATE OR DELETE ON caixa_movimento FOR EACH ROW EXECUTE FUNCTION
+    travar_periodo('data', 'data,valor,forma_pagamento,tipo');
+
+-- M101 feature/producao: a receita diz o que entra num lote; produzir baixa a materia-prima e da entrada no produto.
+CREATE TABLE IF NOT EXISTS receita (
+    id SERIAL PRIMARY KEY,
+    produto_id INT NOT NULL UNIQUE REFERENCES produto(id),
+    rendimento INT NOT NULL CHECK (rendimento > 0),
+    perda_percentual DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (perda_percentual >= 0 AND perda_percentual < 100),
+    outros_custos DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (outros_custos >= 0),
+    observacao VARCHAR(500)
+);
+CREATE TABLE IF NOT EXISTS receita_item (
+    receita_id INT NOT NULL REFERENCES receita(id) ON DELETE CASCADE,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (receita_id, produto_id)
+);
+CREATE TABLE IF NOT EXISTS producao (
+    id SERIAL PRIMARY KEY,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    lotes INT NOT NULL CHECK (lotes > 0),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    custo_materiais DECIMAL(12,2) NOT NULL,
+    outros_custos DECIMAL(12,2) NOT NULL,
+    custo_unitario DECIMAL(10,2) NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id)
+);
+CREATE TABLE IF NOT EXISTS producao_item (
+    producao_id INT NOT NULL REFERENCES producao(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL,
+    custo_unitario DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (producao_id, produto_id)
+);
+
+-- M102 feature/conversao-de-unidades: 1 unidade de compra vale "fator" unidades do estoque. Sem fornecedor, vale para
+-- todos. A entrada guarda o que estava na nota; o pedido de compra, a unidade em que foi feito.
+CREATE TABLE IF NOT EXISTS conversao_unidade (
+    id SERIAL PRIMARY KEY,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    fornecedor_id INT REFERENCES fornecedor(id),
+    unidade VARCHAR(6) NOT NULL,
+    fator DECIMAL(12,4) NOT NULL CHECK (fator > 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS conversao_unidade_unica
+    ON conversao_unidade (produto_id, unidade, (COALESCE(fornecedor_id, 0)));
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS unidade VARCHAR(6);
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS quantidade_nota DECIMAL(14,4);
+ALTER TABLE item_entrada_nota ADD COLUMN IF NOT EXISTS fator DECIMAL(12,4);
+ALTER TABLE item_pedido_compra ADD COLUMN IF NOT EXISTS unidade VARCHAR(6);
+ALTER TABLE item_pedido_compra ADD COLUMN IF NOT EXISTS fator DECIMAL(12,4);
+
+-- M104 feature/entrada-inteligente: a partir de quanto a mudanca de custo na entrada vira alerta.
+CREATE TABLE IF NOT EXISTS configuracao_entrada (
+    id INT PRIMARY KEY CHECK (id = 1),
+    alerta_custo DECIMAL(5,2) NOT NULL CHECK (alerta_custo >= 0)
+);

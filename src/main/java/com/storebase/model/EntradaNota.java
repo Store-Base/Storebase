@@ -11,7 +11,8 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
                           BigDecimal valorTotal, String funcionario, List<Item> itens) {
 
     public record Item(int produtoId, String nome, String codigo, String codigoFornecedor, String descricao,
-                       int quantidade, BigDecimal valorTotal) {
+                       int quantidade, BigDecimal valorTotal, String unidade, BigDecimal quantidadeNota,
+                       BigDecimal fator) {
     }
 
     /**
@@ -40,12 +41,26 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
      * @param valorTotal quanto a nota cobra pelo item inteiro
      */
     public record ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
-                             int quantidade, BigDecimal valorTotal, Tributos tributos) {
+                             int quantidade, BigDecimal valorTotal, Tributos tributos, Compra compra,
+                             BigDecimal novoPreco) {
+
+        public ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
+                          int quantidade, BigDecimal valorTotal, Tributos tributos) {
+            this(produtoId, novoProduto, codigoFornecedor, descricao, quantidade, valorTotal, tributos, null, null);
+        }
 
         public ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
                           int quantidade, BigDecimal valorTotal) {
             this(produtoId, novoProduto, codigoFornecedor, descricao, quantidade, valorTotal, null);
         }
+    }
+
+    /**
+     * Como o item veio na nota, quando a unidade dela nao e a do estoque.
+     *
+     * @param lembrar grava a conversao para este fornecedor
+     */
+    public record Compra(String unidade, BigDecimal quantidade, BigDecimal fator, boolean lembrar) {
     }
 
     /** Impostos que a nota do fornecedor destaca no item inteiro, para a devolucao espelhar. */

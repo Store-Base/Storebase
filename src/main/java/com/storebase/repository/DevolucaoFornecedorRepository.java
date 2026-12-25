@@ -85,6 +85,11 @@ public class DevolucaoFornecedorRepository {
                 valor);
     }
 
+    /** Ate o fim da transacao, a conta de um mes fechado pode diminuir: a devolucao e um fato de hoje (M100). */
+    public void permitirAbatimento() {
+        jdbcTemplate.queryForList("SELECT set_config('storebase.abatimento', 'on', true)");
+    }
+
     /** Trava o fornecedor para o saldo nao ser gasto duas vezes. */
     public void travarFornecedor(int fornecedorId) {
         jdbcTemplate.queryForList("SELECT id FROM fornecedor WHERE id = ? FOR UPDATE", fornecedorId);

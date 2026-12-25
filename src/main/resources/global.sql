@@ -192,3 +192,6 @@ CREATE TABLE IF NOT EXISTS teste_restauracao (
     detalhe VARCHAR(1000) NOT NULL,
     usuario_id INT REFERENCES usuario(id)
 );
+
+-- M103 feature/o-que-mudou: ate que versao cada pessoa ja viu as novidades.
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS versao_vista VARCHAR(20);

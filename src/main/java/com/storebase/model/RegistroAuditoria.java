@@ -14,7 +14,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                                 String descricao, Acao acao, List<Alteracao> alteracoes) {
 
     public enum Acao { CADASTRO, ALTERACAO, INATIVACAO, REATIVACAO, EXCLUSAO,
-                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA, RESTAURACAO, JUNCAO }
+                       FINALIZADA, CANCELADA, DEVOLVIDA, ENTRADA, SAIDA, AJUSTE, TRANSFERENCIA, AUTORIZADA, RESTAURACAO, JUNCAO,
+                       FECHAMENTO, REABERTURA, PRODUZIDA }
 
     public enum Entidade {
         PRODUTO("produto", "id::text", "nome"),
@@ -59,6 +60,11 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         CONFIGURACAO_FERIADOS("configuracao_feriados", "id::text", "'Feriados e vencimentos'"),
         FERIADO_LOCAL("feriado_local", "id::text", "nome"),
         EXPORTACAO("exportacao", "id::text", "descricao"),
+        CONFIGURACAO_ENTRADA("configuracao_entrada", "id::text", "'Alerta de custo na entrada'"),
+        RECEITA("receita", "id::text", "(SELECT p.nome FROM produto p WHERE p.id = produto_id)"),
+        // Gravados direto, sem fotografia.
+        FECHAMENTO(null, null, null),
+        PRODUCAO(null, null, null),
         // Acontecimentos: nao passam por fotografar, saem das tabelas proprias na consulta.
         VENDA(null, null, null),
         ESTOQUE(null, null, null),
@@ -90,7 +96,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                     || this == CONFIGURACAO_PLANO
                     || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
                     || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP || this == CONFIGURACAO_INTEGRACOES
-                    || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS;
+                    || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS || this == CONFIGURACAO_ENTRADA;
         }
     }
 
