@@ -1,9 +1,12 @@
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { useBuscaCep } from '../../hooks/useBuscaCep'
 import { atualizarFornecedor, cadastrarFornecedor } from '../../services/fornecedores'
 import type { Fornecedor } from '../../types'
+import type { EmpresaCnpj } from '../../types/integracoes'
 import { documentoValido, formatarDocumento } from '../../utils/documento'
-import { formatarCodigo, formatarTelefone } from '../../utils/formatadores'
+import { formatarCep, formatarCodigo, formatarTelefone } from '../../utils/formatadores'
+import { BotaoCnpj } from '../integracoes/BotaoCnpj'
 import { AreaTexto, Botao, CaixaMarcar, Campo, Modal } from '../ui'
 
 interface FormularioFornecedorProps {
@@ -38,6 +41,31 @@ export function FormularioFornecedor({
   })
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const refNumero = useRef<HTMLInputElement>(null)
+  const buscaCep = useBuscaCep({
+    textoEncontrado: 'Endereço preenchido. Confira e complete o número.',
+    aoEncontrar: (endereco) => {
+      setValores((atuais) => ({ ...atuais, ...endereco }))
+      refNumero.current?.focus()
+    },
+  })
+
+  /** O que a base não tem não apaga o que já foi digitado. */
+  function preencher(empresa: EmpresaCnpj) {
+    setValores((atuais) => ({
+      ...atuais,
+      nome: atuais.nome.trim() ? atuais.nome : empresa.razaoSocial.slice(0, 120),
+      telefone: empresa.telefone ? formatarTelefone(empresa.telefone) : atuais.telefone,
+      email: empresa.email || atuais.email,
+      cep: empresa.cep ? formatarCep(empresa.cep) : atuais.cep,
+      logradouro: empresa.logradouro.slice(0, 60) || atuais.logradouro,
+      numero: empresa.numero.slice(0, 60) || atuais.numero,
+      bairro: empresa.bairro.slice(0, 60) || atuais.bairro,
+      cidade: empresa.cidade.slice(0, 60) || atuais.cidade,
+      uf: empresa.uf || atuais.uf,
+      codigoIbge: empresa.codigoIbge || atuais.codigoIbge,
+    }))
+  }
 
   const erros = {
     nome: valores.nome.trim() ? undefined : 'Informe o nome.',
@@ -98,6 +126,9 @@ export function FormularioFornecedor({
           {campo('nome', 'Nome', undefined, { required: true, maxLength: 120 })}
         </div>
         {campo('documento', 'CPF ou CNPJ', formatarDocumento, { maxLength: 18 })}
+        <div className="empty:hidden sm:col-span-2">
+          <BotaoCnpj documento={valores.documento} aoEncontrar={preencher} />
+        </div>
         {campo('contato', 'Pessoa de contato', undefined, { maxLength: 80 })}
         {campo('telefone', 'Telefone', formatarTelefone, { type: 'tel' })}
         {campo('email', 'E-mail', undefined, { type: 'email', maxLength: 120 })}
@@ -105,9 +136,20 @@ export function FormularioFornecedor({
           Endereço, usado na NF-e de devolução
         </h3>
         {campo('inscricaoEstadual', 'Inscrição estadual', undefined, { maxLength: 18 })}
-        {campo('cep', 'CEP', undefined, { maxLength: 9, inputMode: 'numeric' })}
+        <Campo
+          rotulo="CEP"
+          maxLength={9}
+          inputMode="numeric"
+          value={valores.cep}
+          dica={buscaCep.aviso}
+          onChange={(evento) => {
+            const cep = formatarCep(evento.target.value)
+            setValores((atuais) => ({ ...atuais, cep }))
+            void buscaCep.procurar(evento.target.value)
+          }}
+        />
         {campo('logradouro', 'Rua', undefined, { maxLength: 60 })}
-        {campo('numero', 'Número', undefined, { maxLength: 60 })}
+        {campo('numero', 'Número', undefined, { maxLength: 60, ref: refNumero })}
         {campo('bairro', 'Bairro', undefined, { maxLength: 60 })}
         {campo('cidade', 'Cidade', undefined, { maxLength: 60 })}
         {campo('uf', 'UF', (texto) => texto.toUpperCase(), { maxLength: 2 })}

@@ -54,6 +54,8 @@ export type CodigoTela =
   | 'AGENDA'
   | 'QUADRO'
   | 'CHAT'
+  | 'EXPORTAR_CONTATOS'
+  | 'PACOTE_CONTADOR'
   | 'LIXEIRA'
 
 /** A senha nunca volta da API. */

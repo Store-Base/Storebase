@@ -1,7 +1,8 @@
-import { Pencil, Plus, Trash2, Truck } from 'lucide-react'
+import { Contact, Pencil, Plus, Trash2, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { FormularioFornecedor } from '../components/fornecedores/FormularioFornecedor'
+import { LinksEndereco } from '../components/integracoes/LinksEndereco'
 import {
   Botao,
   BotaoIcone,
@@ -15,11 +16,14 @@ import {
 } from '../components/ui'
 import { useParametro } from '../hooks/useParametro'
 import { useConsulta } from '../hooks/useConsulta'
+import { useIntegracoes } from '../hooks/useIntegracoes'
 import { excluirFornecedor, listarFornecedores } from '../services/fornecedores'
+import { baixarContato } from '../services/integracoes'
 import type { Fornecedor } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarDocumento } from '../utils/documento'
 import { formatarCodigo } from '../utils/formatadores'
+import { enderecoEmLinha } from '../utils/mapas'
 
 export function Fornecedores() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarFornecedores)
@@ -28,6 +32,7 @@ export function Fornecedores() {
   const [formulario, setFormulario] = useState<Fornecedor | 'novo'>()
   const [aExcluir, setAExcluir] = useState<Fornecedor>()
   const [ocupado, setOcupado] = useState(false)
+  const integracoes = useIntegracoes()
 
   async function excluir(fornecedor: Fornecedor) {
     setOcupado(true)
@@ -84,6 +89,17 @@ export function Fornecedores() {
       titulo: 'Ações',
       celula: (fornecedor) => (
         <div className="flex gap-1">
+          {integracoes?.mapas && enderecoEmLinha(fornecedor) && (
+            <LinksEndereco endereco={enderecoEmLinha(fornecedor)} alvo={fornecedor.nome} />
+          )}
+          {integracoes?.contatos && (
+            <BotaoIcone
+              icone={Contact}
+              dica="Salvar contato (vCard)"
+              alvo={fornecedor.nome}
+              onClick={() => void baixarContato('fornecedor', fornecedor.id)}
+            />
+          )}
           <BotaoIcone
             icone={Pencil}
             dica="Editar"

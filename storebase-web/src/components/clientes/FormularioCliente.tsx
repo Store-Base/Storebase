@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { useBuscaCep } from '../../hooks/useBuscaCep'
 import { atualizarCliente, cadastrarCliente } from '../../services/clientes'
 import type { Cliente, ClienteEntrada } from '../../types'
+import type { EmpresaCnpj } from '../../types/integracoes'
 import { documentoValido, formatarDocumento, limparDocumento } from '../../utils/documento'
 import {
   formatarCnae,
@@ -14,6 +15,7 @@ import {
   OPCOES_REGIME,
 } from '../../utils/fiscal'
 import { formatarCep, formatarCodigo, formatarTelefone, soNumeros } from '../../utils/formatadores'
+import { BotaoCnpj } from '../integracoes/BotaoCnpj'
 import { Abas, AreaTexto, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 
 interface FormularioClienteProps {
@@ -114,6 +116,26 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
     },
   })
 
+  /** O que a base não tem não apaga o que já foi digitado. */
+  function preencher(empresa: EmpresaCnpj) {
+    const telefone = soNumeros(empresa.telefone)
+    setValores((atuais) => ({
+      ...atuais,
+      nome: atuais.nome.trim() ? atuais.nome : empresa.razaoSocial,
+      email: empresa.email || atuais.email,
+      telefone: telefone.length === 10 ? formatarTelefone(telefone) : atuais.telefone,
+      celular: telefone.length === 11 ? formatarTelefone(telefone) : atuais.celular,
+      cep: empresa.cep ? formatarCep(empresa.cep) : atuais.cep,
+      logradouro: empresa.logradouro.slice(0, 150) || atuais.logradouro,
+      numero: empresa.numero.slice(0, 10) || atuais.numero,
+      complemento: empresa.complemento.slice(0, 100) || atuais.complemento,
+      bairro: empresa.bairro.slice(0, 100) || atuais.bairro,
+      cidade: empresa.cidade.slice(0, 100) || atuais.cidade,
+      uf: empresa.uf || atuais.uf,
+      codigoIbge: empresa.codigoIbge || atuais.codigoIbge,
+    }))
+  }
+
   function mudar(nome: CampoTexto, valor: string) {
     setValores((atuais) => ({ ...atuais, [nome]: valor }))
   }
@@ -208,6 +230,9 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
                   <div className="sm:col-span-3">
                     {campo('email', 'E-mail', undefined, { type: 'email', maxLength: 255 })}
                   </div>
+                  <div className="empty:hidden sm:col-span-6">
+                    <BotaoCnpj documento={valores.cpf} aoEncontrar={preencher} />
+                  </div>
                   <div className="sm:col-span-3">
                     {campo(
                       'telefone',
@@ -249,7 +274,7 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
                     />
                   </div>
                   <p role="status" className="self-end pb-2 text-sm text-texto-suave sm:col-span-4">
-                    {buscaCep.aviso ?? 'Com o CEP completo, o endereço é preenchido sozinho.'}
+                    {buscaCep.aviso ?? (buscaCep.desligada ? '' : 'Com o CEP completo, o endereço é preenchido sozinho.')}
                   </p>
                   <div className="sm:col-span-4">
                     {campo('logradouro', 'Logradouro', undefined, { maxLength: 150 })}

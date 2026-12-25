@@ -4,6 +4,7 @@ import { fazerBackup, salvarBackup } from '../../services/backup'
 import type { DiaSemana, ExecucaoBackup, SituacaoBackup } from '../../types'
 import { descreverBackup } from '../../utils/backup'
 import { formatarDataHora } from '../../utils/formatadores'
+import { CopiaBackup } from './CopiaBackup'
 import { Botao, CaixaMarcar, Campo, type Coluna, Etiqueta, Tabela, Vazio } from '../ui'
 
 const DIAS: [DiaSemana, string][] = [
@@ -27,9 +28,11 @@ const COLUNAS: Coluna<ExecucaoBackup>[] = [
   },
   {
     titulo: 'Arquivo ou motivo',
-    celula: ({ sucesso, arquivo, erro, tamanho }) => (
+    celula: ({ sucesso, arquivo, erro, tamanho, copia, copiaErro }) => (
       <span className="break-all">
         {sucesso ? `${arquivo} (${((tamanho ?? 0) / 1_048_576).toFixed(1)} MB)` : erro}
+        {copia && <span className="block text-texto-suave">Segunda cópia: {copia}</span>}
+        {copiaErro && <span className="block text-erro-texto">Segunda cópia falhou: {copiaErro}</span>}
       </span>
     ),
   },
@@ -140,6 +143,7 @@ export function ConfiguracaoBackup({ inicial }: { inicial: SituacaoBackup }) {
           Os mais antigos que passam da quantidade são apagados. Só os feitos aqui: os do scripts\backup.ps1 ficam.
         </p>
       </form>
+      <CopiaBackup situacao={situacao} aoSalvar={setSituacao} />
       <Tabela
         legenda="Últimos backups"
         colunas={COLUNAS}

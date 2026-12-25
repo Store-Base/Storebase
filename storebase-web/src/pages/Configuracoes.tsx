@@ -3,6 +3,9 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { buscarConfiguracaoAutorizacao } from '../services/autorizacoes'
 import { listarFuncionarios } from '../services/funcionarios'
+import { ConfiguracaoFeriados } from '../components/configuracoes/ConfiguracaoFeriados'
+import { ConfiguracaoIntegracoes } from '../components/configuracoes/ConfiguracaoIntegracoes'
+import { ConfiguracaoTelegram } from '../components/configuracoes/ConfiguracaoTelegram'
 import { ConfiguracaoAparencia } from '../components/configuracoes/ConfiguracaoAparencia'
 import { ConfiguracaoBackup } from '../components/configuracoes/ConfiguracaoBackup'
 import { ConfiguracaoLocalizacao } from '../components/configuracoes/ConfiguracaoLocalizacao'
@@ -24,6 +27,7 @@ import { FormularioEmitente } from '../components/configuracoes/FormularioEmiten
 import { Cartao, ResultadoConsulta } from '../components/ui'
 import { buscarAparencia } from '../services/aparencia'
 import { buscarBackup } from '../services/backup'
+import { buscarFeriados, buscarIntegracoes, buscarTelegram } from '../services/integracoes'
 import { buscarNomesLocalizacao } from '../services/localizacao'
 import { listarMotivosPerda } from '../services/vendaPerdida'
 import { buscarConfiguracaoAgenda } from '../services/agenda'
@@ -78,6 +82,25 @@ export function Configuracoes() {
           </Cartao>
         </div>
       )}
+      {administrador && (
+        <Cartao titulo="Integrações com serviços de fora">
+          <ResultadoConsulta consultar={buscarIntegracoes}>
+            {(inicial) => <ConfiguracaoIntegracoes inicial={inicial} />}
+          </ResultadoConsulta>
+        </Cartao>
+      )}
+      {administrador && (
+        <Cartao titulo="Avisos no Telegram">
+          <ResultadoConsulta consultar={buscarTelegram}>
+            {(inicial) => <ConfiguracaoTelegram inicial={inicial} />}
+          </ResultadoConsulta>
+        </Cartao>
+      )}
+      <Cartao titulo="Feriados e vencimentos">
+        <ResultadoConsulta consultar={buscarFeriados}>
+          {(inicial) => <ConfiguracaoFeriados inicial={inicial} />}
+        </ResultadoConsulta>
+      </Cartao>
       <Cartao titulo="Localização dos produtos">
         <ResultadoConsulta consultar={buscarNomesLocalizacao}>
           {(inicial) => <ConfiguracaoLocalizacao inicial={inicial} />}
