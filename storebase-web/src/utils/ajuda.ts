@@ -179,6 +179,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',
       'F2 finaliza a venda e F8 deixa em espera. As teclas podem ser trocadas na Central de atalhos.',
       'Desconto acima do limite da categoria pede a senha do gerente. Dá para dividir o pagamento e calcular o troco.',
+      'Venda abaixo do custo e cliente com conta vencida podem pedir o motivo ou uma liberação. Libere na hora com o login e a senha de quem pode, ou envie para a central.',
     ],
     campos: [
       ['CFOP e CST da venda', 'Trocam os códigos só nesta venda, sem mudar o cadastro. Em "Automático", o sistema escolhe.'],
@@ -189,6 +190,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Frente de caixa em tela cheia. Leia o código de barras ou busque pelo nome; as setas escolhem o item.',
       'Cada botão mostra o atalho dele. As teclas podem ser trocadas na Central de atalhos.',
+      'Venda abaixo do custo e cliente com conta vencida podem pedir o motivo ou uma liberação. Libere na hora com o login e a senha de quem pode, ou envie para a central.',
     ],
   },
   '/vendas/nao-finalizadas': {
@@ -211,7 +213,10 @@ export const AJUDA: Record<string, AjudaTela> = {
   },
   '/caixa': {
     finalidade: 'Controlar o dinheiro da gaveta.',
-    passos: ['Abra o caixa no começo do dia, registre reforços e retiradas e feche conferindo o dinheiro.'],
+    passos: [
+      'Abra o caixa no começo do dia, registre reforços e retiradas e feche conferindo o dinheiro.',
+      'Sangria acima do limite do dia só passa com liberação.',
+    ],
   },
   '/receber': {
     finalidade: 'Receber o que os clientes devem.',
@@ -368,6 +373,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'No caixa, dá para liberar na hora com o login e a senha de quem pode.',
       '"Alertas de hoje" mostra quem está perto do limite ou fora do normal. Alerta não bloqueia.',
       'Em "Regras", o administrador define o que bloqueia, os limites e as exceções. O administrador nunca é bloqueado.',
+      'Trata venda abaixo do custo, cliente com conta vencida e limites de cancelamento, desconto e sangria.',
     ],
   },
 }
