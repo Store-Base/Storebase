@@ -16,7 +16,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.sql.SQLException;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Ponto unico de tratamento de erros da API: toda resposta de erro sai como
@@ -29,6 +32,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String ERRO_INTERNO = "Ocorreu um erro interno. Tente novamente ou contate o suporte.";
     private static final String REQUISICAO_INVALIDA = "Requisição inválida. Confira os dados enviados.";
+
+    private static final Pattern MES = Pattern.compile("\\d{2}/\\d{4}");
 
     /** Regra de negocio violada: a mensagem foi escrita para o usuario. */
     @ExceptionHandler(IllegalArgumentException.class)
@@ -96,6 +101,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<Map<String, String>> handleGenericDataAccess(DataAccessException e) {
+        // A trava do fechamento do mes (M100) recusa no banco, com o mes como mensagem.
+        if (e.getMostSpecificCause() instanceof SQLException sql && "SB001".equals(sql.getSQLState())) {
+            Matcher mes = MES.matcher(String.valueOf(sql.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("message", "O mês " + (mes.find() ? mes.group() : "")
+                    + " está fechado. Para alterar, reabra o mês em Financeiro, Fechamento do mês."));
+        }
         log.error("Erro inesperado de acesso a dados", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("message", ERRO_INTERNO));

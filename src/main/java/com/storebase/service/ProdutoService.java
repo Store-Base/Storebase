@@ -167,6 +167,23 @@ public class ProdutoService {
         }
     }
 
+    /** Troca so o preco de venda, com o historico de precos e a Auditoria. */
+    @Transactional
+    public void atualizarPreco(Produto produto, BigDecimal preco) {
+        BigDecimal novo = Dinheiro.arredondar(preco);
+        if (novo.signum() <= 0) {
+            throw new IllegalArgumentException("Preço de venda deve ser maior que zero.");
+        }
+        if (produto.getPrecoVenda().compareTo(novo) != 0) {
+            historicoPrecoRepository.registrar(produto.getId(), produto.getPrecoVenda(), novo, produto.getCusto(),
+                    produto.getCusto());
+            AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PRODUTO, produto.getId());
+            produtoRepository.atualizarPrecos(produto.getId(), novo, produto.getCusto());
+            auditoria.registrar(antes);
+            produto.setPrecoVenda(novo);
+        }
+    }
+
     /** Contagem fisica: vale o numero contado. No historico entra a diferenca para o que o sistema tinha. */
     @Transactional
     public void ajustarEstoque(int produtoId, int quantidade, String motivo) {

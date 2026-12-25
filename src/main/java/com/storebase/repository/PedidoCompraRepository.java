@@ -47,7 +47,8 @@ public class PedidoCompraRepository {
         return jdbcTemplate.query("SELECT i.*, p.nome, p.codigo FROM item_pedido_compra i "
                 + "JOIN produto p ON p.id = i.produto_id WHERE i.pedido_compra_id = ? ORDER BY i.id",
                 (rs, rowNum) -> new PedidoCompra.Item(rs.getInt("produto_id"), rs.getString("nome"),
-                        rs.getString("codigo"), rs.getInt("quantidade"), Dinheiro.ler(rs, "custo_unitario")), pedidoId);
+                        rs.getString("codigo"), rs.getInt("quantidade"), Dinheiro.ler(rs, "custo_unitario"),
+                        rs.getString("unidade"), rs.getBigDecimal("fator")), pedidoId);
     }
 
     public int inserir(int fornecedorId, LocalDate previsao, String observacao, int funcionarioId) {
@@ -59,8 +60,8 @@ public class PedidoCompraRepository {
 
     public void inserirItem(int pedidoId, PedidoCompra.ItemEntrada item) {
         jdbcTemplate.update("INSERT INTO item_pedido_compra (pedido_compra_id, produto_id, quantidade, "
-                + "custo_unitario) VALUES (?, ?, ?, ?)", pedidoId, item.produtoId(), item.quantidade(),
-                item.custoUnitario());
+                + "custo_unitario, unidade, fator) VALUES (?, ?, ?, ?, ?, ?)", pedidoId, item.produtoId(),
+                item.quantidade(), item.custoUnitario(), item.unidade(), item.fator());
     }
 
     /** So o pedido aberto muda de situacao. Devolve falso se ele ja saiu de aberto. */

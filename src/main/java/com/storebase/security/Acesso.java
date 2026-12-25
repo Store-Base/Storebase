@@ -62,6 +62,9 @@ public final class Acesso {
     public static final String RELATORIO_VENDAS_PERDIDAS = "hasAuthority('TELA_RELATORIO_VENDAS_PERDIDAS')";
     public static final String CHAT = "hasAuthority('TELA_CHAT')";
     public static final String AGENDA = "hasAuthority('TELA_AGENDA')";
+    public static final String FECHAMENTO = "hasAuthority('TELA_FECHAMENTO')";
+    public static final String PRODUCAO = "hasAuthority('TELA_PRODUCAO')";
+    public static final String SAUDE = "hasAuthority('TELA_SAUDE')";
     public static final String QUADRO = "hasAuthority('TELA_QUADRO')";
     public static final String LIXEIRA = "hasAuthority('TELA_LIXEIRA')";
 
@@ -83,7 +86,8 @@ public final class Acesso {
     /** Buscar e consultar produtos. */
     public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDER + " or " + ORCAMENTOS + " or " + ESTOQUE
             + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS
-            + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO + " or " + ORDENS_SERVICO;
+            + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO + " or " + ORDENS_SERVICO
+            + " or " + PRODUCAO;
     public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
     /** O limite de desconto da categoria vale na venda e no orcamento. */
     public static final String LER_CATEGORIAS = CATEGORIAS + " or " + PRODUTOS + " or " + VENDER + " or " + ORCAMENTOS

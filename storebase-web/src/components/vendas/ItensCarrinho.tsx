@@ -8,6 +8,7 @@ import {
 } from '../../hooks/useCarrinho'
 import { erroDescontoItem, type RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
+import { DicaConversao } from '../produtos/DicaConversao'
 import { BotaoIcone, type Coluna, Tabela, Vazio } from '../ui'
 import { CLASSE_CONTROLE } from '../ui/controle'
 import { CampoDesconto } from './CampoDesconto'
@@ -42,6 +43,15 @@ export function ItensCarrinho({
               {formatarMoeda(item.precoUnitario)} por unidade
             </span>
           )}
+          <DicaConversao
+            produtoId={item.produtoId}
+            aoSomar={(unidades) =>
+              aoMudar(item.produtoId, {
+                // O item recém-adicionado, com 1, passa a ser a caixa.
+                quantidade: item.quantidade === 1 ? unidades : item.quantidade + unidades,
+              })
+            }
+          />
           {avisarEstoque && passaDoEstoque(item) && (
             <span role="alert" className="block text-xs font-semibold text-erro-texto">
               Estoque insuficiente: {item.estoque} {item.estoque === 1 ? 'disponível' : 'disponíveis'}

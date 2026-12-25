@@ -2,6 +2,7 @@ package com.storebase.controller;
 
 import com.storebase.model.EntradaNota;
 import com.storebase.security.Acesso;
+import com.storebase.service.ConfiguracaoEntradaService;
 import com.storebase.service.EntradaNotaService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +31,25 @@ public class EntradaNotaController {
     @PreAuthorize(Acesso.LER_ENTRADAS)
     public List<EntradaNota> listar() {
         return entradaService.listar();
+    }
+
+    /** A partir de quantos por cento a mudanca de custo vira alerta na tela da entrada. */
+    public record Alerta(BigDecimal percentual) {
+    }
+
+    @Autowired
+    private ConfiguracaoEntradaService configuracao;
+
+    @GetMapping("/alerta")
+    @PreAuthorize(Acesso.ENTRADAS + " or " + Acesso.CONFIGURACOES)
+    public Alerta alerta() {
+        return new Alerta(configuracao.alertaDeCusto());
+    }
+
+    @PutMapping("/alerta")
+    @PreAuthorize(Acesso.CONFIGURACOES)
+    public void salvarAlerta(@RequestBody Alerta alerta) {
+        configuracao.salvar(alerta.percentual());
     }
 
     @Operation(summary = "Le o XML da NF-e e reconhece os produtos, sem gravar nada",

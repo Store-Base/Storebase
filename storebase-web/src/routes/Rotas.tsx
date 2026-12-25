@@ -50,6 +50,11 @@ import { Produtos } from '../pages/Produtos'
 import { Transferencias } from '../pages/Transferencias'
 import { Vendas } from '../pages/Vendas'
 import { VendasEspera } from '../pages/VendasEspera'
+import { Atualizacao } from '../pages/Atualizacao'
+import { Fechamento } from '../pages/Fechamento'
+import { Novidades } from '../pages/Novidades'
+import { Producao } from '../pages/Producao'
+import { Saude } from '../pages/Saude'
 import { PrimeiroRelatorio } from './PrimeiroRelatorio'
 import { RotaPorTela } from './RotaPorTela'
 import { RotaProtegida } from './RotaProtegida'
@@ -137,6 +142,11 @@ const PAGINAS: Record<string, ComponentType> = {
   '/planilhas/google': PlanilhasRetorno,
   '/cobrancas-stripe': CobrancasStripe,
   '/lixeira': Lixeira,
+  '/fechamento': Fechamento,
+  '/producao': Producao,
+  '/saude': Saude,
+  '/atualizacao': Atualizacao,
+  '/novidades': Novidades,
   '/backup': () => <Navigate to="/configuracoes#backup" replace />,
 }
 

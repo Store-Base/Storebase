@@ -2349,4 +2349,92 @@ class BancoRealTest {
         return "{\"nome\":\"" + login + "\",\"cargo\":\"VENDEDOR\",\"login\":\"" + login + "\",\"senha\":\"" + senha
                 + "\",\"ativo\":true,\"telas\":[\"CHAT\"]}";
     }
+
+    @Test
+    @Order(90)
+    void fechamentoProducaoConversaoSaudeENovidadesDaVersao45() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        conferirProducaoEConversao();
+        conferirFechamento();
+        ler("/saude");
+        alterar("/novidades", "{\"versao\":\"4.5\"}");
+        assertEquals("4.5", JsonPath.read(ler("/novidades"), "$.versao"));
+        ler("/atualizacao");
+        alterar("/entradas/alerta", "{\"percentual\":8}");
+        assertEquals(8, JsonPath.<Number>read(ler("/entradas/alerta"), "$.percentual").intValue());
+        subirDeNovo();
+    }
+
+    private void conferirProducaoEConversao() throws Exception {
+        criar("/produtos", produto("MAT-45", 10, "7891000104507"));
+        int material = ultimo("produto");
+        criar("/produtos", produto("FIM-45", 50, "7891000104514"));
+        int fim = ultimo("produto");
+        jdbc.update("UPDATE produto SET quantidade_estoque = 20, custo = 2 WHERE id = ?", material);
+        jdbc.update("UPDATE produto SET quantidade_estoque = 0, custo = 4 WHERE id = ?", fim);
+
+        int receita = JsonPath.read(criar("/producao/receitas", "{\"produtoId\":" + fim + ",\"rendimento\":10,"
+                + "\"perdaPercentual\":20,\"outrosCustos\":6,\"itens\":[{\"produtoId\":" + material
+                + ",\"quantidade\":5}]}"), "$.id");
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/producao/receitas"), "$").size());
+        String simulacao = ler("/producao/receitas/" + receita + "/simular?lotes=2");
+        assertEquals(16, JsonPath.<Integer>read(simulacao, "$.quantidadePrevista"));
+        assertEquals(2.0, JsonPath.<Number>read(simulacao, "$.custoUnitario").doubleValue(), 0.001);
+        // Falta materia-prima: nada muda.
+        chamar(HttpMethod.POST, "/producao", "{\"receitaId\":" + receita + ",\"lotes\":5,\"atualizarCusto\":true}", 400);
+        assertEquals(20, estoque(material));
+        criar("/producao", "{\"receitaId\":" + receita + ",\"lotes\":2,\"atualizarCusto\":true}");
+        assertEquals(10, estoque(material));
+        assertEquals(16, estoque(fim));
+        assertEquals(2.0, valor("SELECT custo FROM produto WHERE id = " + fim), 0.001);
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/producao"), "$").size());
+
+        String conversao = "[{\"unidade\":\"cx\",\"fator\":12}]";
+        alterar("/produtos/" + material + "/conversoes", conversao);
+        alterar("/produtos/" + material + "/conversoes", conversao);
+        assertEquals("CX", JsonPath.read(ler("/produtos/" + material + "/conversoes"), "$[0].unidade"));
+
+        // Entrada em caixa: entram as unidades, a conversao do fornecedor fica lembrada e o preco muda.
+        criar("/entradas", "{\"numero\":\"4501\",\"fornecedor\":\"Moinho 45\",\"atualizarCusto\":true,\"itens\":[{"
+                + "\"produtoId\":" + material + ",\"quantidade\":24,\"valorTotal\":72,\"novoPreco\":15,"
+                + "\"compra\":{\"unidade\":\"FD\",\"quantidade\":2,\"fator\":12,\"lembrar\":true}}]}");
+        assertEquals(34, estoque(material));
+        assertEquals(15.0, valor("SELECT preco_venda FROM produto WHERE id = " + material), 0.001);
+        assertEquals(2, JsonPath.<List<Object>>read(ler("/produtos/" + material + "/conversoes"), "$").size());
+        assertTrue(ler("/entradas").contains("\"unidade\":\"FD\""));
+    }
+
+    private void conferirFechamento() throws Exception {
+        LocalDate antiga = LocalDate.now().withDayOfMonth(1).minusDays(3);
+        String mes = antiga.toString().substring(0, 7);
+        int cliente = ultimo("cliente");
+        criar("/contas-receber", "{\"clienteId\":" + cliente + ",\"descricao\":\"Antiga\",\"valor\":50,"
+                + "\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int conta = ultimo("conta_receber");
+        jdbc.update("UPDATE conta_receber SET competencia = ?, emissao = ? WHERE id = ?", antiga, antiga, conta);
+        jdbc.update("UPDATE caixa SET fechado_em = NOW() WHERE fechado_em IS NULL");
+
+        chamar(HttpMethod.POST, "/fechamentos/" + LocalDate.now().toString().substring(0, 7) + "/fechar", null, 400);
+        chamar(HttpMethod.POST, "/fechamentos/" + mes + "/fechar", null, 200);
+        chamar(HttpMethod.POST, "/fechamentos/" + mes + "/fechar", null, 400);
+        assertEquals("FECHADO", JsonPath.read(ler("/fechamentos/" + mes), "$.mes.situacao"));
+
+        // Mes fechado: a conta nao cancela, mas a baixa hoje continua valendo.
+        String recusa = chamar(HttpMethod.POST, "/contas-receber/" + conta + "/cancelar", null, 400);
+        assertTrue(recusa.contains("fechado"), recusa);
+        criar("/contas-receber/baixas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"contaId\":" + conta + "}]}");
+
+        chamar(HttpMethod.POST, "/fechamentos/" + mes + "/reabrir", "{\"senha\":\"errada\",\"motivo\":\"x\"}", 400);
+        chamar(HttpMethod.POST, "/fechamentos/" + mes + "/reabrir",
+                "{\"senha\":\"" + SENHA + "\",\"motivo\":\"acerto\"}", 200);
+        // A baixa de hoje nao muda o mes antigo; um valor corrigido depois de reaberto aparece.
+        assertEquals(0, JsonPath.<List<Object>>read(ler("/fechamentos/" + mes), "$.mudancas").size());
+        jdbc.update("UPDATE conta_receber SET valor = 60 WHERE id = ?", conta);
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/fechamentos/" + mes), "$.mudancas").size());
+        chamar(HttpMethod.POST, "/fechamentos/" + mes + "/fechar", null, 200);
+        chamar(HttpMethod.POST, "/fechamentos/" + mes + "/reabrir",
+                "{\"senha\":\"" + SENHA + "\",\"motivo\":\"fim do teste\"}", 200);
+        ler("/fechamentos");
+    }
 }

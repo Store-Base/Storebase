@@ -54,6 +54,20 @@ export const AJUDA: Record<string, string[]> = {
     'Cada um vê as tarefas que faz e as que criou; o administrador vê todas. As contas e as ordens de serviço do mês aparecem junto, para quem tem essas telas.',
     '"Google Agenda" abre o Google com a tarefa preenchida, para você salvar lá. Esse botão não sincroniza; para acompanhar as mudanças, ligue sua conta no Quadro de tarefas.',
   ],
+  '/fechamento': [
+    'Fechar um mês deixa as vendas, devoluções, contas e movimentos de caixa dele só para consulta.',
+    'Só o administrador reabre, com a senha e um motivo. "O que mudou" compara com o último fechamento.',
+  ],
+  '/producao': [
+    'A receita diz quanto de cada matéria-prima um lote gasta, quanto rende e quanto se perde.',
+    'Ao produzir, a matéria-prima sai do estoque e o produto final entra. O custo só vai para o DRE quando ele é vendido.',
+  ],
+  '/saude': ['Verde está certo, amarelo pede atenção e vermelho é problema.'],
+  '/atualizacao': [
+    'Procura a versão publicada, mostra o que muda e troca, com backup antes. Se falhar, volta a anterior.',
+    'Só funciona no computador Windows em que o sistema foi instalado pelos scripts.',
+  ],
+  '/novidades': ['As novidades de cada versão, só das telas que você abre.'],
   '/lixeira': [
     'Mostra o que foi excluído ou inativado e devolve com "Restaurar". Nada é apagado de vez.',
     'Cada tipo só aparece para quem também tem a tela dele. O que foi apagado antes da versão 3.7 não volta, exceto produtos, clientes e funcionários.',

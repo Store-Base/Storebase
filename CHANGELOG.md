@@ -2,6 +2,28 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.5] - 2026-12-25
+
+Fechamento do mês, produção e conversão de unidades. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco
+muda (M100 a M104). Esta atualização ainda é manual; a tela Atualização vale a partir da próxima.
+
+### Adicionado
+- Fechamento do mês, por empresa: vendas, devoluções, contas e caixa do período ficam só para consulta, com a trava no
+  banco. Só o administrador reabre, com senha e motivo; vai para a Auditoria e dá para ver o que mudou. A baixa de conta antiga continua.
+- Produção simples: receita com perda e outros custos, baixa da matéria-prima, entrada do produto final, custo
+  calculado, preço sugerido e pedido de compra do que falta.
+- Unidades de compra no cadastro do produto, por fornecedor ou gerais, usadas na entrada, no pedido de compra e na venda.
+- Entrada por nota: aviso de unidade sem conversão e de mudança de custo, com preço que mantém a margem.
+- Saúde do sistema (banco, disco, backup, teste de restauração e integrações), com aviso no Dashboard.
+- Atualização pelo próprio sistema (`scripts\atualizar.ps1`), com backup e volta à versão anterior se falhar.
+- Página O que mudou, com aviso depois de atualizar.
+- Telas novas Fechamento do mês, Produção e Saúde do sistema no acesso por funcionário (só o administrador as vê até
+  serem marcadas).
+
+### Limitações
+- O estoque continua em unidades inteiras: conversão que dá número quebrado é recusada.
+- O custo por unidade tem duas casas.
+
 ## [v4.4] - 2026-12-25
 
 API de consulta, Google Planilhas, Stripe em modo de teste e teste de restauração do backup. Antes de atualizar, faça o

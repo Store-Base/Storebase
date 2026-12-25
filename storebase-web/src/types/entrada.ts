@@ -23,6 +23,9 @@ export interface EntradaNota {
     descricao: string | null
     quantidade: number
     valorTotal: number
+    unidade: string | null
+    quantidadeNota: number | null
+    fator: number | null
   }[]
 }
 
@@ -98,5 +101,7 @@ export interface EntradaNotaPedido {
     quantidade: number
     valorTotal: number
     tributos?: TributosDaEntrada | null
+    compra?: { unidade: string; quantidade: number; fator: number; lembrar: boolean } | null
+    novoPreco?: number | null
   }[]
 }

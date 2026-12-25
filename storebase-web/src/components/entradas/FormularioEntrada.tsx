@@ -239,6 +239,7 @@ export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: Formu
               item={item}
               erros={tentou ? errosDoItem(item) : {}}
               categorias={categorias ?? []}
+              fornecedor={cabecalho.fornecedor}
               aoMudar={(mudado) => setItens(itens.with(i, mudado))}
               aoRemover={() => setItens(itens.toSpliced(i, 1))}
             />

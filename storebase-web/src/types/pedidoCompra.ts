@@ -23,6 +23,8 @@ export interface PedidoCompra {
     codigo: string
     quantidade: number
     custoUnitario: number
+    unidade: string | null
+    fator: number | null
   }[]
 }
 
@@ -30,7 +32,13 @@ export interface PedidoCompraEntrada {
   fornecedorId: number
   previsao: string | null
   observacao: string | null
-  itens: { produtoId: number; quantidade: number; custoUnitario: number }[]
+  itens: {
+    produtoId: number
+    quantidade: number
+    custoUnitario: number
+    unidade?: string | null
+    fator?: number | null
+  }[]
 }
 
 /** Produto abaixo do estoque mínimo. */

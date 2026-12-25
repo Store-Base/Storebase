@@ -75,7 +75,11 @@ public class PedidoCompraService {
             if (custo.signum() < 0) {
                 throw new IllegalArgumentException("O custo não pode ser negativo.");
             }
-            itens.add(new PedidoCompra.ItemEntrada(item.produtoId(), item.quantidade(), custo));
+            // A unidade e o fator so lembram como foi pedido: a quantidade e o custo ja sao os do estoque.
+            boolean convertido = item.unidade() != null && item.fator() != null;
+            itens.add(new PedidoCompra.ItemEntrada(item.produtoId(), item.quantidade(), custo,
+                    convertido ? ConversaoService.unidade(item.unidade()) : null,
+                    convertido ? ConversaoService.fator(item.fator()) : null));
         }
         int id = pedidoRepository.inserir(fornecedor.id(), pedido.previsao(),
                 TextoUtil.limitar(pedido.observacao(), 500), funcionarioId);
