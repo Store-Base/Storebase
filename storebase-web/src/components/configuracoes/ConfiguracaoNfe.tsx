@@ -51,7 +51,7 @@ export function ConfiguracaoNfe({ inicial }: { inicial: Configuracao }) {
       />
       <CaixaMarcar
         rotulo="Calcular o DIFAL e o FCP"
-        dica="Na NF-e para consumidor não contribuinte de outro estado. Loja do Simples ou MEI não destaca."
+        dica="Diferença entre o ICMS do estado de destino e o interestadual. Entra na NF-e para consumidor não contribuinte de outro estado. Loja do Simples ou MEI não destaca."
         checked={dados.difal}
         onChange={(evento) => setDados({ ...dados, difal: evento.target.checked })}
       />

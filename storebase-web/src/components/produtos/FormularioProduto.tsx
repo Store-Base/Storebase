@@ -438,8 +438,8 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     />
                   ) : (
                     <>
-                      {campo('cfop', 'CFOP', { maxLength: 10, placeholder: 'Ex.: 5102' })}
-                      {campo('cst', 'CST ou CSOSN', { maxLength: 5, placeholder: 'Ex.: 00' })}
+                      {campo('cfop', 'CFOP', { maxLength: 10, placeholder: 'Ex.: 5102', dica: '5 dentro do estado, 6 para fora.' })}
+                      {campo('cst', 'CST ou CSOSN', { maxLength: 5, placeholder: 'Ex.: 00', dica: 'Situação do ICMS. No Simples, é o CSOSN.' })}
                     </>
                   )}
                   <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-2">

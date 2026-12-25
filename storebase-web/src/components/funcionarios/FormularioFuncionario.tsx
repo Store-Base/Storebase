@@ -8,6 +8,7 @@ import { formatarCodigo } from '../../utils/formatadores'
 import { DICA_SENHA, erroDaSenhaNova } from '../../utils/senha'
 import { TELAS_SUGERIDAS } from '../../utils/telas'
 import { Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
+import { PerfisAcesso } from './PerfisAcesso'
 import { TelasLiberadas } from './TelasLiberadas'
 
 interface FormularioFuncionarioProps {
@@ -182,7 +183,12 @@ export function FormularioFuncionario({
                   : 'Marque o que esta pessoa pode abrir. O Dashboard é de todos, e as telas de caixa só aparecem com o regime de caixa ligado em Configurações.'}
               </p>
             </div>
-            {cargo !== 'ADMINISTRADOR' && <TelasLiberadas telas={telas} aoMudar={setTelas} />}
+            {cargo !== 'ADMINISTRADOR' && (
+              <>
+                <PerfisAcesso telas={telas} aoAplicar={setTelas} />
+                <TelasLiberadas telas={telas} aoMudar={setTelas} />
+              </>
+            )}
           </section>
         )}
       </form>
