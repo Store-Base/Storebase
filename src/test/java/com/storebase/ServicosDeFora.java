@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Um Notion e um Google de mentira, so com o que o sistema chama. Nada sai para a internet. */
+/** Um Notion, um Google e um Stripe de mentira, so com o que o sistema chama. Nada sai para a internet. */
 class ServicosDeFora {
 
     static final String BANCO = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -26,6 +26,11 @@ class ServicosDeFora {
     final Map<String, Map<String, Object>> eventos = new ConcurrentHashMap<>();
     final List<String> chamadas = new ArrayList<>();
     final List<String> enviadas = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Links do Stripe: id e se ja foi pago. */
+    final Map<String, Boolean> pagos = new ConcurrentHashMap<>();
+    final List<String> desativados = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** O ultimo conteudo escrito em cada intervalo da planilha. */
+    final Map<String, Object> planilha = new ConcurrentHashMap<>();
     private int contador;
     private final HttpServer servidor;
 
@@ -58,7 +63,34 @@ class ServicosDeFora {
         Object resposta = Map.of();
         int status = 200;
 
-        if (caminho.equals("/api/ncm/v1")) {
+        if (caminho.equals("/v1/payment_links") && metodo.equals("POST")) {
+            String id = "plink_" + ++contador;
+            pagos.put(id, false);
+            resposta = Map.of("id", id, "url", "https://buy.stripe.com/test_" + id, "livemode", false);
+        } else if (caminho.startsWith("/v1/payment_links/")) {
+            desativados.add(ultimo);
+        } else if (caminho.equals("/v1/payment_links")) {
+            resposta = Map.of("data", List.of());
+        } else if (caminho.equals("/v1/checkout/sessions")) {
+            String consulta = troca.getRequestURI().getQuery();
+            String link = consulta.substring(consulta.indexOf("payment_link=") + 13);
+            resposta = Map.of("data", pagos.getOrDefault(link, false)
+                    ? List.of(Map.of("payment_status", "paid", "livemode", false)) : List.of());
+        } else if (caminho.equals("/spreadsheets")) {
+            resposta = Map.of("spreadsheetId", "planilha-teste");
+        } else if (caminho.startsWith("/spreadsheets/") && caminho.contains("/values/")) {
+            if (metodo.equals("PUT")) {
+                planilha.put(ultimo, pedido.get("values"));
+            }
+        } else if (caminho.equals("/spreadsheets/planilha-teste")) {
+            resposta = Map.of("sheets", List.of(
+                    Map.of("properties", Map.of("sheetId", 1, "title", "Vendas",
+                            "gridProperties", Map.of("rowCount", 1000))),
+                    Map.of("properties", Map.of("sheetId", 2, "title", "Estoque",
+                            "gridProperties", Map.of("rowCount", 1000)))));
+        } else if (caminho.startsWith("/spreadsheets/")) {
+            resposta = Map.of();
+        } else if (caminho.equals("/api/ncm/v1")) {
             resposta = List.of(Map.of("codigo", "8471.30.12", "descricao", "Computadores portateis"),
                     Map.of("codigo", "9608.10.00", "descricao", "Canetas esferograficas"),
                     Map.of("codigo", "96.08", "descricao", "Capitulo que nao conta"));

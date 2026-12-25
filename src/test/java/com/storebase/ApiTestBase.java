@@ -226,6 +226,16 @@ public abstract class ApiTestBase {
     @MockitoBean
     protected com.storebase.repository.AparenciaRepository aparenciaRepository;
     @MockitoBean
+    protected com.storebase.api.ChaveApiRepository chaveApiRepository;
+    @MockitoBean
+    protected com.storebase.api.ConsultaApiRepository consultaApiRepository;
+    @MockitoBean
+    protected com.storebase.repository.PlanilhaRepository planilhaRepository;
+    @MockitoBean
+    protected com.storebase.repository.StripeRepository stripeRepository;
+    @MockitoBean
+    protected com.storebase.repository.TesteRestauracaoRepository testeRestauracaoRepository;
+    @MockitoBean
     protected com.storebase.repository.BackupRepository backupRepository;
 
     /** As mesmas formas que o schema.sql cadastra. */
