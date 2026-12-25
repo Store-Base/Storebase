@@ -65,6 +65,11 @@ public final class Acesso {
     public static final String QUADRO = "hasAuthority('TELA_QUADRO')";
     public static final String LIXEIRA = "hasAuthority('TELA_LIXEIRA')";
 
+    public static final String EXPORTAR_CONTATOS = "hasAuthority('TELA_EXPORTAR_CONTATOS')";
+    public static final String PACOTE_CONTADOR = "hasAuthority('TELA_PACOTE_CONTADOR')";
+    /** O CNPJ preenche o cadastro de fornecedor, de cliente e da loja. */
+    public static final String CONSULTAR_CNPJ = FORNECEDORES + " or " + CLIENTES + " or " + CONFIGURACOES;
+
     public static final String PLANO_CONTAS = "hasAuthority('TELA_PLANO_CONTAS')";
     public static final String DESPESAS_FIXAS = "hasAuthority('TELA_DESPESAS_FIXAS')";
     public static final String DRE = "hasAuthority('TELA_DRE')";

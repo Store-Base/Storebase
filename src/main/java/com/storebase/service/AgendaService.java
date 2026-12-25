@@ -51,12 +51,15 @@ public class AgendaService {
     @Autowired
     private LixeiraService lixeira;
 
+    @Autowired
+    private FeriadoService feriadoService;
+
     public Mes mes(YearMonth mes, Integer pessoa) {
         LocalDate de = mes.atDay(1);
         LocalDate ate = mes.atEndOfMonth();
         Integer visivel = administrador() ? null : UsuarioAtual.id();
         return new Mes(repository.entre(de, ate, pessoa, visivel),
-                repository.atrasadas(LocalDate.now(), pessoa, visivel), eventos(de, ate));
+                repository.atrasadas(LocalDate.now(), pessoa, visivel), eventos(de, ate), feriadoService.entre(de, ate));
     }
 
     public List<Tarefa> lembretes() {

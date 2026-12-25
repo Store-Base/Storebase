@@ -96,6 +96,14 @@ public abstract class ApiTestBase {
     @MockitoBean
     protected LixeiraRepository lixeiraRepository;
     @MockitoBean
+    protected com.storebase.repository.IntegracoesRepository integracoesRepository;
+    @MockitoBean
+    protected com.storebase.repository.FeriadoRepository feriadoRepository;
+    @MockitoBean
+    protected com.storebase.repository.ExportacaoRepository exportacaoRepository;
+    @MockitoBean
+    protected com.storebase.repository.TelegramRepository telegramRepository;
+    @MockitoBean
     protected AgendaRepository agendaRepository;
     @MockitoBean
     protected com.storebase.repository.QuadroRepository quadroRepository;
@@ -219,6 +227,9 @@ public abstract class ApiTestBase {
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach
     void formasDePagamentoPadrao() {
+        // Sem banco, nenhum vencimento e adiado.
+        when(feriadoRepository.diaUtil(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(chamada -> chamada.getArgument(0));
         List<FormaPagamento> formas = List.of(
                 new FormaPagamento("PIX", "PIX", 1, true),
                 new FormaPagamento("DINHEIRO", "Dinheiro", 1, true),

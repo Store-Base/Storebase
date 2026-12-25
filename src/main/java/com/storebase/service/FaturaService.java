@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.repository.FeriadoRepository;
 import com.storebase.model.ContaReceber;
 import com.storebase.model.Fatura;
 import com.storebase.model.RegistroAuditoria.Entidade;
@@ -83,6 +84,9 @@ public class FaturaService {
         auditoria.registrar(antes);
     }
 
+    @Autowired
+    private FeriadoRepository feriados;
+
     private List<ContaReceber> livres() {
         return contaRepository.listar().stream()
                 .filter(conta -> conta.faturaId() == null && conta.saldo().signum() > 0).toList();
@@ -90,7 +94,7 @@ public class FaturaService {
 
     private int criar(int clienteId, List<ContaReceber> contas, LocalDate vencimento, String observacao,
                       int funcionarioId) {
-        int id = faturaRepository.inserir(clienteId, vencimento, observacao, funcionarioId);
+        int id = faturaRepository.inserir(clienteId, feriados.diaUtil(vencimento), observacao, funcionarioId);
         contas.forEach(conta -> contaRepository.colocarNaFatura(conta.id(), id));
         return id;
     }

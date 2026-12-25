@@ -5,6 +5,10 @@ import com.storebase.model.Backup;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.BackupRepository;
 import com.storebase.util.TextoUtil;
+import net.lingala.zip4j.ZipFile;
+import net.lingala.zip4j.model.ZipParameters;
+import net.lingala.zip4j.model.enums.AesKeyStrength;
+import net.lingala.zip4j.model.enums.EncryptionMethod;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +62,11 @@ public class BackupService {
     @Autowired
     private AuditoriaService auditoria;
 
+    @Autowired
+    private ChaveChat chave;
+
+    private static final String CONTEXTO_CIFRA = "backup-copia";
+
     @Value("${storebase.backup.pasta:backups}")
     private String pastaPadrao;
 
@@ -79,10 +88,96 @@ public class BackupService {
             boolean atrasado = cobrado != null && !cobrado.isBefore(gravada.get().ligadoEm())
                     && (ultimoSucesso == null || ultimoSucesso.isBefore(cobrado));
             estado = !execucoes.isEmpty() && !execucoes.get(0).sucesso() ? Backup.Estado.FALHOU
-                    : atrasado ? Backup.Estado.ATRASADO : Backup.Estado.EM_DIA;
+                    : atrasado ? Backup.Estado.ATRASADO
+                    : !execucoes.isEmpty() && execucoes.get(0).copiaErro() != null ? Backup.Estado.COPIA_FALHOU
+                    : Backup.Estado.EM_DIA;
         }
+        BackupRepository.Copia copia = repository.copia();
         return new Backup.Situacao(configuracao, estado, resolver(configuracao.pasta()).toString(), ultimoSucesso,
-                configuracao.ligado() ? proximoHorario(configuracao, agora) : null, rodando.get(), execucoes);
+                configuracao.ligado() ? proximoHorario(configuracao, agora) : null, rodando.get(), execucoes,
+                new Backup.Copia(copia.pasta(), copia.senha() != null));
+    }
+
+    /**
+     * @param senha        nova senha da copia; vazia mantem a gravada
+     * @param removerSenha a copia passa a sair sem senha
+     */
+    @Transactional
+    public void salvarCopia(String pasta, String senha, boolean removerSenha) {
+        String escolhida = pasta == null ? "" : pasta.strip();
+        if (escolhida.length() > TAMANHO_PASTA) {
+            throw new IllegalArgumentException("O caminho da pasta é grande demais.");
+        }
+        byte[] cifrada = removerSenha ? null : repository.copia().senha();
+        if (senha != null && !senha.isBlank()) {
+            if (senha.length() < 8 || senha.length() > 100) {
+                throw new IllegalArgumentException("A senha da cópia deve ter de 8 a 100 caracteres.");
+            }
+            cifrada = chave.cifrar(senha, CONTEXTO_CIFRA);
+        }
+        if (!escolhida.isEmpty()) {
+            Path destino = conferirPastaDaCopia(escolhida);
+            String principal = repository.buscar().map(g -> g.configuracao().pasta()).orElse("");
+            if (destino.equals(resolver(principal))) {
+                throw new IllegalArgumentException("A cópia precisa ir para uma pasta diferente da do backup.");
+            }
+        }
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONFIGURACAO_BACKUP, 1);
+        repository.salvarCopia(escolhida, cifrada);
+        auditoria.registrar(antes);
+    }
+
+    /** A pasta tem de existir: com o programa do Drive fechado, criar outra esconderia que nada esta subindo. */
+    private Path conferirPastaDaCopia(String pasta) {
+        Path destino = resolver(pasta);
+        if (!Files.isDirectory(destino) || !Files.isWritable(destino)) {
+            throw new IllegalArgumentException("A pasta " + destino + " não existe ou não aceita gravação. "
+                    + "Confira se o Google Drive está aberto no computador.");
+        }
+        return destino;
+    }
+
+    /** O backup ja esta salvo: a falha da copia fica registrada e nao o desfaz. */
+    private void copiar(int execucao, Path arquivo, int manter) {
+        BackupRepository.Copia copia = repository.copia();
+        if (copia.pasta().isBlank()) {
+            return;
+        }
+        Path parcial = null;
+        try {
+            Path pasta = conferirPastaDaCopia(copia.pasta());
+            boolean comSenha = copia.senha() != null;
+            Path destino = pasta.resolve(arquivo.getFileName() + (comSenha ? ".zip" : ""));
+            parcial = pasta.resolve(destino.getFileName() + ".parcial");
+            Files.deleteIfExists(parcial);
+            if (comSenha) {
+                compactar(arquivo, parcial, chave.decifrar(copia.senha(), CONTEXTO_CIFRA).orElseThrow(
+                        () -> new IllegalStateException("A senha da cópia foi gravada com outra chave. "
+                                + "Digite a senha de novo.")));
+            } else {
+                Files.copy(arquivo, parcial);
+            }
+            Files.move(parcial, destino, StandardCopyOption.REPLACE_EXISTING);
+            repository.registrarCopia(execucao, destino.toString(), null);
+            apagarAntigos(pasta, manter, PREFIXO + "*" + SUFIXO + "{,.zip}");
+        } catch (IOException | RuntimeException e) {
+            String erro = "Cópia não gravada: " + e.getMessage();
+            log.warn(erro);
+            apagar(parcial);
+            repository.registrarCopia(execucao, null,
+                    erro.length() > TAMANHO_ERRO ? erro.substring(0, TAMANHO_ERRO) : erro);
+        }
+    }
+
+    /** Zip com AES-256, que o 7-Zip abre. */
+    private static void compactar(Path origem, Path destino, String senha) throws IOException {
+        ZipParameters parametros = new ZipParameters();
+        parametros.setEncryptFiles(true);
+        parametros.setEncryptionMethod(EncryptionMethod.AES);
+        parametros.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_256);
+        try (ZipFile zip = new ZipFile(destino.toFile(), senha.toCharArray())) {
+            zip.addFile(origem.toFile(), parametros);
+        }
     }
 
     @Transactional
@@ -177,9 +272,10 @@ public class BackupService {
             programa.gerar(parcial);
             // So ganha o nome final inteiro: um arquivo pela metade passaria por backup bom.
             Files.move(parcial, arquivo, StandardCopyOption.REPLACE_EXISTING);
-            repository.registrar(inicio, LocalDateTime.now(), true, automatico, arquivo.toString(),
+            int execucao = repository.registrar(inicio, LocalDateTime.now(), true, automatico, arquivo.toString(),
                     Files.size(arquivo), null, funcionarioId);
-            apagarAntigos(pasta, configuracao.manter());
+            apagarAntigos(pasta, configuracao.manter(), PREFIXO + "*" + SUFIXO);
+            copiar(execucao, arquivo, configuracao.manter());
             return null;
         } catch (IOException | RuntimeException e) {
             String erro = e instanceof IOException ? "Não foi possível gravar o arquivo: " + e : e.getMessage();
@@ -216,9 +312,9 @@ public class BackupService {
     }
 
     /** O nome tem a data e a hora, entao a ordem do nome e a ordem de criacao. */
-    private static void apagarAntigos(Path pasta, int manter) {
+    private static void apagarAntigos(Path pasta, int manter, String padrao) {
         List<Path> arquivos = new ArrayList<>();
-        try (DirectoryStream<Path> nomes = Files.newDirectoryStream(pasta, PREFIXO + "*" + SUFIXO)) {
+        try (DirectoryStream<Path> nomes = Files.newDirectoryStream(pasta, padrao)) {
             nomes.forEach(arquivos::add);
         } catch (IOException e) {
             log.warn("Não foi possível apagar os backups antigos: {}", e.getMessage());

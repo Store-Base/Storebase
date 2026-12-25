@@ -28,7 +28,8 @@ public final class Agenda {
     public record Evento(Vinculo tipo, int id, LocalDate data, String titulo) {
     }
 
-    public record Mes(List<Tarefa> tarefas, List<Tarefa> atrasadas, List<Evento> eventos) {
+    public record Mes(List<Tarefa> tarefas, List<Tarefa> atrasadas, List<Evento> eventos,
+                      List<Integracoes.Feriado> feriados) {
     }
 
     public record Opcao(int id, String nome) {
