@@ -59,6 +59,9 @@ public class VendaService {
     private NfceRepository nfceRepository;
 
     @Autowired
+    private EventoFiscalService eventoFiscalService;
+
+    @Autowired
     private ContaReceberService contaReceberService;
 
     @Autowired
@@ -346,6 +349,7 @@ public class VendaService {
                 : contaReceberService.cancelarDaVenda(contas);
         caixaService.registrarEstorno(venda, forma, aDevolver, null, funcionarioId, texto);
         // A NFC-e simulada acompanha a venda.
+        eventoFiscalService.cancelarDaVenda(id, motivo, funcionarioId);
         nfceRepository.cancelarDaVenda(id);
         return buscarPorId(id);
     }

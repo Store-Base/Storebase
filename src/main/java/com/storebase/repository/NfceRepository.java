@@ -61,6 +61,11 @@ public class NfceRepository {
         }, vendaId).stream().findFirst();
     }
 
+    public Optional<Integer> vendaDaChave(String chave) {
+        return jdbcTemplate.queryForList("SELECT venda_id FROM nfce WHERE chave = ?", Integer.class, chave)
+                .stream().findFirst();
+    }
+
     public void cancelarDaVenda(int vendaId) {
         jdbcTemplate.update("UPDATE nfce SET cancelada_em = NOW() WHERE venda_id = ? AND cancelada_em IS NULL",
                 vendaId);

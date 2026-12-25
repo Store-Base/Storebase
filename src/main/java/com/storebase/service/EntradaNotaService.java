@@ -1,5 +1,7 @@
 package com.storebase.service;
 
+import com.storebase.model.EntradaNota.Tributos;
+import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
 import com.storebase.model.Emitente;
 import com.storebase.model.EntradaNota;
@@ -58,7 +60,7 @@ public class EntradaNotaService {
         Lida nota = leitor.ler(xml, documentoDaLoja());
         List<ItemLido> itens = nota.itens().stream().map(item -> new ItemLido(item.codigoFornecedor(),
                 item.descricao(), item.codigoBarras(), item.ncm(), item.cest(), item.origem(), item.unidade(),
-                item.quantidade(), item.valorTotal(), reconhecer(item, nota.documentoFornecedor()))).toList();
+                item.quantidade(), item.valorTotal(), reconhecer(item, nota.documentoFornecedor()), item.tributos())).toList();
         return new Lida(nota.numero(), nota.serie(), nota.chaveAcesso(), nota.fornecedor(),
                 nota.documentoFornecedor(), nota.dataEmissao(), nota.valorTotal(), nota.avisos(),
                 entradaRepository.buscarDuplicada(nota.chaveAcesso(), nota.documentoFornecedor(), nota.numero(),
@@ -97,8 +99,37 @@ public class EntradaNotaService {
         if (nota.pedidoCompraId() != null) {
             pedidoCompraService.receber(nota.pedidoCompraId(), id);
         }
+        if (nota.xml() != null && !nota.xml().isBlank()) {
+            guardarXml(id, fornecedorId, nota);
+        }
         contaPagarService.gerarDaEntrada(id, fornecedorId, nota.numero(), nota.parcelas(), funcionarioId);
         return id;
+    }
+
+    /** O arquivo vale se for desta nota: a chave e o documento do emitente tem que bater. */
+    private void guardarXml(int entradaId, int fornecedorId, Pedido nota) {
+        if (nota.xml().length() > 2_000_000) {
+            throw new IllegalArgumentException("O XML da nota é grande demais.");
+        }
+        byte[] bytes = nota.xml().getBytes(StandardCharsets.UTF_8);
+        Lida lida = leitor.ler(bytes, "");
+        if (nota.chaveAcesso() == null || !nota.chaveAcesso().equalsIgnoreCase(lida.chaveAcesso())) {
+            throw new IllegalArgumentException("O XML anexado não é o desta nota.");
+        }
+        entradaRepository.guardarXml(entradaId, nota.xml());
+        fornecedorService.completarEndereco(fornecedorId, leitor.emitente(bytes));
+    }
+
+    private static Tributos tributos(Tributos t) {
+        if (t == null) {
+            return null;
+        }
+        return new Tributos(naoNegativo(t.baseIcms()), naoNegativo(t.aliqIcms()), naoNegativo(t.valorIcms()),
+                naoNegativo(t.baseSt()), naoNegativo(t.valorSt()), naoNegativo(t.valorIpi()));
+    }
+
+    private static BigDecimal naoNegativo(BigDecimal valor) {
+        return valor == null || valor.signum() < 0 ? BigDecimal.ZERO : valor;
     }
 
     private int cadastrar(Produto produto, BigDecimal custo) {
@@ -157,11 +188,11 @@ public class EntradaNotaService {
             }
             itens.add(new ItemPedido(item.produtoId(), item.novoProduto(),
                     TextoUtil.limitar(item.codigoFornecedor(), 60), TextoUtil.limitar(item.descricao(), 120),
-                    item.quantidade(), Dinheiro.arredondar(item.valorTotal())));
+                    item.quantidade(), Dinheiro.arredondar(item.valorTotal()), tributos(item.tributos())));
         }
         return new Pedido(numero.replaceFirst("^0+(?=\\d)", ""), TextoUtil.limitar(nota.serie(), 5),
                 chave.isEmpty() ? null : chave, fornecedor, documento.isEmpty() ? null : documento,
-                nota.dataEmissao(), nota.atualizarCusto(), itens, nota.pedidoCompraId(), nota.parcelas());
+                nota.dataEmissao(), nota.atualizarCusto(), itens, nota.pedidoCompraId(), nota.parcelas(), nota.xml());
     }
 
     private String documentoDaLoja() {

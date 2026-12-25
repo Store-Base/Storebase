@@ -8,6 +8,7 @@ import type { Nfce, Papel } from '../../types'
 import { formatarDataHora } from '../../utils/formatadores'
 import { imprimirOuBaixar } from '../../utils/imprimir'
 import { BOBINAS, gravarPapel, lerPapel, NOME_PAPEL } from '../../utils/papel'
+import { AcoesDaNota } from '../notas/AcoesDaNota'
 import { Botao } from '../ui'
 import { CLASSE_CONTROLE } from '../ui/controle'
 
@@ -15,7 +16,18 @@ import { CLASSE_CONTROLE } from '../ui/controle'
  * A NFC-e simulada dentro do detalhe da venda, que é também a tela de "venda registrada".
  * Sem NFC-e e com ela desligada em Configurações, não aparece.
  */
-export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada: boolean }) {
+export function NfceDaVenda({
+  vendaId,
+  cancelada,
+  temNfe,
+  aoMudar,
+}: {
+  vendaId: number
+  cancelada: boolean
+  /** Com NF-e valendo, o cupom não é oferecido. */
+  temNfe?: boolean
+  aoMudar?: () => void
+}) {
   const { pode } = useAcesso()
   const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv')
   const consultar = useCallback(
@@ -32,7 +44,7 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
   const idBobina = useId()
   const [nfce, ativa] = dados ?? []
 
-  if (!nfce && (!ativa || cancelada)) return null
+  if (!nfce && (!ativa || cancelada || temNfe)) return null
 
   const escolhaDoPapel = (
     <>
@@ -71,6 +83,7 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
       true,
     )
     recarregar()
+    aoMudar?.()
     setOcupado(false)
   }
 
@@ -80,6 +93,7 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
       await emitirNfce(vendaId)
       toast.success('NFC-e emitida em homologação simulada.')
       recarregar()
+      aoMudar?.()
     } catch {
       // O http.ts já mostrou o aviso.
     } finally {
@@ -115,7 +129,7 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
         <>
           {nfce.canceladaEm && (
             <p className="text-sm font-medium text-erro-texto">
-              Cancelada junto com a venda em {formatarDataHora(nfce.canceladaEm)}.
+              Cancelada em {formatarDataHora(nfce.canceladaEm)}.
             </p>
           )}
           <p className="text-sm">
@@ -140,6 +154,15 @@ export function NfceDaVenda({ vendaId, cancelada }: { vendaId: number; cancelada
             <Botao variante="secundario" onClick={() => void xml(nfce)}>
               <FileCode aria-hidden className="size-4" /> Baixar XML
             </Botao>
+            <AcoesDaNota
+              chave={nfce.chave}
+              modelo={65}
+              cancelada={!!nfce.canceladaEm}
+              aoMudar={() => {
+                recarregar()
+                aoMudar?.()
+              }}
+            />
           </div>
         </>
       ) : (

@@ -133,6 +133,8 @@ export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: Formu
         pedidoCompraId: atendiveis.find(({ id }) => String(id) === pedidoId)?.id ?? null,
         parcelas: parcelas.map(({ vencimento, valor }) => ({ vencimento, valor: Number(valor) })),
         itens: itens.map(itemParaGravar),
+        // O servidor só aceita o XML quando a chave é a mesma.
+        xml: nota?.xml && cabecalho.chaveAcesso.trim() === nota.chaveAcesso ? nota.xml : null,
       })
       toast.success(`Entrada ${formatarCodigo(id)} registrada. O estoque foi atualizado.`)
       aoRegistrar()

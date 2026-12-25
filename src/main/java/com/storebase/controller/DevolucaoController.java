@@ -1,6 +1,9 @@
 package com.storebase.controller;
 
 import com.storebase.model.Devolucao;
+import com.storebase.model.NotaFiscal;
+import com.storebase.repository.NfceRepository;
+import com.storebase.repository.NfeRepository;
 import com.storebase.security.Acesso;
 import com.storebase.service.DevolucaoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,6 +14,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/devolucoes")
@@ -20,6 +25,12 @@ public class DevolucaoController {
     @Autowired
     private DevolucaoService devolucaoService;
 
+    @Autowired
+    private NfceRepository nfceRepository;
+
+    @Autowired
+    private NfeRepository nfeRepository;
+
     @GetMapping
     public List<Devolucao> listar() {
         return devolucaoService.listar();
@@ -28,6 +39,14 @@ public class DevolucaoController {
     @GetMapping("/{id}")
     public Devolucao buscarPorId(@PathVariable int id) {
         return devolucaoService.buscarPorId(id);
+    }
+
+    @Operation(summary = "A venda de uma NFC-e ou NF-e de venda, pela chave de acesso")
+    @GetMapping("/venda-da-chave/{chave}")
+    public Map<String, Integer> vendaDaChave(@PathVariable String chave) {
+        return Map.of("vendaId", nfceRepository.vendaDaChave(chave)
+                .or(() -> nfeRepository.buscarPorChave(chave).map(NotaFiscal::vendaId))
+                .orElseThrow(() -> new NoSuchElementException("Nenhuma venda com essa chave")));
     }
 
     @Operation(summary = "Itens da venda que ainda podem ser devolvidos, com o valor pago em cada um")

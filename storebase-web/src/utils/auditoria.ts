@@ -28,6 +28,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONFIGURACAO_PLANO: 'Tipos automáticos do plano',
   MODELO_ETIQUETA: 'Modelo de etiqueta',
   CONFIGURACAO_NFCE: 'NFC-e simulada',
+  CONFIGURACAO_NFE: 'NF-e simulada',
   MATRIZ_TRIBUTARIA: 'Matriz tributária',
   FORMA_PAGAMENTO: 'Forma de pagamento',
   META: 'Meta de venda',

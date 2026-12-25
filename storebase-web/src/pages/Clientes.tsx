@@ -1,5 +1,5 @@
 import { FileUser, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { CreditoModal } from '../components/clientes/CreditoModal'
@@ -40,6 +40,16 @@ export function Clientes() {
       // O http.ts já mostrou o aviso.
     }
   }
+
+  // A revisão antes da nota traz direto para o cliente, como ?editar=12.
+  const pedidoDeEdicao = Number(useParametro('editar'))
+  useEffect(() => {
+    if (pedidoDeEdicao > 0) {
+      buscarCliente(pedidoDeEdicao)
+        .then(setFormulario)
+        .catch(() => {})
+    }
+  }, [pedidoDeEdicao])
 
   async function excluir(cliente: Cliente) {
     setOcupado(true)

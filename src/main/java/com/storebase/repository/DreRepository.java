@@ -102,7 +102,7 @@ public class DreRepository {
 
     private static final String PAGO = "SELECT b.data::date, " + TIPO_PAGAR + ", b.valor, 'PAGAR', g.id, g.descricao "
             + "FROM baixa b JOIN conta_pagar g ON g.id = b.conta_pagar_id CROSS JOIN configuracao_plano c "
-            + "WHERE b.estornada_em IS NULL AND g.cancelada_em IS NULL ";
+            + "WHERE b.estornada_em IS NULL AND g.cancelada_em IS NULL AND b.forma_pagamento <> 'CREDITO_FORNECEDOR' ";
 
     private static final String POR_PAGAMENTO = String.join("UNION ALL ", RECEBIDO, AVULSAS, DEVOLVIDO, PAGO, AJUSTES);
 

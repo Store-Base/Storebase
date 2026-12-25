@@ -26,6 +26,7 @@ public class EntradaNotaController {
     private EntradaNotaService entradaService;
 
     @GetMapping
+    @PreAuthorize(Acesso.LER_ENTRADAS)
     public List<EntradaNota> listar() {
         return entradaService.listar();
     }

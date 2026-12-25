@@ -5,6 +5,7 @@ import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
 import com.storebase.model.ResultadoImposto;
 import com.storebase.model.SimulacaoTributos;
+import com.storebase.model.Transporte;
 import com.storebase.util.DocumentoUtil;
 import com.storebase.util.TextoUtil;
 import org.w3c.dom.Document;
@@ -19,7 +20,7 @@ import java.util.List;
 import static com.storebase.nfce.XmlUtil.NFE;
 import static com.storebase.nfce.XmlUtil.no;
 
-/** Monta a NFC-e (modelo 65, leiaute 4.00) de homologacao, ainda sem assinatura. */
+/** Monta a NFC-e (modelo 65) e a NF-e (modelo 55), leiaute 4.00 de homologacao, ainda sem assinatura. */
 public final class MontadorNfce {
 
     /** Textos que a SEFAZ exige em homologacao, no primeiro item e no destinatario. */
@@ -40,11 +41,12 @@ public final class MontadorNfce {
     }
 
     /** As 43 posicoes da chave e o digito verificador (modulo 11, pesos de 2 a 9 da direita para a esquerda). */
-    static String chave(Emitente emitente, int serie, int numero, int codigo, DadosNfce dados) {
+    static String chave(Emitente emitente, String modelo, int serie, int numero, int codigo,
+                       java.time.OffsetDateTime emissao) {
         String base = emitente.codigoIbge().substring(0, 2)
-                + dados.emissao().format(DateTimeFormatter.ofPattern("yyMM"))
+                + emissao.format(DateTimeFormatter.ofPattern("yyMM"))
                 + DocumentoUtil.limpar(emitente.cnpj())
-                + "65" + "%03d%09d".formatted(serie, numero) + "1" + "%08d".formatted(codigo);
+                + modelo + "%03d%09d".formatted(serie, numero) + "1" + "%08d".formatted(codigo);
         int soma = 0;
         for (int i = 0; i < base.length(); i++) {
             soma += (base.charAt(base.length() - 1 - i) - '0') * (2 + i % 8);
@@ -53,11 +55,52 @@ public final class MontadorNfce {
         return base + (resto < 2 ? 0 : 11 - resto);
     }
 
+    /** A NFC-e de uma venda. */
     public static Montada montar(DadosNfce dados) {
+        List<DadosNota.Linha> linhas = new ArrayList<>();
+        for (int i = 0; i < dados.venda().getItens().size(); i++) {
+            ItemVenda item = dados.venda().getItens().get(i);
+            Produto produto = dados.produtos().get(i);
+            linhas.add(linha(item, produto, item.getQuantidade(), dinheiro(item.getSubtotal()),
+                    dados.liquidos().get(i), dados.pagos().get(i), item.getCfop(), item.getCst(),
+                    dados.tributos().get(produto.getId())));
+        }
+        return montar(new DadosNota(DadosNota.Operacao.VENDA_AO_CONSUMIDOR, dados.emitente(), dados.configuracao(),
+                dados.configuracao().serie(), dados.numero(), dados.codigoNumerico(), dados.emissao(),
+                consumidor(dados), linhas, null, dados.pagamentos()));
+    }
+
+    /** O item de uma venda como linha da nota. O ICMS vem dos tributos gravados, sobre o valor com os descontos. */
+    public static DadosNota.Linha linha(ItemVenda item, Produto produto, int quantidade, BigDecimal bruto,
+                                        BigDecimal liquido, BigDecimal pago, String cfop, String cst,
+                                        SimulacaoTributos.Item tributos) {
+        ResultadoImposto t = tributos == null ? null : tributos.tributos();
+        BigDecimal base = dinheiro(liquido);
+        return new DadosNota.Linha(produto, quantidade, bruto, bruto.subtract(base),
+                dinheiro(pago).subtract(base), cfop, cst, base,
+                t == null ? BigDecimal.ZERO : dinheiro(t.valorIcms()), null, BigDecimal.ZERO, t,
+                tributos == null ? null : tributos.cstIbsCbs(), tributos == null ? null : tributos.cClassTrib());
+    }
+
+    private static DadosNota.Destinatario consumidor(DadosNfce dados) {
+        if (dados.cliente() == null) {
+            return null;
+        }
+        String documento = DocumentoUtil.limpar(dados.cliente().getCpf());
+        if (DocumentoUtil.tipo(documento) == null || !DocumentoUtil.valido(documento)) {
+            return null;
+        }
+        return new DadosNota.Destinatario(documento, dados.cliente().getNome(), null, 9, null);
+    }
+
+    public static Montada montar(DadosNota dados) {
         Emitente emitente = dados.emitente();
-        var config = dados.configuracao();
+        var config = dados.endereco();
+        var operacao = dados.operacao();
+        boolean nfce = "65".equals(operacao.modelo());
         List<String> avisos = new ArrayList<>();
-        String chave = chave(emitente, config.serie(), dados.numero(), dados.codigoNumerico(), dados);
+        String chave = chave(emitente, operacao.modelo(), dados.serie(), dados.numero(), dados.codigoNumerico(),
+                dados.emissao());
         boolean simples = emitente.crt() == 1 || emitente.crt() == 4;
 
         Document documento = XmlUtil.novo();
@@ -70,23 +113,27 @@ public final class MontadorNfce {
         Element ide = no(inf, "ide");
         no(ide, "cUF", emitente.codigoIbge().substring(0, 2));
         no(ide, "cNF", "%08d".formatted(dados.codigoNumerico()));
-        no(ide, "natOp", "VENDA AO CONSUMIDOR");
-        no(ide, "mod", "65");
-        no(ide, "serie", config.serie());
+        no(ide, "natOp", operacao.natureza());
+        no(ide, "mod", operacao.modelo());
+        no(ide, "serie", dados.serie());
         no(ide, "nNF", dados.numero());
         no(ide, "dhEmi", dados.emissao().format(DATA_HORA));
-        no(ide, "tpNF", "1");
-        no(ide, "idDest", "1");
+        no(ide, "tpNF", operacao.saida() ? "1" : "0");
+        no(ide, "idDest", operacao.interestadual() ? "2" : "1");
         no(ide, "cMunFG", emitente.codigoIbge());
-        no(ide, "tpImp", "4");
+        no(ide, "tpImp", nfce ? "4" : "1");
         no(ide, "tpEmis", "1");
         no(ide, "cDV", chave.substring(43));
         no(ide, "tpAmb", "2");
-        no(ide, "finNFe", "1");
-        no(ide, "indFinal", "1");
-        no(ide, "indPres", "1");
+        no(ide, "finNFe", operacao.finalidade());
+        no(ide, "indFinal", operacao.consumidorFinal() ? "1" : "0");
+        // Devolucao nao tem presenca do comprador: "nao se aplica".
+        no(ide, "indPres", operacao.finalidade() == 4 ? "0" : "1");
         no(ide, "procEmi", "0");
-        no(ide, "verProc", "StoreBase 2.9");
+        no(ide, "verProc", "StoreBase 4.2");
+        if (operacao.referencia() != null) {
+            no(no(ide, "NFref"), "refNFe", operacao.referencia());
+        }
 
         Element emit = no(inf, "emit");
         no(emit, "CNPJ", DocumentoUtil.limpar(emitente.cnpj()));
@@ -104,7 +151,7 @@ public final class MontadorNfce {
         no(emit, "IE", config.inscricaoEstadual());
         no(emit, "CRT", emitente.crt());
 
-        destinatario(inf, dados);
+        destinatario(inf, dados.destinatario());
 
         BigDecimal vProd = BigDecimal.ZERO;
         BigDecimal vDesc = BigDecimal.ZERO;
@@ -115,16 +162,18 @@ public final class MontadorNfce {
         BigDecimal ibsUf = BigDecimal.ZERO;
         BigDecimal ibsMun = BigDecimal.ZERO;
         BigDecimal cbs = BigDecimal.ZERO;
+        BigDecimal baseSt = BigDecimal.ZERO;
+        BigDecimal valorSt = BigDecimal.ZERO;
+        BigDecimal ipiDevolvido = BigDecimal.ZERO;
         boolean temReforma = false;
         boolean ibsCbsNoSimples = "SIMPLES".equals(emitente.regimeIbsCbs());
 
-        for (int i = 0; i < dados.venda().getItens().size(); i++) {
-            ItemVenda item = dados.venda().getItens().get(i);
-            Produto produto = dados.produtos().get(i);
-            SimulacaoTributos.Item tributos = dados.tributos().get(produto.getId());
-            BigDecimal bruto = dinheiro(item.getSubtotal());
-            BigDecimal desconto = bruto.subtract(dinheiro(dados.liquidos().get(i)));
-            BigDecimal outros = dinheiro(dados.pagos().get(i)).subtract(dinheiro(dados.liquidos().get(i)));
+        for (int i = 0; i < dados.itens().size(); i++) {
+            DadosNota.Linha item = dados.itens().get(i);
+            Produto produto = item.produto();
+            BigDecimal bruto = dinheiro(item.bruto());
+            BigDecimal desconto = dinheiro(item.desconto());
+            BigDecimal outros = dinheiro(item.outros());
             vProd = vProd.add(bruto);
             vDesc = vDesc.add(desconto);
             vOutro = vOutro.add(outros);
@@ -140,17 +189,18 @@ public final class MontadorNfce {
             }
             String unidade = texto(produto.getUnidadeTributavel(), 6);
             unidade = unidade == null ? "UN" : unidade;
-            BigDecimal unitario = bruto.divide(BigDecimal.valueOf(item.getQuantidade()), 2, RoundingMode.HALF_UP);
-            String quantidade = item.getQuantidade() + ".0000";
+            BigDecimal unitario = bruto.divide(BigDecimal.valueOf(item.quantidade()), 2, RoundingMode.HALF_UP);
+            String quantidade = item.quantidade() + ".0000";
             no(prod, "cProd", texto(produto.getCodigo(), 60));
             no(prod, "cEAN", gtin);
-            no(prod, "xProd", i == 0 ? ITEM_HOMOLOGACAO : texto(produto.getNome(), 120));
+            // So a NFC-e troca o nome do primeiro item; na NF-e quem muda e o nome do destinatario.
+            no(prod, "xProd", nfce && i == 0 ? ITEM_HOMOLOGACAO : texto(produto.getNome(), 120));
             no(prod, "NCM", ncm);
             String cest = produto.getCest() == null ? "" : produto.getCest().replaceAll("\\D", "");
             if (cest.length() == 7) {
                 no(prod, "CEST", cest);
             }
-            no(prod, "CFOP", item.getCfop() == null ? "5102" : item.getCfop().replaceAll("\\D", ""));
+            no(prod, "CFOP", item.cfop() == null ? "5102" : item.cfop().replaceAll("\\D", ""));
             no(prod, "uCom", unidade);
             no(prod, "qCom", quantidade);
             no(prod, "vUnCom", unitario.toPlainString());
@@ -168,12 +218,21 @@ public final class MontadorNfce {
             no(prod, "indTot", "1");
 
             Element imposto = no(det, "imposto");
-            BigDecimal base = dinheiro(dados.liquidos().get(i));
-            ResultadoImposto t = tributos == null ? null : tributos.tributos();
+            BigDecimal base = dinheiro(item.baseIcms());
+            ResultadoImposto t = item.tributos();
             Element icms = no(imposto, "ICMS");
             String origem = String.valueOf(produto.getOrigem() == null ? 0 : produto.getOrigem());
-            String cst = item.getCst() == null ? "" : item.getCst();
-            if (simples) {
+            String cst = item.cst() == null ? "" : item.cst();
+            BigDecimal icmsItem = dinheiro(item.valorIcms());
+            if (item.st() != null) {
+                baseSt = baseSt.add(dinheiro(item.st().base()));
+                valorSt = valorSt.add(dinheiro(item.st().valor()));
+                substituicao(icms, simples, origem, base, icmsItem, item.st());
+                if (!simples && icmsItem.signum() > 0) {
+                    baseIcms = baseIcms.add(base);
+                    valorIcms = valorIcms.add(icmsItem);
+                }
+            } else if (simples) {
                 String csosn = cst.matches("102|103|300|400|500|900") ? cst : "102";
                 Element grupo = no(icms, csosn.equals("500") ? "ICMSSN500"
                         : csosn.equals("900") ? "ICMSSN900" : "ICMSSN102");
@@ -188,7 +247,7 @@ public final class MontadorNfce {
                 no(grupo, "orig", origem);
                 no(grupo, "CST", cst);
             } else {
-                BigDecimal valor = t == null ? BigDecimal.ZERO : dinheiro(t.valorIcms());
+                BigDecimal valor = icmsItem;
                 BigDecimal aliquota = base.signum() == 0 ? BigDecimal.ZERO
                         : valor.multiply(BigDecimal.valueOf(100)).divide(base, 4, RoundingMode.HALF_UP);
                 boolean tributado = cst.equals("00") && valor.signum() > 0;
@@ -208,6 +267,7 @@ public final class MontadorNfce {
                             + " saiu como 90 (outras) nesta simulação.");
                 }
             }
+            ipiDevolvido = ipiDevolvido.add(dinheiro(item.ipiDevolvido()));
             // PIS e Cofins nao sao calculados pelo sistema: saem como "outras operacoes", zerados.
             for (String nome : List.of("PIS", "COFINS")) {
                 Element grupo = no(no(imposto, nome), nome + "Outr");
@@ -216,7 +276,7 @@ public final class MontadorNfce {
                 no(grupo, "p" + nome, "0.0000");
                 no(grupo, "v" + nome, "0.00");
             }
-            if (t != null && tributos.cstIbsCbs() != null && tributos.cClassTrib() != null
+            if (t != null && item.cstIbsCbs() != null && item.cClassTrib() != null
                     && dinheiro(t.valorCbs()).add(dinheiro(t.valorIbsUf())).add(dinheiro(t.valorIbsMun())).signum() > 0) {
                 temReforma = true;
                 BigDecimal baseItem = dinheiro(t.baseCalculo());
@@ -228,8 +288,8 @@ public final class MontadorNfce {
                 ibsMun = ibsMun.add(vMun);
                 cbs = cbs.add(vCbs);
                 Element ibscbs = no(imposto, "IBSCBS");
-                no(ibscbs, "CST", tributos.cstIbsCbs());
-                no(ibscbs, "cClassTrib", tributos.cClassTrib());
+                no(ibscbs, "CST", item.cstIbsCbs());
+                no(ibscbs, "cClassTrib", item.cClassTrib());
                 if (ibsCbsNoSimples) {
                     Element sn = no(ibscbs, "gTribSN");
                     Element ibs = no(sn, "gIBSSN");
@@ -253,35 +313,47 @@ public final class MontadorNfce {
                     no(gCbs, "vCBS", vCbs.toPlainString());
                 }
             }
+            if (dinheiro(item.ipiDevolvido()).signum() > 0) {
+                Element devolvido = no(det, "impostoDevol");
+                no(devolvido, "pDevol", "100.00");
+                no(no(devolvido, "IPI"), "vIPIDevol", dinheiro(item.ipiDevolvido()).toPlainString());
+            }
         }
 
-        BigDecimal vNF = vProd.subtract(vDesc).add(vOutro);
+        BigDecimal vNF = vProd.subtract(vDesc).add(vOutro).add(valorSt).add(ipiDevolvido);
         Element total = no(inf, "total");
         Element icmsTot = no(total, "ICMSTot");
         no(icmsTot, "vBC", dinheiro(baseIcms).toPlainString());
         no(icmsTot, "vICMS", dinheiro(valorIcms).toPlainString());
-        for (String zero : List.of("vICMSDeson", "vFCP", "vBCST", "vST", "vFCPST", "vFCPSTRet")) {
-            no(icmsTot, zero, "0.00");
-        }
+        no(icmsTot, "vICMSDeson", "0.00");
+        no(icmsTot, "vFCP", "0.00");
+        no(icmsTot, "vBCST", dinheiro(baseSt).toPlainString());
+        no(icmsTot, "vST", dinheiro(valorSt).toPlainString());
+        no(icmsTot, "vFCPST", "0.00");
+        no(icmsTot, "vFCPSTRet", "0.00");
         no(icmsTot, "vProd", vProd.toPlainString());
         no(icmsTot, "vFrete", "0.00");
         no(icmsTot, "vSeg", "0.00");
         no(icmsTot, "vDesc", dinheiro(vDesc).toPlainString());
-        for (String zero : List.of("vII", "vIPI", "vIPIDevol", "vPIS", "vCOFINS")) {
-            no(icmsTot, zero, "0.00");
-        }
+        no(icmsTot, "vII", "0.00");
+        no(icmsTot, "vIPI", "0.00");
+        no(icmsTot, "vIPIDevol", dinheiro(ipiDevolvido).toPlainString());
+        no(icmsTot, "vPIS", "0.00");
+        no(icmsTot, "vCOFINS", "0.00");
         no(icmsTot, "vOutro", dinheiro(vOutro).toPlainString());
         no(icmsTot, "vNF", vNF.toPlainString());
         if (temReforma) {
             totaisDaReforma(total, ibsCbsNoSimples, baseReforma, ibsUf, ibsMun, cbs);
         }
 
-        no(no(inf, "transp"), "modFrete", "9");
+        transporte(inf, dados.transporte());
 
         Element pag = no(inf, "pag");
         for (DadosNfce.Pagamento pagamento : dados.pagamentos()) {
             Element det = no(pag, "detPag");
-            no(det, "indPag", pagamento.aPrazo() ? "1" : "0");
+            if (!pagamento.codigo().equals("90")) {
+                no(det, "indPag", pagamento.aPrazo() ? "1" : "0");
+            }
             no(det, "tPag", pagamento.codigo());
             if (pagamento.codigo().equals("99")) {
                 no(det, "xPag", texto(pagamento.nome(), 60));
@@ -292,25 +364,110 @@ public final class MontadorNfce {
             }
         }
 
-        Element supl = no(nfe, "infNFeSupl");
-        no(supl, "qrCode", URL_QRCODE + "?p=" + chave + "|3|2");
-        no(supl, "urlChave", URL_CONSULTA);
+        if (operacao.observacoes() != null) {
+            no(no(inf, "infAdic"), "infCpl", texto(operacao.observacoes(), 2000));
+        }
+        if (nfce) {
+            Element supl = no(nfe, "infNFeSupl");
+            no(supl, "qrCode", URL_QRCODE + "?p=" + chave + "|3|2");
+            no(supl, "urlChave", URL_CONSULTA);
+        }
         return new Montada(documento, chave, avisos);
     }
 
-    private static void destinatario(Element inf, DadosNfce dados) {
-        if (dados.cliente() == null) {
-            return;
-        }
-        String documento = DocumentoUtil.limpar(dados.cliente().getCpf());
-        DocumentoUtil.Tipo tipo = DocumentoUtil.tipo(documento);
-        if (tipo == null || !DocumentoUtil.valido(documento)) {
+    private static void destinatario(Element inf, DadosNota.Destinatario destinatario) {
+        if (destinatario == null) {
             return;
         }
         Element dest = no(inf, "dest");
-        no(dest, tipo.name(), documento);
+        no(dest, DocumentoUtil.tipo(destinatario.documento()).name(), destinatario.documento());
         no(dest, "xNome", DESTINATARIO_HOMOLOGACAO);
-        no(dest, "indIEDest", "9");
+        var endereco = destinatario.endereco();
+        if (endereco != null) {
+            Element ender = no(dest, "enderDest");
+            no(ender, "xLgr", texto(endereco.logradouro(), 60));
+            no(ender, "nro", texto(endereco.numero(), 60));
+            if (texto(endereco.complemento(), 60) != null) {
+                no(ender, "xCpl", texto(endereco.complemento(), 60));
+            }
+            no(ender, "xBairro", texto(endereco.bairro(), 60));
+            no(ender, "cMun", endereco.codigoIbge());
+            no(ender, "xMun", texto(endereco.municipio(), 60));
+            no(ender, "UF", endereco.uf());
+            no(ender, "CEP", endereco.cep());
+            no(ender, "cPais", "1058");
+            no(ender, "xPais", "BRASIL");
+        }
+        no(dest, "indIEDest", destinatario.indicadorIe());
+        if (destinatario.indicadorIe() == 1) {
+            no(dest, "IE", destinatario.inscricaoEstadual());
+        }
+    }
+
+    private static void transporte(Element inf, Transporte t) {
+        Element transp = no(inf, "transp");
+        if (t == null) {
+            no(transp, "modFrete", "9");
+            return;
+        }
+        no(transp, "modFrete", t.modalidade());
+        if (t.transportadora() != null) {
+            Element transporta = no(transp, "transporta");
+            if (t.documento() != null) {
+                no(transporta, DocumentoUtil.tipo(t.documento()).name(), t.documento());
+            }
+            no(transporta, "xNome", texto(t.transportadora(), 60));
+            opcional(transporta, "IE", t.inscricaoEstadual());
+            opcional(transporta, "xEnder", texto(t.endereco(), 60));
+            opcional(transporta, "xMun", texto(t.municipio(), 60));
+            opcional(transporta, "UF", t.uf());
+        }
+        if (t.placa() != null) {
+            Element veiculo = no(transp, "veicTransp");
+            no(veiculo, "placa", t.placa());
+            opcional(veiculo, "UF", t.ufPlaca());
+        }
+        if (t.volumes() != null || t.especie() != null || t.pesoLiquido() != null || t.pesoBruto() != null) {
+            Element volume = no(transp, "vol");
+            opcional(volume, "qVol", t.volumes());
+            opcional(volume, "esp", texto(t.especie(), 60));
+            opcional(volume, "pesoL", peso(t.pesoLiquido()));
+            opcional(volume, "pesoB", peso(t.pesoBruto()));
+        }
+    }
+
+    private static String peso(BigDecimal valor) {
+        return valor == null ? null : valor.setScale(3, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private static void opcional(Element pai, String nome, Object valor) {
+        if (valor != null) {
+            no(pai, nome, valor);
+        }
+    }
+
+    /** Devolucao de item comprado com substituicao tributaria: a nota repete o que o fornecedor destacou. */
+    private static void substituicao(Element icms, boolean simples, String origem, BigDecimal base,
+                                     BigDecimal valorIcms, DadosNota.SubstituicaoTributaria st) {
+        Element grupo = no(icms, simples ? "ICMSSN900" : "ICMS90");
+        no(grupo, "orig", origem);
+        no(grupo, simples ? "CSOSN" : "CST", simples ? "900" : "90");
+        if (!simples && valorIcms.signum() > 0) {
+            no(grupo, "modBC", "3");
+            no(grupo, "vBC", base.toPlainString());
+            no(grupo, "pICMS", percentual(valorIcms, base));
+            no(grupo, "vICMS", valorIcms.toPlainString());
+        }
+        no(grupo, "modBCST", "4");
+        no(grupo, "vBCST", dinheiro(st.base()).toPlainString());
+        no(grupo, "pICMSST", percentual(dinheiro(st.valor()).add(valorIcms), dinheiro(st.base())));
+        no(grupo, "vICMSST", dinheiro(st.valor()).toPlainString());
+    }
+
+    private static String percentual(BigDecimal valor, BigDecimal base) {
+        BigDecimal p = base.signum() == 0 ? BigDecimal.ZERO
+                : valor.multiply(BigDecimal.valueOf(100)).divide(base, 4, RoundingMode.HALF_UP);
+        return p.setScale(4).toPlainString();
     }
 
     private static void totaisDaReforma(Element total, boolean noSimples, BigDecimal base, BigDecimal ibsUf,

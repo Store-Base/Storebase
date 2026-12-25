@@ -91,6 +91,8 @@ class BancoRealTest {
         propriedades.add("storebase.notion.intervalo-ms", () -> "0");
         propriedades.add("storebase.google.token-url", FORA::endereco);
         propriedades.add("storebase.google.api-url", FORA::endereco);
+        propriedades.add("storebase.brasilapi.url", FORA::endereco);
+        propriedades.add("storebase.brasilapi.ncm-minimo", () -> "1");
         String url = System.getenv("TESTE_DB_URL");
         propriedades.add("spring.datasource.url",
                 () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
@@ -1693,6 +1695,174 @@ class BancoRealTest {
         chamar(HttpMethod.GET, "/quadro/cartoes/" + agendado, null, 400);
         chamar(HttpMethod.POST, "/quadro/colunas", "{\"nome\":\"X\",\"cor\":\"#000000\"}", 403);
         chamar(HttpMethod.PUT, "/quadro/notion/token", "{\"token\":\"x\"}", 403);
+    }
+
+    @Test
+    @Order(30)
+    void nfeDevolucoesECentralDeNotasDaVersao42() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        jdbc.update("UPDATE emitente SET uf = 'PR', codigo_ibge = '4106407', cnpj = '11222333000181'");
+        String endereco = "\"cep\":\"87300000\",\"logradouro\":\"Rua A\",\"numero\":\"1\",\"bairro\":\"Centro\","
+                + "\"cidade\":\"Cornelio Procopio\",\"uf\":\"PR\",\"codigoIbge\":\"4106407\"";
+        criar("/produtos", produto("NFE-1", 50, "7891000100400"));
+        int produto = ultimo("produto");
+        criar("/clientes", "{\"nome\":\"Sem endereco\",\"cpf\":\"70421563079\",\"email\":\"s@teste.com\"}");
+        int semEndereco = ultimo("cliente");
+        criar("/clientes", "{\"nome\":\"Com endereco\",\"cpf\":\"81532674180\",\"email\":\"n@teste.com\"," + endereco
+                + "}");
+        int cliente = ultimo("cliente");
+
+        alterar("/nfe/configuracao", "{\"ativa\":true,\"serie\":1,\"proximoNumero\":1,\"prazos\":true}");
+        if (!ler("/nfce/configuracao").contains("\"ativa\":true")) {
+            alterar("/nfce/configuracao", ler("/nfce/configuracao").replace("\"ativa\":false", "\"ativa\":true"));
+        }
+
+        // Revisao: cliente incompleto aparece com o caminho para corrigir.
+        String itens = ",\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":3}]}";
+        int incompleta = JsonPath.read(criar("/vendas", "{\"clienteId\":" + semEndereco + itens), "$.id");
+        String revisao = ler("/vendas/" + incompleta + "/nota-revisao?modelo=55");
+        assertTrue(revisao.contains("/clientes?editar=" + semEndereco));
+        chamar(HttpMethod.POST, "/vendas/" + incompleta + "/nfe", null, 400);
+
+        // NF-e da venda, carta de correcao, e a NFC-e recusada enquanto ela valer.
+        int venda = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + itens), "$.id");
+        String rota = "/vendas/" + venda + "/nfe";
+        chamar(HttpMethod.GET, rota, null, 204);
+        String nota = criar(rota, "{\"transporte\":{\"modalidade\":0,\"transportadora\":\"Leva\",\"volumes\":2,"
+                + "\"pesoBruto\":1.5,\"placa\":\"ABC1D23\",\"ufPlaca\":\"PR\"}}");
+        String chave = JsonPath.read(nota, "$.chave");
+        assertEquals("55", chave.substring(20, 22));
+        chamar(HttpMethod.POST, rota, null, 400);
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/nfce", null, 400);
+        int idNota = JsonPath.read(nota, "$.id");
+        assertTrue(ler("/nfe/" + idNota + "/xml").contains("<cStat>100</cStat>"));
+        assertEquals("Leva", JsonPath.read(ler("/nfe/" + idNota + "/danfe"), "$.transportadora"));
+        chamar(HttpMethod.POST, "/notas/" + chave + "/correcao", "{\"texto\":\"curta\"}", 400);
+        criar("/notas/" + chave + "/correcao", "{\"texto\":\"O bairro correto do destinatario e Vila Nova\"}");
+        criar("/notas/" + chave + "/correcao", "{\"texto\":\"O bairro correto do destinatario e Vila Velha\"}");
+        assertEquals(List.of(1, 2), JsonPath.read(ler(rota), "$.eventos[*].sequencia"));
+        ler("/notas/eventos/" + ultimo("evento_fiscal") + "/xml");
+
+        // Devolucao de cliente: nota de entrada que referencia a da venda, e que segura o cancelamento dela.
+        criar("/devolucoes", "{\"vendaId\":" + venda + ",\"gerarCredito\":false,\"motivo\":\"defeito\",\"itens\":["
+                + "{\"produtoId\":" + produto + ",\"quantidade\":1,\"voltaEstoque\":true}]}");
+        int devolucao = ultimo("devolucao");
+        String devolvida = criar("/devolucoes/" + devolucao + "/nfe", null);
+        String xml = ler("/nfe/" + JsonPath.read(devolvida, "$.id") + "/xml");
+        assertTrue(xml.contains("<refNFe>" + chave + "</refNFe>") && xml.contains("<finNFe>4</finNFe>")
+                && xml.contains("<tpNF>0</tpNF>") && xml.contains("<CFOP>1202</CFOP>"));
+        chamar(HttpMethod.POST, "/notas/" + chave + "/cancelar", "{\"texto\":\"Cancelamento de teste da nota\"}", 400);
+        chamar(HttpMethod.POST, "/notas/" + JsonPath.read(devolvida, "$.chave") + "/cancelar",
+                "{\"texto\":\"Cancelamento de teste da devolucao\"}", 2);
+
+        // Devolucao de uma venda com NFC-e tambem sai.
+        int comCupom = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + itens), "$.id");
+        String cupom = criar("/vendas/" + comCupom + "/nfce", null);
+        criar("/devolucoes", "{\"vendaId\":" + comCupom + ",\"gerarCredito\":false,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":3,\"voltaEstoque\":true}]}");
+        String entradaDoCliente = criar("/devolucoes/" + ultimo("devolucao") + "/nfe", null);
+        assertTrue(ler("/nfe/" + JsonPath.read(entradaDoCliente, "$.id") + "/xml")
+                .contains("<refNFe>" + JsonPath.<String>read(cupom, "$.chave") + "</refNFe>"));
+
+        // Cancelar a venda cancela a NF-e; fora do prazo, recusa.
+        int outra = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + itens), "$.id");
+        criar("/vendas/" + outra + "/nfe", null);
+        jdbc.update("UPDATE nfe SET emitida_em = emitida_em - INTERVAL '2 days' WHERE venda_id = ?", outra);
+        chamar(HttpMethod.POST, "/vendas/" + outra + "/cancelar", "{\"motivo\":\"erro\"}", 400);
+        jdbc.update("UPDATE nfe SET emitida_em = NOW() WHERE venda_id = ?", outra);
+        chamar(HttpMethod.POST, "/vendas/" + outra + "/cancelar", "{\"motivo\":\"erro\"}", 200);
+        assertNotNull(JsonPath.read(ler("/vendas/" + outra + "/nfe"), "$.canceladaEm"));
+
+        // Inutilizacao: a numeracao pula a faixa.
+        int proximo = JsonPath.read(ler("/nfe/configuracao"), "$.proximoNumero");
+        String faixa = "{\"modelo\":55,\"serie\":1,\"numeroInicial\":" + proximo + ",\"numeroFinal\":" + (proximo + 2)
+                + ",\"justificativa\":\"Falha no sistema durante a emissao\"}";
+        criar("/notas/inutilizacoes", faixa);
+        chamar(HttpMethod.POST, "/notas/inutilizacoes", faixa, 400);
+        chamar(HttpMethod.POST, "/notas/inutilizacoes", faixa.replace("\"numeroInicial\":" + proximo, "\"numeroInicial\":1"),
+                400);
+        assertTrue(ler("/notas/inutilizacoes/" + ultimo("inutilizacao_fiscal") + "/xml").contains("<cStat>102</cStat>"));
+        int depois = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + itens), "$.id");
+        assertEquals(proximo + 3, JsonPath.<Integer>read(criar("/vendas/" + depois + "/nfe", null), "$.numero"));
+        ler("/notas/series");
+        ler("/notas/inutilizacoes");
+
+        // Entrada pelo XML, com impostos e endereco do fornecedor, e a devolucao dela.
+        String base = "41" + HOJE.substring(2, 4) + HOJE.substring(5, 7) + "04252011000110" + "55001000000321" + "1"
+                + "00000001";
+        int soma = 0;
+        for (int i = 0; i < base.length(); i++) {
+            soma += (base.charAt(base.length() - 1 - i) - '0') * (2 + i % 8);
+        }
+        String chaveFornecedor = base + (soma % 11 < 2 ? 0 : 11 - soma % 11);
+        String xmlFornecedor = "<NFe xmlns='http://www.portalfiscal.inf.br/nfe'><infNFe Id='NFe" + chaveFornecedor + "'>"
+                + "<ide><nNF>321</nNF><serie>1</serie><dhEmi>" + HOJE + "T10:00:00-03:00</dhEmi></ide>"
+                + "<emit><CNPJ>04252011000110</CNPJ><xNome>Industria</xNome><enderEmit><xLgr>Rua B</xLgr><nro>2</nro>"
+                + "<xBairro>Centro</xBairro><cMun>4106407</cMun><xMun>Cornelio Procopio</xMun><UF>PR</UF>"
+                + "<CEP>87300000</CEP></enderEmit><IE>1234567890</IE></emit>"
+                + "<det nItem='1'><prod><cProd>X1</cProd><xProd>Coisa</xProd><uCom>UN</uCom><qCom>4</qCom>"
+                + "<vProd>100.00</vProd></prod><imposto><ICMS><ICMS00><vBC>100.00</vBC><pICMS>18.00</pICMS>"
+                + "<vICMS>18.00</vICMS></ICMS00></ICMS><IPI><IPITrib><vIPI>8.00</vIPI></IPITrib></IPI></imposto></det>"
+                + "</infNFe></NFe>";
+        criar("/entradas", "{\"numero\":\"321\",\"serie\":\"1\",\"chaveAcesso\":\"" + chaveFornecedor + "\","
+                + "\"fornecedor\":\"Industria\",\"documentoFornecedor\":\"04252011000110\",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":4,\"valorTotal\":108,\"tributos\":{\"baseIcms\":100,\"aliqIcms\":18,"
+                + "\"valorIcms\":18,\"baseSt\":0,\"valorSt\":0,\"valorIpi\":8}}],\"parcelas\":[{\"vencimento\":\""
+                + HOJE + "\",\"valor\":50},{\"vencimento\":\"" + HOJE + "\",\"valor\":58}],\"xml\":\""
+                + xmlFornecedor + "\"}");
+        int entrada = ultimo("entrada_nota");
+        int conta = ultimo("conta_pagar");
+        String disponivel = ler("/devolucoes-fornecedor/entrada/" + entrada);
+        assertEquals(108.0, JsonPath.<Number>read(disponivel, "$.aPagar").doubleValue(), 0.001);
+        int item = JsonPath.read(disponivel, "$.itens[0].itemEntradaId");
+        chamar(HttpMethod.POST, "/devolucoes-fornecedor", "{\"entradaId\":" + entrada + ",\"itens\":[{\"itemEntradaId\":"
+                + item + ",\"quantidade\":5}]}", 400);
+        // Metade: abate os 50 da primeira parcela e 4 da segunda.
+        criar("/devolucoes-fornecedor", "{\"entradaId\":" + entrada + ",\"motivo\":\"veio errado\",\"itens\":["
+                + "{\"itemEntradaId\":" + item + ",\"quantidade\":2}]}");
+        int primeira = ultimo("devolucao_fornecedor");
+        assertEquals(54, valor("SELECT valor FROM conta_pagar WHERE id = " + conta), 0.001);
+        String aoFornecedor = criar("/devolucoes-fornecedor/" + primeira + "/nfe", null);
+        String xmlDevolucao = ler("/nfe/" + JsonPath.read(aoFornecedor, "$.id") + "/xml");
+        assertTrue(xmlDevolucao.contains("<CFOP>5202</CFOP>") && xmlDevolucao.contains("<vIPIDevol>4.00</vIPIDevol>")
+                && xmlDevolucao.contains("<vNF>54.00</vNF>") && xmlDevolucao.contains(chaveFornecedor));
+        // Paga o resto e devolve o resto: vira credito, que paga outra conta e volta no estorno.
+        criar("/contas-pagar/baixas", "{\"formaPagamento\":\"DINHEIRO\",\"itens\":[{\"contaId\":" + conta + "}]}");
+        criar("/devolucoes-fornecedor", "{\"entradaId\":" + entrada + ",\"itens\":[{\"itemEntradaId\":" + item
+                + ",\"quantidade\":2}]}");
+        assertEquals(54.0, JsonPath.<Number>read(ler("/devolucoes-fornecedor/creditos"), "$[0].saldo").doubleValue(),
+                0.001);
+        int fornecedor = JsonPath.read(ler("/devolucoes-fornecedor/creditos"), "$[0].fornecedorId");
+        criar("/contas-pagar", "{\"fornecedorId\":" + fornecedor + ",\"descricao\":\"Outra\",\"valor\":30,"
+                + "\"parcelas\":1,\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int outraConta = ultimo("conta_pagar");
+        chamar(HttpMethod.POST, "/contas-pagar/" + outraConta + "/usar-credito", "{\"valor\":31}", 400);
+        criar("/contas-pagar/" + outraConta + "/usar-credito", "{\"valor\":30}");
+        int baixa = JsonPath.read(ler("/contas-pagar/" + outraConta + "/baixas"), "$[0].id");
+        chamar(HttpMethod.POST, "/contas-pagar/baixas/" + baixa + "/estornar", null, 2);
+        assertEquals(54, valor("SELECT SUM(valor) FROM credito_fornecedor"), 0.001);
+        ler("/devolucoes-fornecedor");
+        ler("/devolucoes-fornecedor/" + primeira);
+        ler("/dre?de=" + HOJE.substring(0, 7) + "&ate=" + HOJE.substring(0, 7) + "&base=pagamento");
+
+        // Central: emitidas e recebidas juntas, com o XML e o DANFE.
+        String central = ler("/notas");
+        assertTrue(central.contains("\"RECEBIDA\"") && central.contains("\"NFCE\"") && central.contains("\"NFE\""));
+        assertEquals("Industria", JsonPath.read(ler("/notas/RECEBIDA/" + entrada + "/danfe"), "$.emitente.nome"));
+        ler("/notas/NFCE/" + jdbc.queryForObject("SELECT MAX(id) FROM nfce", Integer.class) + "/danfe");
+        ler("/notas?origem=NFE&situacao=CANCELADA&busca=com");
+        ler("/auditoria?entidade=CONFIGURACAO_NFE");
+
+        // NCM: baixa a tabela (servico de mentira), busca e aponta o que revisar.
+        assertEquals(2, JsonPath.<Integer>read(chamar(HttpMethod.POST, "/ncm/atualizar", null, 200), "$.quantidade").intValue());
+        assertEquals(List.of("96081000"), JsonPath.read(ler("/ncm?busca=caneta"), "$[*].codigo"));
+        assertEquals(List.of("84713012"), JsonPath.read(ler("/ncm?busca=8471"), "$[*].codigo"));
+        ler("/ncm/problemas");
+        ler("/ncm/situacao");
+
+        subirDeNovo();
+        assertEquals(1, contar("configuracao_nfe"));
     }
 
     private void subirDeNovo() {

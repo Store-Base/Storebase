@@ -3,6 +3,7 @@ import { formatarCodigo, formatarDataHora, formatarMoeda } from '../../utils/for
 import { Botao, type Coluna, Modal, Tabela } from '../ui'
 import { conteudoDaDevolucao } from '../../utils/pdf/documentos'
 import { OpcoesImpressao } from '../documentos/OpcoesImpressao'
+import { NfeDaDevolucao } from '../notas/NfeDaDevolucao'
 
 const COLUNAS: Coluna<Devolucao['itens'][number]>[] = [
   { titulo: 'Produto', celula: ({ nome }) => nome },
@@ -68,6 +69,7 @@ export function DetalheDevolucaoModal({
         <p className="text-right text-lg font-bold text-destaque tabular-nums">
           Total devolvido {formatarMoeda(devolucao.valorTotal)}
         </p>
+        <NfeDaDevolucao origem="devolucoes" id={devolucao.id} />
       </div>
     </Modal>
   )

@@ -10,6 +10,7 @@ const NOMES_PADRAO: Record<string, string> = {
   BOLETO: 'Boleto',
   CREDITO_DO_CLIENTE: 'Crédito do cliente',
   VARIAS: 'Várias formas',
+  CREDITO_FORNECEDOR: 'Crédito com o fornecedor',
 }
 
 /** Venda paga só com o crédito do cliente. Não está entre as formas do cadastro. */

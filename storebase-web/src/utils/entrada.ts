@@ -1,4 +1,4 @@
-import type { EntradaNotaPedido, ItemNotaLida, PedidoCompra } from '../types'
+import type { EntradaNotaPedido, ItemNotaLida, PedidoCompra, TributosDaEntrada } from '../types'
 
 /** Item da nota enquanto a pessoa confere. Os números ficam como texto durante a digitação. */
 export interface ItemEntrada {
@@ -12,6 +12,8 @@ export interface ItemEntrada {
   /** O produto da loja. Nulo quando vai ser cadastrado ou ainda não foi escolhido. */
   produto: { id: number; nome: string; codigo: string } | null
   novo: ProdutoDigitado | null
+  /** Impostos que vieram no XML; a devolução ao fornecedor os repete. */
+  tributos?: TributosDaEntrada | null
 }
 
 export interface ProdutoDigitado {
@@ -52,6 +54,7 @@ export function itemDaNota(item: ItemNotaLida, indice: number): ItemEntrada {
     quantidade: Number.isInteger(item.quantidade) ? String(item.quantidade) : '',
     valorTotal: item.valorTotal.toFixed(2),
     produto: item.produto,
+    tributos: item.tributos,
     novo: item.produto
       ? null
       : {
@@ -132,5 +135,6 @@ export function itemParaGravar(item: ItemEntrada): EntradaNotaPedido['itens'][nu
     descricao: item.descricao,
     quantidade: Number(item.quantidade),
     valorTotal: Number(item.valorTotal),
+    tributos: item.tributos ?? null,
   }
 }

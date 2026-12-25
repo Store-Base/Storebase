@@ -10,6 +10,7 @@ import {
   type LucideIcon,
   MessageSquare,
   Package,
+  ReceiptText,
   Settings,
   ShoppingCart,
   SquareKanban,
@@ -178,6 +179,12 @@ export const TELAS: Tela[] = [
     grupo: VENDAS,
   },
   {
+    caminho: '/notas',
+    titulo: 'Central de notas',
+    codigo: 'NOTAS_FISCAIS',
+    icone: ReceiptText,
+  },
+  {
     caminho: '/vendas/nova',
     titulo: 'Nova Venda',
     codigo: 'VENDAS',
@@ -244,6 +251,13 @@ export const TELAS: Tela[] = [
     codigo: 'ENTRADAS',
     grupo: ESTOQUE,
     nomeNoGrupo: 'Entrada',
+  },
+  {
+    caminho: '/devolucoes-fornecedor',
+    titulo: 'Devolução a fornecedor',
+    codigo: 'DEVOLUCAO_FORNECEDOR',
+    grupo: ESTOQUE,
+    nomeNoGrupo: 'Devolução a fornecedor',
   },
   {
     caminho: '/inventario',

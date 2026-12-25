@@ -1,5 +1,6 @@
 import { Undo2 } from 'lucide-react'
 import { useState } from 'react'
+import { vendaDaChave } from '../../services/notas'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarVendas } from '../../services/vendas'
 import type { Venda } from '../../types'
@@ -62,6 +63,18 @@ export function EscolhaVenda({
     },
   ]
 
+  /** A chave tem 44 dígitos; colada com espaços, como sai no DANFE, também vale. */
+  async function procurar(texto: string) {
+    setBusca(texto)
+    const chave = texto.replace(/\s/g, '')
+    if (!/^\d{44}$/.test(chave)) return
+    try {
+      aoEscolher(await vendaDaChave(chave))
+    } catch {
+      // O http.ts já mostrou o aviso.
+    }
+  }
+
   return (
     <Cartao
       titulo="Qual venda vai ser devolvida?"
@@ -76,9 +89,9 @@ export function EscolhaVenda({
           rotulo="Procurar venda"
           type="search"
           autoFocus
-          placeholder="Código da venda, cliente ou produto"
+          placeholder="Código, cliente, produto ou chave da nota"
           value={busca}
-          onChange={(evento) => setBusca(evento.target.value)}
+          onChange={(evento) => void procurar(evento.target.value)}
         />
       </div>
       <TabelaPaginada

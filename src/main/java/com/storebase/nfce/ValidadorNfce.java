@@ -1,7 +1,6 @@
 package com.storebase.nfce;
 
 import org.w3c.dom.ls.LSInput;
-import org.w3c.dom.ls.LSResourceResolver;
 
 import javax.xml.XMLConstants;
 import javax.xml.transform.stream.StreamSource;
@@ -28,7 +27,7 @@ public final class ValidadorNfce {
             ESQUEMAS.computeIfAbsent(esquema, ValidadorNfce::compilar).newValidator()
                     .validate(new StreamSource(new StringReader(xml)));
         } catch (Exception e) {
-            throw new IllegalArgumentException("A NFC-e não passou na validação do leiaute: " + e.getMessage(), e);
+            throw new IllegalArgumentException("A nota não passou na validação do leiaute: " + e.getMessage(), e);
         }
     }
 
@@ -38,7 +37,10 @@ public final class ValidadorNfce {
             // Os includes saem do classpath, e nada e buscado fora.
             fabrica.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             fabrica.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-            fabrica.setResourceResolver(DO_CLASSPATH);
+            // Os de evento ficam em pastas proprias, com os includes ao lado.
+            String pasta = esquema.substring(0, esquema.lastIndexOf('/') + 1);
+            fabrica.setResourceResolver((tipo, namespace, publico, sistema, base) ->
+                    new Entrada(publico, pasta, sistema));
             try (InputStream entrada = abrir(esquema + ".xsd")) {
                 return fabrica.newSchema(new StreamSource(entrada));
             }
@@ -55,19 +57,18 @@ public final class ValidadorNfce {
         return entrada;
     }
 
-    private static final LSResourceResolver DO_CLASSPATH = (tipo, namespace, publico, sistema, base) ->
-            new Entrada(publico, sistema);
-
     private static final class Entrada implements LSInput {
         private String publico;
+        private final String pasta;
         private String sistema;
 
-        private Entrada(String publico, String sistema) {
+        private Entrada(String publico, String pasta, String sistema) {
             this.publico = publico;
+            this.pasta = pasta;
             this.sistema = sistema;
         }
 
-        @Override public InputStream getByteStream() { return abrir(sistema); }
+        @Override public InputStream getByteStream() { return abrir(pasta + sistema); }
         @Override public String getSystemId() { return sistema; }
         @Override public String getPublicId() { return publico; }
         @Override public void setSystemId(String valor) { sistema = valor; }

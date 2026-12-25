@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.repository.DevolucaoFornecedorRepository;
 import com.storebase.model.Baixa;
 import com.storebase.model.Caixa;
 import com.storebase.model.ContaPagar;
@@ -17,6 +18,12 @@ import java.util.List;
 
 @Service
 public class ContaPagarService {
+
+    /** Baixa paga com o credito de uma devolucao: nao e dinheiro e nao passa pelo caixa. */
+    public static final String CREDITO_FORNECEDOR = "CREDITO_FORNECEDOR";
+
+    @Autowired
+    private DevolucaoFornecedorRepository devolucaoRepository;
 
     @Autowired
     private ContaPagarRepository contaRepository;
@@ -114,6 +121,10 @@ public class ContaPagarService {
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONTA_PAGAR, conta.id());
         contaRepository.desfazerPagamento(conta.id(), baixa.valor());
         auditoria.registrar(antes);
+        if (CREDITO_FORNECEDOR.equals(baixa.formaPagamento())) {
+            devolucaoRepository.lancarCredito(conta.fornecedorId(), baixa.valor(), null, conta.id(), funcionarioId);
+            return;
+        }
         caixaService.registrarBaixa(Caixa.Tipo.PAGAMENTO, baixa.formaPagamento(), baixa.dinheiro(), funcionarioId,
                 "Estorno: " + nome(conta));
     }

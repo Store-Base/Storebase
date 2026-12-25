@@ -21,7 +21,16 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
      */
     public record Pedido(String numero, String serie, String chaveAcesso, String fornecedor,
                          String documentoFornecedor, LocalDate dataEmissao, boolean atualizarCusto,
-                         List<ItemPedido> itens, Integer pedidoCompraId, List<ContaPagar.Parcela> parcelas) {
+                         List<ItemPedido> itens, Integer pedidoCompraId, List<ContaPagar.Parcela> parcelas,
+                         String xml) {
+
+        /** Nota digitada, sem o arquivo. */
+        public Pedido(String numero, String serie, String chaveAcesso, String fornecedor, String documentoFornecedor,
+                      LocalDate dataEmissao, boolean atualizarCusto, List<ItemPedido> itens, Integer pedidoCompraId,
+                      List<ContaPagar.Parcela> parcelas) {
+            this(numero, serie, chaveAcesso, fornecedor, documentoFornecedor, dataEmissao, atualizarCusto, itens,
+                    pedidoCompraId, parcelas, null);
+        }
     }
 
     /**
@@ -31,7 +40,17 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
      * @param valorTotal quanto a nota cobra pelo item inteiro
      */
     public record ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
-                             int quantidade, BigDecimal valorTotal) {
+                             int quantidade, BigDecimal valorTotal, Tributos tributos) {
+
+        public ItemPedido(Integer produtoId, Produto novoProduto, String codigoFornecedor, String descricao,
+                          int quantidade, BigDecimal valorTotal) {
+            this(produtoId, novoProduto, codigoFornecedor, descricao, quantidade, valorTotal, null);
+        }
+    }
+
+    /** Impostos que a nota do fornecedor destaca no item inteiro, para a devolucao espelhar. */
+    public record Tributos(BigDecimal baseIcms, BigDecimal aliqIcms, BigDecimal valorIcms, BigDecimal baseSt,
+                           BigDecimal valorSt, BigDecimal valorIpi) {
     }
 
     /**
@@ -55,7 +74,7 @@ public record EntradaNota(int id, String numero, String serie, String chaveAcess
      */
     public record ItemLido(String codigoFornecedor, String descricao, String codigoBarras, String ncm,
                            String cest, int origem, String unidade, BigDecimal quantidade,
-                           BigDecimal valorTotal, ProdutoReconhecido produto) {
+                           BigDecimal valorTotal, ProdutoReconhecido produto, Tributos tributos) {
     }
 
     public record ProdutoReconhecido(int id, String nome, String codigo) {
