@@ -580,3 +580,22 @@ classDiagram
     MaquininhaService --> MaquininhaRepository
     CartaoEmpresaService --> CartaoEmpresaRepository
 ```
+
+## Cobrança e resultado (v4.8)
+
+```mermaid
+classDiagram
+    BoletoController --> BoletoService
+    CnabController --> CnabService
+    CentroCustoController --> CentroCustoService
+    DreController --> EquilibrioService
+    BoletoService --> ContaReceberService
+    BoletoService --> BancoService
+    BoletoService --> BoletoRepository
+    CnabService --> BoletoService
+    CnabService --> BoletoRepository
+    EquilibrioService --> DreService
+    EquilibrioService --> EquilibrioRepository
+    CentroCustoService --> CentroCustoRepository
+    CentroCustoService --> DespesaFixaService
+```

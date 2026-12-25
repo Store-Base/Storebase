@@ -1,9 +1,11 @@
-import { Ban, HandCoins, History, QrCode, ReceiptText, Tags } from 'lucide-react'
+import { Ban, Barcode, HandCoins, History, QrCode, ReceiptText, Split, Tags } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
+import { useAcesso } from '../../hooks/useAcesso'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useParametro } from '../../hooks/useParametro'
 import { buscarStripe, cobrarConta } from '../../services/externos'
+import { listarBoletos } from '../../services/cobranca'
 import { cancelarConta, type Lado } from '../../services/financeiro'
 import type { CobrancaStripe } from '../../types/externos'
 import { combinaComBusca } from '../../utils/busca'
@@ -30,6 +32,9 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../ui'
+import { RatearModal } from '../centros/RatearModal'
+import { EmitirBoletosModal } from '../cobranca/EmitirBoletosModal'
+import { gerarPdfDosBoletos } from '../cobranca/pdfBoletos'
 import { AlterarTipoModal } from '../plano/AlterarTipoModal'
 import { CobrancaStripeModal } from '../stripe/CobrancaStripeModal'
 import { BaixaModal } from './BaixaModal'
@@ -84,6 +89,11 @@ export function TelaDeBaixa({
   const [cobrando, setCobrando] = useState(false)
   const { dados: stripe } = useConsulta(lado === 'receber' ? buscarStripe : semStripe)
   const cobraPorStripe = Boolean(stripe?.ligado && stripe.temChave)
+  const { pode } = useAcesso()
+  const emiteBoleto = lado === 'receber' && pode('/boletos')
+  const rateia = lado === 'pagar' && pode('/centros-custo')
+  const [aEmitir, setAEmitir] = useState<ContaNaTela>()
+  const [aRatear, setARatear] = useState<ContaNaTela>()
   const pessoa = lado === 'receber' ? 'Cliente' : 'Fornecedor'
   const verbo = lado === 'receber' ? 'Receber' : 'Pagar'
 
@@ -195,6 +205,22 @@ export function TelaDeBaixa({
                 onClick={() => void cobrar(conta)}
               />
             )}
+            {emiteBoleto && conta.saldo > 0 && (
+              <BotaoIcone
+                icone={Barcode}
+                dica="Gerar boleto simulado"
+                alvo={alvo}
+                onClick={() => setAEmitir(conta)}
+              />
+            )}
+            {rateia && !conta.cancelada && (
+              <BotaoIcone
+                icone={Split}
+                dica="Ratear entre veículos, obras ou setores"
+                alvo={alvo}
+                onClick={() => setARatear(conta)}
+              />
+            )}
             <BotaoIcone
               icone={History}
               dica="Ver baixas"
@@ -303,6 +329,26 @@ export function TelaDeBaixa({
             if (nova.situacao === 'PAGA') recarregar()
           }}
           aoFechar={() => setCobranca(undefined)}
+        />
+      )}
+      {aEmitir && (
+        <EmitirBoletosModal
+          parcela={aEmitir.id}
+          aoFechar={() => setAEmitir(undefined)}
+          aoEmitir={async (ids) => {
+            setAEmitir(undefined)
+            const emitidos = await listarBoletos().catch(() => [])
+            gerarPdfDosBoletos(emitidos.filter((b) => ids.includes(b.id)))
+          }}
+        />
+      )}
+      {aRatear && (
+        <RatearModal
+          origem="PAGAR"
+          id={aRatear.id}
+          descricao={`${descreverConta(aRatear)} ${aRatear.pessoa}`}
+          valor={aRatear.valor}
+          aoFechar={() => setARatear(undefined)}
         />
       )}
       {aClassificar && (

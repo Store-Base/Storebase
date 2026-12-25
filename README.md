@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 4.7.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 4.8.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -308,6 +308,20 @@ No menu **Bancos e cartões**. O sistema não se conecta ao banco: o extrato ent
 5. Em **Cartão da empresa**, lance as compras e feche a fatura, que vira conta a pagar.
 
 A lista de bancos vem da BrasilAPI (precisa de internet na primeira vez; sem ela, o nome pode ser digitado).
+
+### Boleto, CNAB, ponto de equilíbrio e gastos por centro
+
+Boleto e arquivos de banco são **simulação**: o banco é fictício, o código de barras é inválido e nenhum banco aceita
+os arquivos.
+
+- **Boletos** (em Pagar/Receber): um por parcela, com multa, juros, desconto, PDF marcado "SIMULAÇÃO, NÃO PAGAR" e
+  baixa na conta bancária.
+- **Remessa e retorno**: gera a remessa, o "banco simulado" gera o retorno e a importação dá a baixa sozinha. O layout é
+  próprio, com linhas de 240 colunas, inspirado no CNAB 240 e sem seguir o padrão da FEBRABAN.
+- **Ponto de equilíbrio** (no DRE e no Dashboard): custos fixos divididos pela margem de contribuição, por mês e por dia
+  de venda. Cada tipo do plano de contas é classificado sozinho, e a classificação pode ser mudada.
+- **Gastos por centro**: rateio de contas a pagar, cartão da empresa e saídas do banco entre veículos, obras, setores ou
+  o que for criado. Só informa: não muda o DRE.
 
 ### Agenda, favoritos e Lixeira
 
@@ -872,6 +886,13 @@ devolve `403`.
 - `GET /dre?de=AAAA-MM&ate=AAAA-MM&base=faturamento|pagamento`, `GET /dre/lancamentos?contaId=&mes=&base=`
 - `GET/POST /despesas-fixas`, `PUT /despesas-fixas/{id}`
 - `GET/PUT /vendas/{id}/classificacao`, `/contas-pagar/{id}/classificacao`, `/contas-receber/{id}/classificacao`
+
+### Boletos, CNAB e centros de custo
+
+- `GET/POST /boletos`, `GET /boletos/disponiveis`, `POST /boletos/{id}/cancelar`, `/{id}/receber`, `GET/PUT /boletos/configuracao` (tela BOLETOS)
+- `GET/POST /cnab/remessas`, `GET /cnab/pendentes`, `GET /cnab/remessas/{id}/arquivo`, `/{id}/boletos`, `POST /cnab/remessas/{id}/retorno-simulado`, `POST /cnab/retornos` (tela CNAB)
+- `GET /centros-custo`, `/centros-custo/grupos`, `/itens`, `GET /centros-custo/relatorio`, `GET/PUT /centros-custo/rateios/{origem}/{id}` (tela CENTROS_CUSTO)
+- `GET /dre/equilibrio?mes=AAAA-MM`, `GET /dre/equilibrio/configuracao` (tela DRE), `PUT` da configuração (tela PLANO_CONTAS)
 
 ### Agenda, favoritos e Lixeira
 

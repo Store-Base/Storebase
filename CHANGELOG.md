@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.8] - 2026-12-25
+
+Cobrança e resultado. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M121 a M123).
+
+### Adicionado
+- Boleto simulado, um por parcela, com multa, juros, desconto, código de barras inválido, PDF marcado
+  "SIMULAÇÃO, NÃO PAGAR" e baixa na conta bancária. Sem valor para pagamento.
+- Remessa e retorno simulados (layout próprio inspirado no CNAB 240, que nenhum banco aceita), com banco simulado e
+  baixa automática.
+- Ponto de equilíbrio por mês e por dia, no DRE e no Dashboard.
+- Gastos por veículo, obra, setor ou grupo próprio, com rateio. Não muda o DRE.
+- Telas novas no acesso por funcionário: Boletos, Remessa e retorno e Gastos por centro.
+
 ## [v4.7] - 2026-12-25
 
 Contas bancárias, conciliação e cartões. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

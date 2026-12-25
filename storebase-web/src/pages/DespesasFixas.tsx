@@ -1,6 +1,7 @@
-import { CalendarClock, Pencil, Plus } from 'lucide-react'
+import { CalendarClock, Pencil, Plus, Split } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { RatearModal } from '../components/centros/RatearModal'
 import { SelecaoTipo } from '../components/plano/SelecaoTipo'
 import {
   Botao,
@@ -15,6 +16,7 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../components/ui'
+import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { listarFornecedores } from '../services/fornecedores'
 import { listarDespesasFixas, listarPlano, salvarDespesaFixa } from '../services/plano'
@@ -26,6 +28,9 @@ export function DespesasFixas() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarDespesasFixas)
   const { dados: plano } = useConsulta(listarPlano)
   const [formulario, setFormulario] = useState<DespesaFixa | 'nova'>()
+  const [aRatear, setARatear] = useState<DespesaFixa>()
+  const { pode } = useAcesso()
+  const rateia = pode('/centros-custo')
   const tipo = (id: number) => {
     const conta = plano?.find((c) => c.id === id)
     return conta ? nomeConta(conta) : ''
@@ -51,12 +56,22 @@ export function DespesasFixas() {
     {
       titulo: 'Ações',
       celula: (despesa) => (
-        <BotaoIcone
-          icone={Pencil}
-          dica="Editar"
-          alvo={despesa.descricao}
-          onClick={() => setFormulario(despesa)}
-        />
+        <div className="flex gap-1">
+          <BotaoIcone
+            icone={Pencil}
+            dica="Editar"
+            alvo={despesa.descricao}
+            onClick={() => setFormulario(despesa)}
+          />
+          {rateia && (
+            <BotaoIcone
+              icone={Split}
+              dica="Rateio padrão entre veículos, obras ou setores"
+              alvo={despesa.descricao}
+              onClick={() => setARatear(despesa)}
+            />
+          )}
+        </div>
       ),
     },
   ]
@@ -86,6 +101,15 @@ export function DespesasFixas() {
           />
         }
       />
+      {aRatear && (
+        <RatearModal
+          origem="FIXA"
+          id={aRatear.id}
+          descricao={aRatear.descricao}
+          valor={aRatear.valor}
+          aoFechar={() => setARatear(undefined)}
+        />
+      )}
       {formulario && (
         <Formulario
           despesa={formulario === 'nova' ? undefined : formulario}

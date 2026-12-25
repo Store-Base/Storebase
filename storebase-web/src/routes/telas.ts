@@ -238,6 +238,24 @@ export const TELAS: Tela[] = [
     grupo: FINANCEIRO,
   },
   {
+    caminho: '/boletos',
+    titulo: 'Boletos',
+    codigo: 'BOLETOS',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/cnab',
+    titulo: 'Remessa e retorno',
+    codigo: 'CNAB',
+    grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/centros-custo',
+    titulo: 'Gastos por centro',
+    codigo: 'CENTROS_CUSTO',
+    grupo: FINANCEIRO,
+  },
+  {
     caminho: '/faturas',
     titulo: 'Faturas',
     codigo: 'FATURAS',

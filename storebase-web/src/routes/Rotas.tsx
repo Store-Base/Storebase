@@ -27,6 +27,9 @@ import { ContasReceber } from '../pages/ContasReceber'
 import { Debitos } from '../pages/Debitos'
 import { DespesasFixas } from '../pages/DespesasFixas'
 import { CartaoEmpresa } from '../pages/CartaoEmpresa'
+import { Boletos } from '../pages/Boletos'
+import { CentrosCusto } from '../pages/CentrosCusto'
+import { Cnab } from '../pages/Cnab'
 import { Conciliacao } from '../pages/Conciliacao'
 import { ContasBancarias } from '../pages/ContasBancarias'
 import { Maquininhas } from '../pages/Maquininhas'
@@ -125,6 +128,9 @@ const PAGINAS: Record<string, ComponentType> = {
   '/conciliacao': Conciliacao,
   '/maquininhas': Maquininhas,
   '/cartao-empresa': CartaoEmpresa,
+  '/boletos': Boletos,
+  '/cnab': Cnab,
+  '/centros-custo': CentrosCusto,
   '/plano-contas': PlanoContas,
   '/dre': Dre,
   '/estoque': Estoque,

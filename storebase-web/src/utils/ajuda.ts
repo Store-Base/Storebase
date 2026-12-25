@@ -325,6 +325,35 @@ export const AJUDA: Record<string, AjudaTela> = {
     finalidade: 'Saber se a loja deu lucro ou prejuízo.',
     passos: [
       'Mostra o resultado por mês. Clique num valor para ver os lançamentos que o formam.',
+      'O ponto de equilíbrio, do mês em "Até o mês", diz quanto precisa vender no mês e por dia para cobrir os custos.',
+      'Em "Como calcular" (para quem tem o Plano de contas) escolha os dias de venda e o que é custo fixo ou variável.',
+    ],
+  },
+  '/boletos': {
+    finalidade: 'Cobrar uma parcela com um boleto simulado, sem valor para pagamento.',
+    passos: [
+      'Em "Emitir boleto" marque as parcelas, a conta bancária que recebe e a multa, os juros e o desconto.',
+      'Baixe ou imprima o PDF. O banco é fictício e o código de barras não pode ser pago.',
+      '"Dar baixa" recebe a parcela e põe o valor na conta. Cancelar o boleto mantém a parcela em aberto.',
+      'O boleto também sai pela Baixa a receber.',
+    ],
+  },
+  '/cnab': {
+    finalidade: 'Simular a troca de arquivos de cobrança com o banco.',
+    passos: [
+      'Marque os boletos e gere a remessa.',
+      'Na remessa, use o banco simulado para escolher o que foi pago e baixar o arquivo de retorno.',
+      'Importe o retorno: a baixa dos pagos é feita sozinha.',
+      'O layout é próprio, parecido com o CNAB 240. Nenhum banco de verdade aceita.',
+    ],
+  },
+  '/centros-custo': {
+    finalidade: 'Saber quanto cada veículo, obra ou setor gasta.',
+    passos: [
+      'Na aba Cadastro crie os grupos e os itens.',
+      'Na aba Gastos, use "Ratear" para dividir cada gasto em percentuais entre os itens.',
+      'Também dá para ratear pela Baixa a pagar. Na Despesa fixa o rateio vale para todos os meses dela.',
+      'O rateio só informa: não muda o DRE nem o caixa.',
     ],
   },
   '/estoque': {
