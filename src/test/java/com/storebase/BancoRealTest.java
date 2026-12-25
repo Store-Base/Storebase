@@ -25,6 +25,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.sql.DataSource;
+import java.math.RoundingMode;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -1867,6 +1869,79 @@ class BancoRealTest {
         assertEquals(1, contar("configuracao_nfe"));
     }
 
+    @Test
+    @Order(31)
+    void difalDaVersao421() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        jdbc.update("UPDATE emitente SET uf = 'PR', codigo_ibge = '4106407', crt = 3, "
+                + "regime_tributario = 'LUCRO_PRESUMIDO', regime_ibs_cbs = 'REGULAR'");
+        alterar("/nfe/configuracao", "{\"ativa\":true,\"serie\":1,\"proximoNumero\":500,\"prazos\":true,\"difal\":true}");
+        assertEquals(27, JsonPath.<List<?>>read(ler("/nfe/aliquotas-uf"), "$[*].uf").size());
+        // Excecao por NCM com FCP, por cima da regra geral da Bahia.
+        String excecao = "{\"uf\":\"BA\",\"ncm\":\"9608\",\"interna\":20.5,\"fcp\":2,\"fonte\":\"teste\"}";
+        chamar(HttpMethod.PUT, "/nfe/aliquotas-uf", excecao, 204);
+        chamar(HttpMethod.PUT, "/nfe/aliquotas-uf", excecao.replace("\"fcp\":2", "\"fcp\":3"), 400);
+        chamar(HttpMethod.DELETE, "/nfe/aliquotas-uf/BA/99", null, 400);
+
+        criar("/produtos", produto("DIF-1", 100, "7891000100516"));
+        int produto = ultimo("produto");
+        jdbc.update("UPDATE produto SET ncm = '96081000', cst = NULL, origem = 0 WHERE id = ?", produto);
+        criar("/clientes", "{\"nome\":\"Da Bahia\",\"cpf\":\"27491836003\",\"email\":\"ba@teste.com\",\"cep\":"
+                + "\"40000000\",\"logradouro\":\"Rua C\",\"numero\":\"3\",\"bairro\":\"Centro\",\"cidade\":\"Salvador\","
+                + "\"uf\":\"BA\",\"codigoIbge\":\"2927408\"}");
+        int cliente = ultimo("cliente");
+        String corpo = "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":2}]}";
+        int venda = JsonPath.read(criar("/vendas", corpo), "$.id");
+        jdbc.update("UPDATE item_pedido SET cst = '00', cfop = '5102' WHERE pedido_id = ?", venda);
+        assertTrue(ler("/vendas/" + venda + "/nota-revisao?modelo=55").contains("DIFAL R$"));
+
+        String nota = criar("/vendas/" + venda + "/nfe", null);
+        String xml = ler("/nfe/" + JsonPath.read(nota, "$.id") + "/xml");
+        // PR para BA: 7% na origem e 13,5% de diferenca, com 2% de FCP.
+        double base = Double.parseDouble(xml.split("<vBCUFDest>")[1].split("<")[0]);
+        assertTrue(base > 0);
+        String difal = reais(base * 0.135);
+        String fcp = reais(base * 0.02);
+        assertTrue(xml.contains("<idDest>2</idDest>") && xml.contains("<CFOP>6108</CFOP>")
+                && xml.contains("<pICMS>7.0000</pICMS>") && xml.contains("<pICMSInter>7.00</pICMSInter>")
+                && xml.contains("<vICMSUFDest>" + difal + "</vICMSUFDest>")
+                && xml.contains("<vFCPUFDest>" + fcp + "</vFCPUFDest>"), xml);
+        assertEquals(Double.parseDouble(difal),
+                JsonPath.<Number>read(ler("/nfe/difal?inicio=" + HOJE + "&fim=" + HOJE), "$[0].difal").doubleValue(),
+                0.001);
+
+        // A devolucao de metade leva metade do DIFAL.
+        criar("/devolucoes", "{\"vendaId\":" + venda + ",\"gerarCredito\":false,\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1,\"voltaEstoque\":true}]}");
+        String volta = criar("/devolucoes/" + ultimo("devolucao") + "/nfe", null);
+        String xmlVolta = ler("/nfe/" + JsonPath.read(volta, "$.id") + "/xml");
+        assertTrue(xmlVolta.contains("<CFOP>2202</CFOP>") && xmlVolta.contains("<pICMS>7.0000</pICMS>")
+                && xmlVolta.contains("<vICMSUFDest>" + reais(base * 0.135 / 2) + "</vICMSUFDest>"), xmlVolta);
+
+        // Venda presencial: interna, sem DIFAL.
+        int naLoja = JsonPath.read(criar("/vendas", corpo), "$.id");
+        jdbc.update("UPDATE item_pedido SET cst = '00', cfop = '5102' WHERE pedido_id = ?", naLoja);
+        String presencial = criar("/vendas/" + naLoja + "/nfe", "{\"retirada\":true}");
+        String xmlPresencial = ler("/nfe/" + JsonPath.read(presencial, "$.id") + "/xml");
+        assertTrue(xmlPresencial.contains("<idDest>1</idDest>") && !xmlPresencial.contains("ICMSUFDest"));
+
+        // Loja do Simples nao destaca.
+        jdbc.update("UPDATE emitente SET crt = 1, regime_tributario = 'SIMPLES_NACIONAL', regime_ibs_cbs = 'SIMPLES'");
+        int doSimples = JsonPath.read(criar("/vendas", corpo), "$.id");
+        String simples = criar("/vendas/" + doSimples + "/nfe", null);
+        String xmlSimples = ler("/nfe/" + JsonPath.read(simples, "$.id") + "/xml");
+        assertTrue(xmlSimples.contains("<idDest>2</idDest>") && !xmlSimples.contains("ICMSUFDest"));
+        chamar(HttpMethod.DELETE, "/nfe/aliquotas-uf/BA/9608", null, 204);
+        subirDeNovo();
+        assertEquals(27, contar("aliquota_uf"));
+    }
+
+    private static String reais(double valor) {
+        return BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
     private void subirDeNovo() {
         var script = new ResourceDatabasePopulator(new ClassPathResource("global.sql"),
                 new ClassPathResource("schema.sql"));
@@ -2043,7 +2118,7 @@ class BancoRealTest {
                 nomes.add(item.getName());
             }
         }
-        assertTrue(nomes.containsAll(List.of("vendas.csv", "despesas.csv", "LEIA-ME.txt")), nomes.toString());
+        assertTrue(nomes.containsAll(List.of("vendas.csv", "difal_por_uf.csv", "despesas.csv", "LEIA-ME.txt")), nomes.toString());
         assertEquals(2, contar("exportacao"));
         assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE entidade = 'EXPORTACAO'",
                 Integer.class));

@@ -893,8 +893,10 @@ origem está no `ORIGEM.md` de lá. Sem os dados fiscais da loja, sai com uma lo
 ### NF-e, devoluções e central de notas (simulado)
 | Método | Rota | Descrição |
 |---|---|---|
-| GET, PUT | `/nfe/configuracao` | `ativa` (começa em `false`), série, próximo número e `prazos` |
-| GET | `/vendas/{id}/nota-revisao?modelo=55&clienteId=` | O que falta ou não combina antes da nota |
+| GET, PUT | `/nfe/configuracao` | `ativa` (começa em `false`), série, próximo número, `prazos` e `difal` |
+| GET, PUT, DELETE | `/nfe/aliquotas-uf` e `/nfe/aliquotas-uf/{uf}/{ncm}` | Alíquota interna e FCP por UF, com exceções por começo de NCM |
+| GET | `/nfe/difal?inicio=&fim=` | DIFAL e FCP das NF-e do período, por UF de destino |
+| GET | `/vendas/{id}/nota-revisao?modelo=55&clienteId=&retirada=` | O que falta ou não combina antes da nota |
 | POST, GET | `/vendas/{id}/nfe`, `/devolucoes/{id}/nfe`, `/devolucoes-fornecedor/{id}/nfe` | Emite e consulta a NF-e |
 | GET | `/nfe/{id}/xml`, `/nfe/{id}/danfe` | XML e dados do DANFE |
 | GET, POST | `/devolucoes-fornecedor` | Devolução ao fornecedor a partir de uma entrada; baixa o estoque e abate a conta ou gera crédito |
@@ -904,8 +906,24 @@ origem está no `ORIGEM.md` de lá. Sem os dados fiscais da loja, sai com uma lo
 | GET, POST | `/ncm`, `/ncm/situacao`, `/ncm/problemas`, `/ncm/atualizar` | Cópia local da tabela de NCM, baixada da BrasilAPI |
 
 **Nada vai à SEFAZ e nenhuma nota tem valor fiscal.** Limites: o valor do frete não é cobrado (vai só a
-modalidade); DIFAL e alíquota interestadual não são calculados; o DANFE é simplificado, sem código de barras; os
+modalidade); o DANFE é simplificado, sem código de barras; os
 prazos de cancelamento e de carta de correção não foram validados por contador.
+
+#### DIFAL na NF-e (simulado)
+
+Na NF-e de venda para outro estado, o ICMS dos itens com CST 00 ou 20 sai com a alíquota interestadual: 4% para
+importados (origens 1, 2, 3 e 8), 7% do Sul e Sudeste (menos o ES) para as demais regiões e o ES, e 12% nos outros
+casos (Resoluções do Senado 22/1989 e 13/2012). Para consumidor **não contribuinte**, a loja do regime normal também
+destaca o DIFAL (alíquota interna do destino menos a interestadual) e o FCP, sobre o valor do item (base única,
+Convênio ICMS 236/21). A devolução repete a proporção da nota da venda. O total da venda não muda: esse imposto já
+está no preço, e o quadro por UF fica na Central de notas.
+
+- **Sem DIFAL:** loja do Simples ou MEI (STF, ADI 5464 e 5469); cliente contribuinte (ele recolhe no estado dele);
+  venda presencial marcada como retirada na loja.
+- **Confira antes de confiar:** as alíquotas internas e o FCP vêm de tabelas de terceiros, não das SEFAZ.
+- **Não calculado:** base reduzida e benefícios no destino, ST interestadual, DIFAL e antecipação nas **compras** da
+  loja, o estorno de cada estado na devolução e a redução do ICMS prevista a partir de 2029.
+- O ICMS gravado na venda, usado nos relatórios e no painel fiscal, continua o da matriz tributária.
 
 ### Emitente — `/emitente`
 | Método | Rota | Descrição |
@@ -1070,7 +1088,7 @@ códigos da Reforma, saem da legislação e da tabela cClassTrib do Portal da NF
 
 - O regime, o CFOP e o CST de cada produto.
 - As combinações de CFOP e CST. As de venda comum e de mercadoria já substituída seguem a NT 2015.002. As da loja que cobra o ICMS-ST foram deduzidas da descrição dos códigos. As exceções de cada estado não estão no sistema.
-- O que não é calculado: DIFAL, FCP, redução da base da substituição e regras da Zona Franca de Manaus.
+- O que não é calculado na venda: DIFAL e FCP (só na NF-e, veja acima), redução da base da substituição e regras da Zona Franca de Manaus.
 - Os juros do parcelamento não entram na base. O art. 12, § 1º, II, da LC 214/2025 inclui juros no valor da operação.
 - O IS entra na base do IBS e da CBS, pela leitura do art. 12 da mesma lei.
 - O município de destino de cada tipo de venda.

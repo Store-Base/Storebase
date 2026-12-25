@@ -130,7 +130,7 @@ public final class MontadorNfce {
         // Devolucao nao tem presenca do comprador: "nao se aplica".
         no(ide, "indPres", operacao.finalidade() == 4 ? "0" : "1");
         no(ide, "procEmi", "0");
-        no(ide, "verProc", "StoreBase 4.2");
+        no(ide, "verProc", "StoreBase 4.2.1");
         if (operacao.referencia() != null) {
             no(no(ide, "NFref"), "refNFe", operacao.referencia());
         }
@@ -165,6 +165,9 @@ public final class MontadorNfce {
         BigDecimal baseSt = BigDecimal.ZERO;
         BigDecimal valorSt = BigDecimal.ZERO;
         BigDecimal ipiDevolvido = BigDecimal.ZERO;
+        BigDecimal difal = BigDecimal.ZERO;
+        BigDecimal fcpDestino = BigDecimal.ZERO;
+        boolean temDifal = false;
         boolean temReforma = false;
         boolean ibsCbsNoSimples = "SIMPLES".equals(emitente.regimeIbsCbs());
 
@@ -254,6 +257,9 @@ public final class MontadorNfce {
                 Element grupo = no(icms, tributado ? "ICMS00" : "ICMS90");
                 no(grupo, "orig", origem);
                 no(grupo, "CST", tributado ? "00" : "90");
+                if (item.interestadual() != null) {
+                    aliquota = item.interestadual().aliquota();
+                }
                 if (tributado || valor.signum() > 0) {
                     no(grupo, "modBC", "3");
                     no(grupo, "vBC", base.toPlainString());
@@ -275,6 +281,22 @@ public final class MontadorNfce {
                 no(grupo, "vBC", "0.00");
                 no(grupo, "p" + nome, "0.0000");
                 no(grupo, "v" + nome, "0.00");
+            }
+            DadosNota.Destino destino = item.interestadual() == null ? null : item.interestadual().destino();
+            if (destino != null) {
+                temDifal = true;
+                difal = difal.add(destino.valorDifal());
+                fcpDestino = fcpDestino.add(destino.valorFcp());
+                Element grupo = no(imposto, "ICMSUFDest");
+                no(grupo, "vBCUFDest", dinheiro(destino.base()).toPlainString());
+                no(grupo, "vBCFCPUFDest", dinheiro(destino.base()).toPlainString());
+                no(grupo, "pFCPUFDest", aliquota(destino.aliqFcp()));
+                no(grupo, "pICMSUFDest", aliquota(destino.aliqInterna()));
+                no(grupo, "pICMSInter", destino.aliqInterestadual().setScale(2).toPlainString());
+                no(grupo, "pICMSInterPart", "100.0000");
+                no(grupo, "vFCPUFDest", dinheiro(destino.valorFcp()).toPlainString());
+                no(grupo, "vICMSUFDest", dinheiro(destino.valorDifal()).toPlainString());
+                no(grupo, "vICMSUFRemet", "0.00");
             }
             if (t != null && item.cstIbsCbs() != null && item.cClassTrib() != null
                     && dinheiro(t.valorCbs()).add(dinheiro(t.valorIbsUf())).add(dinheiro(t.valorIbsMun())).signum() > 0) {
@@ -326,6 +348,11 @@ public final class MontadorNfce {
         no(icmsTot, "vBC", dinheiro(baseIcms).toPlainString());
         no(icmsTot, "vICMS", dinheiro(valorIcms).toPlainString());
         no(icmsTot, "vICMSDeson", "0.00");
+        if (temDifal) {
+            no(icmsTot, "vFCPUFDest", dinheiro(fcpDestino).toPlainString());
+            no(icmsTot, "vICMSUFDest", dinheiro(difal).toPlainString());
+            no(icmsTot, "vICMSUFRemet", "0.00");
+        }
         no(icmsTot, "vFCP", "0.00");
         no(icmsTot, "vBCST", dinheiro(baseSt).toPlainString());
         no(icmsTot, "vST", dinheiro(valorSt).toPlainString());
@@ -364,8 +391,16 @@ public final class MontadorNfce {
             }
         }
 
-        if (operacao.observacoes() != null) {
-            no(no(inf, "infAdic"), "infCpl", texto(operacao.observacoes(), 2000));
+        String complemento = operacao.observacoes();
+        if (temDifal) {
+            // A NT 2015.003 pede os totais da UF de destino nas informacoes complementares, para o DANFE.
+            String totais = "ICMS para a UF de destino (" + dados.destinatario().endereco().uf() + "): DIFAL R$ "
+                    + reais(difal) + ", FCP R$ " + reais(fcpDestino)
+                    + ", UF do remetente R$ 0,00.";
+            complemento = complemento == null ? totais : totais + " " + complemento;
+        }
+        if (complemento != null) {
+            no(no(inf, "infAdic"), "infCpl", texto(complemento, 2000));
         }
         if (nfce) {
             Element supl = no(nfe, "infNFeSupl");
@@ -519,6 +554,10 @@ public final class MontadorNfce {
 
     private static BigDecimal dinheiro(BigDecimal valor) {
         return (valor == null ? BigDecimal.ZERO : valor).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static String reais(BigDecimal valor) {
+        return dinheiro(valor).toPlainString().replace('.', ',');
     }
 
     private static String aliquota(BigDecimal valor) {

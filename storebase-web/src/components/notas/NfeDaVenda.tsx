@@ -7,7 +7,7 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { buscarConfiguracaoNfe, buscarNfeDe, emitirNfeDe, revisarNota } from '../../services/notas'
 import type { Cliente, Pendencia, Transporte } from '../../types'
 import { BuscaCliente } from '../clientes/BuscaCliente'
-import { Botao } from '../ui'
+import { Botao, CaixaMarcar } from '../ui'
 import { CamposTransporte } from './CamposTransporte'
 import { NotaEmitida } from './NotaEmitida'
 
@@ -39,6 +39,7 @@ export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }
   const [transporte, setTransporte] = useState<Transporte>({ modalidade: 9 })
   const [pendencias, setPendencias] = useState<Pendencia[]>()
   const [ocupado, setOcupado] = useState(false)
+  const [retirada, setRetirada] = useState(false)
   const [nota, ativa] = dados ?? []
 
   if (!nota && (!ativa || cancelada)) return null
@@ -48,9 +49,9 @@ export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }
     aoMudar()
   }
 
-  async function revisar(clienteId = cliente?.id) {
+  async function revisar(clienteId = cliente?.id, naLoja = retirada) {
     try {
-      setPendencias(await revisarNota(vendaId, 55, clienteId))
+      setPendencias(await revisarNota(vendaId, 55, clienteId, naLoja))
     } catch {
       // O http.ts já mostrou o aviso.
     }
@@ -59,7 +60,7 @@ export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }
   async function emitir() {
     setOcupado(true)
     try {
-      await emitirNfeDe('vendas', vendaId, { clienteId: cliente?.id, transporte })
+      await emitirNfeDe('vendas', vendaId, { clienteId: cliente?.id, transporte, retirada })
       toast.success('NF-e emitida em homologação simulada.')
       setAberta(false)
       mudou()
@@ -108,6 +109,15 @@ export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }
               {cliente && <p className="text-sm">Destinatário: {cliente.nome}</p>}
             </>
           )}
+          <CaixaMarcar
+            rotulo="Venda presencial: o cliente levou a mercadoria da loja"
+            dica="Só muda algo para consumidor de outro estado: sai como operação interna, sem DIFAL. Confirme com o contador."
+            checked={retirada}
+            onChange={(evento) => {
+              setRetirada(evento.target.checked)
+              void revisar(cliente?.id, evento.target.checked)
+            }}
+          />
           <CamposTransporte valor={transporte} aoMudar={setTransporte} />
           <Revisao pendencias={pendencias} />
           <div className="flex flex-wrap gap-2">

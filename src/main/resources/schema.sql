@@ -1311,6 +1311,54 @@ CREATE TABLE IF NOT EXISTS ncm (
     atualizado_em TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+-- M83 feature/difal: aliquota interna e FCP de cada UF de destino, editaveis. ncm vazio e a regra geral; com 2 a 8
+-- digitos, vale para os produtos daquele comeco de NCM. Os valores iniciais vem de tabelas de terceiros (NCM Brasil e
+-- Focus NFe), consultadas em 25/12/2026, e precisam ser conferidos. O ON CONFLICT preserva o que a loja mudou.
+CREATE TABLE IF NOT EXISTS aliquota_uf (
+    uf CHAR(2) NOT NULL,
+    ncm VARCHAR(8) NOT NULL DEFAULT '',
+    interna NUMERIC(5,2) NOT NULL,
+    fcp NUMERIC(5,2) NOT NULL DEFAULT 0,
+    fonte VARCHAR(200) NOT NULL DEFAULT 'Tabelas de terceiros (NCM Brasil, Focus NFe): conferir na SEFAZ da UF',
+    conferido_em DATE NOT NULL DEFAULT '2026-12-25',
+    PRIMARY KEY (uf, ncm)
+);
+INSERT INTO aliquota_uf (uf, ncm, interna, fcp) VALUES
+    ('AC', '', 19, 0),
+    ('AL', '', 20.5, 0),
+    ('AM', '', 20, 0),
+    ('AP', '', 18, 0),
+    ('BA', '', 20.5, 0),
+    ('CE', '', 20, 0),
+    ('DF', '', 20, 0),
+    ('ES', '', 17, 0),
+    ('GO', '', 19, 0),
+    ('MA', '', 23, 0),
+    ('MG', '', 18, 0),
+    ('MS', '', 17, 0),
+    ('MT', '', 17, 0),
+    ('PA', '', 19, 0),
+    ('PB', '', 20, 0),
+    ('PE', '', 20.5, 0),
+    ('PI', '', 22.5, 0),
+    ('PR', '', 19.5, 0),
+    ('RJ', '', 20, 2),
+    ('RN', '', 20, 0),
+    ('RO', '', 19.5, 0),
+    ('RR', '', 20, 0),
+    ('RS', '', 17, 0),
+    ('SC', '', 17, 0),
+    ('SE', '', 19, 1),
+    ('SP', '', 18, 0),
+    ('TO', '', 20, 0)
+ON CONFLICT (uf, ncm) DO NOTHING;
+ALTER TABLE configuracao_nfe ADD COLUMN IF NOT EXISTS difal BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- M84 feature/difal-na-nota: o que cada NF-e destacou para a UF de destino, para somar o que recolher.
+ALTER TABLE nfe ADD COLUMN IF NOT EXISTS uf_destino CHAR(2);
+ALTER TABLE nfe ADD COLUMN IF NOT EXISTS valor_difal DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE nfe ADD COLUMN IF NOT EXISTS valor_fcp DECIMAL(12,2) NOT NULL DEFAULT 0;
+
 -- M94 feature/feriados-empresa: os feriados estaduais e municipais de cada empresa, cadastrados a mao, e o que fazer
 -- com o vencimento que cai em dia sem banco. A funcao e usada em tudo o que gera um vencimento novo.
 CREATE TABLE IF NOT EXISTS feriado_local (

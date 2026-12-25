@@ -64,7 +64,28 @@ public record DadosNota(Operacao operacao, Emitente emitente, ConfiguracaoNfce e
      */
     public record Linha(Produto produto, int quantidade, BigDecimal bruto, BigDecimal desconto, BigDecimal outros,
                         String cfop, String cst, BigDecimal baseIcms, BigDecimal valorIcms, SubstituicaoTributaria st,
-                        BigDecimal ipiDevolvido, ResultadoImposto tributos, String cstIbsCbs, String cClassTrib) {
+                        BigDecimal ipiDevolvido, ResultadoImposto tributos, String cstIbsCbs, String cClassTrib,
+                        Interestadual interestadual) {
+
+        public Linha(Produto produto, int quantidade, BigDecimal bruto, BigDecimal desconto, BigDecimal outros,
+                     String cfop, String cst, BigDecimal baseIcms, BigDecimal valorIcms, SubstituicaoTributaria st,
+                     BigDecimal ipiDevolvido, ResultadoImposto tributos, String cstIbsCbs, String cClassTrib) {
+            this(produto, quantidade, bruto, desconto, outros, cfop, cst, baseIcms, valorIcms, st, ipiDevolvido,
+                    tributos, cstIbsCbs, cClassTrib, null);
+        }
+    }
+
+    /**
+     * O que a venda para outro estado muda no item.
+     *
+     * @param aliquota alíquota interestadual do ICMS
+     * @param destino  o grupo ICMSUFDest, ou nulo quando nao ha DIFAL a destacar
+     */
+    public record Interestadual(BigDecimal aliquota, Destino destino) {
+    }
+
+    public record Destino(BigDecimal base, BigDecimal aliqFcp, BigDecimal aliqInterna, BigDecimal aliqInterestadual,
+                          BigDecimal valorFcp, BigDecimal valorDifal) {
     }
 
     public record SubstituicaoTributaria(BigDecimal base, BigDecimal valor) {

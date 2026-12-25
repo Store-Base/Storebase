@@ -29,6 +29,27 @@ export interface ConfiguracaoNfe {
   proximoNumero: number
   /** Aplica os prazos legais de cancelamento e de carta de correção. */
   prazos: boolean
+  /** Calcula o DIFAL na venda para consumidor não contribuinte de outro estado. */
+  difal: boolean
+}
+
+export interface AliquotaUf {
+  uf: string
+  /** Vazio na regra geral da UF; senão, o começo do NCM. */
+  ncm: string
+  interna: number
+  fcp: number
+  fonte: string
+  conferidoEm: string
+}
+
+export interface ResumoDifal {
+  uf: string
+  notas: number
+  difal: number
+  fcp: number
+  difalDevolvido: number
+  fcpDevolvido: number
 }
 
 export interface Transporte {

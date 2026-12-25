@@ -27,8 +27,9 @@ import {
   listarInutilizacoes,
   listarNotas,
   listarSeries,
+  resumoDifal,
 } from '../services/notas'
-import type { FiltroNotas, Inutilizacao, ResumoNota, SerieNotas } from '../types'
+import type { FiltroNotas, Inutilizacao, ResumoDifal, ResumoNota, SerieNotas } from '../types'
 import { formatarData, formatarDataHora, formatarMoeda } from '../utils/formatadores'
 
 const TIPOS: Record<ResumoNota['tipo'], string> = {
@@ -110,6 +111,7 @@ function Notas() {
 
   return (
     <Cartao>
+      <DifalDoPeriodo inicio={filtro.inicio ?? ''} fim={filtro.fim ?? ''} atualizado={dados} />
       <div className="mb-4 flex flex-wrap items-end gap-4">
         <DatasPeriodo
           periodo={{ dataInicio: filtro.inicio ?? '', dataFim: filtro.fim ?? '' }}
@@ -215,6 +217,47 @@ function Notas() {
         </Modal>
       )}
     </Cartao>
+  )
+}
+
+/** O que as NF-e do período destacaram para cada UF de destino. Sem nada, não aparece. */
+function DifalDoPeriodo({
+  inicio,
+  fim,
+  atualizado,
+}: {
+  inicio: string
+  fim: string
+  atualizado: unknown
+}) {
+  const consultar = useCallback(
+    // "atualizado" muda quando as notas recarregam, como depois de um cancelamento.
+    () => (inicio && fim && atualizado ? resumoDifal(inicio, fim) : Promise.resolve([])),
+    [inicio, fim, atualizado],
+  )
+  const { dados } = useConsulta(consultar)
+  if (!dados?.length) return null
+  return (
+    <div className="mb-4">
+      <h2 className="mb-2 font-semibold">DIFAL das notas do período (simulado)</h2>
+      <Tabela<ResumoDifal>
+        legenda="DIFAL por UF"
+        colunas={[
+          { titulo: 'UF', celula: ({ uf }) => uf },
+          { titulo: 'Notas de venda', numerica: true, celula: ({ notas }) => notas },
+          { titulo: 'DIFAL', numerica: true, celula: ({ difal }) => formatarMoeda(difal) },
+          { titulo: 'FCP', numerica: true, celula: ({ fcp }) => formatarMoeda(fcp) },
+          {
+            titulo: 'Em devoluções (DIFAL + FCP)',
+            numerica: true,
+            celula: ({ difalDevolvido, fcpDevolvido }) =>
+              formatarMoeda(difalDevolvido + fcpDevolvido),
+          },
+        ]}
+        linhas={dados}
+        chave={({ uf }) => uf}
+      />
+    </div>
   )
 }
 

@@ -1,9 +1,11 @@
 package com.storebase.service;
 
 import com.storebase.model.Empresa;
+import com.storebase.model.Difal;
 import com.storebase.model.NotaFiscal;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.ExportacaoRepository;
+import com.storebase.repository.NfeRepository;
 import com.storebase.util.Contexto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,9 @@ public class PacoteContadorService {
     private CentralNotasService notas;
 
     @Autowired
+    private NfeRepository nfeRepository;
+
+    @Autowired
     private EmpresaService empresas;
 
     @Autowired
@@ -63,6 +68,8 @@ public class PacoteContadorService {
         planilhas.put("itens_vendidos", repository.itensVendidos(de, ate));
         planilhas.put("devolucoes_de_clientes", repository.devolucoesDeClientes(de, ate, pedido.nomes()));
         planilhas.put("notas", emitidas.stream().map(n -> nota(n, pedido.nomes())).toList());
+        planilhas.put("difal_por_uf",
+                nfeRepository.resumoDifal(de, mes.atEndOfMonth()).stream().map(PacoteContadorService::difal).toList());
         planilhas.put("entradas", repository.entradas(de, ate));
         planilhas.put("devolucoes_a_fornecedor", repository.devolucoesAFornecedor(de, ate));
         planilhas.put("despesas", repository.despesas(de, ate));
@@ -97,6 +104,18 @@ public class PacoteContadorService {
                 + (pedido.xml() ? ", com XML" : ""));
         auditoria.registrarCadastro(Entidade.EXPORTACAO, id);
         return saida.toByteArray();
+    }
+
+    /** O que as NF-e simuladas destacaram para cada estado de destino. */
+    private static Map<String, Object> difal(Difal.Resumo r) {
+        Map<String, Object> linha = new LinkedHashMap<>();
+        linha.put("uf", r.uf());
+        linha.put("notas", r.notas());
+        linha.put("difal", r.difal());
+        linha.put("fcp", r.fcp());
+        linha.put("difal_devolvido", r.difalDevolvido());
+        linha.put("fcp_devolvido", r.fcpDevolvido());
+        return linha;
     }
 
     private static Map<String, Object> nota(NotaFiscal.Resumo n, boolean nomes) {

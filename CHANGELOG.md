@@ -12,10 +12,19 @@ Integrações sem custo. Antes de atualizar, faça o backup (`scripts\backup.ps1
 - Contatos em vCard, um a um ou em massa, sem CPF.
 - Resumo diário e alerta de falha do backup no Telegram.
 - Segunda cópia do backup numa pasta do Google Drive, com senha opcional.
-- Pacote para o contador: planilhas do mês (vendas, notas, despesas) em um `.zip`.
+- Pacote para o contador: planilhas do mês (vendas, notas, DIFAL por UF, despesas) em um `.zip`.
 - Feriados nacionais (BrasilAPI) e locais na Agenda, com opção de passar vencimentos para o próximo dia útil.
 - Liga e desliga de cada integração em Configurações.
 - Telas novas Contatos para o celular e Pacote para o contador no acesso por funcionário (só o administrador as vê até serem marcadas).
+
+## [v4.2.1] - 2026-12-25
+
+DIFAL na NF-e simulada. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M83 e M84).
+
+### Adicionado
+- Alíquota interestadual, DIFAL e FCP na NF-e de venda para outro estado, e o espelho na devolução do cliente.
+- Alíquotas internas e FCP por UF editáveis em Configurações, com exceções por NCM, fonte e data de conferência.
+- Opção de venda presencial (retirada na loja), prévia na revisão e quadro por UF na Central de notas.
 
 ## [v4.2] - 2026-12-24
 
