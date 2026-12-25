@@ -2,6 +2,15 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.2.1] - 2026-12-25
+
+DIFAL na NF-e simulada. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M83 e M84).
+
+### Adicionado
+- Alíquota interestadual, DIFAL e FCP na NF-e de venda para outro estado, e o espelho na devolução do cliente.
+- Alíquotas internas e FCP por UF editáveis em Configurações, com exceções por NCM, fonte e data de conferência.
+- Opção de venda presencial (retirada na loja), prévia na revisão e quadro por UF na Central de notas.
+
 ## [v4.2] - 2026-12-24
 
 Versão fiscal, toda simulada. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M77 a M82).
