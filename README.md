@@ -444,6 +444,16 @@ dele e ter `CREATEDB`, para o banco poder voltar. Se existir `%USERPROFILE%\Stor
 ele é usado no lugar do `scripts\instalar.ps1`. Em caso de problema, veja `logs\atualizar.log`. O banco da tentativa que
 falhou fica guardado como `<banco>_falha_<data>`.
 
+### Bloqueios e central de liberações
+
+Em **Central de liberações**, aba **Regras**, o administrador escolhe o que acontece na venda abaixo do custo, o bloqueio
+de cliente com conta vencida e os limites por dia de cancelamentos, desconto e sangria. Quando algo é barrado, dá para
+liberar na hora com o login e a senha de um administrador ou autorizador (os mesmos da senha do gerente), ou enviar para
+a central. A liberação aprovada vale 2 horas e uma vez; mudando a venda, é preciso pedir de novo. O administrador nunca é
+bloqueado.
+
+A Auditoria também guarda quem abriu o cadastro ou a ficha de um cliente. A lista de clientes não é registrada.
+
 ### Chat entre funcionários
 
 Recados entre duas pessoas que têm a tela **Chat**, com aviso no alto. Não há grupos, e o sistema não mostra as

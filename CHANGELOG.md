@@ -2,6 +2,29 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.6] - 2026-12-25
+
+Bloqueios, central de liberações, registro de acesso, perfis de acesso e ajuda em cada tela. Antes de atualizar, faça o
+backup (`scripts\backup.ps1`): o banco muda (M105 a M108).
+
+### Adicionado
+- Venda abaixo do custo: avisa e pede o motivo, ou bloqueia até alguém liberar; produto em liquidação pode ficar de fora.
+- Cliente com conta vencida só compra à vista, com tolerância, valor mínimo e exceções; libera sozinho com o pagamento.
+- Limites por dia de cancelamentos, desconto e sangria, geral e por funcionário, com aviso perto do limite e alerta
+  quando foge da média da própria pessoa.
+- Central de liberações: aprovar ou negar pedidos, liberação com senha no caixa e aviso opcional no Telegram, sem dados
+  de clientes.
+- Auditoria registra quem abriu o cadastro ou a ficha de um cliente, ou buscou por CPF.
+- Perfis de acesso prontos e perfis da loja. Eles só marcam as telas: o acesso continua por funcionário.
+- Painel de ajuda em cada tela, com busca, e explicação de CFOP, CST e DIFAL.
+- Tela nova Central de liberações no acesso por funcionário.
+
+### O que muda ao atualizar
+- A venda abaixo do custo passa a pedir o motivo, e o cliente com conta vencida há mais de 5 dias passa a comprar só à
+  vista. Dá para mudar em Central de liberações, aba Regras.
+- Os limites por funcionário começam vazios.
+- O administrador nunca é bloqueado.
+
 ## [v4.5] - 2026-12-25
 
 Fechamento do mês, produção e conversão de unidades. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco
