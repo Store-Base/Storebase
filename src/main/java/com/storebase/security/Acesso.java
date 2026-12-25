@@ -20,7 +20,7 @@ public final class Acesso {
     public static final String LER_CONTAS_BANCARIAS =
             "hasAnyAuthority('TELA_CONTAS_BANCARIAS','TELA_CONCILIACAO','TELA_MAQUININHAS')";
     public static final String ESCOLHER_CONTA = "hasAnyAuthority('TELA_CONTAS_BANCARIAS','TELA_CONCILIACAO',"
-            + "'TELA_MAQUININHAS','TELA_CONTAS_RECEBER','TELA_CONTAS_PAGAR')";
+            + "'TELA_MAQUININHAS','TELA_CONTAS_RECEBER','TELA_CONTAS_PAGAR','TELA_FATURAS')";
     public static final String LER_BANCOS = "hasAnyAuthority('TELA_CONTAS_BANCARIAS','TELA_CARTAO_EMPRESA')";
     public static final String CATEGORIAS = "hasAuthority('TELA_CATEGORIAS')";
     public static final String CLIENTES = "hasAuthority('TELA_CLIENTES')";
@@ -110,7 +110,7 @@ public final class Acesso {
             + " or " + ENTRADAS + " or " + KITS + " or " + INVENTARIO;
     /** O fornecedor e escolhido no pedido de compra e aparece na entrada por nota. */
     public static final String LER_FORNECEDORES = FORNECEDORES + " or " + PEDIDOS_COMPRA + " or " + ENTRADAS
-            + " or " + CONTAS_PAGAR + " or hasAuthority('TELA_DESPESAS_FIXAS')";
+            + " or " + CONTAS_PAGAR + " or hasAuthority('TELA_DESPESAS_FIXAS') or " + CARTAO_EMPRESA;
     /** O que o cliente deve aparece nas tres telas de receber. */
     public static final String LER_CONTAS_RECEBER = CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or " + FATURAS;
     /** A entrada por nota recebe o pedido em aberto. */
@@ -135,7 +135,7 @@ public final class Acesso {
     /** Os tipos do plano de contas sao escolhidos em varias telas. */
     public static final String LER_PLANO = PLANO_CONTAS + " or " + CONFIGURACOES + " or " + VENDER + " or " + VENDAS + " or "
             + DEVOLUCOES + " or " + CONTAS_PAGAR + " or " + CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or "
-            + DESPESAS_FIXAS + " or " + DRE;
+            + DESPESAS_FIXAS + " or " + DRE + " or " + CARTAO_EMPRESA + " or " + CONTAS_BANCARIAS + " or " + CONCILIACAO;
 
     private Acesso() {}
 }

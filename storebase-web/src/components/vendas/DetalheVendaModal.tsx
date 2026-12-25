@@ -19,6 +19,7 @@ import { Botao, Carregando, type Coluna, Modal, Tabela, Vazio } from '../ui'
 import { CancelarVendaModal } from './CancelarVendaModal'
 import { LinhaDoTempo } from './LinhaDoTempo'
 import { NotasDaVenda } from '../notas/NotasDaVenda'
+import { CartaoDaVenda } from './CartaoDaVenda'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
@@ -202,6 +203,7 @@ export function DetalheVendaModal({
             </p>
           )}
           <ResumoPagamento {...resumoDaVenda(venda)} />
+          {(pode('/vendas') || pode('/maquininhas')) && <CartaoDaVenda vendaId={venda.id} />}
           {/* A chave refaz a consulta quando a venda é cancelada, que cancela a nota junto. */}
           {!somenteConsulta && (
             <NotasDaVenda key={String(venda.cancelada)} vendaId={id} cancelada={venda.cancelada} semCliente={!venda.cliente} />

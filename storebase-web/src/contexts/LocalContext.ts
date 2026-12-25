@@ -6,7 +6,7 @@ export interface Local {
   empresas: Empresa[]
   empresaId: number
   /** Troca e recarrega o sistema no Dashboard: nada da empresa anterior fica na tela. */
-  trocar: (empresaId: number) => void
+  trocar: (empresaId: number, destino?: string) => void
   /** Depois de cadastrar ou mudar uma empresa. */
   recarregar: () => void
 }

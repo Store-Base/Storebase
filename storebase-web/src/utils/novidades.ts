@@ -7,6 +7,17 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '4.7',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/contas-bancarias', texto: 'Contas bancárias com extrato e transferências entre o caixa e o banco, e a lista de bancos pelo nome.' },
+      { caminho: '/conciliacao', texto: 'Conciliação: importe o extrato OFX do banco e compare com o sistema.' },
+      { caminho: '/maquininhas', texto: 'Maquininhas com taxa e prazo, e o valor líquido a receber de cada venda no cartão.' },
+      { caminho: '/cartao-empresa', texto: 'Cartão de crédito da empresa: compras, fatura e vencimento.' },
+      { caminho: '/contas-bancarias', texto: 'Saldos das contas e empresas no Dashboard.' },
+    ],
+  },
+  {
     versao: '4.6.1',
     data: '2026-12-25',
     itens: [

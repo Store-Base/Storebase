@@ -208,6 +208,7 @@ export function JanelaPagamento({
             desconto={venda.desconto}
             pagamento={venda.pagamento}
             divisao={venda.divisao}
+            cartoes={venda.cartoes}
             mostrarErros={tentou}
           />
         </div>

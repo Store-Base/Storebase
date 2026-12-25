@@ -195,7 +195,7 @@ public class BancoService {
             default -> "Caixa";
         };
         if (vendaId != null) {
-            nome += " da venda " + String.format("%06d", vendaId);
+            nome += (tipo == Caixa.Tipo.VENDA ? " " : " da venda ") + String.format("%06d", vendaId);
         }
         return nome + " em " + forma + (motivo == null ? "" : ": " + motivo);
     }

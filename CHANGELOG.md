@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.7] - 2026-12-25
+
+Contas bancárias, conciliação e cartões. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M115 a M120). Nada muda no funcionamento até cadastrar uma conta e dizer para onde vai cada forma de pagamento.
+
+### Adicionado
+- Contas bancárias com saldo, extrato, lançamentos e transferências entre o caixa e o banco. Banco escolhido pela
+  lista da BrasilAPI.
+- Conciliação pelo extrato OFX.
+- Maquininhas com taxa e prazo por modalidade, bandeira e parcelas, valor líquido a receber e a taxa no DRE.
+- Cartão de crédito da empresa: compras, fatura e vencimento. A fatura vira conta a pagar e não conta de novo no DRE.
+- Saldos das contas e empresas no Dashboard, com a data da última conciliação.
+- Selo da bandeira na venda e nos valores a receber, com imagem própria opcional. Os logotipos oficiais não vão no
+  repositório, por serem marcas registradas. O sistema não guarda o número do cartão nem o código de segurança.
+- Telas novas no acesso por funcionário: Contas bancárias, Conciliação, Maquininhas e Cartão da empresa.
+
 ## [v4.6.1] - 2026-12-25
 
 Clientes e relatórios: a segunda parte da v4.6. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

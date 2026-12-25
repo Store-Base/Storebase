@@ -1,6 +1,8 @@
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
+import { useConsulta } from '../../hooks/useConsulta'
+import { opcoesDeConta } from '../../services/bancos'
 import { darBaixa, type Lado } from '../../services/financeiro'
 import { type Conta, descreverConta, distribuir, somarSaldos } from '../../utils/financeiro'
 import { formatarMoeda } from '../../utils/formatadores'
@@ -27,6 +29,8 @@ export function BaixaModal({
   const unica = contas.length === 1 ? contas[0] : null
   const [forma, setForma] = useState('DINHEIRO')
   const saldo = somarSaldos(contas)
+  const { dados: bancos } = useConsulta(opcoesDeConta)
+  const [contaBancariaId, setContaBancariaId] = useState('')
   const [valor, setValor] = useState(saldo.toFixed(2))
   const [juros, setJuros] = useState('')
   const [desconto, setDesconto] = useState('')
@@ -54,6 +58,7 @@ export function BaixaModal({
     try {
       await darBaixa(lado, {
         formaPagamento: forma,
+        contaBancariaId: forma === 'DINHEIRO' ? null : Number(contaBancariaId) || null,
         itens: unica
           ? [
               {
@@ -119,6 +124,15 @@ export function BaixaModal({
           erro={tentou && !formaValida ? 'Escolha a forma de pagamento.' : undefined}
           dica="Em dinheiro, o valor entra na conta do caixa aberto."
         />
+        {forma !== 'DINHEIRO' && !!bancos?.length && (
+          <Selecao
+            rotulo={lado === 'receber' ? 'Entra na conta' : 'Sai da conta'}
+            textoVazio="A da forma de pagamento"
+            opcoes={bancos.map((c) => ({ valor: String(c.id), texto: c.apelido }))}
+            value={contaBancariaId}
+            onChange={(evento) => setContaBancariaId(evento.target.value)}
+          />
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo
             rotulo="Valor (R$)"

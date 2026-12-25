@@ -36,6 +36,7 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
     tributos,
     pagamento,
     divisao,
+    cartoes,
     tentou,
     semEstoque,
     codigosErrados,
@@ -95,6 +96,7 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
             desconto={desconto}
             pagamento={pagamento}
             divisao={divisao}
+            cartoes={cartoes}
             mostrarErros
           />
           <LiberarDesconto limite={venda.limite} />

@@ -562,3 +562,21 @@ classDiagram
     TelegramService --> ExportacaoRepository
     TelegramService --> BackupService
 ```
+
+## Bancos e cartões (v4.7)
+
+```mermaid
+classDiagram
+    BancoController --> BancoService
+    ConciliacaoController --> ConciliacaoService
+    MaquininhaController --> MaquininhaService
+    CartaoEmpresaController --> CartaoEmpresaService
+    CaixaService --> BancoService
+    BancoService --> MaquininhaService
+    BancoService --> BancoRepository
+    ConciliacaoService --> ConciliacaoRepository
+    ConciliacaoService --> LeitorOfx
+    ConciliacaoService --> MaquininhaService
+    MaquininhaService --> MaquininhaRepository
+    CartaoEmpresaService --> CartaoEmpresaRepository
+```

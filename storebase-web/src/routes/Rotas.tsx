@@ -26,6 +26,10 @@ import { ContasPagar } from '../pages/ContasPagar'
 import { ContasReceber } from '../pages/ContasReceber'
 import { Debitos } from '../pages/Debitos'
 import { DespesasFixas } from '../pages/DespesasFixas'
+import { CartaoEmpresa } from '../pages/CartaoEmpresa'
+import { Conciliacao } from '../pages/Conciliacao'
+import { ContasBancarias } from '../pages/ContasBancarias'
+import { Maquininhas } from '../pages/Maquininhas'
 import { PlanoContas } from '../pages/PlanoContas'
 import { Devolucoes } from '../pages/Devolucoes'
 import { Empresas } from '../pages/Empresas'
@@ -117,6 +121,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/pagar': ContasPagar,
   '/faturas': Faturas,
   '/despesas-fixas': DespesasFixas,
+  '/contas-bancarias': ContasBancarias,
+  '/conciliacao': Conciliacao,
+  '/maquininhas': Maquininhas,
+  '/cartao-empresa': CartaoEmpresa,
   '/plano-contas': PlanoContas,
   '/dre': Dre,
   '/estoque': Estoque,

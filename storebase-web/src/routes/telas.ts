@@ -56,6 +56,7 @@ const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 const FINANCEIRO: GrupoMenu = { titulo: 'Pagar/Receber', icone: HandCoins }
+const BANCOS: GrupoMenu = { titulo: 'Bancos e cartões', icone: Landmark }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
 const UTILITARIOS: GrupoMenu = { titulo: 'Utilitários', icone: ToolCase }
 
@@ -241,6 +242,30 @@ export const TELAS: Tela[] = [
     titulo: 'Faturas',
     codigo: 'FATURAS',
     grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/contas-bancarias',
+    titulo: 'Contas bancárias',
+    codigo: 'CONTAS_BANCARIAS',
+    grupo: BANCOS,
+  },
+  {
+    caminho: '/conciliacao',
+    titulo: 'Conciliação bancária',
+    codigo: 'CONCILIACAO',
+    grupo: BANCOS,
+  },
+  {
+    caminho: '/maquininhas',
+    titulo: 'Maquininhas',
+    codigo: 'MAQUININHAS',
+    grupo: BANCOS,
+  },
+  {
+    caminho: '/cartao-empresa',
+    titulo: 'Cartão da empresa',
+    codigo: 'CARTAO_EMPRESA',
+    grupo: BANCOS,
   },
   {
     caminho: '/despesas-fixas',
