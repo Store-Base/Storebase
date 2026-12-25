@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { relatorioCurvaAbc } from '../../services/relatorios'
 import type { ClasseAbc, Periodo, ProdutoCurvaAbc } from '../../types'
 import {
@@ -16,6 +16,8 @@ import {
   type TomEtiqueta,
   Vazio,
 } from '../ui'
+import { ExplicacaoModal, type Numero } from '../analise/ExplicacaoModal'
+import { ValorClicavel } from '../analise/ValorClicavel'
 import { BotoesRelatorio } from './BotoesRelatorio'
 
 const TONS: Record<ClasseAbc, TomEtiqueta> = { A: 'sucesso', B: 'aviso', C: 'neutro' }
@@ -48,6 +50,31 @@ const COLUNAS: Coluna<ProdutoCurvaAbc>[] = [
 ]
 
 export function RelatorioCurvaAbc({ periodo }: { periodo: Periodo }) {
+  const [numero, setNumero] = useState<Numero>()
+  const colunas: Coluna<ProdutoCurvaAbc>[] = COLUNAS.map((coluna) =>
+    coluna.titulo === 'Faturamento'
+      ? {
+          ...coluna,
+          celula: ({ id, nome, total }) => (
+            <ValorClicavel
+              rotulo={`Ver de onde veio o faturamento de ${nome}: ${formatarMoeda(total)}`}
+              onClick={() =>
+                setNumero({
+                  titulo: `Vendas de ${nome}`,
+                  medida: 'rateado',
+                  origem: 'CURVA_ABC',
+                  periodo,
+                  filtro: { produtoId: id },
+                  filtros: [`produto ${nome}`],
+                })
+              }
+            >
+              {formatarMoeda(total)}
+            </ValorClicavel>
+          ),
+        }
+      : coluna,
+  )
   const consultar = useCallback(() => relatorioCurvaAbc(periodo), [periodo])
   return (
     <ResultadoConsulta consultar={consultar}>
@@ -104,11 +131,12 @@ export function RelatorioCurvaAbc({ periodo }: { periodo: Periodo }) {
             />
             <Tabela
               legenda="Curva ABC de produtos"
-              colunas={COLUNAS}
+              colunas={colunas}
               linhas={produtos}
               chave={({ id }) => id}
             />
             <p className="text-sm text-texto-suave">{COMO_LER}</p>
+            {numero && <ExplicacaoModal numero={numero} aoFechar={() => setNumero(undefined)} />}
           </div>
         )
       }

@@ -1,10 +1,13 @@
+import { Eye } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ValorClicavel } from '../components/analise/ValorClicavel'
 import { GraficoDre } from '../components/plano/GraficoDre'
 import { PontoEquilibrio } from '../components/plano/PontoEquilibrio'
 import { Favoritos } from '../components/relatorios/Favoritos'
 import { BotoesRelatorio } from '../components/relatorios/BotoesRelatorio'
 import {
+  BotaoIcone,
   Campo,
   Cartao,
   CaixaMarcar,
@@ -15,12 +18,13 @@ import {
   Tabela,
   Vazio,
 } from '../components/ui'
+import { DetalheVendaModal } from '../components/vendas/DetalheVendaModal'
 import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { useFavoritoAberto } from '../hooks/useFavoritoAberto'
 import { buscarDre, detalharDre } from '../services/plano'
 import type { BaseDre, Dre as DadosDre, LinhaDre } from '../types/plano'
-import { formatarData, formatarMoeda } from '../utils/formatadores'
+import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
 import { formatarMes, mesAtual, mesesAtras } from '../utils/plano'
 
 const AVISO =
@@ -89,6 +93,7 @@ function Demonstrativo({ dre, base }: { dre: DadosDre; base: BaseDre }) {
   const { pode } = useAcesso()
   const [soComValor, setSoComValor] = useState(true)
   const [detalhe, setDetalhe] = useState<{ linha: LinhaDre; mes: string }>()
+  const [composicao, setComposicao] = useState<{ linha: LinhaDre; i?: number }>()
   const temValor = (linha: LinhaDre) => linha.valores.some((v) => v !== 0)
   const contas = dre.contas.filter((linha) => !soComValor || temValor(linha) || linha.nivel === 0)
   const todas = [...dre.linhas, ...dre.contas]
@@ -106,18 +111,21 @@ function Demonstrativo({ dre, base }: { dre: DadosDre; base: BaseDre }) {
   ]
   const colunas = [...meses, ...(varios ? ['Total'] : [])]
 
-  function valor(linha: LinhaDre, i: number) {
-    const texto = formatarMoeda(linha.valores[i])
-    if (linha.contaId === null || linha.valores[i] === 0) return texto
+  /** Sem o mês, é a coluna Total. */
+  function valor(linha: LinhaDre, i?: number) {
+    const numero = i === undefined ? linha.total : linha.valores[i]
+    const texto = formatarMoeda(numero)
+    if (numero === 0 && linha.contaId !== null) return texto
     return (
-      <button
-        type="button"
-        className="underline decoration-dotted underline-offset-4"
-        aria-label={`Ver o que compõe ${linha.nome} em ${meses[i]}: ${texto}`}
-        onClick={() => setDetalhe({ linha, mes: dre.meses[i] })}
+      <ValorClicavel
+        rotulo={`Ver o que compõe ${linha.nome} em ${i === undefined ? 'todo o período' : meses[i]}: ${texto}`}
+        onClick={() => {
+          if (i !== undefined && linha.contaId !== null) setDetalhe({ linha, mes: dre.meses[i] })
+          else setComposicao({ linha, i })
+        }}
       >
         {texto}
-      </button>
+      </ValorClicavel>
     )
   }
 
@@ -143,7 +151,7 @@ function Demonstrativo({ dre, base }: { dre: DadosDre; base: BaseDre }) {
       ))}
       {varios && (
         <td className="px-4 py-2 text-right font-semibold whitespace-nowrap tabular-nums">
-          {formatarMoeda(linha.total)}
+          {valor(linha)}
         </td>
       )}
     </tr>
@@ -256,10 +264,79 @@ function Demonstrativo({ dre, base }: { dre: DadosDre; base: BaseDre }) {
         )}
       </Cartao>
 
+      {composicao && (
+        <Composicao
+          {...composicao}
+          dre={dre}
+          aoFechar={() => setComposicao(undefined)}
+          aoAbrir={(linha, i) => {
+            if (i !== undefined && linha.contaId !== null) {
+              setComposicao(undefined)
+              setDetalhe({ linha, mes: dre.meses[i] })
+            } else setComposicao({ linha, i })
+          }}
+        />
+      )}
       {detalhe && (
         <Lancamentos {...detalhe} base={base} aoFechar={() => setDetalhe(undefined)} />
       )}
     </div>
+  )
+}
+
+/** Do que é feito um total: os termos da linha calculada, ou os meses de uma conta. */
+function Composicao({
+  linha,
+  i,
+  dre,
+  aoAbrir,
+  aoFechar,
+}: {
+  linha: LinhaDre
+  i?: number
+  dre: DadosDre
+  aoAbrir: (linha: LinhaDre, i?: number) => void
+  aoFechar: () => void
+}) {
+  const meses = dre.meses.map(formatarMes)
+  const valorDe = (outra: LinhaDre) => (i === undefined ? outra.total : outra.valores[i])
+  const partes = linha.termos
+    ? linha.termos.flatMap((termo) => {
+        const origem =
+          termo.contaId === null ? dre.linhas[termo.linha!] : dre.contas.find((c) => c.contaId === termo.contaId)
+        if (!origem) return []
+        return [
+          {
+            nome: `${termo.sinal < 0 ? 'Menos' : 'Mais'} ${rotulo(origem)}`,
+            valor: termo.sinal * valorDe(origem),
+            abrir: () => aoAbrir(origem, i),
+          },
+        ]
+      })
+    : meses.map((mes, m) => ({ nome: mes, valor: linha.valores[m], abrir: () => aoAbrir(linha, m) }))
+  return (
+    <Modal
+      aberto
+      titulo={`${rotulo(linha)}, ${i === undefined ? `${meses[0]} a ${meses[meses.length - 1]}` : meses[i]}`}
+      aoFechar={aoFechar}
+    >
+      <dl className="text-sm">
+        {partes.map((parte) => (
+          <div key={parte.nome} className="flex justify-between gap-4 border-b border-borda py-2">
+            <dt>{parte.nome}</dt>
+            <dd className="tabular-nums">
+              <ValorClicavel rotulo={`Abrir ${parte.nome}: ${formatarMoeda(parte.valor)}`} onClick={parte.abrir}>
+                {formatarMoeda(parte.valor)}
+              </ValorClicavel>
+            </dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-4 py-2 font-bold">
+          <dt>Resultado</dt>
+          <dd className="tabular-nums">{formatarMoeda(valorDe(linha))}</dd>
+        </div>
+      </dl>
+    </Modal>
   )
 }
 
@@ -277,8 +354,16 @@ function Lancamentos({
   const id = linha.contaId!
   const consultar = useCallback(() => detalharDre(id, mes, base), [id, mes, base])
   const { dados, carregando } = useConsulta(consultar)
+  const { pode } = useAcesso()
+  const [venda, setVenda] = useState<number>()
+  const abreVenda = ['/vendas', '/devolucoes', '/vendas/nova', '/clientes', '/relatorios/vendas'].some(pode)
   return (
     <Modal aberto titulo={`${rotulo(linha)}, ${formatarMes(mes)}`} aoFechar={aoFechar} largura="grande">
+      <p className="mb-3 text-sm text-texto-suave">
+        Filtros: mês {formatarMes(mes)},{' '}
+        {base === 'pagamento' ? 'pelo que foi pago e recebido' : 'pelo mês do faturamento'}. Total:{' '}
+        <strong className="text-texto">{formatarMoeda((dados ?? []).reduce((soma, l) => soma + l.valor, 0))}</strong>
+      </p>
       {carregando ? (
         <Carregando />
       ) : (
@@ -288,11 +373,24 @@ function Lancamentos({
             { titulo: 'Data', celula: (l) => formatarData(l.data) },
             { titulo: 'Lançamento', celula: (l) => l.descricao },
             { titulo: 'Valor', numerica: true, celula: (l) => formatarMoeda(l.valor) },
+            {
+              titulo: 'Venda',
+              celula: (l) =>
+                l.origem === 'VENDA' && abreVenda ? (
+                  <BotaoIcone
+                    icone={Eye}
+                    dica="Ver a venda"
+                    alvo={`venda ${formatarCodigo(l.documentoId)}`}
+                    onClick={() => setVenda(l.documentoId)}
+                  />
+                ) : null,
+            },
           ]}
           linhas={(dados ?? []).map((lancamento, chave) => ({ ...lancamento, chave }))}
           chave={(l) => l.chave}
         />
       )}
+      {venda !== undefined && <DetalheVendaModal id={venda} aoFechar={() => setVenda(undefined)} />}
     </Modal>
   )
 }

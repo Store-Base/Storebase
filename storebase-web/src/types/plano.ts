@@ -64,6 +64,8 @@ export interface LinhaDre {
   grupo: boolean
   valores: number[]
   total: number
+  /** Só nas linhas calculadas: do que ela é feita. */
+  termos: TermoDre[] | null
 }
 
 export interface Dre {

@@ -1,6 +1,9 @@
 import { FileText, ShoppingCart, TriangleAlert, Users } from 'lucide-react'
+import { useState } from 'react'
 import { buscarResumoAdministrador, listarUltimasVendas } from '../../services/dashboard'
+import { ultimosDias } from '../../utils/datas'
 import { formatarMoeda } from '../../utils/formatadores'
+import { ExplicacaoModal, type Numero } from '../analise/ExplicacaoModal'
 import { Indicadores, ResultadoConsulta } from '../ui'
 import { CartaoBackup } from './CartaoBackup'
 import { CartaoMeta } from './CartaoMeta'
@@ -9,7 +12,15 @@ import { PainelVendas } from './PainelVendas'
 
 const consultar = () => Promise.all([buscarResumoAdministrador(), listarUltimasVendas()])
 
+const hoje = (titulo: string): Numero => ({
+  titulo,
+  origem: 'DASHBOARD',
+  medida: 'liquido',
+  periodo: ultimosDias(1),
+})
+
 export function DashboardAdministrador() {
+  const [numero, setNumero] = useState<Numero>()
   return (
     <ResultadoConsulta consultar={consultar}>
       {([resumo, vendas]) => (
@@ -22,6 +33,7 @@ export function DashboardAdministrador() {
                 valor: formatarMoeda(resumo.vendasHojeTotal),
                 detalhe: `${resumo.vendasHojeQtd} venda(s)`,
                 icone: ShoppingCart,
+                aoClicar: () => setNumero(hoje('Vendas hoje')),
               },
               {
                 nome: 'Total de clientes',
@@ -51,6 +63,7 @@ export function DashboardAdministrador() {
             vendas={vendas}
           />
           <PainelFiscal />
+          {numero && <ExplicacaoModal numero={numero} aoFechar={() => setNumero(undefined)} />}
         </>
       )}
     </ResultadoConsulta>

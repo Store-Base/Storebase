@@ -1,9 +1,21 @@
 import { CircleAlert, CircleCheck, DollarSign, Package, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { valorDoEstoque } from '../../services/analises'
 import { buscarResumoEstoque } from '../../services/dashboard'
 import type { AlertaEstoque } from '../../types'
+import type { ItemValorEstoque } from '../../types/analise'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { EtiquetaSituacao } from '../estoque/EtiquetaSituacao'
-import { Cartao, type Coluna, Indicadores, ResultadoConsulta, Tabela, Vazio } from '../ui'
+import {
+  Cartao,
+  type Coluna,
+  Indicadores,
+  Modal,
+  ResultadoConsulta,
+  Tabela,
+  TabelaPaginada,
+  Vazio,
+} from '../ui'
 
 const COLUNAS: Coluna<AlertaEstoque>[] = [
   {
@@ -16,7 +28,42 @@ const COLUNAS: Coluna<AlertaEstoque>[] = [
   { titulo: 'Situação', celula: (item) => <EtiquetaSituacao situacao={item.status} /> },
 ]
 
+const COLUNAS_VALOR: Coluna<ItemValorEstoque>[] = [
+  { titulo: 'Produto', celula: ({ nome }) => <span className="font-medium">{nome}</span> },
+  { titulo: 'Referência', celula: ({ codigo }) => codigo },
+  { titulo: 'Quantidade', numerica: true, celula: ({ quantidade }) => quantidade },
+  { titulo: 'Custo', numerica: true, celula: ({ custo }) => formatarMoeda(custo) },
+  { titulo: 'Quantidade vezes custo', numerica: true, celula: ({ total }) => formatarMoeda(total) },
+]
+
+function ValorEmEstoque({ aoFechar }: { aoFechar: () => void }) {
+  return (
+    <Modal aberto titulo="Valor em estoque" aoFechar={aoFechar} largura="grande">
+      <ResultadoConsulta consultar={valorDoEstoque}>
+        {(itens) => (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-texto-suave">
+              Soma de quantidade vezes custo dos produtos ativos, sem os kits:{' '}
+              <strong className="text-texto">
+                {formatarMoeda(itens.reduce((soma, item) => soma + item.total, 0))}
+              </strong>
+            </p>
+            <TabelaPaginada
+              legenda="Produtos que compõem o valor em estoque"
+              colunas={COLUNAS_VALOR}
+              linhas={itens.map((item, chave) => ({ ...item, chave }))}
+              chave={(item) => (item as ItemValorEstoque & { chave: number }).chave}
+              vazio={<Vazio titulo="Nada em estoque" />}
+            />
+          </div>
+        )}
+      </ResultadoConsulta>
+    </Modal>
+  )
+}
+
 export function DashboardEstoque() {
+  const [explicando, setExplicando] = useState(false)
   return (
     <ResultadoConsulta consultar={buscarResumoEstoque}>
       {(resumo) => (
@@ -48,6 +95,7 @@ export function DashboardEstoque() {
                 valor: formatarMoeda(resumo.valorTotalEstoque),
                 detalhe: 'custo total',
                 icone: DollarSign,
+                aoClicar: () => setExplicando(true),
               },
             ]}
           />
@@ -62,6 +110,7 @@ export function DashboardEstoque() {
               }
             />
           </Cartao>
+          {explicando && <ValorEmEstoque aoFechar={() => setExplicando(false)} />}
         </>
       )}
     </ResultadoConsulta>

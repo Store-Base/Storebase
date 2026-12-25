@@ -131,6 +131,12 @@ export const TELAS: Tela[] = [
     grupo: CLIENTES,
   },
   {
+    caminho: '/notas-fornecedor',
+    titulo: 'Nota dos fornecedores',
+    codigo: 'NOTA_FORNECEDORES',
+    grupo: CLIENTES,
+  },
+  {
     caminho: '/funcionarios',
     titulo: 'Funcionários',
     soAdministrador: true,
@@ -238,6 +244,13 @@ export const TELAS: Tela[] = [
     grupo: FINANCEIRO,
   },
   {
+    caminho: '/calendario-financeiro',
+    titulo: 'Calendário financeiro',
+    codigo: 'CALENDARIO_FINANCEIRO',
+    grupo: FINANCEIRO,
+    nomeNoGrupo: 'Calendário',
+  },
+  {
     caminho: '/boletos',
     titulo: 'Boletos',
     codigo: 'BOLETOS',
@@ -342,6 +355,12 @@ export const TELAS: Tela[] = [
     grupo: ESTOQUE,
   },
   {
+    caminho: '/previsao-falta',
+    titulo: 'Previsão de falta',
+    codigo: 'PREVISAO_FALTA',
+    grupo: ESTOQUE,
+  },
+  {
     caminho: '/transferencias',
     titulo: 'Transferência entre empresas',
     codigo: 'TRANSFERENCIAS',
@@ -440,6 +459,20 @@ export const TELAS: Tela[] = [
     codigo: 'RELATORIO_VENDAS_PERDIDAS',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Vendas perdidas',
+  },
+  {
+    caminho: '/relatorios/horarios',
+    titulo: 'Mapa de horários',
+    codigo: 'RELATORIO_HORARIOS',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Horários',
+  },
+  {
+    caminho: '/relatorios/retrospectiva',
+    titulo: 'Retrospectiva do ano',
+    codigo: 'RELATORIO_RETROSPECTIVA',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Retrospectiva',
   },
   {
     caminho: '/relatorios/montador',
