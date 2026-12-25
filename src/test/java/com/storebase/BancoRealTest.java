@@ -96,6 +96,8 @@ class BancoRealTest {
         propriedades.add("storebase.google.api-url", FORA::endereco);
         propriedades.add("storebase.brasilapi.url", FORA::endereco);
         propriedades.add("storebase.telegram.url", FORA::endereco);
+        propriedades.add("storebase.stripe.url", FORA::endereco);
+        propriedades.add("storebase.google.planilhas-url", FORA::endereco);
         propriedades.add("storebase.brasilapi.ncm-minimo", () -> "1");
         String url = System.getenv("TESTE_DB_URL");
         propriedades.add("spring.datasource.url",
@@ -2158,6 +2160,142 @@ class BancoRealTest {
         assertEquals(-1L, Files.mismatch(Path.of(original),
                 pasta.resolve("aberta").resolve(Path.of(original).getFileName())));
         chamar(HttpMethod.GET, "/auditoria?page=0&size=50", null, 200);
+    }
+
+    @Test
+    @Order(50)
+    void apiPlanilhasStripeETesteDeRestauracaoDaVersao44(@TempDir Path pasta) throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String dono = token;
+        conferirStripe();
+        conferirPlanilha();
+        conferirApiPorChave(dono);
+        token = dono;
+        conferirTesteDeRestauracao(pasta);
+    }
+
+    // Montadas em partes: inteiras no codigo, a protecao de segredos do GitHub as toma por chaves de verdade.
+    private static final String CHAVE_REAL_DE_MENTIRA = "sk_" + "live_" + "chaveDeMentira1234567890";
+    private static final String CHAVE_DE_TESTE_DE_MENTIRA = "sk_" + "test_" + "chaveDeMentira1234567890";
+
+    private void conferirStripe() throws Exception {
+        chamar(HttpMethod.PUT, "/cobrancas-stripe/configuracao",
+                "{\"chaveNova\":\"" + CHAVE_REAL_DE_MENTIRA + "\",\"ligado\":true,\"formaBaixa\":\"PIX\"}", 400);
+        alterar("/cobrancas-stripe/configuracao",
+                "{\"chaveNova\":\"" + CHAVE_DE_TESTE_DE_MENTIRA + "\",\"ligado\":true,\"formaBaixa\":\"PIX\"}");
+        assertTrue(!ler("/cobrancas-stripe/situacao").contains("sk_test"));
+        criar("/clientes", "{\"nome\":\"Cliente 44\",\"cpf\":\"31742965873\",\"email\":\"c44@loja.com\"}");
+        int cliente = ultimo("cliente");
+        criar("/contas-receber", "{\"clienteId\":" + cliente + ",\"descricao\":\"Conserto 44\",\"valor\":90,"
+                + "\"primeiroVencimento\":\"" + HOJE + "\"}");
+        int conta = ultimo("conta_receber");
+
+        String cobranca = chamar(HttpMethod.POST, "/cobrancas-stripe/contas/" + conta, null, 200);
+        int id = JsonPath.read(cobranca, "$.id");
+        String link = JsonPath.read(cobranca, "$.linkId");
+        // Pedir de novo devolve o mesmo link.
+        assertEquals(id, JsonPath.<Integer>read(chamar(HttpMethod.POST, "/cobrancas-stripe/contas/" + conta,
+                null, 200), "$.id"));
+        assertEquals("PENDENTE", JsonPath.read(chamar(HttpMethod.POST, "/cobrancas-stripe/" + id + "/verificar",
+                null, 200), "$.situacao"));
+        FORA.pagos.put(link, true);
+        String paga = chamar(HttpMethod.POST, "/cobrancas-stripe/" + id + "/verificar", null, 200);
+        assertEquals("PAGA", JsonPath.read(paga, "$.situacao"));
+        assertNull(JsonPath.read(paga, "$.aviso"));
+        assertEquals(90, valor("SELECT valor_pago FROM conta_receber WHERE id = " + conta), 0.001);
+
+        // Avulsa (PDV): cancelar desativa o link; uma paga se liga a venda.
+        chamar(HttpMethod.POST, "/cobrancas-stripe", "{\"valor\":0.2}", 400);
+        String avulsa = chamar(HttpMethod.POST, "/cobrancas-stripe", "{\"valor\":12.5}", 200);
+        int outra = JsonPath.read(avulsa, "$.id");
+        assertEquals("CANCELADA", JsonPath.read(chamar(HttpMethod.POST, "/cobrancas-stripe/" + outra + "/cancelar",
+                null, 200), "$.situacao"));
+        assertTrue(FORA.desativados.contains(JsonPath.<String>read(avulsa, "$.linkId")));
+        chamar(HttpMethod.POST, "/cobrancas-stripe/" + outra + "/venda", "{\"vendaId\":999999}", 400);
+        int venda = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Integer.class);
+        // A de uma conta a receber nao se liga a venda; a avulsa sim.
+        chamar(HttpMethod.POST, "/cobrancas-stripe/" + id + "/venda", "{\"vendaId\":" + venda + "}", 400);
+        int doPdv = JsonPath.read(chamar(HttpMethod.POST, "/cobrancas-stripe", "{\"valor\":30}", 200), "$.id");
+        chamar(HttpMethod.POST, "/cobrancas-stripe/" + doPdv + "/venda", "{\"vendaId\":" + venda + "}", 200);
+        assertEquals(3, JsonPath.<List<Object>>read(ler("/cobrancas-stripe"), "$").size());
+    }
+
+    private void conferirPlanilha() throws Exception {
+        alterar("/planilha-google/credenciais",
+                "{\"clientId\":\"id.apps.googleusercontent.com\",\"segredo\":\"segredo-google\"}");
+        alterar("/planilha-google", "{\"vendas\":true,\"estoque\":true,\"nomes\":false,\"meses\":12,"
+                + "\"frequencia\":\"DIA\",\"hora\":20}");
+        chamar(HttpMethod.POST, "/planilha-google/enviar", null, 400); // conta ainda nao ligada
+        String url = JsonPath.read(chamar(HttpMethod.POST, "/planilha-google/autorizar",
+                "{\"endereco\":\"http://localhost:8080/planilhas/google\"}", 200), "$.url");
+        String estado = url.replaceAll(".*[?&]state=([^&]+).*", "$1");
+        chamar(HttpMethod.POST, "/planilha-google/retorno", "{\"codigo\":\"c\",\"estado\":\"" + estado + "\"}", 200);
+        String enviada = chamar(HttpMethod.POST, "/planilha-google/enviar", null, 200);
+        assertNull(JsonPath.read(enviada, "$.ultimoErro"));
+        assertNotNull(JsonPath.read(enviada, "$.ultimoEnvio"));
+        assertTrue(!enviada.contains("segredo-google"));
+        String tudo = FORA.planilha.toString();
+        assertTrue(tudo.contains("Vendas") || FORA.planilha.size() == 2, tudo);
+        assertTrue(!tudo.contains("Cliente 44") && !tudo.contains("Devedor"), "sem nomes por padrao: " + tudo);
+        alterar("/planilha-google", "{\"vendas\":true,\"estoque\":true,\"nomes\":true,\"meses\":12,"
+                + "\"frequencia\":\"HORA\",\"hora\":20}");
+        chamar(HttpMethod.POST, "/planilha-google/enviar", null, 200);
+        assertTrue(FORA.planilha.toString().contains("Devedor"));
+        chamar(HttpMethod.DELETE, "/planilha-google/conta", null, 200);
+    }
+
+    private void conferirApiPorChave(String dono) throws Exception {
+        String criada = criar("/chaves-api", "{\"nome\":\"Tudo\",\"recursos\":[\"PRODUTOS\",\"ESTOQUE\","
+                + "\"CLIENTES\",\"VENDAS\",\"FINANCEIRO\"],\"dadosPessoais\":false}");
+        String chave = JsonPath.read(criada, "$.chave");
+        int id = JsonPath.read(criada, "$.id");
+        String so = JsonPath.read(criar("/chaves-api", "{\"nome\":\"So produtos\",\"recursos\":[\"PRODUTOS\"],"
+                + "\"dadosPessoais\":true,\"limiteMinuto\":2}"), "$.chave");
+        assertTrue(!ler("/chaves-api").contains(chave));
+        int venda = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Integer.class);
+        int produto = ultimo("produto");
+
+        token = chave;
+        ler("/api/v1");
+        for (String rota : List.of("/api/v1/produtos?busca=a", "/api/v1/produtos/" + produto, "/api/v1/estoque",
+                "/api/v1/estoque?abaixoDoMinimo=true", "/api/v1/vendas", "/api/v1/vendas/" + venda,
+                "/api/v1/contas-receber", "/api/v1/contas-receber?situacao=todas&de=2020-01-01&ate=" + HOJE,
+                "/api/v1/contas-pagar", "/api/v1/contas-pagar?situacao=todas")) {
+            ler(rota);
+        }
+        String clientes = ler("/api/v1/clientes?tamanho=200");
+        assertTrue(clientes.contains("Cliente 44") && !clientes.contains("31742965873")
+                && !clientes.contains("c44@loja.com"), clientes);
+        chamar(HttpMethod.GET, "/api/v1/vendas?de=ontem", null, 400);
+        chamar(HttpMethod.GET, "/api/v1/produtos/999999", null, 404);
+        chamar(HttpMethod.GET, "/produtos", null, 401); // a chave nao entra nas telas
+        chamar(HttpMethod.POST, "/api/v1/produtos", "{}", 403);
+
+        token = so;
+        ler("/api/v1/produtos");
+        chamar(HttpMethod.GET, "/api/v1/clientes", null, 403);
+        chamar(HttpMethod.GET, "/api/v1/produtos", null, 429);
+
+        token = dono;
+        chamar(HttpMethod.GET, "/api/v1/produtos", null, 401); // o token de funcionario nao vale na API
+        assertTrue(JsonPath.<List<Object>>read(ler("/chaves-api/acessos"), "$").size() >= 12);
+        chamar(HttpMethod.DELETE, "/chaves-api/" + id, null, 200);
+        token = chave;
+        chamar(HttpMethod.GET, "/api/v1/produtos", null, 401);
+    }
+
+    private void conferirTesteDeRestauracao(Path pasta) throws Exception {
+        alterar("/backup", "{\"ligado\":false,\"dias\":[\"MONDAY\"],\"hora\":\"12:00\",\"pasta\":\""
+                + pasta.toString().replace("\\", "/") + "\",\"manter\":5}");
+        alterar("/backup/teste", "{\"mensal\":true}");
+        chamar(HttpMethod.POST, "/backup/executar", null, 200);
+        String situacao = chamar(HttpMethod.POST, "/backup/teste/executar", null, 200);
+        assertTrue(JsonPath.<Boolean>read(situacao, "$.execucoes[0].sucesso"),
+                () -> JsonPath.read(situacao, "$.execucoes[0].detalhe"));
+        assertTrue(JsonPath.<Integer>read(situacao, "$.execucoes[0].tabelas") > 50);
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM pg_database WHERE datname LIKE 'storebase_teste_restauracao_%'", Integer.class));
     }
 
     private LocalDate vencimentoDaUltima() {

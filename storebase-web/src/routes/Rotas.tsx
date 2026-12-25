@@ -42,6 +42,10 @@ import { Pdv } from '../pages/Pdv'
 import { OrdensServico } from '../pages/OrdensServico'
 import { PedidosCompra } from '../pages/PedidosCompra'
 import { QuadroGoogle } from '../pages/QuadroGoogle'
+import { ApiStoreBase } from '../pages/ApiStoreBase'
+import { CobrancasStripe } from '../pages/CobrancasStripe'
+import { PlanilhasGoogle } from '../pages/PlanilhasGoogle'
+import { PlanilhasRetorno } from '../pages/PlanilhasRetorno'
 import { Produtos } from '../pages/Produtos'
 import { Transferencias } from '../pages/Transferencias'
 import { Vendas } from '../pages/Vendas'
@@ -128,6 +132,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/chat': Chat,
   '/contatos': ExportarContatos,
   '/pacote-contador': PacoteContador,
+  '/api-storebase': ApiStoreBase,
+  '/planilhas': PlanilhasGoogle,
+  '/planilhas/google': PlanilhasRetorno,
+  '/cobrancas-stripe': CobrancasStripe,
   '/lixeira': Lixeira,
   '/backup': () => <Navigate to="/configuracoes#backup" replace />,
 }

@@ -67,6 +67,10 @@ public final class Acesso {
 
     public static final String EXPORTAR_CONTATOS = "hasAuthority('TELA_EXPORTAR_CONTATOS')";
     public static final String PACOTE_CONTADOR = "hasAuthority('TELA_PACOTE_CONTADOR')";
+    public static final String API = "hasAuthority('TELA_API')";
+    public static final String PLANILHAS = "hasAuthority('TELA_PLANILHAS')";
+    public static final String COBRANCAS_STRIPE = "hasAuthority('TELA_COBRANCAS_STRIPE')";
+
     /** O CNPJ preenche o cadastro de fornecedor, de cliente e da loja. */
     public static final String CONSULTAR_CNPJ = FORNECEDORES + " or " + CLIENTES + " or " + CONFIGURACOES;
 

@@ -50,6 +50,12 @@ class FrontNoMesmoServidorTest {
     }
 
     @Test
+    void apiDeConsultaPorChaveNaoPerdeOPrefixo() throws Exception {
+        HttpServletRequest repassado = (HttpServletRequest) pedir("GET", "/api/v1/produtos").cadeia().getRequest();
+        assertEquals("/api/v1/produtos", repassado.getRequestURI());
+    }
+
+    @Test
     void telaDoReactRecebeOIndexSemChegarNaApi() throws Exception {
         Saida saida = pedir("GET", "/clientes");
         assertEquals("<html>inicio</html>", saida.resposta().getContentAsString());

@@ -35,11 +35,15 @@ public class GoogleCliente {
     }
 
     public String enderecoDeEntrada(String clientId, String retorno, String estado) {
+        return enderecoDeEntrada(clientId, retorno, estado, ESCOPO);
+    }
+
+    public String enderecoDeEntrada(String clientId, String retorno, String estado, String escopo) {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("client_id", clientId);
         p.put("redirect_uri", retorno);
         p.put("response_type", "code");
-        p.put("scope", ESCOPO);
+        p.put("scope", escopo);
         p.put("access_type", "offline");
         p.put("prompt", "consent");
         p.put("state", estado);

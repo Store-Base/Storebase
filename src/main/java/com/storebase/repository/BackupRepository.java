@@ -5,12 +5,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -20,6 +24,28 @@ public class BackupRepository {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ObjectMapper json;
+
+    /** Um backup que deu certo e tem com o que comparar. */
+    public record Testavel(int id, LocalDateTime inicio, String arquivo, String copia,
+                           Map<String, String> impressao) {
+    }
+
+    public void registrarImpressao(int execucaoId, Map<String, String> impressao) {
+        jdbcTemplate.update("UPDATE execucao_backup SET impressao = ? WHERE id = ?",
+                json.writeValueAsString(impressao), execucaoId);
+    }
+
+    /** O ultimo backup que deu certo, se tiver impressao. */
+    public Optional<Testavel> ultimoTestavel() {
+        return jdbcTemplate.query("SELECT id, inicio, arquivo, copia, impressao FROM execucao_backup "
+                + "WHERE sucesso ORDER BY inicio DESC, id DESC LIMIT 1", (rs, rowNum) -> rs.getString("impressao")
+                == null ? null : new Testavel(rs.getInt("id"), rs.getObject("inicio", LocalDateTime.class),
+                rs.getString("arquivo"), rs.getString("copia"), json.readValue(rs.getString("impressao"),
+                new TypeReference<Map<String, String>>() { }))).stream().filter(Objects::nonNull).findFirst();
+    }
 
     /** @param ligadoEm desde quando os horarios sao cobrados; nulo, desligado */
     public record Gravada(Backup.Configuracao configuracao, LocalDateTime ligadoEm) {

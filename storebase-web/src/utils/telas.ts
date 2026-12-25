@@ -80,6 +80,9 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['LIXEIRA', 'Lixeira'],
       ['EXPORTAR_CONTATOS', 'Exportar contatos para o celular'],
       ['PACOTE_CONTADOR', 'Pacote para o contador'],
+      ['API', 'API do StoreBase (chaves)'],
+      ['PLANILHAS', 'Google Planilhas'],
+      ['COBRANCAS_STRIPE', 'Cobranças Stripe (teste)'],
     ],
   },
 ]
