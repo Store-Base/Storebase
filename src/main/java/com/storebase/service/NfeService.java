@@ -4,6 +4,7 @@ import com.storebase.model.Cliente;
 import com.storebase.model.ConfiguracaoNfce;
 import com.storebase.model.Devolucao;
 import com.storebase.model.DevolucaoFornecedor;
+import com.storebase.model.Difal;
 import com.storebase.model.Emitente;
 import com.storebase.model.Fornecedor;
 import com.storebase.model.ItemVenda;
@@ -21,6 +22,7 @@ import com.storebase.nfce.CertificadoNfce;
 import com.storebase.nfce.DadosNfce;
 import com.storebase.nfce.DadosNota;
 import com.storebase.nfce.MontadorNfce;
+import com.storebase.nfce.XmlUtil;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.EntradaNotaRepository;
@@ -35,14 +37,18 @@ import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -87,6 +93,8 @@ public class NfeService {
     private AutorizadorNfce autorizador;
     @Autowired
     private AuditoriaService auditoria;
+    @Autowired
+    private DifalService difalService;
 
     public NotaFiscal.Configuracao configuracao() {
         return repository.buscarConfiguracao();
@@ -154,31 +162,105 @@ public class NfeService {
                     + String.join(", ", faltando) + ".");
         }
         Emitente emitente = emitente();
-        boolean interestadual = !cliente.getUf().equalsIgnoreCase(emitente.uf());
-        boolean contribuinte = Integer.valueOf(1).equals(cliente.getIndicadorIe());
+        boolean retirada = pedido != null && pedido.retirada();
+        ItensDaVenda itens = itensDaVenda(venda, cliente, emitente, retirada, Boolean.TRUE.equals(config.difal()));
+        DadosNota.Operacao operacao = new DadosNota.Operacao("55", "VENDA DE MERCADORIA", true, 1, null,
+                itens.interestadual(), !itens.contribuinte(), "Venda " + numeroDaVenda(vendaId) + ".");
+        return emitir(config, emitente, operacao, destinatario(cliente), itens.linhas(), transporte(pedido),
+                nfceService.pagamentos(venda), itens.avisos(), "VENDA", vendaId, null, null, cliente.getNome(),
+                funcionarioId);
+    }
+
+    private record ItensDaVenda(boolean interestadual, boolean contribuinte, List<DadosNota.Linha> linhas,
+                                List<String> avisos) {
+    }
+
+    /** Os itens da NF-e da venda, ja com a aliquota interestadual e o DIFAL quando o destino pede. */
+    private ItensDaVenda itensDaVenda(Venda venda, Cliente cliente, Emitente emitente, boolean retirada,
+                                      boolean calcularDifal) {
+        int indicador = destinatario(cliente).indicadorIe();
+        boolean contribuinte = indicador != 9;
+        boolean outroEstado = !cliente.getUf().equalsIgnoreCase(emitente.uf());
+        // Quem compra e leva na loja faz operacao interna; o contribuinte segue pelo destino do cadastro.
+        // Venda lancada como entrega em outro estado ja saiu com CFOP 6: nao vira presencial na nota.
+        boolean entregue = venda.getItens().stream()
+                .anyMatch(i -> i.getCfop() != null && i.getCfop().startsWith("6"));
+        boolean interestadual = outroEstado && !(retirada && !contribuinte && !entregue);
+        boolean simples = emitente.crt() == 1 || emitente.crt() == 4;
+        List<String> avisos = new ArrayList<>();
+        if (outroEstado && !interestadual) {
+            avisos.add("Venda presencial a consumidor de outro estado: saiu como operação interna, sem DIFAL.");
+        }
+        if (interestadual) {
+            if (simples) {
+                avisos.add("Loja do Simples ou MEI: sem DIFAL na venda a não contribuinte (STF, ADI 5464 e 5469).");
+            } else if (contribuinte) {
+                avisos.add("Cliente contribuinte do ICMS: a nota sai com a alíquota interestadual, e o DIFAL, se "
+                        + "houver, é recolhido pelo comprador no estado dele.");
+            } else if (!calcularDifal) {
+                avisos.add("O cálculo do DIFAL está desligado em Configurações.");
+            } else if (emitente.crt() == 2) {
+                avisos.add("Simples com excesso de sublimite: o DIFAL foi calculado; confirme com o contador.");
+            }
+        }
+
         List<Produto> produtos = produtos(venda);
         List<BigDecimal> liquidos = rateio.dividirDesconto(venda);
         List<BigDecimal> pagos = rateio.valoresPagos(venda);
-        Map<Integer, SimulacaoTributos.Item> tributos = tributos(vendaId);
+        Map<Integer, SimulacaoTributos.Item> tributos = tributos(venda.getId());
+        List<Difal.Aliquota> regras = interestadual && !simples && !contribuinte && calcularDifal
+                ? difalService.listar() : List.of();
         List<DadosNota.Linha> linhas = new ArrayList<>();
         for (int i = 0; i < venda.getItens().size(); i++) {
             ItemVenda item = venda.getItens().get(i);
             Produto produto = produtos.get(i);
-            linhas.add(MontadorNfce.linha(item, produto, item.getQuantidade(),
+            DadosNota.Linha linha = MontadorNfce.linha(item, produto, item.getQuantidade(),
                     Dinheiro.arredondar(item.getSubtotal()), liquidos.get(i), pagos.get(i),
                     interestadual ? cfopInterestadual(item.getCfop(), contribuinte) : item.getCfop(), item.getCst(),
-                    tributos.get(produto.getId())));
+                    tributos.get(produto.getId()));
+            if (interestadual && !simples) {
+                linha = paraOutroEstado(linha, emitente.uf(), cliente.getUf(), regras,
+                        !contribuinte && calcularDifal, avisos);
+            }
+            linhas.add(linha);
         }
-        DadosNota.Operacao operacao = new DadosNota.Operacao("55", "VENDA DE MERCADORIA", true, 1, null,
-                interestadual, !contribuinte, "Venda " + numeroDaVenda(vendaId) + ".");
-        List<String> avisos = new ArrayList<>();
-        if (interestadual) {
-            avisos.add("Venda para outro estado: o sistema não calcula o DIFAL nem a alíquota interestadual. "
-                    + "O imposto saiu como o gravado na venda.");
+        return new ItensDaVenda(interestadual, contribuinte, linhas, avisos);
+    }
+
+    private static DadosNota.Linha paraOutroEstado(DadosNota.Linha l, String origem, String destino,
+                                                   List<Difal.Aliquota> regras, boolean comDifal,
+                                                   List<String> avisos) {
+        String nome = l.produto().getNome();
+        String cst = l.cst() == null ? "" : l.cst();
+        if (!cst.equals("00") && !cst.equals("20")) {
+            avisos.add(nome + ": CST " + (cst.isEmpty() ? "não informado" : cst) + ", sem alíquota interestadual "
+                    + "nem DIFAL calculados.");
+            return l;
         }
-        return emitir(config, emitente, operacao, destinatario(cliente), linhas, transporte(pedido),
-                nfceService.pagamentos(venda), avisos, "VENDA", vendaId, null, null, cliente.getNome(),
-                funcionarioId);
+        if (cst.equals("20")) {
+            avisos.add(nome + ": a redução de base de cálculo não foi considerada no ICMS interestadual.");
+        }
+        int origemDaMercadoria = l.produto().getOrigem() == null ? 0 : l.produto().getOrigem();
+        BigDecimal inter = DifalService.interestadual(origem, destino, origemDaMercadoria);
+        BigDecimal base = Dinheiro.arredondar(l.baseIcms());
+        DadosNota.Destino grupo = null;
+        if (comDifal) {
+            Difal.Aliquota regra = DifalService.regra(regras, destino, l.produto().getNcm()).orElse(null);
+            if (regra == null) {
+                avisos.add(nome + ": sem alíquota cadastrada para " + destino + "; o DIFAL não foi calculado.");
+            } else {
+                BigDecimal diferenca = regra.interna().subtract(inter).max(BigDecimal.ZERO);
+                grupo = new DadosNota.Destino(base, regra.fcp(), regra.interna(), inter,
+                        DifalService.percentual(base, regra.fcp()), DifalService.percentual(base, diferenca));
+            }
+        }
+        return new DadosNota.Linha(l.produto(), l.quantidade(), l.bruto(), l.desconto(), l.outros(), l.cfop(),
+                l.cst(), base, DifalService.percentual(base, inter), l.st(), l.ipiDevolvido(), l.tributos(),
+                l.cstIbsCbs(), l.cClassTrib(), new DadosNota.Interestadual(inter, grupo));
+    }
+
+    public List<Difal.Resumo> resumoDifal(LocalDate inicio, LocalDate fim) {
+        return repository.resumoDifal(inicio, fim);
     }
 
     // ----- devolucao de cliente
@@ -193,8 +275,8 @@ public class NfeService {
             throw new IllegalArgumentException("Esta devolução já tem nota.");
         }
         Venda venda = vendaService.buscarPorId(devolucao.vendaId());
-        String referencia = repository.buscarDaVenda(venda.getId()).filter(n -> n.canceladaEm() == null)
-                .map(NotaFiscal::chave)
+        Optional<NotaFiscal> nfeDaVenda = repository.buscarDaVenda(venda.getId()).filter(n -> n.canceladaEm() == null);
+        String referencia = nfeDaVenda.map(NotaFiscal::chave)
                 .or(() -> nfceRepository.buscarPorVenda(venda.getId()).filter(n -> n.canceladaEm() == null)
                         .map(n -> n.chave()))
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -216,7 +298,9 @@ public class NfeService {
                     + ": a nota de entrada saiu com a própria loja como destinatária. Confirme com o contador "
                     + "como o seu estado pede.");
         }
-        boolean interestadual = !destinatario.endereco().uf().equalsIgnoreCase(emitente.uf());
+        // A volta segue a ida: NFC-e e venda presencial sao operacoes internas, mesmo com cliente de outro estado.
+        Element original = nfeDaVenda.map(n -> XmlUtil.ler(n.xml()).getDocumentElement()).orElse(null);
+        boolean interestadual = original != null && "2".equals(XmlUtil.texto(original, "idDest"));
 
         List<Produto> produtos = produtos(venda);
         List<BigDecimal> liquidos = rateio.dividirDesconto(venda);
@@ -232,17 +316,48 @@ public class NfeService {
             BigDecimal liquido = RateioVendaService.parte(liquidos.get(i), quantidade, total).min(devolvido.valor());
             SimulacaoTributos.Item t = tributos.get(devolvido.produtoId());
             ResultadoImposto proporcional = t == null ? null : proporcional(t.tributos(), quantidade, total);
+            BigDecimal icms = proporcional == null ? BigDecimal.ZERO : proporcional.valorIcms();
+            DadosNota.Interestadual fora = interestadual ? daNotaOriginal(original, i + 1, quantidade, total) : null;
+            if (fora != null) {
+                icms = DifalService.percentual(liquido, fora.aliquota());
+            }
             linhas.add(new DadosNota.Linha(produtos.get(i), devolvido.quantidade(), bruto, bruto.subtract(liquido),
                     devolvido.valor().subtract(liquido), cfopDeDevolucao(item.getCfop(), interestadual),
-                    item.getCst(), liquido, proporcional == null ? BigDecimal.ZERO : proporcional.valorIcms(), null,
-                    BigDecimal.ZERO, proporcional, t == null ? null : t.cstIbsCbs(),
-                    t == null ? null : t.cClassTrib()));
+                    item.getCst(), liquido, icms, null, BigDecimal.ZERO, proporcional,
+                    t == null ? null : t.cstIbsCbs(), t == null ? null : t.cClassTrib(), fora));
         }
         DadosNota.Operacao operacao = new DadosNota.Operacao("55", "DEVOLUCAO DE VENDA", false, 4, referencia,
                 interestadual, true, "Devolução da venda " + numeroDaVenda(venda.getId()) + "."
                 + (devolucao.motivo() == null ? "" : " Motivo: " + devolucao.motivo()));
         return emitir(config, emitente, operacao, destinatario, linhas, transporte(pedido), semPagamento(), avisos,
                 "DEVOLUCAO_CLIENTE", venda.getId(), devolucaoId, null, parceiro, funcionarioId);
+    }
+
+    /** A aliquota interestadual e o DIFAL do item na nota da venda, na proporcao do que voltou. */
+    private static DadosNota.Interestadual daNotaOriginal(Element nota, int numeroDoItem, BigDecimal quantidade,
+                                                          BigDecimal total) {
+        NodeList itens = nota.getElementsByTagNameNS(XmlUtil.NFE, "det");
+        for (int i = 0; i < itens.getLength(); i++) {
+            Element det = (Element) itens.item(i);
+            if (!det.getAttribute("nItem").equals(String.valueOf(numeroDoItem))) {
+                continue;
+            }
+            String aliquota = XmlUtil.texto(det, "pICMS");
+            if (aliquota == null) {
+                return null;
+            }
+            DadosNota.Destino destino = null;
+            if (XmlUtil.texto(det, "vBCUFDest") != null) {
+                Function<String, BigDecimal> ler = nome -> new BigDecimal(XmlUtil.texto(det, nome));
+                destino = new DadosNota.Destino(
+                        RateioVendaService.parte(ler.apply("vBCUFDest"), quantidade, total), ler.apply("pFCPUFDest"),
+                        ler.apply("pICMSUFDest"), ler.apply("pICMSInter"),
+                        RateioVendaService.parte(ler.apply("vFCPUFDest"), quantidade, total),
+                        RateioVendaService.parte(ler.apply("vICMSUFDest"), quantidade, total));
+            }
+            return new DadosNota.Interestadual(new BigDecimal(aliquota), destino);
+        }
+        return null;
     }
 
     // ----- devolucao a fornecedor
@@ -320,7 +435,7 @@ public class NfeService {
     // ----- revisao antes da nota
 
     /** O que falta ou nao combina para emitir a nota da venda, com a tela onde se corrige. */
-    public List<Pendencia> revisar(int vendaId, int modelo, Integer clienteId) {
+    public List<Pendencia> revisar(int vendaId, int modelo, Integer clienteId, boolean retirada) {
         Venda venda = vendaService.buscarPorId(vendaId);
         List<Pendencia> lista = new ArrayList<>();
         if (venda.isCancelada()) {
@@ -344,7 +459,7 @@ public class NfeService {
                 lista.add(new Pendencia(true, "Cadastro de " + cliente.getNome() + " incompleto: "
                         + String.join(", ", faltando(cliente)) + ".", "/clientes?editar=" + cliente.getId()));
             } else if (!cliente.getUf().equalsIgnoreCase(emitente().uf())) {
-                lista.add(new Pendencia(false, "Cliente de outro estado: o DIFAL não é calculado.", null));
+                revisarDestino(venda, cliente, retirada, lista);
             }
         }
         boolean temTabelaNcm = ncmRepository.quantidade() > 0;
@@ -381,6 +496,25 @@ public class NfeService {
         return lista;
     }
 
+    /** O que a venda para outro estado vai destacar, antes de a nota existir. */
+    private void revisarDestino(Venda venda, Cliente cliente, boolean retirada, List<Pendencia> lista) {
+        ItensDaVenda itens = itensDaVenda(venda, cliente, emitente(), retirada,
+                Boolean.TRUE.equals(repository.buscarConfiguracao().difal()));
+        itens.avisos().forEach(aviso -> lista.add(new Pendencia(false, aviso, null)));
+        List<DadosNota.Destino> destinos = itens.linhas().stream()
+                .map(DadosNota.Linha::interestadual).filter(Objects::nonNull)
+                .map(DadosNota.Interestadual::destino).filter(Objects::nonNull).toList();
+        if (!destinos.isEmpty()) {
+            BigDecimal difal = destinos.stream().map(DadosNota.Destino::valorDifal)
+                    .reduce(Dinheiro.ZERO, BigDecimal::add);
+            BigDecimal fcp = destinos.stream().map(DadosNota.Destino::valorFcp)
+                    .reduce(Dinheiro.ZERO, BigDecimal::add);
+            lista.add(new Pendencia(false, "A recolher para " + cliente.getUf() + ": DIFAL R$ "
+                    + difal.toPlainString().replace('.', ',') + " e FCP R$ " + fcp.toPlainString().replace('.', ',')
+                    + " (GNRE na saída). Confira as alíquotas.", "/configuracoes"));
+        }
+    }
+
     // ----- comum
 
     private NotaFiscal emitir(NotaFiscal.Configuracao config, Emitente emitente, DadosNota.Operacao operacao,
@@ -400,11 +534,19 @@ public class NfeService {
                 AssinadorNfce.assinar(montada.documento(), certificado.chaves()));
         List<String> todos = new ArrayList<>(avisos);
         todos.addAll(montada.avisos());
-        BigDecimal valor = new BigDecimal(com.storebase.nfce.XmlUtil.texto(
-                com.storebase.nfce.XmlUtil.ler(autorizacao.xml()).getDocumentElement(), "vNF"));
+        BigDecimal valor = new BigDecimal(XmlUtil.texto(
+                XmlUtil.ler(autorizacao.xml()).getDocumentElement(), "vNF"));
         repository.inserir(new NotaFiscal(0, tipo, vendaId, devolucaoId, devolucaoFornecedorId, config.serie(),
                 numero, montada.chave(), autorizacao.protocolo(), TextoUtil.limitar(parceiro, 150), valor, null, null,
                 todos, autorizacao.xml(), List.of()), funcionarioId);
+        List<DadosNota.Destino> destinos = linhas.stream().map(DadosNota.Linha::interestadual)
+                .filter(Objects::nonNull).map(DadosNota.Interestadual::destino).filter(Objects::nonNull).toList();
+        if (!destinos.isEmpty()) {
+            // Na devolucao o destinatario e o remetente da nota: o estado continua sendo o do cliente.
+            repository.gravarDestino(montada.chave(), destinatario.endereco().uf(),
+                    destinos.stream().map(DadosNota.Destino::valorDifal).reduce(Dinheiro.ZERO, BigDecimal::add),
+                    destinos.stream().map(DadosNota.Destino::valorFcp).reduce(Dinheiro.ZERO, BigDecimal::add));
+        }
         return repository.buscarPorChave(montada.chave()).map(this::comEventos).orElse(null);
     }
 

@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.model.Difal;
 import com.storebase.model.NotaFiscal;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,12 +35,13 @@ public class NfeRepository {
     public NotaFiscal.Configuracao buscarConfiguracao() {
         return jdbcTemplate.queryForObject("SELECT * FROM configuracao_nfe WHERE id = 1", (rs, rowNum) ->
                 new NotaFiscal.Configuracao(rs.getBoolean("ativa"), rs.getInt("serie"), rs.getInt("proximo_numero"),
-                        rs.getBoolean("prazos")));
+                        rs.getBoolean("prazos"), rs.getBoolean("difal")));
     }
 
     public void salvarConfiguracao(NotaFiscal.Configuracao c) {
-        jdbcTemplate.update("UPDATE configuracao_nfe SET ativa = ?, serie = ?, proximo_numero = ?, prazos = ? "
-                + "WHERE id = 1", c.ativa(), c.serie(), c.proximoNumero(), c.prazos());
+        jdbcTemplate.update("UPDATE configuracao_nfe SET ativa = ?, serie = ?, proximo_numero = ?, prazos = ?, "
+                + "difal = COALESCE(?, difal) WHERE id = 1", c.ativa(), c.serie(), c.proximoNumero(), c.prazos(),
+                c.difal());
     }
 
     /** A linha fica travada ate o fim da transacao: duas notas nao pegam o mesmo numero. */
@@ -62,6 +64,26 @@ public class NfeRepository {
                 nota.devolucaoId(), nota.devolucaoFornecedorId(), nota.serie(), nota.numero(), nota.chave(),
                 nota.protocolo(), nota.parceiro(), nota.valor(), nota.xml(), String.join("\n", nota.avisos()),
                 funcionarioId);
+    }
+
+    public void gravarDestino(String chave, String uf, java.math.BigDecimal difal, java.math.BigDecimal fcp) {
+        jdbcTemplate.update("UPDATE nfe SET uf_destino = ?, valor_difal = ?, valor_fcp = ? WHERE chave = ?", uf,
+                difal, fcp, chave);
+    }
+
+    /** Por UF de destino, o que as notas validas do periodo destacaram e o que as devolucoes estornam. */
+    public List<Difal.Resumo> resumoDifal(LocalDate inicio, LocalDate fim) {
+        return jdbcTemplate.query("SELECT uf_destino, COUNT(*) FILTER (WHERE tipo = 'VENDA') AS notas, "
+                        + "COALESCE(SUM(valor_difal) FILTER (WHERE tipo = 'VENDA'), 0) AS difal, "
+                        + "COALESCE(SUM(valor_fcp) FILTER (WHERE tipo = 'VENDA'), 0) AS fcp, "
+                        + "COALESCE(SUM(valor_difal) FILTER (WHERE tipo = 'DEVOLUCAO_CLIENTE'), 0) AS difal_volta, "
+                        + "COALESCE(SUM(valor_fcp) FILTER (WHERE tipo = 'DEVOLUCAO_CLIENTE'), 0) AS fcp_volta "
+                        + "FROM nfe WHERE uf_destino IS NOT NULL AND cancelada_em IS NULL AND emitida_em >= ? "
+                        + "AND emitida_em < ? GROUP BY uf_destino ORDER BY uf_destino",
+                (rs, rowNum) -> new Difal.Resumo(rs.getString("uf_destino"), rs.getInt("notas"),
+                        Dinheiro.ler(rs, "difal"), Dinheiro.ler(rs, "fcp"), Dinheiro.ler(rs, "difal_volta"),
+                        Dinheiro.ler(rs, "fcp_volta")),
+                inicio.atStartOfDay(), fim.plusDays(1).atStartOfDay());
     }
 
     public Optional<NotaFiscal> buscarPorId(int id) {
