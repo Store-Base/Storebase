@@ -80,6 +80,9 @@ public class ClienteHttp {
             String codigo = texto(dados.path("code"));
             String mensagem = texto(dados.path("message"));
             if (mensagem == null) {
+                mensagem = texto(dados.path("description")); // Telegram
+            }
+            if (mensagem == null) {
                 codigo = texto(dados.path("error"));
                 mensagem = texto(dados.path("error").path("message"));
                 if (mensagem == null) {

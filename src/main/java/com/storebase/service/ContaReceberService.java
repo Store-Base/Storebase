@@ -3,6 +3,7 @@ package com.storebase.service;
 import com.storebase.model.Baixa;
 import com.storebase.model.Caixa;
 import com.storebase.model.ContaReceber;
+import com.storebase.repository.FeriadoRepository;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.ContaReceberRepository;
@@ -39,6 +40,9 @@ public class ContaReceberService {
     @Autowired
     private PlanoContaService planoService;
 
+    @Autowired
+    private FeriadoRepository feriados;
+
     public List<ContaReceber> listar() {
         return contaRepository.listar();
     }
@@ -65,7 +69,7 @@ public class ContaReceberService {
         List<Integer> ids = new ArrayList<>();
         for (int i = 0; i < plano.valores().size(); i++) {
             int id = contaRepository.inserir(debito.clienteId(), null, descricao, i + 1, plano.valores().size(),
-                    plano.valores().get(i), plano.vencimento(i), funcionarioId);
+                    plano.valores().get(i), feriados.diaUtil(plano.vencimento(i)), funcionarioId);
             planoService.classificarContaReceber(id, debito.planoContaId(), competencia);
             ids.add(id);
         }
@@ -82,7 +86,7 @@ public class ContaReceberService {
         for (int i = 0; i < valores.size(); i++) {
             contaRepository.inserir(clienteId, vendaId, "Venda " + String.format("%06d", vendaId) + ", "
                     + forma.nome(), i + 1, valores.size(), valores.get(i),
-                    LocalDate.now().plusDays((long) forma.diasPrazo() * (i + 1)), funcionarioId);
+                    feriados.diaUtil(LocalDate.now().plusDays((long) forma.diasPrazo() * (i + 1))), funcionarioId);
         }
     }
 

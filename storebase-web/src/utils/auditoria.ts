@@ -19,6 +19,11 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONFIGURACAO_LOCALIZACAO: 'Nomes da localização',
   CONFIGURACAO_APARENCIA: 'Cores e logo',
   CONFIGURACAO_BACKUP: 'Backup automático',
+  CONFIGURACAO_INTEGRACOES: 'Integrações',
+  CONFIGURACAO_TELEGRAM: 'Telegram',
+  CONFIGURACAO_FERIADOS: 'Feriados e vencimentos',
+  FERIADO_LOCAL: 'Feriado local',
+  EXPORTACAO: 'Exportação de dados',
   FORNECEDOR: 'Fornecedor',
   CONTA_RECEBER: 'Conta a receber',
   CONTA_PAGAR: 'Conta a pagar',
@@ -228,6 +233,21 @@ const NOME_CAMPO: Record<string, string> = {
   dias: 'Dias da semana',
   pasta: 'Pasta',
   manter: 'Backups guardados',
+  // Integrações (v4.3)
+  adiar_vencimento: 'Adiar o vencimento',
+  backup: 'Backup',
+  carnaval: 'Carnaval sem banco',
+  chat_id: 'Conversa do Telegram',
+  contas: 'Contas',
+  contatos: 'Contatos (vCard)',
+  copia_pasta: 'Pasta da segunda cópia',
+  estoque: 'Estoque',
+  feita_em: 'Feita em',
+  feriados: 'Feriados',
+  mapas: 'Mapas',
+  nomes: 'Mostrar nomes',
+  todo_ano: 'Todo ano',
+  usuario_id: 'Funcionário',
 }
 
 const EM_REAIS = [
@@ -242,8 +262,13 @@ const EM_REAIS = [
   'valor_pago',
 ]
 
-export function nomeCampo(campo: string): string {
-  return NOME_CAMPO[campo] ?? campo
+/** Coluna que em um tipo de registro quer dizer outra coisa. */
+const NOME_POR_TIPO: Partial<Record<EntidadeAuditoria, Record<string, string>>> = {
+  CONFIGURACAO_TELEGRAM: { vendas: 'Vendas do dia' },
+}
+
+export function nomeCampo(campo: string, entidade?: EntidadeAuditoria): string {
+  return (entidade && NOME_POR_TIPO[entidade]?.[campo]) ?? NOME_CAMPO[campo] ?? campo
 }
 
 export function formatarValorAuditoria(campo: string, valor: ValorAuditoria): string {

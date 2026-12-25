@@ -25,6 +25,7 @@ class ServicosDeFora {
     final Map<String, Map<String, Object>> paginas = new ConcurrentHashMap<>();
     final Map<String, Map<String, Object>> eventos = new ConcurrentHashMap<>();
     final List<String> chamadas = new ArrayList<>();
+    final List<String> enviadas = new java.util.concurrent.CopyOnWriteArrayList<>();
     private int contador;
     private final HttpServer servidor;
 
@@ -61,6 +62,21 @@ class ServicosDeFora {
             resposta = List.of(Map.of("codigo", "8471.30.12", "descricao", "Computadores portateis"),
                     Map.of("codigo", "9608.10.00", "descricao", "Canetas esferograficas"),
                     Map.of("codigo", "96.08", "descricao", "Capitulo que nao conta"));
+        } else if (caminho.startsWith("/api/cnpj/v1/")) {
+            resposta = Map.of("razao_social", "ACME LTDA", "nome_fantasia", "Acme", "descricao_situacao_cadastral",
+                    "ATIVA", "cep", "86300000", "descricao_tipo_de_logradouro", "RUA", "logradouro", "DAS FLORES",
+                    "municipio", "CORNELIO PROCOPIO", "uf", "PR", "codigo_municipio_ibge", 4106407,
+                    "ddd_telefone_1", "4335200000");
+        } else if (caminho.startsWith("/api/feriados/v1/")) {
+            resposta = java.util.stream.Stream.of("01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15",
+                    "11-20", "12-25").map(dia -> Map.of("date", ultimo + "-" + dia, "name", "Feriado " + dia,
+                    "type", "national")).toList();
+        } else if (caminho.startsWith("/bot") && caminho.endsWith("/getUpdates")) {
+            resposta = Map.of("ok", true, "result", List.of(Map.of("message",
+                    Map.of("chat", Map.of("id", 123456789, "first_name", "Dono")))));
+        } else if (caminho.startsWith("/bot") && caminho.endsWith("/sendMessage")) {
+            enviadas.add((String) pedido.get("text"));
+            resposta = Map.of("ok", true);
         } else if (caminho.startsWith("/v1/databases")) {
             resposta = Map.of("id", BANCO, "data_sources", List.of(Map.of("id", FONTE)));
         } else if (caminho.equals("/v1/data_sources/" + FONTE)) {

@@ -54,6 +54,11 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         CONFIGURACAO_LOCALIZACAO("configuracao_localizacao", "id::text", "'Localização dos produtos'"),
         CONFIGURACAO_APARENCIA("configuracao_aparencia", "id::text", "'Cores e logo'"),
         CONFIGURACAO_BACKUP("configuracao_backup", "id::text", "'Backup automático'"),
+        CONFIGURACAO_INTEGRACOES("configuracao_integracoes", "id::text", "'Integrações'"),
+        CONFIGURACAO_TELEGRAM("configuracao_telegram", "id::text", "'Avisos no Telegram'"),
+        CONFIGURACAO_FERIADOS("configuracao_feriados", "id::text", "'Feriados e vencimentos'"),
+        FERIADO_LOCAL("feriado_local", "id::text", "nome"),
+        EXPORTACAO("exportacao", "id::text", "descricao"),
         // Acontecimentos: nao passam por fotografar, saem das tabelas proprias na consulta.
         VENDA(null, null, null),
         ESTOQUE(null, null, null),
@@ -84,7 +89,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                     || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO
                     || this == CONFIGURACAO_PLANO
                     || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
-                    || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP;
+                    || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP || this == CONFIGURACAO_INTEGRACOES
+                    || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS;
         }
     }
 

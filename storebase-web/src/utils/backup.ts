@@ -12,6 +12,12 @@ export function descreverBackup({ estado, ultimoSucesso, proximo, execucoes }: S
       texto: `O último backup falhou: ${execucoes[0]?.erro ?? 'motivo não informado'} ${ultimo}`,
     }
   }
+  if (estado === 'COPIA_FALHOU') {
+    return {
+      tom: 'bg-erro-fundo text-erro-texto',
+      texto: `O backup foi feito, mas a segunda cópia falhou: ${execucoes[0]?.copiaErro ?? 'motivo não informado'} ${ultimo}`,
+    }
+  }
   if (estado === 'ATRASADO') {
     return { tom: 'bg-erro-fundo text-erro-texto', texto: `O backup está atrasado. ${ultimo}` }
   }

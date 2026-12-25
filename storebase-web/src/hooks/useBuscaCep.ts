@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { buscarCep, type EnderecoDoCep } from '../services/cepService'
 import { soNumeros } from '../utils/formatadores'
+import { useIntegracoes } from './useIntegracoes'
 
 interface BuscaCep {
   aoEncontrar: (endereco: EnderecoDoCep) => void
@@ -12,8 +13,10 @@ export function useBuscaCep({ aoEncontrar, textoEncontrado }: BuscaCep) {
   /** Último CEP digitado: uma resposta atrasada de outro CEP é ignorada. */
   const refCep = useRef('')
   const [aviso, setAviso] = useState<string>()
+  const desligada = useIntegracoes()?.cep === false
 
   async function procurar(texto: string) {
+    if (desligada) return
     const cep = soNumeros(texto).slice(0, 8)
     if (cep === refCep.current) return
     refCep.current = cep
@@ -37,5 +40,5 @@ export function useBuscaCep({ aoEncontrar, textoEncontrado }: BuscaCep) {
     }
   }
 
-  return { aviso, procurar }
+  return { aviso, procurar, desligada }
 }

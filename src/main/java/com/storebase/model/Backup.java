@@ -22,11 +22,19 @@ public final class Backup {
     }
 
     public record Execucao(int id, LocalDateTime inicio, LocalDateTime fim, boolean sucesso, boolean automatico,
-                           String arquivo, Long tamanho, String erro, String funcionario) {
+                           String arquivo, Long tamanho, String erro, String funcionario, String copia,
+                           String copiaErro) {
     }
 
-    /** DESLIGADO, EM_DIA, FALHOU (a ultima tentativa deu errado) ou ATRASADO (passou da hora sem um que desse certo). */
-    public enum Estado { DESLIGADO, EM_DIA, FALHOU, ATRASADO }
+    /**
+     * DESLIGADO, EM_DIA, FALHOU (a ultima tentativa deu errado), ATRASADO (passou da hora sem um que desse certo) ou
+     * COPIA_FALHOU (o backup saiu, a segunda copia nao).
+     */
+    public enum Estado { DESLIGADO, EM_DIA, FALHOU, ATRASADO, COPIA_FALHOU }
+
+    /** A segunda copia. A senha nunca volta do servidor. */
+    public record Copia(String pasta, boolean temSenha) {
+    }
 
     /**
      * @param pasta    o caminho completo no computador do servidor
@@ -34,6 +42,6 @@ public final class Backup {
      * @param execucoes as mais recentes primeiro
      */
     public record Situacao(Configuracao configuracao, Estado estado, String pasta, LocalDateTime ultimoSucesso,
-                           LocalDateTime proximo, boolean rodando, List<Execucao> execucoes) {
+                           LocalDateTime proximo, boolean rodando, List<Execucao> execucoes, Copia copia) {
     }
 }

@@ -1,4 +1,4 @@
-import { FileUser, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
+import { Contact, FileUser, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -16,9 +16,12 @@ import {
   Tabela,
   Vazio,
 } from '../components/ui'
+import { LinksEndereco } from '../components/integracoes/LinksEndereco'
+import { useIntegracoes } from '../hooks/useIntegracoes'
 import { useParametro } from '../hooks/useParametro'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { buscarCliente, excluirCliente, listarPaginaClientes } from '../services/clientes'
+import { baixarContato } from '../services/integracoes'
 import type { Cliente } from '../types'
 import { ehCnpj, formatarDocumento } from '../utils/documento'
 import { formatarCodigo, formatarMoeda, formatarTelefone } from '../utils/formatadores'
@@ -30,6 +33,7 @@ export function Clientes() {
   const [credito, setCredito] = useState<Cliente>()
   const [aExcluir, setAExcluir] = useState<Cliente>()
   const [ocupado, setOcupado] = useState(false)
+  const integracoes = useIntegracoes()
   const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
     useListaPaginada(listarPaginaClientes, useParametro('busca'))
 
@@ -110,9 +114,12 @@ export function Clientes() {
     {
       titulo: 'Endereço',
       celula: (cliente) => (
-        <span className="block max-w-56 truncate" title={cliente.endereco ?? undefined}>
-          {cliente.endereco}
-        </span>
+        <>
+          <span className="block max-w-56 truncate" title={cliente.endereco ?? undefined}>
+            {cliente.endereco}
+          </span>
+          {integracoes?.mapas && cliente.endereco && <LinksEndereco endereco={cliente.endereco} alvo={cliente.nome} />}
+        </>
       ),
     },
     {
@@ -131,6 +138,14 @@ export function Clientes() {
             alvo={cliente.nome}
             onClick={() => setCredito(cliente)}
           />
+          {integracoes?.contatos && (
+            <BotaoIcone
+              icone={Contact}
+              dica="Salvar contato (vCard)"
+              alvo={cliente.nome}
+              onClick={() => void baixarContato('cliente', cliente.id)}
+            />
+          )}
           <BotaoIcone
             icone={Pencil}
             dica="Editar"

@@ -12,3 +12,7 @@ export async function salvarBackup(configuracao: ConfiguracaoBackup): Promise<Si
 export async function fazerBackup(): Promise<SituacaoBackup> {
   return (await http.post<SituacaoBackup>('/backup/executar')).data
 }
+
+export async function salvarCopiaBackup(copia: { pasta: string; senha: string; removerSenha: boolean }): Promise<SituacaoBackup> {
+  return (await http.put<SituacaoBackup>('/backup/copia', copia)).data
+}

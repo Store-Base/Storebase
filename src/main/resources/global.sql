@@ -101,3 +101,46 @@ CREATE TABLE IF NOT EXISTS conta_google (
     ultima TIMESTAMP,
     erro VARCHAR(500)
 );
+
+-- M90 feature/integracoes: o que cada integracao faz e se esta ligada. Vale para o sistema todo, com todas as
+-- empresas. Sem a linha, CEP, CNPJ, mapas, contatos e feriados valem ligados. Os ids comecam em M90 para nao
+-- coincidir com a correcao de DIFAL (M83 em diante).
+CREATE TABLE IF NOT EXISTS configuracao_integracoes (
+    id INT PRIMARY KEY CHECK (id = 1),
+    cep BOOLEAN NOT NULL,
+    cnpj BOOLEAN NOT NULL,
+    mapas BOOLEAN NOT NULL,
+    contatos BOOLEAN NOT NULL,
+    feriados BOOLEAN NOT NULL
+);
+
+-- M91 feature/feriados-brasilapi: copia local dos feriados nacionais, para funcionar sem internet.
+CREATE TABLE IF NOT EXISTS feriado_nacional (
+    data DATE NOT NULL,
+    nome VARCHAR(120) NOT NULL,
+    PRIMARY KEY (data, nome)
+);
+
+-- M92 feature/telegram: o bot da loja e o que ele manda. O token vai cifrado, como os do Notion e do Google.
+CREATE TABLE IF NOT EXISTS configuracao_telegram (
+    id INT PRIMARY KEY CHECK (id = 1),
+    ligado BOOLEAN NOT NULL,
+    token BYTEA,
+    chat_id VARCHAR(40),
+    hora INT NOT NULL CHECK (hora BETWEEN 0 AND 23),
+    vendas BOOLEAN NOT NULL,
+    contas BOOLEAN NOT NULL,
+    estoque BOOLEAN NOT NULL,
+    backup BOOLEAN NOT NULL,
+    nomes BOOLEAN NOT NULL,
+    ultimo_envio DATE,
+    ultimo_erro VARCHAR(500),
+    falha_avisada INT
+);
+
+-- M93 feature/backup-drive: uma segunda copia do backup, numa pasta que o programa do Google Drive envia sozinho,
+-- com senha opcional. A senha vai cifrada.
+ALTER TABLE configuracao_backup ADD COLUMN IF NOT EXISTS copia_pasta VARCHAR(500) NOT NULL DEFAULT '';
+ALTER TABLE configuracao_backup ADD COLUMN IF NOT EXISTS copia_senha BYTEA;
+ALTER TABLE execucao_backup ADD COLUMN IF NOT EXISTS copia VARCHAR(700);
+ALTER TABLE execucao_backup ADD COLUMN IF NOT EXISTS copia_erro VARCHAR(500);

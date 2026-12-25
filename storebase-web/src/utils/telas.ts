@@ -78,6 +78,8 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['QUADRO', 'Quadro de tarefas'],
       ['CHAT', 'Chat entre funcionários'],
       ['LIXEIRA', 'Lixeira'],
+      ['EXPORTAR_CONTATOS', 'Exportar contatos para o celular'],
+      ['PACOTE_CONTADOR', 'Pacote para o contador'],
     ],
   },
 ]

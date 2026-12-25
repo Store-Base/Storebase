@@ -1,4 +1,5 @@
 import type { EntidadeAuditoria } from './auditoria'
+import type { Feriado } from './integracoes'
 
 export type TipoVinculo = 'CLIENTE' | 'FORNECEDOR' | 'ORDEM_SERVICO' | 'CONTA_PAGAR' | 'CONTA_RECEBER' | 'VENDA' | 'PEDIDO_COMPRA'
 
@@ -38,6 +39,7 @@ export interface MesAgenda {
   tarefas: Tarefa[]
   atrasadas: Tarefa[]
   eventos: EventoAgenda[]
+  feriados: Feriado[]
 }
 
 export interface OpcaoAgenda {

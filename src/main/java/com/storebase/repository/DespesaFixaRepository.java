@@ -53,8 +53,8 @@ public class DespesaFixaRepository {
     public void lancarPendentes() {
         jdbcTemplate.update("INSERT INTO conta_pagar (fornecedor_id, descricao, valor, vencimento, usuario_id, "
                 + "plano_conta_id, competencia, despesa_fixa_id) "
-                + "SELECT d.fornecedor_id, d.descricao, d.valor, LEAST(m.mes::date + d.dia_vencimento - 1, "
-                + "(m.mes + INTERVAL '1 month' - INTERVAL '1 day')::date), d.usuario_id, d.plano_conta_id, "
+                + "SELECT d.fornecedor_id, d.descricao, d.valor, proximo_dia_util(LEAST(m.mes::date + d.dia_vencimento - 1, "
+                + "(m.mes + INTERVAL '1 month' - INTERVAL '1 day')::date)), d.usuario_id, d.plano_conta_id, "
                 + "m.mes::date, d.id FROM despesa_fixa d CROSS JOIN LATERAL generate_series(d.inicio::timestamp, "
                 + "LEAST(COALESCE(d.fim, CURRENT_DATE), CURRENT_DATE)::timestamp, INTERVAL '1 month') AS m(mes) "
                 + "WHERE d.ativo ON CONFLICT (despesa_fixa_id, competencia) WHERE despesa_fixa_id IS NOT NULL "

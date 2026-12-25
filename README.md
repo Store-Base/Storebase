@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 4.2.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 4.3.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -319,6 +319,47 @@ Se usar uma conexão interna em vez do token pessoal, adicione a conexão na pá
 4. Cole o ID e a chave secreta na tela. Depois cada pessoa usa **Ligar minha conta Google**.
 
 O Google pode avisar que o app não foi verificado. Endereços que não sejam `localhost` precisam ser HTTPS.
+
+### Integrações sem custo
+
+O sistema continua funcionando sem internet e sem qualquer uma delas. Em **Configurações, Integrações com serviços de
+fora** o administrador liga e desliga CEP, CNPJ, mapas, contatos e feriados.
+
+- **CEP e CNPJ**: o CEP completo preenche o endereço (ViaCEP); com um CNPJ válido aparece **Buscar dados do CNPJ**
+  no fornecedor, no cliente e nos dados da loja (BrasilAPI). Confira antes de salvar.
+- **Mapa e rota**: ícones ao lado do endereço abrem o Google Maps no navegador.
+- **Contatos**: o ícone na lista de clientes e de fornecedores baixa um cartão `.vcf`; **Utilitários, Contatos para o
+  celular** baixa vários. Sem CPF. Abra o arquivo no celular, ou importe-o no aplicativo de contatos.
+- **Feriados**: aparecem na Agenda. Os estaduais e municipais são cadastrados à mão, por empresa. Em **Feriados e
+  vencimentos** há a opção de passar o vencimento de contas novas para o próximo dia útil (começa desligada). A base
+  consultada inclui Carnaval e Corpus Christi, que não são feriados nacionais por lei: dá para desmarcar.
+- **Pacote para o contador**: em **Utilitários**, um `.zip` com as planilhas do mês da empresa atual. As notas do
+  sistema são simuladas, sem valor fiscal.
+
+As telas Contatos para o celular e Pacote para o contador começam só com o administrador.
+
+#### Avisos no Telegram
+
+1. No Telegram, procure **@BotFather**, mande `/newbot` e siga as perguntas (nome e um usuário terminado em `bot`).
+2. Ele responde com um **token**. Não mande esse token a ninguém, nem em conversas de suporte.
+3. Abra o seu bot no Telegram e mande qualquer mensagem, como "oi".
+4. No StoreBase, **Configurações, Avisos no Telegram**: cole o token, clique em **Encontrar minha conversa** e em
+   **Usar**.
+5. Escolha a hora e o que vai na mensagem, marque **Enviar para o Telegram**, **Salvar** e **Enviar um teste**.
+
+A mensagem não leva nomes de clientes nem de fornecedores, a menos que você marque. O token fica cifrado com a chave
+`.storebase/chat.chave`. Se o token vazar, gere outro no @BotFather com `/revoke`.
+
+#### Cópia do backup no Google Drive
+
+1. Instale o **Google Drive para computador** no computador do servidor e entre na sua conta.
+2. Crie uma pasta dentro do Drive, como `Backups StoreBase`.
+3. Em **Configurações, Backup automático, Segunda cópia**, informe o caminho dessa pasta.
+4. Recomendado: defina uma senha e anote-a fora do computador. Sem ela a cópia não abre.
+5. Clique em **Fazer backup agora** e confira no Drive se o arquivo chegou.
+
+Com senha, a cópia é um `.backup.zip`: abra com o [7-Zip](https://www.7-zip.org) e restaure o `.backup` de dentro com o
+`pg_restore`, como no item "Backup do banco".
 
 ### Chat entre funcionários
 
@@ -756,7 +797,14 @@ devolve `403`.
 - `GET /analise-clientes`, `POST /analise-clientes/juntar`, `POST /analise-clientes/diferentes`
 - `GET/PUT /localizacao/nomes`, `PUT /estoque/{id}/localizacao`
 - `GET/PUT /aparencia`
-- `GET/PUT /backup`, `POST /backup/executar` (só o administrador)
+- `GET/PUT /backup`, `PUT /backup/copia`, `POST /backup/executar` (só o administrador)
+
+### Integrações
+
+- `GET/PUT /integracoes`, `GET /consultas/cnpj/{cnpj}`
+- `GET /feriados`, `POST /feriados/atualizar`, `PUT /feriados/configuracao`, `POST /feriados/locais`, `DELETE /feriados/locais/{id}`
+- `GET /contatos/cliente/{id}`, `GET /contatos/fornecedor/{id}`, `GET /contatos/quantos`, `POST /contatos/exportar`, `POST /pacote-contador`
+- `GET/PUT /telegram`, `POST /telegram/conversas`, `GET /telegram/previa`, `POST /telegram/testar` (só o administrador)
 
 ### Vendas não finalizadas — `/vendas/espera`
 | Método | Rota | Descrição |

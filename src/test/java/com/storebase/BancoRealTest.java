@@ -12,6 +12,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import java.util.ArrayList;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
@@ -94,6 +95,7 @@ class BancoRealTest {
         propriedades.add("storebase.google.token-url", FORA::endereco);
         propriedades.add("storebase.google.api-url", FORA::endereco);
         propriedades.add("storebase.brasilapi.url", FORA::endereco);
+        propriedades.add("storebase.telegram.url", FORA::endereco);
         propriedades.add("storebase.brasilapi.ncm-minimo", () -> "1");
         String url = System.getenv("TESTE_DB_URL");
         propriedades.add("spring.datasource.url",
@@ -2053,6 +2055,113 @@ class BancoRealTest {
         assertEquals("30.00", jdbc.queryForObject("SELECT (valor - valor_pago)::text FROM conta_receber WHERE id = ?",
                 String.class, conta));
         chamar(HttpMethod.GET, "/vendas/999999/linha-do-tempo", null, 400);
+    }
+
+    @Test
+    @Order(40)
+    void integracoes(@TempDir Path pasta) throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        assertTrue(JsonPath.<Boolean>read(ler("/integracoes"), "$.cnpj"));
+
+        // CNPJ
+        String dados = ler("/consultas/cnpj/11222333000181");
+        assertEquals("ACME LTDA", JsonPath.read(dados, "$.razaoSocial"));
+        assertEquals("RUA DAS FLORES", JsonPath.read(dados, "$.logradouro"));
+        assertEquals("4106407", JsonPath.read(dados, "$.codigoIbge"));
+        assertEquals("", JsonPath.read(dados, "$.email"));
+        chamar(HttpMethod.GET, "/consultas/cnpj/11111111111111", null, 400);
+        alterar("/integracoes", "{\"cep\":true,\"cnpj\":false,\"mapas\":true,\"contatos\":true,\"feriados\":true}");
+        chamar(HttpMethod.GET, "/consultas/cnpj/11222333000181", null, 400);
+
+        // Feriados e vencimento: 1 de janeiro cadastrado vai para o dia util seguinte
+        int ano = LocalDate.now().getYear() + 1;
+        String calendario = chamar(HttpMethod.POST, "/feriados/atualizar", null, 200);
+        assertTrue(JsonPath.<List<Integer>>read(calendario, "$.anos").contains(ano));
+        LocalDate anoNovo = LocalDate.of(ano, 1, 1);
+        String conta = "{\"descricao\":\"Aluguel\",\"valor\":100,\"primeiroVencimento\":\"" + anoNovo + "\"}";
+        criar("/contas-pagar", conta);
+        assertEquals(anoNovo, vencimentoDaUltima()); // desligado de inicio
+        alterar("/feriados/configuracao", "{\"adiarVencimento\":true,\"carnaval\":true}");
+        LocalDate esperado = anoNovo.plusDays(1);
+        while (esperado.getDayOfWeek().getValue() > 5) {
+            esperado = esperado.plusDays(1);
+        }
+        criar("/contas-pagar", conta);
+        assertEquals(esperado, vencimentoDaUltima());
+        chamar(HttpMethod.POST, "/feriados/locais",
+                "{\"data\":\"" + esperado + "\",\"nome\":\"Padroeira\",\"todoAno\":true}", 200);
+        criar("/contas-pagar", conta);
+        assertTrue(vencimentoDaUltima().isAfter(esperado));
+        assertTrue(JsonPath.<List<String>>read(ler("/agenda?mes=" + ano + "-01"), "$.feriados[*].nome")
+                .contains("Padroeira"));
+
+        // Contatos: sem CPF e com registro
+        String vcard = chamar(HttpMethod.POST, "/contatos/exportar",
+                "{\"clientes\":true,\"fornecedores\":true,\"endereco\":true}", 200);
+        assertTrue(vcard.contains("BEGIN:VCARD"), vcard);
+        String cpf = jdbc.queryForObject("SELECT cpf FROM cliente ORDER BY id LIMIT 1", String.class);
+        assertTrue(!vcard.contains(cpf), vcard);
+        assertTrue(ler("/contatos/cliente/" + jdbc.queryForObject("SELECT MIN(id) FROM cliente", Integer.class))
+                .contains("END:VCARD"));
+
+        // Pacote do contador
+        var pacote = mvc.perform(request(HttpMethod.POST, "/pacote-contador").header(AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"mes\":\"" + YearMonth.now() + "\",\"nomes\":false,\"xml\":true}"))
+                .andReturn().getResponse();
+        assertEquals(200, pacote.getStatus(), () -> texto(pacote));
+        List<String> nomes = new ArrayList<>();
+        try (var zip = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(pacote.getContentAsByteArray()))) {
+            for (var item = zip.getNextEntry(); item != null; item = zip.getNextEntry()) {
+                nomes.add(item.getName());
+            }
+        }
+        assertTrue(nomes.containsAll(List.of("vendas.csv", "difal_por_uf.csv", "despesas.csv", "LEIA-ME.txt")), nomes.toString());
+        assertEquals(2, contar("exportacao"));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE entidade = 'EXPORTACAO'",
+                Integer.class));
+
+        // Telegram
+        String bot = "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+        chamar(HttpMethod.PUT, "/telegram", "{\"ligado\":true,\"token\":\"curto\",\"hora\":18}", 400);
+        assertEquals("123456789", JsonPath.read(chamar(HttpMethod.POST, "/telegram/conversas",
+                "{\"token\":\"" + bot + "\"}", 200), "$[0].id"));
+        alterar("/telegram", "{\"ligado\":true,\"token\":\"" + bot + "\",\"chatId\":\"123456789\",\"hora\":18,"
+                + "\"vendas\":true,\"contas\":true,\"estoque\":true,\"backup\":true,\"nomes\":false}");
+        assertTrue(!ler("/telegram").contains(bot));
+        assertTrue(!new String(jdbc.queryForObject("SELECT token FROM configuracao_telegram", byte[].class))
+                .contains("AAAA"));
+        chamar(HttpMethod.POST, "/telegram/testar", null, 200);
+        String resumo = FORA.enviadas.get(FORA.enviadas.size() - 1);
+        assertTrue(resumo.contains("Vendas:") && resumo.contains("A pagar:"), resumo);
+        String cliente = jdbc.queryForObject("SELECT nome FROM cliente ORDER BY id LIMIT 1", String.class);
+        assertTrue(!resumo.contains(cliente), resumo);
+
+        // Copia do backup com senha
+        Path principal = Files.createDirectory(pasta.resolve("principal"));
+        Path drive = Files.createDirectory(pasta.resolve("drive"));
+        alterar("/backup", "{\"ligado\":false,\"dias\":[\"MONDAY\"],\"hora\":\"12:00\",\"pasta\":\""
+                + principal.toString().replace("\\", "/") + "\",\"manter\":2}");
+        chamar(HttpMethod.PUT, "/backup/copia", "{\"pasta\":\"" + pasta.resolve("nao-existe") + "\"}", 400);
+        alterar("/backup/copia", "{\"pasta\":\"" + drive + "\",\"senha\":\"senha-da-copia\"}");
+        String situacao = chamar(HttpMethod.POST, "/backup/executar", null, 200);
+        assertTrue(JsonPath.<Boolean>read(situacao, "$.copia.temSenha"));
+        assertTrue(!situacao.contains("senha-da-copia"));
+        Path copia = Path.of(JsonPath.<String>read(situacao, "$.execucoes[0].copia"));
+        try (var zip = new net.lingala.zip4j.ZipFile(copia.toFile(), "senha-da-copia".toCharArray())) {
+            assertTrue(zip.isEncrypted());
+            zip.extractAll(pasta.resolve("aberta").toString());
+        }
+        String original = JsonPath.read(situacao, "$.execucoes[0].arquivo");
+        assertEquals(-1L, Files.mismatch(Path.of(original),
+                pasta.resolve("aberta").resolve(Path.of(original).getFileName())));
+        chamar(HttpMethod.GET, "/auditoria?page=0&size=50", null, 200);
+    }
+
+    private LocalDate vencimentoDaUltima() {
+        return jdbc.queryForObject("SELECT vencimento FROM conta_pagar ORDER BY id DESC LIMIT 1", LocalDate.class);
     }
 
     private void conferirChat() throws Exception {

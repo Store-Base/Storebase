@@ -27,15 +27,20 @@ export interface ExecucaoBackup {
   tamanho: number | null
   erro: string | null
   funcionario: string | null
+  /** O arquivo da segunda cópia, quando há pasta configurada. */
+  copia: string | null
+  copiaErro: string | null
 }
 
 export interface SituacaoBackup {
   configuracao: ConfiguracaoBackup
-  estado: 'DESLIGADO' | 'EM_DIA' | 'FALHOU' | 'ATRASADO'
+  estado: 'DESLIGADO' | 'EM_DIA' | 'FALHOU' | 'ATRASADO' | 'COPIA_FALHOU'
   /** O caminho completo no computador do servidor. */
   pasta: string
   ultimoSucesso: string | null
   proximo: string | null
   rodando: boolean
   execucoes: ExecucaoBackup[]
+  /** A segunda cópia. A senha nunca volta do servidor. */
+  copia: { pasta: string; temSenha: boolean }
 }

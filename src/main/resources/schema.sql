@@ -1358,3 +1358,36 @@ ALTER TABLE configuracao_nfe ADD COLUMN IF NOT EXISTS difal BOOLEAN NOT NULL DEF
 ALTER TABLE nfe ADD COLUMN IF NOT EXISTS uf_destino CHAR(2);
 ALTER TABLE nfe ADD COLUMN IF NOT EXISTS valor_difal DECIMAL(12,2) NOT NULL DEFAULT 0;
 ALTER TABLE nfe ADD COLUMN IF NOT EXISTS valor_fcp DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+-- M94 feature/feriados-empresa: os feriados estaduais e municipais de cada empresa, cadastrados a mao, e o que fazer
+-- com o vencimento que cai em dia sem banco. A funcao e usada em tudo o que gera um vencimento novo.
+CREATE TABLE IF NOT EXISTS feriado_local (
+    id SERIAL PRIMARY KEY,
+    data DATE NOT NULL,
+    nome VARCHAR(120) NOT NULL,
+    todo_ano BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE IF NOT EXISTS configuracao_feriados (
+    id INT PRIMARY KEY CHECK (id = 1),
+    adiar_vencimento BOOLEAN NOT NULL DEFAULT FALSE,
+    carnaval BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE OR REPLACE FUNCTION proximo_dia_util(dia DATE) RETURNS DATE LANGUAGE sql STABLE AS $$
+    SELECT CASE WHEN COALESCE((SELECT adiar_vencimento FROM configuracao_feriados), FALSE) THEN COALESCE(
+        (SELECT x::date FROM generate_series(dia::timestamp, dia::timestamp + INTERVAL '30 days', INTERVAL '1 day') AS x
+          WHERE EXTRACT(ISODOW FROM x) < 6
+            AND NOT EXISTS (SELECT 1 FROM feriado_nacional n WHERE n.data = x::date
+                AND (n.nome NOT IN ('Carnaval', 'Corpus Christi')
+                     OR COALESCE((SELECT carnaval FROM configuracao_feriados), TRUE)))
+            AND NOT EXISTS (SELECT 1 FROM feriado_local l WHERE l.data = x::date
+                OR (l.todo_ano AND l.data <= x::date AND to_char(l.data, 'MMDD') = to_char(x, 'MMDD')))
+          ORDER BY x LIMIT 1), dia) ELSE dia END
+$$;
+
+-- M95 feature/exportacoes: quem levou dados para fora do sistema (contatos e pacote do contador), para a Auditoria.
+CREATE TABLE IF NOT EXISTS exportacao (
+    id SERIAL PRIMARY KEY,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    feita_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    descricao VARCHAR(200) NOT NULL
+);

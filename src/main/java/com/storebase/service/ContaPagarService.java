@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import com.storebase.repository.DevolucaoFornecedorRepository;
+import com.storebase.repository.FeriadoRepository;
 import com.storebase.model.Baixa;
 import com.storebase.model.Caixa;
 import com.storebase.model.ContaPagar;
@@ -24,6 +25,9 @@ public class ContaPagarService {
 
     @Autowired
     private DevolucaoFornecedorRepository devolucaoRepository;
+
+    @Autowired
+    private FeriadoRepository feriados;
 
     @Autowired
     private ContaPagarRepository contaRepository;
@@ -70,7 +74,7 @@ public class ContaPagarService {
         LocalDate competencia = PlanoContaService.mes(conta.competencia());
         for (int i = 0; i < plano.valores().size(); i++) {
             int id = contaRepository.inserir(conta.fornecedorId(), null, descricao, i + 1, plano.valores().size(),
-                    plano.valores().get(i), plano.vencimento(i), funcionarioId);
+                    plano.valores().get(i), feriados.diaUtil(plano.vencimento(i)), funcionarioId);
             planoService.classificarContaPagar(id, conta.planoContaId(), competencia);
         }
     }

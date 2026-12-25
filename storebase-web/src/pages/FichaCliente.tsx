@@ -1,4 +1,4 @@
-import { HandCoins, MessageCircle, Pencil, ShoppingCart, Wallet } from 'lucide-react'
+import { Contact, HandCoins, MessageCircle, Pencil, ShoppingCart, Wallet } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -19,7 +19,10 @@ import {
   Vazio,
 } from '../components/ui'
 import { DetalheVendaModal } from '../components/vendas/DetalheVendaModal'
+import { LinksEndereco } from '../components/integracoes/LinksEndereco'
 import { useAcesso } from '../hooks/useAcesso'
+import { useIntegracoes } from '../hooks/useIntegracoes'
+import { baixarContato } from '../services/integracoes'
 import { useConsulta } from '../hooks/useConsulta'
 import { useFormasPagamento } from '../hooks/useFormasPagamento'
 import { useParametro } from '../hooks/useParametro'
@@ -99,6 +102,7 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
   const [observacoes, setObservacoes] = useState(cliente.observacoes ?? '')
   const [salvando, setSalvando] = useState(false)
   const whatsapp = numeroWhatsApp(cliente)
+  const integracoes = useIntegracoes()
   const abertas = contas?.filter((conta) => conta.saldo > 0 && !conta.cancelada)
 
   async function anotar() {
@@ -216,7 +220,12 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
             <p className="text-sm text-texto-suave">
               {[cliente.cpf && formatarDocumento(cliente.cpf), ...contato].filter(Boolean).join(' · ')}
             </p>
-            {cliente.endereco && <p className="text-sm text-texto-suave">{cliente.endereco}</p>}
+            {cliente.endereco && (
+              <p className="flex flex-wrap items-center gap-1 text-sm text-texto-suave">
+                {cliente.endereco}
+                {integracoes?.mapas && <LinksEndereco endereco={cliente.endereco} alvo={cliente.nome} />}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {cliente.ativo && pode('/vendas/nova') && (
@@ -234,6 +243,11 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
               >
                 <HandCoins aria-hidden className="size-4" /> Receber
               </Link>
+            )}
+            {integracoes?.contatos && (
+              <Botao variante="secundario" onClick={() => void baixarContato('cliente', cliente.id)}>
+                <Contact aria-hidden className="size-4" /> Salvar contato
+              </Botao>
             )}
             {whatsapp && (
               <a

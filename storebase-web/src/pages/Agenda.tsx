@@ -135,6 +135,7 @@ function Conteudo({ dados, mes, dia, hoje, aoEscolherDia, aoEditar, aoCriar, aoM
   )
   const tarefas = dados.tarefas.filter((tarefa) => !dia || tarefa.data === dia)
   const eventos = dados.eventos.filter((evento) => !dia || evento.data === dia)
+  const feriados = dados.feriados.filter((feriado) => !dia || feriado.data === dia)
   // As atrasadas do próprio dia escolhido já estão na lista dele.
   const atrasadas = dados.atrasadas.filter((tarefa) => tarefa.data !== dia)
 
@@ -153,7 +154,9 @@ function Conteudo({ dados, mes, dia, hoje, aoEscolherDia, aoEditar, aoCriar, aoM
           {dias.map((data) => {
             const abertas = dados.tarefas.filter((t) => t.data === data && !t.concluidaEm).length
             const contas = dados.eventos.filter((e) => e.data === data).length
+            const feriado = dados.feriados.filter((f) => f.data === data).map((f) => f.nome).join(', ')
             const resumo = [
+              feriado,
               abertas && `${abertas} ${abertas === 1 ? 'tarefa' : 'tarefas'}`,
               contas && `${contas} ${contas === 1 ? 'vencimento ou ordem' : 'vencimentos ou ordens'}`,
             ]
@@ -169,7 +172,7 @@ function Conteudo({ dados, mes, dia, hoje, aoEscolherDia, aoEditar, aoCriar, aoM
                 onClick={() => aoEscolherDia(dia === data ? null : data)}
                 className={`flex min-h-12 flex-col items-center justify-center rounded-md border ${
                   dia === data ? 'border-primaria bg-primaria text-white' : 'border-borda hover:bg-realce'
-                } ${data === hoje ? 'font-bold underline' : ''}`}
+                } ${data === hoje ? 'font-bold underline' : ''} ${feriado && dia !== data ? 'bg-aviso-fundo text-aviso-texto' : ''}`}
               >
                 {Number(data.slice(8))}
                 <span aria-hidden className="flex h-2 gap-1">
@@ -181,12 +184,24 @@ function Conteudo({ dados, mes, dia, hoje, aoEscolherDia, aoEditar, aoCriar, aoM
           })}
         </div>
         <p className="mt-3 text-xs text-texto-suave">
-          Ponto cheio: tarefa aberta. Ponto vazado: conta ou ordem de serviço. Clique no dia marcado para ver o mês
+          Dia colorido: feriado. Ponto cheio: tarefa aberta. Ponto vazado: conta ou ordem de serviço. Clique no dia marcado para ver o mês
           inteiro.
         </p>
       </Cartao>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
+        {feriados.length > 0 && (
+          <Cartao titulo={dia ? 'Feriado' : 'Feriados do mês'}>
+            <ul className="text-sm">
+              {feriados.map((feriado) => (
+                <li key={`${feriado.data}-${feriado.nome}`}>
+                  {formatarData(feriado.data)}: {feriado.nome}
+                  {feriado.local && ' (local)'}
+                </li>
+              ))}
+            </ul>
+          </Cartao>
+        )}
         {atrasadas.length > 0 && (
           <Cartao titulo={`Atrasadas (${atrasadas.length})`}>
             <Lista tarefas={atrasadas} aoEditar={aoEditar} aoMudar={aoMudar} />

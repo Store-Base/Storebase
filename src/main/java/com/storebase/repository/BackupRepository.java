@@ -28,7 +28,8 @@ public class BackupRepository {
     private static final RowMapper<Backup.Execucao> EXECUCAO = (rs, rowNum) -> new Backup.Execucao(rs.getInt("id"),
             rs.getObject("inicio", LocalDateTime.class), rs.getObject("fim", LocalDateTime.class),
             rs.getBoolean("sucesso"), rs.getBoolean("automatico"), rs.getString("arquivo"),
-            rs.getObject("tamanho", Long.class), rs.getString("erro"), rs.getString("funcionario"));
+            rs.getObject("tamanho", Long.class), rs.getString("erro"), rs.getString("funcionario"), rs.getString("copia"),
+            rs.getString("copia_erro"));
 
     private static final String EXECUCOES = "SELECT e.*, u.nome AS funcionario FROM execucao_backup e "
             + "LEFT JOIN usuario u ON u.id = e.usuario_id ";
@@ -62,6 +63,30 @@ public class BackupRepository {
 
     public List<Backup.Execucao> ultimas(int quantas) {
         return jdbcTemplate.query(EXECUCOES + "ORDER BY e.inicio DESC, e.id DESC LIMIT ?", EXECUCAO, quantas);
+    }
+
+    /** @param senha cifrada; nula, sem senha */
+    public record Copia(String pasta, byte[] senha) {
+    }
+
+    public Copia copia() {
+        return jdbcTemplate.query("SELECT copia_pasta, copia_senha FROM configuracao_backup WHERE id = 1",
+                (rs, rowNum) -> new Copia(rs.getString("copia_pasta"), rs.getBytes("copia_senha"))).stream()
+                .findFirst().orElse(new Copia("", null));
+    }
+
+    /** A linha e a do backup automatico: sem ela, nasce com o padrao, desligado. */
+    public void salvarCopia(String pasta, byte[] senha) {
+        if (buscar().isEmpty()) {
+            salvar(Backup.Configuracao.PADRAO, null);
+        }
+        jdbcTemplate.update("UPDATE configuracao_backup SET copia_pasta = ?, copia_senha = ? WHERE id = 1", pasta,
+                senha);
+    }
+
+    public void registrarCopia(int execucaoId, String copia, String erro) {
+        jdbcTemplate.update("UPDATE execucao_backup SET copia = ?, copia_erro = ? WHERE id = ?", copia, erro,
+                execucaoId);
     }
 
     public Optional<Backup.Execucao> ultimoSucesso() {

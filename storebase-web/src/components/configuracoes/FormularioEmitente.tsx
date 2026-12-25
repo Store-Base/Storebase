@@ -12,6 +12,7 @@ import {
   REGIMES,
 } from '../../utils/fiscal'
 import { formatarCep } from '../../utils/formatadores'
+import { BotaoCnpj } from '../integracoes/BotaoCnpj'
 import { Botao, Campo, Selecao } from '../ui'
 
 function valoresIniciais(emitente: Emitente | null) {
@@ -107,6 +108,20 @@ export function FormularioEmitente({ emitente }: { emitente: Emitente | null }) 
           value={valores.cnpj}
           onChange={(evento) => mudar({ cnpj: formatarDocumento(evento.target.value) })}
           erro={erros.cnpj}
+        />
+      </div>
+
+      <div className="empty:hidden sm:col-span-6">
+        <BotaoCnpj
+          documento={valores.cnpj}
+          aoEncontrar={(empresa) =>
+            setValores((atuais) => ({
+              ...atuais,
+              razaoSocial: empresa.razaoSocial.slice(0, 150) || atuais.razaoSocial,
+              uf: empresa.uf || atuais.uf,
+              codigoIbge: empresa.codigoIbge || atuais.codigoIbge,
+            }))
+          }
         />
       </div>
 

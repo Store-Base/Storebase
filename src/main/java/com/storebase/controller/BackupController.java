@@ -29,6 +29,15 @@ public class BackupController {
         return service.situacao();
     }
 
+    public record Copia(String pasta, String senha, boolean removerSenha) {
+    }
+
+    @PutMapping("/copia")
+    public Backup.Situacao salvarCopia(@RequestBody Copia copia) {
+        service.salvarCopia(copia.pasta(), copia.senha(), copia.removerSenha());
+        return service.situacao();
+    }
+
     @Operation(summary = "Faz o backup na hora")
     @PostMapping("/executar")
     public Backup.Situacao executar(Authentication usuario) {

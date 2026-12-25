@@ -11,6 +11,8 @@ import { Categorias } from '../pages/Categorias'
 import { CentralNotas } from '../pages/CentralNotas'
 import { DevolucoesFornecedor } from '../pages/DevolucoesFornecedor'
 import { Chat } from '../pages/Chat'
+import { ExportarContatos } from '../pages/ExportarContatos'
+import { PacoteContador } from '../pages/PacoteContador'
 import { AnaliseClientes } from '../pages/AnaliseClientes'
 import { Clientes } from '../pages/Clientes'
 import { FichaCliente } from '../pages/FichaCliente'
@@ -124,6 +126,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/atalhos': Atalhos,
   '/agenda': Agenda,
   '/chat': Chat,
+  '/contatos': ExportarContatos,
+  '/pacote-contador': PacoteContador,
   '/lixeira': Lixeira,
   '/backup': () => <Navigate to="/configuracoes#backup" replace />,
 }

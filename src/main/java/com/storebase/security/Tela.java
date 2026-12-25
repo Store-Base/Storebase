@@ -63,6 +63,8 @@ public enum Tela {
     AGENDA(null),
     QUADRO(null),
     CHAT(null),
+    EXPORTAR_CONTATOS(null),
+    PACOTE_CONTADOR(null),
     LIXEIRA(null);
 
     private final String cargoSugerido;

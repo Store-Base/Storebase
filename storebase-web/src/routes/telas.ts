@@ -409,6 +409,19 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Análise do cadastro',
   },
   {
+    caminho: '/contatos',
+    titulo: 'Contatos para o celular',
+    codigo: 'EXPORTAR_CONTATOS',
+    grupo: UTILITARIOS,
+    nomeNoGrupo: 'Contatos (vCard)',
+  },
+  {
+    caminho: '/pacote-contador',
+    titulo: 'Pacote para o contador',
+    codigo: 'PACOTE_CONTADOR',
+    grupo: UTILITARIOS,
+  },
+  {
     caminho: '/atalhos',
     titulo: 'Central de atalhos',
     codigo: 'ATALHOS',
