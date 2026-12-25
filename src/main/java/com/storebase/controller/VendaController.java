@@ -1,6 +1,7 @@
 package com.storebase.controller;
 
 import org.springframework.web.bind.annotation.PutMapping;
+import com.storebase.model.Cartao;
 import com.storebase.service.PlanoContaService;
 import com.storebase.model.PlanoContas.Classificacao;
 import com.storebase.util.Dinheiro;
@@ -144,6 +145,14 @@ public class VendaController {
             venda.setPagamentos(partes.stream().map(parte -> (Map<?, ?>) parte)
                     .map(parte -> new Venda.Pagamento((String) parte.get("formaPagamento"),
                             Dinheiro.ler(parte.get("valor"))))
+                    .toList());
+        }
+
+        if (body.get("cartoes") instanceof List<?> cartoes) {
+            venda.setCartoes(cartoes.stream().map(cartao -> (Map<?, ?>) cartao)
+                    .map(cartao -> new Cartao.Escolha((String) cartao.get("formaPagamento"),
+                            cartao.get("operadoraId") instanceof Number operadora ? operadora.intValue() : null,
+                            (String) cartao.get("bandeira")))
                     .toList());
         }
 

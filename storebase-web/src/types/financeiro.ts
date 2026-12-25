@@ -53,6 +53,8 @@ export interface Baixa {
 
 export interface BaixaEntrada {
   formaPagamento: string
+  /** Sem ela, vale a conta da forma de pagamento. */
+  contaBancariaId?: number | null
   /** Sem valor, paga o saldo. */
   itens: { contaId: number; valor?: number; juros?: number; desconto?: number }[]
 }

@@ -1675,3 +1675,180 @@ CREATE TABLE IF NOT EXISTS relatorio_montado (
     usuario_id INT NOT NULL REFERENCES usuario(id),
     compartilhado BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+-- M115 feature/contas-bancarias: as contas da empresa e para qual delas vai o dinheiro de cada forma de pagamento.
+CREATE TABLE IF NOT EXISTS conta_bancaria (
+    id SERIAL PRIMARY KEY,
+    apelido VARCHAR(60) NOT NULL,
+    tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('CORRENTE', 'POUPANCA', 'PAGAMENTO', 'APLICACAO')),
+    banco_codigo VARCHAR(10),
+    banco_nome VARCHAR(120),
+    agencia VARCHAR(20),
+    numero VARCHAR(30),
+    saldo_inicial DECIMAL(12,2) NOT NULL DEFAULT 0,
+    data_saldo DATE NOT NULL DEFAULT CURRENT_DATE,
+    cor VARCHAR(7) NOT NULL DEFAULT '#334155',
+    imagem TEXT,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_conta_bancaria_apelido ON conta_bancaria (LOWER(apelido));
+ALTER TABLE forma_pagamento ADD COLUMN IF NOT EXISTS conta_bancaria_id INT REFERENCES conta_bancaria(id);
+-- Nulo: ainda nao escolhido. Nas duas formas de cartao do sistema o tipo entra sozinho.
+ALTER TABLE forma_pagamento ADD COLUMN IF NOT EXISTS cartao VARCHAR(10) CHECK (cartao IN ('NAO', 'DEBITO', 'CREDITO'));
+UPDATE forma_pagamento SET cartao = 'CREDITO' WHERE codigo = 'CARTAO_CREDITO' AND cartao IS NULL;
+UPDATE forma_pagamento SET cartao = 'DEBITO' WHERE codigo = 'CARTAO_DEBITO' AND cartao IS NULL;
+ALTER TABLE baixa ADD COLUMN IF NOT EXISTS conta_bancaria_id INT REFERENCES conta_bancaria(id);
+-- A imagem que a empresa escolheu para uma bandeira, no lugar do desenho do sistema.
+CREATE TABLE IF NOT EXISTS imagem_bandeira (
+    bandeira VARCHAR(20) PRIMARY KEY,
+    imagem TEXT NOT NULL
+);
+
+-- M116 feature/maquininhas: a taxa e o prazo de cada operadora, e o que ela ainda vai depositar.
+CREATE TABLE IF NOT EXISTS operadora_cartao (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    conta_bancaria_id INT REFERENCES conta_bancaria(id),
+    padrao BOOLEAN NOT NULL DEFAULT FALSE,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_operadora_cartao_nome ON operadora_cartao (LOWER(nome));
+-- antecipado: o valor todo chega de uma vez depois do prazo; senao, uma parcela a cada prazo.
+CREATE TABLE IF NOT EXISTS taxa_cartao (
+    id SERIAL PRIMARY KEY,
+    operadora_id INT NOT NULL REFERENCES operadora_cartao(id) ON DELETE CASCADE,
+    modalidade VARCHAR(10) NOT NULL CHECK (modalidade IN ('DEBITO', 'CREDITO')),
+    bandeira VARCHAR(20),
+    parcelas_ate INT NOT NULL DEFAULT 1 CHECK (parcelas_ate BETWEEN 1 AND 24),
+    taxa DECIMAL(5,2) NOT NULL CHECK (taxa >= 0 AND taxa < 100),
+    prazo_dias INT NOT NULL CHECK (prazo_dias BETWEEN 0 AND 365),
+    antecipado BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_taxa_cartao ON taxa_cartao (operadora_id, modalidade, COALESCE(bandeira, ''), parcelas_ate);
+-- A maquininha e a bandeira escolhidas na venda.
+CREATE TABLE IF NOT EXISTS venda_cartao (
+    pedido_id INT NOT NULL REFERENCES pedido(id),
+    forma_pagamento VARCHAR(50) NOT NULL,
+    operadora_id INT NOT NULL REFERENCES operadora_cartao(id),
+    bandeira VARCHAR(20),
+    PRIMARY KEY (pedido_id, forma_pagamento)
+);
+-- Valor negativo e estorno, que a operadora desconta do que ainda vai pagar.
+CREATE TABLE IF NOT EXISTS recebivel_cartao (
+    id BIGSERIAL PRIMARY KEY,
+    operadora_id INT NOT NULL REFERENCES operadora_cartao(id),
+    bandeira VARCHAR(20),
+    modalidade VARCHAR(10) NOT NULL,
+    pedido_id INT REFERENCES pedido(id),
+    descricao VARCHAR(255) NOT NULL,
+    parcela INT NOT NULL,
+    parcelas INT NOT NULL,
+    data_venda DATE NOT NULL DEFAULT CURRENT_DATE,
+    data_prevista DATE NOT NULL,
+    valor_bruto DECIMAL(12,2) NOT NULL,
+    taxa DECIMAL(5,2) NOT NULL,
+    valor_taxa DECIMAL(12,2) NOT NULL,
+    recebido_em DATE,
+    cancelado_em TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_recebivel_cartao_pedido ON recebivel_cartao (pedido_id);
+
+-- M117 feature/extrato-bancario: o que entrou e saiu de cada conta (valor negativo sai) e o extrato importado do
+-- banco. Um item do extrato confere um ou mais movimentos.
+CREATE TABLE IF NOT EXISTS extrato_item (
+    id BIGSERIAL PRIMARY KEY,
+    conta_id INT NOT NULL REFERENCES conta_bancaria(id),
+    identificador VARCHAR(120) NOT NULL,
+    data DATE NOT NULL,
+    valor DECIMAL(12,2) NOT NULL,
+    historico VARCHAR(255) NOT NULL,
+    conciliado_em TIMESTAMP,
+    conciliado_por INT REFERENCES usuario(id),
+    ignorado BOOLEAN NOT NULL DEFAULT FALSE,
+    importado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (conta_id, identificador)
+);
+CREATE TABLE IF NOT EXISTS movimento_bancario (
+    id BIGSERIAL PRIMARY KEY,
+    conta_id INT NOT NULL REFERENCES conta_bancaria(id),
+    data DATE NOT NULL DEFAULT CURRENT_DATE,
+    valor DECIMAL(12,2) NOT NULL CHECK (valor <> 0),
+    tipo VARCHAR(20) NOT NULL,
+    descricao VARCHAR(255) NOT NULL,
+    forma_pagamento VARCHAR(50),
+    pedido_id INT REFERENCES pedido(id),
+    recebivel_id BIGINT REFERENCES recebivel_cartao(id),
+    transferencia BIGINT,
+    plano_conta_id INT REFERENCES plano_conta(id),
+    extrato_id BIGINT REFERENCES extrato_item(id),
+    -- Criado pela conciliacao: desfaze-la cancela o movimento.
+    do_extrato BOOLEAN NOT NULL DEFAULT FALSE,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    cancelado_em TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_movimento_bancario_conta ON movimento_bancario (conta_id, data);
+CREATE SEQUENCE IF NOT EXISTS transferencia_bancaria_seq;
+
+-- M118 feature/cartao-da-empresa: o cartao de credito da empresa, as compras e as parcelas de cada fatura. Fechar a
+-- fatura cria a conta a pagar; no DRE quem conta e a compra, para nao somar duas vezes.
+CREATE TABLE IF NOT EXISTS cartao_empresa (
+    id SERIAL PRIMARY KEY,
+    apelido VARCHAR(60) NOT NULL,
+    bandeira VARCHAR(20) NOT NULL,
+    banco_codigo VARCHAR(10),
+    banco_nome VARCHAR(120),
+    final_numero VARCHAR(4) CHECK (final_numero ~ '^[0-9]{4}$'),
+    limite DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (limite >= 0),
+    dia_fechamento INT NOT NULL CHECK (dia_fechamento BETWEEN 1 AND 31),
+    dia_vencimento INT NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31),
+    cor VARCHAR(7) NOT NULL DEFAULT '#1e3a8a',
+    imagem TEXT,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_cartao_empresa_apelido ON cartao_empresa (LOWER(apelido));
+CREATE TABLE IF NOT EXISTS compra_cartao (
+    id SERIAL PRIMARY KEY,
+    cartao_id INT NOT NULL REFERENCES cartao_empresa(id),
+    data DATE NOT NULL,
+    descricao VARCHAR(160) NOT NULL,
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
+    parcelas INT NOT NULL DEFAULT 1,
+    plano_conta_id INT REFERENCES plano_conta(id),
+    fornecedor_id INT REFERENCES fornecedor(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    cancelada_em TIMESTAMP
+);
+ALTER TABLE conta_pagar ADD COLUMN IF NOT EXISTS fatura_cartao BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS parcela_cartao (
+    id SERIAL PRIMARY KEY,
+    compra_id INT NOT NULL REFERENCES compra_cartao(id),
+    numero INT NOT NULL,
+    valor DECIMAL(12,2) NOT NULL,
+    fatura_mes DATE NOT NULL,
+    conta_pagar_id INT REFERENCES conta_pagar(id)
+);
+
+-- M119 feature/tipos-de-taxa: o tipo do plano de contas das taxas de cartao. So entra uma vez: depois de gravado,
+-- renomear ou trocar vale.
+ALTER TABLE configuracao_plano ADD COLUMN IF NOT EXISTS taxa_cartao INT REFERENCES plano_conta(id);
+INSERT INTO plano_conta (codigo, nome, grupo, pai_id)
+SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM plano_conta WHERE codigo = 307) THEN 307
+            ELSE (SELECT MAX(codigo) + 1 FROM plano_conta) END,
+       'Taxas de cartão', FALSE, (SELECT id FROM plano_conta WHERE codigo = 300 AND grupo)
+WHERE EXISTS (SELECT 1 FROM configuracao_plano WHERE taxa_cartao IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM plano_conta WHERE nome = 'Taxas de cartão');
+UPDATE configuracao_plano SET taxa_cartao = (SELECT id FROM plano_conta WHERE nome = 'Taxas de cartão' AND NOT grupo
+    ORDER BY id LIMIT 1) WHERE taxa_cartao IS NULL;
+
+-- O mes fechado tambem trava o banco, o cartao da empresa e as vendas no cartao. Receber um valor previsto continua
+-- livre: a data do recebimento e a do movimento.
+DROP TRIGGER IF EXISTS periodo_movimento_bancario ON movimento_bancario;
+CREATE TRIGGER periodo_movimento_bancario BEFORE INSERT OR UPDATE OR DELETE ON movimento_bancario FOR EACH ROW
+    EXECUTE FUNCTION travar_periodo('data', 'data,valor,conta_id,cancelado_em,plano_conta_id');
+DROP TRIGGER IF EXISTS periodo_recebivel_cartao ON recebivel_cartao;
+CREATE TRIGGER periodo_recebivel_cartao BEFORE INSERT OR UPDATE OR DELETE ON recebivel_cartao FOR EACH ROW
+    EXECUTE FUNCTION travar_periodo('data_venda', 'data_venda,valor_bruto,valor_taxa,cancelado_em');
+DROP TRIGGER IF EXISTS periodo_compra_cartao ON compra_cartao;
+CREATE TRIGGER periodo_compra_cartao BEFORE INSERT OR UPDATE OR DELETE ON compra_cartao FOR EACH ROW
+    EXECUTE FUNCTION travar_periodo('data', 'data,valor,cancelada_em,plano_conta_id');

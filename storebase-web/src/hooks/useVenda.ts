@@ -13,6 +13,7 @@ import { useAtalhos } from './useAtalhos'
 import { useAutorizacoes } from './useAutorizacoes'
 import { type ItemCarrinho, passaDoEstoque, useCarrinho } from './useCarrinho'
 import { useDesconto } from './useDesconto'
+import { useCartoes } from './useCartoes'
 import { useDivisao } from './useDivisao'
 import { useImpostosVenda } from './useImpostosVenda'
 import { usePagamento } from './usePagamento'
@@ -109,6 +110,9 @@ export function useVenda({
   const divisao = useDivisao(aCobrar, formaPagamento, parcelas)
   // O crédito que cobre tudo não deixa nada para dividir.
   const pagamentos = pagamento.soCredito ? undefined : divisao.pagamentos
+  const cartoes = useCartoes(
+    pagamento.soCredito ? [] : (pagamentos?.map((p) => p.formaPagamento) ?? [formaPagamento]),
+  )
   const codigosErrados = tributos.codigos?.itens.some(({ erro }) => erro) ?? false
   // A venda a prazo gera contas a receber, e precisa de quem vai pagar.
   const semDevedor =
@@ -201,6 +205,7 @@ export function useVenda({
         clienteId: cliente?.id ?? null,
         ...pagamento.condicao,
         pagamentos,
+        cartoes: cartoes.enviar,
         valorRecebido: divisao.valorRecebido,
         autorizacaoId: acimaDoLimite ? autorizacao?.id : undefined,
         creditoUsado: pagamento.creditoUsado,
@@ -319,6 +324,7 @@ export function useVenda({
     tributos,
     pagamento,
     divisao,
+    cartoes,
     total,
     tentou,
     semEstoque,

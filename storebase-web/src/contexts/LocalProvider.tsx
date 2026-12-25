@@ -5,9 +5,9 @@ import { listarMinhasEmpresas } from '../services/empresas'
 import { gravarSelecao, lerSelecao, SELECAO_PADRAO } from '../utils/selecao'
 import { LocalContext } from './LocalContext'
 
-function trocar(empresaId: number) {
+function trocar(empresaId: number, destino = '/dashboard') {
   gravarSelecao({ empresaId })
-  window.location.assign('/dashboard')
+  window.location.assign(destino)
 }
 
 /**

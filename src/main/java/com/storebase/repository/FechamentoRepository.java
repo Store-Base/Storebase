@@ -78,6 +78,14 @@ public class FechamentoRepository {
             UNION ALL
             SELECT 'C' || id, 'Caixa: ' || lower(tipo) || ' em ' || forma_pagamento, valor, 'Lançado', NULL,
                    data::date FROM caixa_movimento
+            UNION ALL
+            SELECT 'M' || id, 'Banco: ' || descricao, valor,
+                   CASE WHEN cancelado_em IS NULL THEN 'Lançado' ELSE 'Cancelado' END, plano_conta_id::text, data
+            FROM movimento_bancario
+            UNION ALL
+            SELECT 'K' || id, 'Cartão da empresa: ' || descricao, valor,
+                   CASE WHEN cancelada_em IS NULL THEN 'Ativa' ELSE 'Cancelada' END, plano_conta_id::text, data
+            FROM compra_cartao
             """;
 
     /** Todos os lancamentos do mes, como estao agora. */

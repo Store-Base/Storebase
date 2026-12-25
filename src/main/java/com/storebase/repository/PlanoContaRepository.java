@@ -63,8 +63,11 @@ public class PlanoContaRepository {
                 + "OR EXISTS (SELECT 1 FROM conta_pagar WHERE plano_conta_id = ?) "
                 + "OR EXISTS (SELECT 1 FROM despesa_fixa WHERE plano_conta_id = ?) "
                 + "OR EXISTS (SELECT 1 FROM forma_pagamento WHERE plano_conta_id = ?) "
-                + "OR EXISTS (SELECT 1 FROM dre_termo WHERE conta_id = ?)", Boolean.class,
-                id, id, id, id, id, id, id, id));
+                + "OR EXISTS (SELECT 1 FROM dre_termo WHERE conta_id = ?) "
+                + "OR EXISTS (SELECT 1 FROM compra_cartao WHERE plano_conta_id = ?) "
+                + "OR EXISTS (SELECT 1 FROM movimento_bancario WHERE plano_conta_id = ?) "
+                + "OR EXISTS (SELECT 1 FROM configuracao_plano WHERE taxa_cartao = ?)", Boolean.class,
+                id, id, id, id, id, id, id, id, id, id, id));
     }
 
     public Configuracao buscarConfiguracao() {

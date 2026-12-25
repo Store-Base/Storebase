@@ -277,6 +277,44 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Cadastre o que se paga todo mês, como aluguel. A conta do mês entra sozinha em Baixa a pagar.',
     ],
   },
+  '/contas-bancarias': {
+    finalidade: 'Saber quanto há em cada banco.',
+    passos: [
+      'Cadastre a conta com o saldo de um dia: dali em diante o sistema soma o que entrar e sair.',
+      'Em “Onde cai cada forma”, diga para qual conta vão o PIX e o boleto, e quais formas passam na maquininha.',
+      'Use “Transferir” para levar dinheiro do caixa ao banco ou mover entre contas.',
+      'Use “Lançamento” para tarifa, rendimento e o que mais não vier de venda nem de conta a pagar ou receber.',
+      'Clique no desenho da conta para ver o extrato.',
+    ],
+  },
+  '/conciliacao': {
+    finalidade: 'Conferir se o que o banco mostra é o que o sistema registrou.',
+    passos: [
+      'No site do banco, baixe o extrato no formato OFX e importe aqui, na conta certa.',
+      '“Conciliar os óbvios” confere o que tem um único par de mesmo valor e data próxima.',
+      'Nos demais, escolha o que corresponde; a soma precisa dar o valor do extrato.',
+      'O que só existe no banco, como tarifa, vira um lançamento ali mesmo.',
+      'Errou? “Desfazer” volta o item para pendente.',
+    ],
+  },
+  '/maquininhas': {
+    finalidade: 'Saber quanto cada operadora ainda vai depositar, já sem a taxa.',
+    passos: [
+      'Cadastre a maquininha com as taxas e prazos do seu contrato.',
+      'Em Contas bancárias, “Onde cai cada forma”, marque as formas que passam na maquininha.',
+      'Na venda, escolha a maquininha e a bandeira. Sem escolher, vale a padrão.',
+      'Quando o dinheiro cair, marque como recebido aqui ou pela Conciliação.',
+    ],
+  },
+  '/cartao-empresa': {
+    finalidade: 'Acompanhar as compras, a fatura e o vencimento do cartão da empresa.',
+    passos: [
+      'Cadastre o cartão com os dias de fechamento e vencimento. Informe só os 4 últimos números.',
+      'Lance cada compra em “Nova compra”, com o tipo dela para o DRE.',
+      'No dia do fechamento, feche a fatura: ela vira uma conta em Baixa a pagar.',
+      'A fatura não conta de novo no DRE, porque as compras já contaram.',
+    ],
+  },
   '/plano-contas': {
     finalidade: 'Organizar receitas e despesas para o DRE.',
     passos: [

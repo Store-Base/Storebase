@@ -1,9 +1,11 @@
 import { useId } from 'react'
 import type { Divisao } from '../../hooks/useDivisao'
 import type { Desconto } from '../../hooks/useDesconto'
+import type { Cartoes } from '../../hooks/useCartoes'
 import type { Pagamento } from '../../hooks/usePagamento'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Botao, CaixaMarcar, Campo, Selecao } from '../ui'
+import { CamposCartao } from './CamposCartao'
 import { CampoDesconto } from './CampoDesconto'
 import { PagamentoDividido } from './PagamentoDividido'
 
@@ -13,6 +15,7 @@ interface CamposPagamentoProps {
   mostrarErros: boolean
   /** Só na venda: o orçamento não divide nem dá troco. */
   divisao?: Divisao
+  cartoes?: Cartoes
 }
 
 export function CamposPagamento({
@@ -20,6 +23,7 @@ export function CamposPagamento({
   pagamento,
   mostrarErros,
   divisao,
+  cartoes,
 }: CamposPagamentoProps) {
   const {
     campos,
@@ -153,6 +157,12 @@ export function CamposPagamento({
             />
           )}
             </>
+          )}
+          {cartoes && (
+            <CamposCartao
+              cartoes={cartoes}
+              nomeForma={(codigo) => formas.find((f) => f.codigo === codigo)?.nome ?? codigo}
+            />
           )}
           {divisao && divisao.emDinheiro > 0 && (
             <>

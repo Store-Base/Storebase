@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AvisosDoSistema } from '../components/dashboard/AvisosDoSistema'
 import { CartaoAlertas } from '../components/dashboard/CartaoAlertas'
 import { CartaoMeta } from '../components/dashboard/CartaoMeta'
+import { CartaoSaldos } from '../components/dashboard/CartaoSaldos'
 import { DashboardAdministrador } from '../components/dashboard/DashboardAdministrador'
 import { DashboardEstoque } from '../components/dashboard/DashboardEstoque'
 import { DashboardVendedor } from '../components/dashboard/DashboardVendedor'
@@ -49,6 +50,7 @@ export default function Dashboard() {
       <AvisosDoSistema />
       <CartaoAlertas />
       <CartaoMeta />
+      <CartaoSaldos />
       <Painel />
       {atalhos.length > 0 && (
         <Cartao titulo="Ações rápidas">

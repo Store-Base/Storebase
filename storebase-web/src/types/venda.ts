@@ -98,6 +98,8 @@ export interface VendaEntrada {
   planoContaId?: number | null
   /** Com duas ou mais, a venda é à vista e cada parte entra na sua forma. */
   pagamentos?: PagamentoVenda[]
+  /** Maquininha e bandeira de cada forma no cartão. */
+  cartoes?: { formaPagamento: string; operadoraId: number; bandeira: string | null }[]
   valorRecebido?: number
   /** A senha do gerente para o desconto acima do limite. */
   autorizacaoId?: number

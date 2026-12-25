@@ -212,3 +212,10 @@ CREATE TABLE IF NOT EXISTS layout_lista (
     colunas VARCHAR(4000) NOT NULL,
     PRIMARY KEY (usuario_id, lista)
 );
+
+-- M120 feature/lista-de-bancos: copia local da lista de bancos da BrasilAPI, para escolher o banco pelo nome.
+CREATE TABLE IF NOT EXISTS banco (
+    codigo INT PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    nome_completo VARCHAR(200)
+);

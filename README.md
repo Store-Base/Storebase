@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 4.6.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 4.7.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -296,6 +296,18 @@ Retirar item e cancelar a venda ainda aberta são conferidos só pela tela, porq
 - **Tipos automáticos** (em Configurações): o tipo de cada lançamento quando ninguém escolhe outro, inclusive um por forma de pagamento.
 - **Despesas fixas**: a conta de cada mês é lançada até o mês atual quando o sistema abre Baixa a pagar, o DRE ou os alertas.
 - **DRE** (em Relatórios): pelo mês do faturamento (vendas no mês em que foram faturadas, contas pelo vencimento ou pelo mês escolhido) ou pelo que foi pago e recebido. É gerencial e não substitui o do contador. Sangrias e suprimentos do caixa não entram.
+
+### Contas bancárias, conciliação e cartões
+
+No menu **Bancos e cartões**. O sistema não se conecta ao banco: o extrato entra pelo arquivo OFX baixado no site dele.
+
+1. Em **Contas bancárias**, cadastre a conta com o saldo de um dia.
+2. Em **Onde cai cada forma**, diga para qual conta vão o PIX e o boleto, e quais formas passam na maquininha.
+3. Em **Maquininhas**, cadastre as taxas e prazos do seu contrato.
+4. Em **Conciliação bancária**, importe o OFX e confira.
+5. Em **Cartão da empresa**, lance as compras e feche a fatura, que vira conta a pagar.
+
+A lista de bancos vem da BrasilAPI (precisa de internet na primeira vez; sem ela, o nome pode ser digitado).
 
 ### Agenda, favoritos e Lixeira
 
@@ -906,6 +918,13 @@ devolve `403`.
 - `GET /feriados`, `POST /feriados/atualizar`, `PUT /feriados/configuracao`, `POST /feriados/locais`, `DELETE /feriados/locais/{id}`
 - `GET /contatos/cliente/{id}`, `GET /contatos/fornecedor/{id}`, `GET /contatos/quantos`, `POST /contatos/exportar`, `POST /pacote-contador`
 - `GET/PUT /telegram`, `POST /telegram/conversas`, `GET /telegram/previa`, `POST /telegram/testar` (só o administrador)
+
+### Bancos e cartões — `/contas-bancarias`, `/conciliacao`, `/maquininhas`, `/cartoes-empresa`
+
+Cada caminho pede a tela correspondente. Contas: cadastro, `/{id}/extrato`, lançamentos, `/transferencias`,
+`/destinos`, `/saldos` e `/bancos`. Conciliação: `/{contaId}/ofx` e `/itens/{id}` (conciliar, lançar, ignorar,
+desfazer). Maquininhas: cadastro, `/recebiveis` e `/bandeiras`. Cartão da empresa: cadastro, `/compras` e faturas.
+O detalhe está no Swagger.
 
 ### Vendas não finalizadas — `/vendas/espera`
 | Método | Rota | Descrição |
