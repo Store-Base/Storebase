@@ -64,11 +64,33 @@ public class DreRepository {
 
     private static final String PAGAR = "SELECT COALESCE(g.competencia, g.vencimento), " + TIPO_PAGAR
             + ", g.valor, 'PAGAR', g.id, g.descricao FROM conta_pagar g CROSS JOIN configuracao_plano c "
-            + "WHERE g.cancelada_em IS NULL AND g.entrada_id IS NULL AND " + TIPO_PAGAR + " <> c.compra_mercadoria ";
+            + "WHERE g.cancelada_em IS NULL AND g.entrada_id IS NULL AND NOT g.fatura_cartao AND " + TIPO_PAGAR
+            + " <> c.compra_mercadoria ";
 
     private static final String COMPRAS = "SELECT COALESCE(g.competencia, g.vencimento), " + TIPO_PAGAR
             + " AS conta_id, g.valor, 'PAGAR', g.id, g.descricao FROM conta_pagar g CROSS JOIN configuracao_plano c "
-            + "WHERE g.cancelada_em IS NULL AND (g.entrada_id IS NOT NULL OR " + TIPO_PAGAR + " = c.compra_mercadoria)";
+            + "WHERE g.cancelada_em IS NULL AND NOT g.fatura_cartao AND (g.entrada_id IS NOT NULL OR " + TIPO_PAGAR
+            + " = c.compra_mercadoria) UNION ALL " + compraNoCartao("=");
+
+    /** A compra no cartao da empresa conta na data dela; a fatura, que so a paga, fica fora. */
+    private static String compraNoCartao(String comparacao) {
+        String tipo = "COALESCE(k.plano_conta_id, c.conta_pagar)";
+        return "SELECT k.data, " + tipo + ", k.valor, 'CARTAO', k.id, k.descricao FROM compra_cartao k "
+                + "CROSS JOIN configuracao_plano c WHERE k.cancelada_em IS NULL AND " + tipo + " " + comparacao
+                + " c.compra_mercadoria ";
+    }
+
+    /** Lancado direto no banco, como tarifa ou rendimento. Sem tipo, entra em outras receitas ou despesas. */
+    private static final String BANCO = "SELECT m.data, COALESCE(m.plano_conta_id, CASE WHEN m.valor > 0 "
+            + "THEN c.conta_receber ELSE c.conta_pagar END), ABS(m.valor), 'BANCO', m.id::int, m.descricao "
+            + "FROM movimento_bancario m CROSS JOIN configuracao_plano c "
+            + "WHERE m.tipo = 'LANCAMENTO' AND m.cancelado_em IS NULL ";
+
+    private static String taxaDeCartao(String data) {
+        return "SELECT t." + data + ", COALESCE(c.taxa_cartao, c.conta_pagar), t.valor_taxa, 'MAQUININHA', t.id::int, "
+                + "t.descricao FROM recebivel_cartao t CROSS JOIN configuracao_plano c WHERE t.cancelado_em IS NULL "
+                + "AND t.valor_taxa <> 0 ";
+    }
 
     /** Juros e descontos das baixas, na data da baixa. */
     private static String ajuste(String tabela, String coluna, String campo, String tipo) {
@@ -84,7 +106,8 @@ public class DreRepository {
             ajuste("PAGAR", "conta_pagar", "desconto", "desconto_obtido"));
 
     private static final String POR_FATURAMENTO = String.join("UNION ALL ", VENDAS, DEVOLUCOES, CUSTO_VENDIDO,
-            CUSTO_DEVOLVIDO, RECEBER_AVULSAS, PAGAR, AJUSTES);
+            CUSTO_DEVOLVIDO, RECEBER_AVULSAS, PAGAR, AJUSTES, compraNoCartao("<>"), BANCO,
+            taxaDeCartao("data_venda"));
 
     /** Recebimentos: a venda com conta entra pela baixa; a avulsa, que nao tem conta, pela propria venda. */
     private static final String RECEBIDO = "SELECT b.data::date, CASE WHEN r.pedido_id IS NULL THEN " + TIPO_RECEBER
@@ -102,9 +125,18 @@ public class DreRepository {
 
     private static final String PAGO = "SELECT b.data::date, " + TIPO_PAGAR + ", b.valor, 'PAGAR', g.id, g.descricao "
             + "FROM baixa b JOIN conta_pagar g ON g.id = b.conta_pagar_id CROSS JOIN configuracao_plano c "
-            + "WHERE b.estornada_em IS NULL AND g.cancelada_em IS NULL AND b.forma_pagamento <> 'CREDITO_FORNECEDOR' ";
+            + "WHERE b.estornada_em IS NULL AND g.cancelada_em IS NULL AND b.forma_pagamento <> 'CREDITO_FORNECEDOR' "
+            + "AND NOT g.fatura_cartao ";
 
-    private static final String POR_PAGAMENTO = String.join("UNION ALL ", RECEBIDO, AVULSAS, DEVOLVIDO, PAGO, AJUSTES);
+    /** O pagamento da fatura dividido entre as compras dela, para cada uma cair no seu tipo. */
+    private static final String FATURA_PAGA = "SELECT b.data::date, COALESCE(k.plano_conta_id, c.conta_pagar), "
+            + "ROUND(b.valor * q.valor / g.valor, 2), 'CARTAO', k.id, k.descricao FROM baixa b "
+            + "JOIN conta_pagar g ON g.id = b.conta_pagar_id AND g.fatura_cartao "
+            + "JOIN parcela_cartao q ON q.conta_pagar_id = g.id JOIN compra_cartao k ON k.id = q.compra_id "
+            + "CROSS JOIN configuracao_plano c WHERE b.estornada_em IS NULL AND g.cancelada_em IS NULL ";
+
+    private static final String POR_PAGAMENTO = String.join("UNION ALL ", RECEBIDO, AVULSAS, DEVOLVIDO, PAGO, AJUSTES,
+            FATURA_PAGA, BANCO, taxaDeCartao("recebido_em"));
 
     public List<Lancamento> listar(LocalDate inicio, LocalDate fim, boolean porPagamento) {
         return consultar(porPagamento ? POR_PAGAMENTO : POR_FATURAMENTO, inicio, fim);

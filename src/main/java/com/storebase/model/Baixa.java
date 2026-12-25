@@ -19,7 +19,12 @@ public record Baixa(long id, int contaId, LocalDateTime data, BigDecimal valor, 
         return valor.add(juros).subtract(desconto);
     }
 
-    public record Pedido(String formaPagamento, List<Item> itens) {
+    /** @param contaBancariaId em qual conta entra ou de qual sai; nula, vale a da forma de pagamento */
+    public record Pedido(String formaPagamento, List<Item> itens, Integer contaBancariaId) {
+
+        public Pedido(String formaPagamento, List<Item> itens) {
+            this(formaPagamento, itens, null);
+        }
     }
 
     /** @param valor nulo paga o saldo inteiro */

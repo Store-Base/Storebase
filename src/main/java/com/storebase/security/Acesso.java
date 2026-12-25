@@ -11,6 +11,17 @@ public final class Acesso {
     public static final String TODOS = "isAuthenticated()";
 
     public static final String PRODUTOS = "hasAuthority('TELA_PRODUTOS')";
+    public static final String CONTAS_BANCARIAS = "hasAuthority('TELA_CONTAS_BANCARIAS')";
+    public static final String CONCILIACAO = "hasAuthority('TELA_CONCILIACAO')";
+    public static final String MAQUININHAS = "hasAuthority('TELA_MAQUININHAS')";
+    public static final String CARTAO_EMPRESA = "hasAuthority('TELA_CARTAO_EMPRESA')";
+    public static final String VENDAS_OU_MAQUININHAS = "hasAnyAuthority('TELA_VENDAS','TELA_MAQUININHAS')";
+    /** A lista das contas tambem serve a conciliacao e a maquininha. */
+    public static final String LER_CONTAS_BANCARIAS =
+            "hasAnyAuthority('TELA_CONTAS_BANCARIAS','TELA_CONCILIACAO','TELA_MAQUININHAS')";
+    public static final String ESCOLHER_CONTA = "hasAnyAuthority('TELA_CONTAS_BANCARIAS','TELA_CONCILIACAO',"
+            + "'TELA_MAQUININHAS','TELA_CONTAS_RECEBER','TELA_CONTAS_PAGAR')";
+    public static final String LER_BANCOS = "hasAnyAuthority('TELA_CONTAS_BANCARIAS','TELA_CARTAO_EMPRESA')";
     public static final String CATEGORIAS = "hasAuthority('TELA_CATEGORIAS')";
     public static final String CLIENTES = "hasAuthority('TELA_CLIENTES')";
     public static final String ANALISE_CLIENTES = "hasAuthority('TELA_ANALISE_CLIENTES')";

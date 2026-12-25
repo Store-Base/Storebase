@@ -3,6 +3,7 @@ package com.storebase.service;
 import com.storebase.model.Baixa;
 import com.storebase.model.Caixa;
 import com.storebase.model.ContaReceber;
+import com.storebase.repository.BancoRepository;
 import com.storebase.repository.FeriadoRepository;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.RegistroAuditoria.Entidade;
@@ -33,6 +34,12 @@ public class ContaReceberService {
 
     @Autowired
     private CaixaService caixaService;
+
+    @Autowired
+    private BancoService bancoService;
+
+    @Autowired
+    private BancoRepository bancoRepository;
 
     @Autowired
     private AuditoriaService auditoria;
@@ -108,6 +115,12 @@ public class ContaReceberService {
     @Transactional
     public void baixar(Baixa.Pedido pedido, int funcionarioId) {
         formaPagamentoService.validarBaixa(pedido.formaPagamento());
+        if (pedido.contaBancariaId() != null) {
+            if ("DINHEIRO".equals(pedido.formaPagamento())) {
+                throw new IllegalArgumentException("Dinheiro fica no caixa: não escolha conta bancária.");
+            }
+            bancoService.ativa(pedido.contaBancariaId());
+        }
         for (Baixa.Item item : Plano.conferirItens(pedido)) {
             ContaReceber conta = buscar(item.contaId());
             Baixa.Item baixa = Plano.completar(item, conta.saldo(), conta.descricao());
@@ -115,9 +128,12 @@ public class ContaReceberService {
                 throw new IllegalArgumentException("A conta \"" + conta.descricao() + "\" mudou. Atualize a lista.");
             }
             contaRepository.inserirBaixa(conta.id(), baixa, pedido.formaPagamento(), funcionarioId);
+            if (pedido.contaBancariaId() != null) {
+                bancoRepository.gravarContaDaUltimaBaixa("conta_receber_id", conta.id(), pedido.contaBancariaId());
+            }
             caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, pedido.formaPagamento(),
                     baixa.valor().add(baixa.juros()).subtract(baixa.desconto()), funcionarioId,
-                    conta.cliente() + ": " + conta.descricao());
+                    conta.cliente() + ": " + conta.descricao(), pedido.contaBancariaId());
         }
     }
 
@@ -140,7 +156,8 @@ public class ContaReceberService {
         contaRepository.desfazerPagamento(conta.id(), baixa.valor());
         auditoria.registrar(antes);
         caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, baixa.formaPagamento(), baixa.dinheiro().negate(),
-                funcionarioId, "Estorno: " + conta.cliente() + ", " + conta.descricao());
+                funcionarioId, "Estorno: " + conta.cliente() + ", " + conta.descricao(),
+                bancoRepository.contaDaBaixa(baixaId));
     }
 
     /** So o debito lancado a mao e sem nada recebido. */

@@ -32,6 +32,9 @@ public class Venda {
     private String canceladaPor;
     private String motivoCancelamento;
     private List<Pagamento> pagamentos = List.of(); // so na venda paga em mais de uma forma
+    /** Maquininha e bandeira de cada forma no cartao, escolhidas na venda. Nao volta pela API. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private List<Cartao.Escolha> cartoes = List.of();
     private BigDecimal valorRecebido; // dinheiro entregue pelo cliente; nulo quando nao informado
 
     /** Parte da venda paga numa forma. */
@@ -168,4 +171,12 @@ public class Venda {
 
     public Integer getPlanoContaId() { return planoContaId; }
     public void setPlanoContaId(Integer planoContaId) { this.planoContaId = planoContaId; }
+
+    public List<Cartao.Escolha> getCartoes() {
+        return cartoes;
+    }
+
+    public void setCartoes(List<Cartao.Escolha> cartoes) {
+        this.cartoes = cartoes;
+    }
 }

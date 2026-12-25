@@ -66,6 +66,11 @@ public class ContaPagarRepository {
                 + "ORDER BY p.vencimento, p.id FOR UPDATE OF p", MAPPER, entradaId);
     }
 
+    public boolean faturaDeCartao(int id) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM conta_pagar WHERE id = ? AND fatura_cartao)", Boolean.class, id));
+    }
+
     public void cancelar(int id) {
         jdbcTemplate.update("UPDATE conta_pagar SET cancelada_em = clock_timestamp() "
                 + "WHERE id = ? AND cancelada_em IS NULL", id);

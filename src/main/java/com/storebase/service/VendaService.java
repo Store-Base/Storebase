@@ -56,6 +56,9 @@ public class VendaService {
     private CaixaService caixaService;
 
     @Autowired
+    private MaquininhaService maquininhaService;
+
+    @Autowired
     private NfceRepository nfceRepository;
 
     @Autowired
@@ -198,6 +201,7 @@ public class VendaService {
         }
         tributosService.gravar(vendaId, tributos);
         faturar(venda);
+        maquininhaService.gravarEscolhas(vendaId, venda.getCartoes());
         caixaService.registrarVenda(venda);
     }
 

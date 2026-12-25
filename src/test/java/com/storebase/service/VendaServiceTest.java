@@ -58,6 +58,8 @@ class VendaServiceTest {
     @Mock
     private BloqueioService bloqueioService;
 
+    @Mock
+    private MaquininhaService maquininhaService;
     @InjectMocks
     private VendaService vendaService;
 

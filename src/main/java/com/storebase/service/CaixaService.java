@@ -45,6 +45,9 @@ public class CaixaService {
     @Autowired
     private BloqueioService bloqueioService;
 
+    @Autowired
+    private BancoService bancoService;
+
     public Optional<Caixa> buscarAberto() {
         return caixaRepository.buscarAberto().map(this::detalhar);
     }
@@ -158,11 +161,27 @@ public class CaixaService {
      * @param valor positivo quando o dinheiro entra e negativo quando sai
      */
     public void registrarBaixa(Tipo tipo, String forma, BigDecimal valor, int funcionarioId, String motivo) {
-        lancar(tipo, forma, Dinheiro.arredondar(valor), null, null, funcionarioId, TextoUtil.limitar(motivo, 255));
+        registrarBaixa(tipo, forma, valor, funcionarioId, motivo, null);
     }
 
+    /** @param contaBancariaId a conta escolhida na baixa; nula, vale a da forma de pagamento */
+    public void registrarBaixa(Tipo tipo, String forma, BigDecimal valor, int funcionarioId, String motivo,
+                               Integer contaBancariaId) {
+        String texto = TextoUtil.limitar(motivo, 255);
+        BigDecimal arredondado = Dinheiro.arredondar(valor);
+        bancoService.registrar(tipo, forma, arredondado, null, contaBancariaId, funcionarioId, texto);
+        guardarNoCaixa(tipo, forma, arredondado, null, null, funcionarioId, texto);
+    }
+
+    /** Todo dinheiro que entra ou sai: vai para a conta do banco, se a forma tem uma, e para o caixa aberto. */
     private void lancar(Tipo tipo, String forma, BigDecimal valor, Integer vendaId, Integer devolucaoId, int funcionarioId,
                         String motivo) {
+        bancoService.registrar(tipo, forma, valor, vendaId, null, funcionarioId, motivo);
+        guardarNoCaixa(tipo, forma, valor, vendaId, devolucaoId, funcionarioId, motivo);
+    }
+
+    private void guardarNoCaixa(Tipo tipo, String forma, BigDecimal valor, Integer vendaId, Integer devolucaoId,
+                                int funcionarioId, String motivo) {
         if (valor.signum() == 0) {
             return;
         }

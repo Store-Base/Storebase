@@ -1218,7 +1218,7 @@ class BancoRealTest {
 
         // O ponto de partida, que subir de novo nao repete.
         int contas = contar("plano_conta");
-        assertEquals(20, contas);
+        assertEquals(21, contas);
         subirDeNovo();
         assertEquals(contas, contar("plano_conta"));
         assertEquals(2, contar("dre_linha"));
@@ -2655,4 +2655,132 @@ class BancoRealTest {
                 + ",\"avisoPercentual\":80,\"vezesNormal\":2,\"avisoTelegram\":false}";
     }
 
+
+    @Test
+    @Order(102)
+    void contasBancariasConciliacaoECartoesDaVersao47() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        criar("/produtos", produto("V47-1", 100, "7891000470003"));
+        int produto = ultimo("produto");
+        jdbc.update("UPDATE produto SET quantidade_estoque = 50 WHERE id = ?", produto);
+        String itens = "\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":1}]";
+
+        int conta = JsonPath.read(criar("/contas-bancarias", "{\"apelido\":\"Principal 47\",\"tipo\":\"CORRENTE\","
+                + "\"saldoInicial\":1000,\"numero\":\"12345-6\"}"), "$.id");
+        int reserva = JsonPath.read(criar("/contas-bancarias", "{\"apelido\":\"Reserva 47\",\"tipo\":\"POUPANCA\"}"),
+                "$.id");
+        chamar(HttpMethod.POST, "/contas-bancarias", "{\"apelido\":\"principal 47\",\"tipo\":\"CORRENTE\"}", 400);
+        chamar(HttpMethod.PUT, "/contas-bancarias/destinos", "[{\"formaPagamento\":\"DINHEIRO\",\"contaId\":" + conta
+                + "}]", 400);
+        alterar("/contas-bancarias/destinos", "[{\"formaPagamento\":\"PIX\",\"contaId\":" + conta
+                + ",\"cartao\":\"NAO\"},{\"formaPagamento\":\"CARTAO_CREDITO\",\"contaId\":" + conta
+                + ",\"cartao\":\"CREDITO\"}]");
+        int maquininha = JsonPath.read(criar("/maquininhas", "{\"nome\":\"Maquininha 47\",\"contaBancariaId\":" + conta
+                + ",\"taxas\":[{\"modalidade\":\"CREDITO\",\"parcelasAte\":1,\"taxa\":2,\"prazoDias\":1},"
+                + "{\"modalidade\":\"CREDITO\",\"parcelasAte\":6,\"taxa\":5,\"prazoDias\":30}]}"), "$.id");
+
+        // PIX cai na conta; credito em 3x vira tres valores a receber com a taxa.
+        criar("/vendas", "{\"formaPagamento\":\"PIX\"," + itens + "}");
+        assertEquals(1100, saldo(conta), 0.001);
+        int cartao = JsonPath.read(criar("/vendas", "{\"formaPagamento\":\"CARTAO_CREDITO\",\"parcelas\":3,"
+                + "\"cartoes\":[{\"formaPagamento\":\"CARTAO_CREDITO\",\"operadoraId\":" + maquininha
+                + ",\"bandeira\":\"VISA\"}]," + itens + "}"), "$.id");
+        assertEquals(1100, saldo(conta), 0.001);
+        assertEquals(94.99, valor("SELECT SUM(valor_bruto - valor_taxa) FROM recebivel_cartao WHERE pedido_id = " + cartao),
+                0.001);
+        assertEquals(3.0, valor("SELECT COUNT(*) FROM recebivel_cartao WHERE bandeira = 'VISA' AND pedido_id = " + cartao),
+                0.001);
+        int desistiu = JsonPath.read(criar("/vendas", "{\"formaPagamento\":\"CARTAO_CREDITO\"," + itens + "}"), "$.id");
+        chamar(HttpMethod.POST, "/vendas/" + desistiu + "/cancelar", "{\"motivo\":\"erro\"}", 200);
+        assertEquals(0.0, valor("SELECT COUNT(*) FROM recebivel_cartao WHERE cancelado_em IS NULL AND pedido_id = "
+                + desistiu), 0.001);
+        int primeiro = jdbc.queryForObject("SELECT MIN(id) FROM recebivel_cartao WHERE pedido_id = ?", Integer.class,
+                cartao);
+        criar2Sem("/maquininhas/recebiveis/receber", "{\"ids\":[" + primeiro + "],\"data\":\"" + HOJE + "\"}");
+        double comCartao = saldo(conta);
+        assertTrue(comCartao > 1100, "o liquido entrou");
+        criar2Sem("/maquininhas/recebiveis/" + primeiro + "/desfazer", null);
+        assertEquals(1100, saldo(conta), 0.001);
+
+        // Transferencia nao muda o total.
+        criar("/contas-bancarias/transferencias", "{\"origem\":" + conta + ",\"destino\":" + reserva
+                + ",\"valor\":100,\"data\":\"" + HOJE + "\"}");
+        assertEquals(1000, saldo(conta), 0.001);
+        assertEquals(100, saldo(reserva), 0.001);
+        assertTrue(ler("/contas-bancarias/saldos").contains("Principal 47"));
+        ler("/contas-bancarias/opcoes");
+        ler("/maquininhas/opcoes");
+        ler("/maquininhas/recebiveis?" + PERIODO);
+        ler("/contas-bancarias/" + conta + "/extrato?" + PERIODO);
+
+        // Extrato OFX: o PIX confere sozinho, a tarifa vira lancamento, e importar de novo nao repete.
+        String data = HOJE.replace("-", "");
+        String ofx = "OFXHEADER:100\n<OFX><BANKTRANLIST><STMTTRN><TRNTYPE>CREDIT<DTPOSTED>" + data
+                + "120000[-3:BRT]<TRNAMT>100,00<FITID>A1<MEMO>PIX recebido</STMTTRN><STMTTRN><DTPOSTED>" + data
+                + "<TRNAMT>-7.50<FITID>A2<MEMO>Tarifa</STMTTRN></BANKTRANLIST></OFX>";
+        String arquivo = "{\"arquivo\":\"" + java.util.Base64.getEncoder().encodeToString(ofx.getBytes()) + "\"}";
+        String importado = chamar(HttpMethod.POST, "/conciliacao/" + conta + "/ofx", arquivo, 200);
+        assertEquals(2, JsonPath.<Integer>read(importado, "$.novos"));
+        importado = chamar(HttpMethod.POST, "/conciliacao/" + conta + "/ofx", arquivo, 200);
+        assertEquals(0, JsonPath.<Integer>read(importado, "$.novos"));
+        String feitos = chamar(HttpMethod.POST, "/conciliacao/" + conta + "/automaticos", null, 200);
+        assertEquals(1, JsonPath.<Integer>read(feitos, "$.conciliados"));
+        int tarifa = JsonPath.read(ler("/conciliacao/" + conta), "$.pendentes[0].item.id");
+        chamar(HttpMethod.POST, "/conciliacao/itens/" + tarifa + "/lancar", "{}", 204);
+        assertEquals(992.5, saldo(conta), 0.001);
+        chamar(HttpMethod.POST, "/conciliacao/itens/" + tarifa + "/desfazer", null, 204);
+        assertEquals(1000, saldo(conta), 0.001);
+        chamar(HttpMethod.POST, "/conciliacao/itens/" + tarifa + "/lancar", "{}", 204);
+
+        // Cartao da empresa: compra em duas, fatura vira conta a pagar e conta uma vez no DRE.
+        int hoje = LocalDate.now().getDayOfMonth();
+        int daEmpresa = JsonPath.read(criar("/cartoes-empresa", "{\"apelido\":\"Cartao 47\",\"bandeira\":\"ELO\","
+                + "\"finalNumero\":\"1234\",\"limite\":500,\"diaFechamento\":" + hoje + ",\"diaVencimento\":"
+                + hoje + "}"), "$.id");
+        chamar(HttpMethod.POST, "/cartoes-empresa", "{\"apelido\":\"X\",\"bandeira\":\"ELO\",\"diaFechamento\":1,"
+                + "\"diaVencimento\":1,\"finalNumero\":\"4111111111111111\"}", 400);
+        criar("/cartoes-empresa/compras", "{\"cartaoId\":" + daEmpresa + ",\"data\":\"" + HOJE
+                + "\",\"descricao\":\"Material 47\",\"valor\":90,\"parcelas\":2}");
+        int tipo = jdbc.queryForObject("SELECT conta_pagar FROM configuracao_plano", Integer.class);
+        String mes = YearMonth.now().toString();
+        String rota = "/dre/lancamentos?contaId=" + tipo + "&mes=" + mes;
+        assertEquals(List.of(90.0), JsonPath.read(ler(rota), "$[?(@.descricao=='Material 47')].valor"));
+        criar("/cartoes-empresa/" + daEmpresa + "/faturas/" + mes + "/fechar", null);
+        int fatura = ultimo("conta_pagar");
+        assertEquals(45.0, valor("SELECT valor FROM conta_pagar WHERE id = " + fatura), 0.001);
+        assertEquals(List.of(90.0), JsonPath.read(ler(rota), "$[?(@.descricao=='Material 47')].valor"));
+        assertTrue(!ler(rota).contains("Fatura do"));
+        chamar(HttpMethod.POST, "/contas-pagar/" + fatura + "/cancelar", null, 400);
+        double antes = saldo(conta);
+        criar("/contas-pagar/baixas", "{\"formaPagamento\":\"PIX\",\"contaBancariaId\":" + reserva
+                + ",\"itens\":[{\"contaId\":" + fatura + "}]}");
+        assertEquals(antes, saldo(conta), 0.001);
+        assertEquals(55, saldo(reserva), 0.001);
+        assertEquals(List.of(45.0), JsonPath.read(ler(rota + "&base=pagamento"), "$[?(@.descricao=='Material 47')].valor"));
+        chamar(HttpMethod.POST, "/cartoes-empresa/" + daEmpresa + "/faturas/" + fatura + "/reabrir", null, 400);
+        int baixa = ultimo("baixa");
+        chamar(HttpMethod.POST, "/contas-pagar/baixas/" + baixa + "/estornar", null, 2);
+        assertEquals(100, saldo(reserva), 0.001);
+        chamar(HttpMethod.POST, "/cartoes-empresa/" + daEmpresa + "/faturas/" + fatura + "/reabrir", null, 204);
+        ler("/cartoes-empresa");
+        ler("/cartoes-empresa/" + daEmpresa + "/faturas");
+        ler("/dre?de=" + mes + "&ate=" + mes);
+        ler("/dre?de=" + mes + "&ate=" + mes + "&base=pagamento");
+        ler("/fechamentos");
+
+        // Os outros testes esperam as formas sem conta.
+        jdbc.update("UPDATE forma_pagamento SET conta_bancaria_id = NULL");
+        jdbc.update("UPDATE operadora_cartao SET ativo = FALSE");
+        subirDeNovo();
+    }
+
+    private void criar2Sem(String rota, String corpo) throws Exception {
+        chamar(HttpMethod.POST, rota, corpo, 204);
+    }
+
+    private double saldo(int conta) throws Exception {
+        List<Number> saldos = JsonPath.read(ler("/contas-bancarias"), "$[?(@.id==" + conta + ")].saldo");
+        return saldos.get(0).doubleValue();
+    }
 }

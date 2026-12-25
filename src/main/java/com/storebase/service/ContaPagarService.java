@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.repository.BancoRepository;
 import com.storebase.repository.DevolucaoFornecedorRepository;
 import com.storebase.repository.FeriadoRepository;
 import com.storebase.model.Baixa;
@@ -40,6 +41,12 @@ public class ContaPagarService {
 
     @Autowired
     private CaixaService caixaService;
+
+    @Autowired
+    private BancoService bancoService;
+
+    @Autowired
+    private BancoRepository bancoRepository;
 
     @Autowired
     private AuditoriaService auditoria;
@@ -101,6 +108,12 @@ public class ContaPagarService {
     @Transactional
     public void baixar(Baixa.Pedido pedido, int funcionarioId) {
         formaPagamentoService.validarBaixa(pedido.formaPagamento());
+        if (pedido.contaBancariaId() != null) {
+            if ("DINHEIRO".equals(pedido.formaPagamento())) {
+                throw new IllegalArgumentException("Dinheiro fica no caixa: não escolha conta bancária.");
+            }
+            bancoService.ativa(pedido.contaBancariaId());
+        }
         for (Baixa.Item item : Plano.conferirItens(pedido)) {
             ContaPagar conta = buscar(item.contaId());
             Baixa.Item baixa = Plano.completar(item, conta.saldo(), conta.descricao());
@@ -108,9 +121,12 @@ public class ContaPagarService {
                 throw new IllegalArgumentException("A conta \"" + conta.descricao() + "\" mudou. Atualize a lista.");
             }
             contaRepository.inserirBaixa(conta.id(), baixa, pedido.formaPagamento(), funcionarioId);
+            if (pedido.contaBancariaId() != null) {
+                bancoRepository.gravarContaDaUltimaBaixa("conta_pagar_id", conta.id(), pedido.contaBancariaId());
+            }
             caixaService.registrarBaixa(Caixa.Tipo.PAGAMENTO, pedido.formaPagamento(),
                     baixa.valor().add(baixa.juros()).subtract(baixa.desconto()).negate(), funcionarioId,
-                    nome(conta));
+                    nome(conta), pedido.contaBancariaId());
         }
     }
 
@@ -130,7 +146,7 @@ public class ContaPagarService {
             return;
         }
         caixaService.registrarBaixa(Caixa.Tipo.PAGAMENTO, baixa.formaPagamento(), baixa.dinheiro(), funcionarioId,
-                "Estorno: " + nome(conta));
+                "Estorno: " + nome(conta), bancoRepository.contaDaBaixa(baixaId));
     }
 
     @Transactional
@@ -138,6 +154,10 @@ public class ContaPagarService {
         ContaPagar conta = buscar(id);
         if (conta.valorPago().signum() > 0) {
             throw new IllegalArgumentException("Esta conta já tem pagamento. Estorne as baixas antes.");
+        }
+        if (contaRepository.faturaDeCartao(id)) {
+            throw new IllegalArgumentException("Esta conta é a fatura de um cartão. Reabra a fatura na tela "
+                    + "Cartão da empresa.");
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONTA_PAGAR, id);
         contaRepository.cancelar(id);
