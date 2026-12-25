@@ -162,6 +162,7 @@ export function Auditoria() {
         />
       </div>
       <Tabela
+        ajustavel
         legenda="Registro de auditoria"
         colunas={COLUNAS}
         linhas={linhas}

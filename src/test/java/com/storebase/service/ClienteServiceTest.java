@@ -35,6 +35,9 @@ class ClienteServiceTest {
     private VendaRepository vendaRepository;
 
     @Mock
+    private com.storebase.repository.RelacionamentoRepository relacionamento;
+
+    @Mock
     private AuditoriaService auditoria;
 
     @InjectMocks

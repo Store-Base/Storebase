@@ -1,4 +1,4 @@
-function normalizar(texto: string): string {
+export function semAcentos(texto: string): string {
   return texto
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -14,8 +14,8 @@ export function combinaComBusca(
   id: number,
   textos: (string | null | undefined)[],
 ): boolean {
-  const procurado = normalizar(termo.trim())
+  const procurado = semAcentos(termo.trim())
   if (!procurado) return true
   if (/^\d+$/.test(procurado) && Number(procurado) === id) return true
-  return textos.some((texto) => texto && normalizar(texto).includes(procurado))
+  return textos.some((texto) => texto && semAcentos(texto).includes(procurado))
 }

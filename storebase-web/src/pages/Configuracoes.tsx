@@ -8,6 +8,7 @@ import { ConfiguracaoIntegracoes } from '../components/configuracoes/Configuraca
 import { ConfiguracaoTelegram } from '../components/configuracoes/ConfiguracaoTelegram'
 import { ConfiguracaoAparencia } from '../components/configuracoes/ConfiguracaoAparencia'
 import { ConfiguracaoBackup } from '../components/configuracoes/ConfiguracaoBackup'
+import { ConfiguracaoPreferencias } from '../components/configuracoes/ConfiguracaoPreferencias'
 import { ConfiguracaoLocalizacao } from '../components/configuracoes/ConfiguracaoLocalizacao'
 import { ConfiguracaoMotivosPerda } from '../components/configuracoes/ConfiguracaoMotivosPerda'
 import { ConfiguracaoAgenda } from '../components/configuracoes/ConfiguracaoAgenda'
@@ -108,6 +109,9 @@ export function Configuracoes() {
         <ResultadoConsulta consultar={buscarAlertaDeCusto}>
           {(inicial) => <ConfiguracaoAlertaCusto inicial={inicial} />}
         </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Preferências do cliente">
+        <ConfiguracaoPreferencias />
       </Cartao>
       <Cartao titulo="Localização dos produtos">
         <ResultadoConsulta consultar={buscarNomesLocalizacao}>

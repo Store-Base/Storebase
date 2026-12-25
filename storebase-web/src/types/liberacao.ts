@@ -16,6 +16,7 @@ export type TipoBloqueio =
   | 'INADIMPLENCIA'
   | 'LIMITE_CANCELAMENTOS'
   | 'LIMITE_DESCONTO'
+  | 'LIMITE_GRUPO'
   | 'LIMITE_SANGRIA'
 
 export interface Liberacao {

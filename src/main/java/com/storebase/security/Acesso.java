@@ -14,6 +14,10 @@ public final class Acesso {
     public static final String CATEGORIAS = "hasAuthority('TELA_CATEGORIAS')";
     public static final String CLIENTES = "hasAuthority('TELA_CLIENTES')";
     public static final String ANALISE_CLIENTES = "hasAuthority('TELA_ANALISE_CLIENTES')";
+    public static final String RELACIONAMENTO = "hasAuthority('TELA_RELACIONAMENTO')";
+    public static final String GRUPOS_CLIENTES = "hasAuthority('TELA_GRUPOS_CLIENTES')";
+    public static final String MONTADOR = "hasAuthority('TELA_RELATORIO_MONTADOR')";
+    public static final String EXPORTAR_DADOS = "hasAuthority('TELA_EXPORTAR_DADOS')";
     public static final String ORCAMENTOS = "hasAuthority('TELA_ORCAMENTOS')";
     public static final String VENDAS = "hasAuthority('TELA_VENDAS')";
     /** Registrar venda: pela Nova Venda ou pelo PDV. */
@@ -104,7 +108,7 @@ public final class Acesso {
     public static final String LER_PEDIDOS_COMPRA = PEDIDOS_COMPRA + " or " + ENTRADAS;
     public static final String LER_CLIENTES = CLIENTES + " or " + VENDER + " or " + ORCAMENTOS + " or " + DEVOLUCOES
             + " or " + LER_CONTAS_RECEBER
-            + " or " + ORDENS_SERVICO;
+            + " or " + ORDENS_SERVICO + " or " + GRUPOS_CLIENTES;
     public static final String LISTAR_VENDAS = VENDAS + " or " + DEVOLUCOES;
     /** A entrega da ordem de servico pode gerar uma venda: so com as duas telas. */
     public static final String ENTREGAR_ORDEM = ORDENS_SERVICO + " and " + VENDAS;

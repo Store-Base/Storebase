@@ -2536,6 +2536,115 @@ class BancoRealTest {
         subirDeNovo();
     }
 
+    @Test
+    @Order(101)
+    void clientesRelatoriosExportacaoEListasDaVersao461() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String dono = token;
+        criar("/funcionarios", "{\"nome\":\"Bia 461\",\"cargo\":\"VENDEDOR\",\"login\":\"bia461\","
+                + "\"senha\":\"senha-da-bia-461\",\"telas\":[\"VENDAS\",\"CLIENTES\",\"RELATORIO_MONTADOR\"]}");
+        int bia = ultimo("usuario");
+        jdbc.update("UPDATE usuario SET trocar_senha = FALSE WHERE id = ?", bia);
+        criar("/produtos", produto("V461-1", 100, "7891000461006"));
+        int produto = ultimo("produto");
+        jdbc.update("UPDATE produto SET quantidade_estoque = 50, custo = 1 WHERE id = ?", produto);
+        int tamanho = JsonPath.read(ler("/preferencias/campos"), "$[0].id");
+
+        String nascimento = java.time.LocalDate.now().minusYears(30).toString();
+        criar("/clientes", "{\"nome\":\"Ana 461\",\"cpf\":\"46146146129\",\"email\":\"a461@teste.com\","
+                + "\"dataNascimento\":\"" + nascimento + "\",\"preferencias\":[{\"campoId\":" + tamanho
+                + ",\"valor\":\"M\"}]}");
+        int ana = ultimo("cliente");
+        criar("/clientes", "{\"nome\":\"Rui 461\",\"cpf\":\"46100046156\",\"email\":\"r461@teste.com\"}");
+        int rui = ultimo("cliente");
+        String aberta = ler("/clientes/" + ana);
+        assertTrue(aberta.contains("\"valor\":\"M\"") && aberta.contains(nascimento), aberta);
+
+        // Grupo com limite em comum: a venda a prazo de um conta o que o outro deve.
+        int grupo = JsonPath.read(criar("/grupos-clientes", "{\"nome\":\"Familia 461\",\"limiteFiado\":150}"), "$.id");
+        chamar(HttpMethod.PUT, "/grupos-clientes/" + grupo + "/clientes/" + ana, null, 2);
+        chamar(HttpMethod.PUT, "/grupos-clientes/" + grupo + "/clientes/" + rui, null, 2);
+        jdbc.update("INSERT INTO forma_pagamento (codigo, nome, a_prazo) SELECT 'FIADO46', 'Fiado 46', TRUE "
+                + "WHERE NOT EXISTS (SELECT 1 FROM forma_pagamento WHERE codigo = 'FIADO46')");
+        String venda = "{\"clienteId\":%d,\"formaPagamento\":\"FIADO46\",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1}]}";
+        token = JsonPath.read(entrar("bia461", "senha-da-bia-461"), "$.token");
+        String vendedora = token;
+        criar("/vendas", venda.formatted(ana));
+        String recusa = chamar(HttpMethod.POST, "/vendas", venda.formatted(rui), 409);
+        assertEquals("Limite do grupo de clientes", JsonPath.read(recusa, "$.bloqueio.titulo"), recusa);
+        assertEquals("NOVO", JsonPath.read(ler("/relacionamento/clientes/" + ana), "$.perfil"));
+        chamar(HttpMethod.GET, "/relacionamento/sumidos", null, 403);
+
+        token = dono;
+        assertTrue(ler("/relacionamento/aniversariantes?dias=0").contains("Ana 461"));
+        assertTrue(ler("/relacionamento/perfis").contains("Ana 461"));
+        assertTrue(ler("/clientes?page=0&perfil=NOVO").contains("Ana 461"));
+        assertTrue(ler("/alertas").contains("ANIVERSARIOS"));
+        ler("/relacionamento/sumidos");
+        alterar("/relacionamento/configuracao", ler("/relacionamento/configuracao"));
+        assertEquals(2, JsonPath.<List<Object>>read(ler("/grupos-clientes"), "$[0].membros").size());
+
+        // Montador: cada fonte com todas as colunas, para o SQL de todas rodar no banco de verdade.
+        List<Map<String, Object>> fontes = JsonPath.read(ler("/montador/fontes"), "$");
+        assertEquals(6, fontes.size());
+        for (Map<String, Object> fonte : fontes) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, String>> colunas = (List<Map<String, String>>) fonte.get("colunas");
+            String chaves = colunas.stream().map(c -> "\"" + c.get("chave") + "\"")
+                    .collect(java.util.stream.Collectors.joining(","));
+            String base = "{\"fonte\":\"" + fonte.get("chave") + "\",\"de\":\"2000-01-01\",\"ate\":\"2100-01-01\",";
+            chamar(HttpMethod.POST, "/montador/executar", base + "\"colunas\":[" + chaves + "]}", 200);
+            for (Map<String, String> coluna : colunas) {
+                String valor = switch (coluna.get("tipo")) {
+                    case "DATA" -> "2020-01-01";
+                    case "TEXTO" -> "a";
+                    default -> "1";
+                };
+                String total = coluna.get("tipo").equals("NUMERO") || coluna.get("tipo").equals("DINHEIRO")
+                        ? ",\"totais\":[{\"coluna\":\"" + coluna.get("chave") + "\",\"funcao\":\"MEDIA\"}]" : "";
+                chamar(HttpMethod.POST, "/montador/executar", base + "\"agrupar\":[\"" + coluna.get("chave")
+                        + "\"],\"filtros\":[{\"coluna\":\"" + coluna.get("chave") + "\",\"operador\":\""
+                        + (coluna.get("tipo").equals("TEXTO") ? "CONTEM" : "ENTRE") + "\",\"valor\":\"" + valor
+                        + "\",\"ate\":\"" + valor + "\"}]" + total + "}", 200);
+            }
+        }
+        chamar(HttpMethod.POST, "/montador/executar",
+                "{\"fonte\":\"VENDAS\",\"colunas\":[\"1; DROP TABLE cliente\"]}", 400);
+        chamar(HttpMethod.POST, "/montador/salvos", "{\"nome\":\"Do dono\",\"definicao\":"
+                + "\"{\\\"fonte\\\":\\\"VENDAS\\\"}\",\"compartilhado\":true}", 201);
+        int salvo = ultimo("relatorio_montado");
+        token = vendedora;
+        // Sem o relatorio de vendas, o montador nao abre os dados de vendas.
+        chamar(HttpMethod.POST, "/montador/executar", "{\"fonte\":\"VENDAS\",\"colunas\":[\"numero\"]}", 403);
+        chamar(HttpMethod.DELETE, "/montador/salvos/" + salvo, null, 400);
+        chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"senha-da-bia-461\"}", 403);
+
+        // Exportacao: pede a senha, registra, e toda tabela do banco esta na lista do que sai ou do que fica.
+        token = dono;
+        chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"errada\"}", 400);
+        String tudo = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
+        assertTrue(tudo.contains("Ana 461") && !tudo.contains("$2a$") && !tudo.contains("\"senha\""));
+        List<String> tabelas = jdbc.queryForList("SELECT table_name FROM information_schema.tables "
+                + "WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'", String.class);
+        List<String> semDestino = tabelas.stream()
+                .filter(t -> !com.storebase.service.ExportarEmpresaService.DENTRO.containsKey(t)
+                        && !com.storebase.service.ExportarEmpresaService.FORA.contains(t))
+                .toList();
+        assertEquals(List.of(), semDestino, "tabela nova: decidir se entra na exportacao");
+
+        // Layout das listas: de cada pessoa.
+        alterar("/layout-listas", "{\"lista\":\"Clientes\",\"colunas\":\"[]\"}");
+        assertTrue(ler("/layout-listas").contains("Clientes"));
+        token = vendedora;
+        assertEquals("{}", ler("/layout-listas"));
+        token = dono;
+        chamar(HttpMethod.DELETE, "/layout-listas?lista=Clientes", null, 2);
+        assertEquals("{}", ler("/layout-listas"));
+        subirDeNovo();
+    }
+
     private void criar2(String rota, String corpo) throws Exception {
         chamar(HttpMethod.POST, rota, corpo, 200);
     }

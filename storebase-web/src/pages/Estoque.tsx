@@ -169,6 +169,7 @@ export function Estoque() {
         </div>
 
         <Tabela
+          ajustavel
           legenda="Posição do estoque"
           colunas={colunas}
           linhas={linhas}

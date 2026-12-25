@@ -4,6 +4,7 @@ import { FavoritosProvider } from '../../contexts/FavoritosProvider'
 import { AparenciaProvider } from '../../contexts/AparenciaProvider'
 import { AtalhosProvider } from '../../contexts/AtalhosProvider'
 import { FormasPagamentoProvider } from '../../contexts/FormasPagamentoProvider'
+import { LayoutListasProvider } from '../../contexts/LayoutListasProvider'
 import { LocalProvider } from '../../contexts/LocalProvider'
 import { RegimeCaixaProvider } from '../../contexts/RegimeCaixaProvider'
 import { TELAS } from '../../routes/telas'
@@ -47,6 +48,7 @@ export function Layout() {
   return (
     <Provedores>
       <FavoritosProvider>
+      <LayoutListasProvider>
       <div className="flex min-h-dvh">
         <title>{`${titulo} | StoreBase`}</title>
         <a
@@ -78,6 +80,7 @@ export function Layout() {
           </main>
         </div>
       </div>
+      </LayoutListasProvider>
       </FavoritosProvider>
     </Provedores>
   )

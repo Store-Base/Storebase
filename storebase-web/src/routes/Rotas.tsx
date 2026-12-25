@@ -17,6 +17,10 @@ import { PacoteContador } from '../pages/PacoteContador'
 import { AnaliseClientes } from '../pages/AnaliseClientes'
 import { Clientes } from '../pages/Clientes'
 import { FichaCliente } from '../pages/FichaCliente'
+import { ExportarDados } from '../pages/ExportarDados'
+import { GruposClientes } from '../pages/GruposClientes'
+import { Montador } from '../pages/Montador'
+import { Relacionamento } from '../pages/Relacionamento'
 import { Configuracoes } from '../pages/Configuracoes'
 import { ContasPagar } from '../pages/ContasPagar'
 import { ContasReceber } from '../pages/ContasReceber'
@@ -92,6 +96,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/clientes': Clientes,
   '/clientes/ficha': FichaCliente,
   '/clientes/analise': AnaliseClientes,
+  '/clientes/relacionamento': Relacionamento,
+  '/clientes/grupos': GruposClientes,
+  '/relatorios/montador': Montador,
+  '/exportar-dados': ExportarDados,
   '/fornecedores': Fornecedores,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,

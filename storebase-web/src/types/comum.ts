@@ -19,6 +19,8 @@ export interface FiltroPagina {
   page: number
   search?: string
   size?: number
+  /** Só na lista de clientes. */
+  perfil?: string
 }
 
 export type SituacaoEstoque = 'OK' | 'BAIXO' | 'CRITICO'

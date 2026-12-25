@@ -10,6 +10,8 @@ import com.storebase.security.Acesso;
 import com.storebase.repository.AcessoDadoRepository;
 import com.storebase.util.UsuarioAtual;
 import com.storebase.service.ClienteService;
+import com.storebase.service.RelacionamentoService;
+import com.storebase.model.PerfilCompra;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,6 +26,9 @@ public class ClienteController {
 
     @Autowired
     private ClienteService clienteService;
+
+    @Autowired
+    private RelacionamentoService relacionamentoService;
 
     @Autowired
     private FichaClienteService fichaService;
@@ -42,14 +47,18 @@ public class ClienteController {
     @PreAuthorize(Acesso.LER_CLIENTES)
     public Pagina<Cliente> listarPagina(@RequestParam(defaultValue = "0") int page,
                                         @RequestParam(defaultValue = "10") int size,
-                                        @RequestParam(defaultValue = "") String search) {
-        return clienteService.listarPagina(page, size, search);
+                                        @RequestParam(defaultValue = "") String search,
+                                        @RequestParam(required = false) PerfilCompra.Perfil perfil) {
+        return perfil == null ? clienteService.listarPagina(page, size, search)
+                : clienteService.listarPagina(page, size, search, relacionamentoService.idsDoPerfil(perfil));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize(Acesso.LER_CLIENTES)
     public ResponseEntity<Cliente> buscarPorId(@PathVariable int id) {
-        return ResponseEntity.ok(abrir(clienteService.buscarPorId(id), "Cadastro do cliente"));
+        Cliente cliente = clienteService.buscarPorId(id);
+        cliente.setPreferencias(relacionamentoService.preferencias(id));
+        return ResponseEntity.ok(abrir(cliente, "Cadastro do cliente"));
     }
 
     @GetMapping("/buscar")

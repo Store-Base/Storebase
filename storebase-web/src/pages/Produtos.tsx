@@ -186,6 +186,7 @@ export function Produtos() {
       </div>
 
       <Tabela
+        ajustavel
         legenda={inativos ? 'Produtos inativos' : 'Produtos ativos'}
         colunas={colunas}
         linhas={linhas}

@@ -151,6 +151,7 @@ function Notas() {
         </div>
       </div>
       <TabelaPaginada
+        ajustavel
         key={JSON.stringify(filtro)}
         legenda="Notas"
         colunas={colunas}

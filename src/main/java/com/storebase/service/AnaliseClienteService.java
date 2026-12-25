@@ -92,6 +92,7 @@ public class AnaliseClienteService {
             repository.trocarDocumentos(manter, remover, mantido.getCpf(), removido.getCpf());
         }
         repository.juntarObservacoes(manter, remover);
+        repository.juntarRelacionamento(manter, remover);
         repository.passarCredito(manter, remover);
         Map<String, Integer> movidos = repository.mover(manter, remover);
         clienteRepository.deletar(remover);

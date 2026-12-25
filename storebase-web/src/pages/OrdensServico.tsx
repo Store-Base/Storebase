@@ -175,6 +175,7 @@ export function OrdensServico() {
       </div>
 
       <TabelaPaginada
+        ajustavel
         key={`${busca} ${situacao}`}
         legenda="Ordens de serviço"
         colunas={colunas}

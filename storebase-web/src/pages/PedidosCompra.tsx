@@ -149,6 +149,7 @@ export function PedidosCompra() {
       </div>
 
       <TabelaPaginada
+        ajustavel
         key={busca}
         legenda="Pedidos de compra"
         colunas={colunas}

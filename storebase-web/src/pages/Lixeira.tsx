@@ -85,6 +85,7 @@ export function Lixeira() {
         />
       </div>
       <TabelaPaginada
+        ajustavel
         key={`${busca} ${tipo}`}
         legenda="Excluídos"
         colunas={colunas}

@@ -204,3 +204,11 @@ CREATE TABLE IF NOT EXISTS perfil_acesso (
     telas VARCHAR(2000) NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_perfil_acesso_nome ON perfil_acesso (LOWER(nome));
+
+-- M113 feature/layout-das-listas: colunas, ordem e largura de cada lista, por funcionario.
+CREATE TABLE IF NOT EXISTS layout_lista (
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    lista VARCHAR(80) NOT NULL,
+    colunas VARCHAR(4000) NOT NULL,
+    PRIMARY KEY (usuario_id, lista)
+);

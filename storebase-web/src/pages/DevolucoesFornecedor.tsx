@@ -131,6 +131,7 @@ function EscolhaEntrada({
         />
       </div>
       <TabelaPaginada
+        ajustavel
         key={busca}
         legenda="Entradas para devolver"
         colunas={colunas}
@@ -400,6 +401,7 @@ function Lista({
         </p>
       )}
       <TabelaPaginada
+        ajustavel
         key={busca}
         legenda="Devoluções a fornecedor"
         colunas={colunas}

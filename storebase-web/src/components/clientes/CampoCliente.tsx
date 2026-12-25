@@ -1,6 +1,7 @@
 import { formatarCodigo } from '../../utils/formatadores'
 import { Botao } from '../ui'
 import { BuscaCliente } from './BuscaCliente'
+import { ResumoCliente } from './ResumoCliente'
 
 export interface ClienteEscolhido {
   id: number
@@ -41,6 +42,7 @@ export function CampoCliente({ cliente, aoMudar, ...busca }: CampoClienteProps) 
       <Botao variante="discreto" onClick={() => aoMudar(null)}>
         Trocar cliente
       </Botao>
+      <ResumoCliente id={cliente.id} />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import com.storebase.model.ItemVenda;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.BloqueioRepository;
+import com.storebase.repository.RelacionamentoRepository;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.UsuarioAtual;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,9 @@ public class BloqueioService {
     private BloqueioRepository repository;
 
     @Autowired
+    private RelacionamentoRepository relacionamento;
+
+    @Autowired
     private FormaPagamentoService formaPagamentoService;
 
     public Bloqueio.Configuracao configuracao() {
@@ -51,6 +55,7 @@ public class BloqueioService {
                 && formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).isPresent()) {
             conferirInadimplencia(venda.getCliente().getId(), venda.getValorTotal(), regras, usuario,
                     "venda a prazo");
+            conferirGrupo(venda.getCliente().getId(), venda.getValorTotal(), usuario, "venda a prazo");
         }
         BigDecimal limite = limiteDe(usuario, regras).desconto();
         if (limite != null && venda.getDesconto().signum() > 0) {
@@ -68,6 +73,7 @@ public class BloqueioService {
     public void conferirAPrazo(int clienteId, BigDecimal valor, int usuario, String oQue) {
         if (!isento()) {
             conferirInadimplencia(clienteId, valor, configuracao(), usuario, oQue);
+            conferirGrupo(clienteId, valor, usuario, oQue);
         }
     }
 
@@ -168,6 +174,23 @@ public class BloqueioService {
                 repository.nomeDoCliente(clienteId) + " tem " + Dinheiro.formatar(vencido) + " vencidos há mais de "
                         + regras.toleranciaDias() + " dia(s). Só pode comprar à vista: esta " + oQue + " é de "
                         + Dinheiro.formatar(valor) + ".", valor, false);
+    }
+
+    /** A familia ou o grupo de empresas tem um limite em comum do que pode ficar devendo. */
+    private void conferirGrupo(int clienteId, BigDecimal valor, int usuario, String oQue) {
+        // A linha do grupo fica travada ate o fim: duas vendas ao mesmo tempo nao passam juntas do limite.
+        RelacionamentoRepository.LimiteGrupo grupo = relacionamento.travarLimite(clienteId).orElse(null);
+        if (grupo == null || grupo.limite() == null) {
+            return;
+        }
+        BigDecimal devido = relacionamento.devidoPeloGrupo(grupo.id());
+        if (devido.add(valor).compareTo(grupo.limite()) <= 0) {
+            return;
+        }
+        exigir(Tipo.LIMITE_GRUPO, usuario, "cliente:" + clienteId + "|" + Dinheiro.arredondar(valor), "O grupo "
+                + grupo.nome() + " deve " + Dinheiro.formatar(devido) + " e o limite é "
+                + Dinheiro.formatar(grupo.limite()) + ": esta " + oQue + " de " + Dinheiro.formatar(valor)
+                + " (" + repository.nomeDoCliente(clienteId) + ") passa dele.", valor, false);
     }
 
     private void exigir(Tipo tipo, int usuario, String chave, String descricao, BigDecimal valor, boolean soAviso) {

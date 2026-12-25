@@ -254,6 +254,7 @@ export function TelaDeBaixa({
         </div>
 
         <TabelaPaginada
+          ajustavel
           key={`${filtro}|${busca}`}
           legenda={lado === 'receber' ? 'Contas a receber' : 'Contas a pagar'}
           colunas={colunas}

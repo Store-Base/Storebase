@@ -14,7 +14,8 @@ public final class Bloqueio {
         INADIMPLENCIA("Cliente com conta vencida"),
         LIMITE_CANCELAMENTOS("Limite de cancelamentos do dia"),
         LIMITE_DESCONTO("Limite de desconto do dia"),
-        LIMITE_SANGRIA("Limite de sangria do dia");
+        LIMITE_SANGRIA("Limite de sangria do dia"),
+        LIMITE_GRUPO("Limite do grupo de clientes");
 
         private final String nome;
 
