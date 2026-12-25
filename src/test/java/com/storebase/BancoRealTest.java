@@ -2775,6 +2775,129 @@ class BancoRealTest {
         subirDeNovo();
     }
 
+    @Test
+    @Order(103)
+    void boletoCnabEquilibrioECentrosDaVersao48() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int conta = JsonPath.read(criar("/contas-bancarias", "{\"apelido\":\"Cobranca 48\",\"tipo\":\"CORRENTE\"}"),
+                "$.id");
+        int cliente = jdbc.queryForObject("SELECT MIN(id) FROM cliente WHERE ativo", Integer.class);
+        alterar("/boletos/configuracao", "{\"multa\":2,\"jurosMes\":3,\"desconto\":10,\"descontoDias\":2,"
+                + "\"instrucoes\":\"Teste\"}");
+        criar2Sem201("/contas-receber", "{\"clienteId\":" + cliente + ",\"descricao\":\"Debito 48\",\"valor\":300,"
+                + "\"parcelas\":3,\"primeiroVencimento\":\"" + LocalDate.now().plusDays(20) + "\"}");
+        List<Integer> parcelas = jdbc.queryForList("SELECT id FROM conta_receber WHERE descricao = 'Debito 48' "
+                + "ORDER BY parcela", Integer.class);
+        String emissao = "{\"contasReceber\":" + parcelas + ",\"contaBancariaId\":" + conta + "}";
+        List<Integer> boletos = JsonPath.read(criar("/boletos", emissao), "$.ids");
+        assertEquals(3, boletos.size());
+        chamar(HttpMethod.POST, "/boletos", emissao, 400);
+
+        // Em dia, com o desconto; baixa a mao cai na conta.
+        String lista = ler("/boletos");
+        assertEquals(List.of(90.0), JsonPath.read(lista, "$[?(@.id==" + boletos.get(0) + ")].aPagar"));
+        assertTrue(lista.contains("00000.00000"));
+        criar2Sem201("/boletos/" + boletos.get(0) + "/receber", "{}");
+        assertEquals(90, saldo(conta), 0.001);
+        chamar(HttpMethod.POST, "/boletos/" + boletos.get(0) + "/receber", "{}", 400);
+        int baixa = ultimo("baixa");
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + baixa + "/estornar", null, 204);
+        assertEquals(0, saldo(conta), 0.001);
+        assertEquals(List.of("ESTORNADO"), JsonPath.read(ler("/boletos"), "$[?(@.id==" + boletos.get(0)
+                + ")].situacao"));
+        int novo = JsonPath.<List<Integer>>read(criar("/boletos", "{\"contasReceber\":[" + parcelas.get(0)
+                + "],\"contaBancariaId\":" + conta + "}"), "$.ids").get(0);
+        chamar(HttpMethod.POST, "/boletos/" + novo + "/cancelar", null, 204);
+
+        // Vencido ha 10 dias: multa de 2% e juros de 3% ao mes por dia.
+        jdbc.update("UPDATE boleto SET vencimento = CURRENT_DATE - 10, desconto_ate = CURRENT_DATE - 12 WHERE id = ?",
+                boletos.get(1));
+        assertEquals(List.of(103.0), JsonPath.read(ler("/boletos"), "$[?(@.id==" + boletos.get(1) + ")].aPagar"));
+
+        // Remessa, banco simulado e retorno com baixa automatica.
+        String remessa = criar("/cnab/remessas", "{\"contaBancariaId\":" + conta + ",\"boletos\":[" + boletos.get(1)
+                + "," + boletos.get(2) + "]}");
+        int numero = JsonPath.read(remessa, "$.remessaId");
+        assertTrue(JsonPath.<String>read(remessa, "$.conteudo").lines().allMatch(l -> l.length() == 240));
+        chamar(HttpMethod.POST, "/cnab/remessas", "{\"contaBancariaId\":" + conta + ",\"boletos\":[" + boletos.get(1)
+                + "]}", 400);
+        String retorno = chamar(HttpMethod.POST, "/cnab/remessas/" + numero + "/retorno-simulado",
+                "{\"pagos\":[" + boletos.get(1) + "]}", 200);
+        String arquivo = "{\"conteudo\":\"" + JsonPath.<String>read(retorno, "$.conteudo").replace("\r\n", "\\r\\n")
+                + "\"}";
+        chamar(HttpMethod.POST, "/cnab/retornos", "{\"conteudo\":\"" + JsonPath.<String>read(remessa, "$.conteudo")
+                .replace("\r\n", "\\r\\n") + "\"}", 400);
+        String importado = chamar(HttpMethod.POST, "/cnab/retornos", arquivo, 200);
+        assertEquals(1, JsonPath.<Integer>read(importado, "$.baixados"));
+        assertEquals(103, saldo(conta), 0.001);
+        assertEquals(3.0, valor("SELECT juros FROM baixa WHERE conta_receber_id = " + parcelas.get(1)), 0.001);
+        importado = chamar(HttpMethod.POST, "/cnab/retornos", arquivo, 200);
+        assertEquals(0, JsonPath.<Integer>read(importado, "$.baixados"));
+        assertEquals(103, saldo(conta), 0.001);
+        ler("/cnab/remessas");
+        ler("/cnab/pendentes");
+        ler("/cnab/remessas/" + numero + "/arquivo");
+        ler("/cnab/remessas/" + numero + "/boletos");
+
+        // Ponto de equilibrio: fixos divididos pela margem.
+        String mes = YearMonth.now().toString();
+        String antes = ler("/dre/equilibrio?mes=" + mes);
+        double fixos = JsonPath.<Number>read(antes, "$.fixos").doubleValue();
+        criar("/contas-pagar", "{\"descricao\":\"Aluguel 48\",\"valor\":500,\"primeiroVencimento\":\"" + HOJE
+                + "\"}");
+        String depois = ler("/dre/equilibrio?mes=" + mes);
+        assertEquals(fixos + 500, JsonPath.<Number>read(depois, "$.fixos").doubleValue(), 0.001);
+        double receita = JsonPath.<Number>read(depois, "$.receita").doubleValue();
+        double variaveis = JsonPath.<Number>read(depois, "$.variaveis").doubleValue();
+        assertEquals((fixos + 500) * receita / (receita - variaveis),
+                JsonPath.<Number>read(depois, "$.pontoMensal").doubleValue(), 0.01);
+        String configuracao = ler("/dre/equilibrio/configuracao");
+        int tipo = jdbc.queryForObject("SELECT conta_pagar FROM configuracao_plano", Integer.class);
+        assertEquals(List.of("FIXA"), JsonPath.read(configuracao, "$.tipos[?(@.id==" + tipo + ")].automatico"));
+        alterar("/dre/equilibrio/configuracao", "{\"diasDeVenda\":20,\"tipos\":[{\"id\":" + tipo
+                + ",\"escolhido\":\"FORA\"}]}");
+        assertTrue(JsonPath.<Number>read(ler("/dre/equilibrio?mes=" + mes), "$.fixos").doubleValue() < fixos + 500);
+        alterar("/dre/equilibrio/configuracao", "{\"diasDeVenda\":26,\"tipos\":[{\"id\":" + tipo + "}]}");
+
+        // Rateio por centro.
+        int aluguel = ultimo("conta_pagar");
+        int veiculos = jdbc.queryForObject("SELECT id FROM grupo_centro WHERE nome = 'Veículos'", Integer.class);
+        int carro = JsonPath.read(criar("/centros-custo/itens", "{\"grupoId\":" + veiculos + ",\"nome\":\"Fiorino\"}"),
+                "$.id");
+        int moto = JsonPath.read(criar("/centros-custo/itens", "{\"grupoId\":" + veiculos + ",\"nome\":\"Moto\"}"),
+                "$.id");
+        String rota = "/centros-custo/rateios/PAGAR/" + aluguel;
+        chamar(HttpMethod.PUT, rota, "{\"partes\":[{\"centroId\":" + carro + ",\"percentual\":60},{\"centroId\":" + moto
+                + ",\"percentual\":60}]}", 400);
+        alterar(rota, "{\"partes\":[{\"centroId\":" + carro + ",\"percentual\":33.3333},{\"centroId\":" + moto
+                + ",\"percentual\":66.6667}]}");
+        // O vencimento vai para o dia util, que pode passar de amanha.
+        String doMes = "/centros-custo/relatorio?dataInicio=" + LocalDate.now().withDayOfMonth(1) + "&dataFim="
+                + YearMonth.now().plusMonths(1).atEndOfMonth();
+        String relatorio = ler(doMes);
+        assertEquals(List.of(166.67), JsonPath.read(relatorio, "$.totais[?(@.centroId==" + carro + ")].valor"));
+        assertEquals(List.of(333.33), JsonPath.read(relatorio, "$.totais[?(@.centroId==" + moto + ")].valor"));
+        chamar(HttpMethod.DELETE, "/centros-custo/itens/" + moto, null, 400);
+        chamar(HttpMethod.DELETE, "/centros-custo/grupos/" + veiculos, null, 400);
+
+        // O rateio da despesa fixa vale para as contas dela.
+        criar2Sem201("/despesas-fixas", "{\"descricao\":\"Seguro 48\",\"planoContaId\":" + tipo
+                + ",\"valor\":100,\"diaVencimento\":" + LocalDate.now().getDayOfMonth() + ",\"inicio\":\"" + mes
+                + "\",\"ativo\":true}");
+        int fixa = ultimo("despesa_fixa");
+        alterar("/centros-custo/rateios/FIXA/" + fixa, "{\"partes\":[{\"centroId\":" + carro + ",\"percentual\":100}]}");
+        assertEquals(List.of(266.67), JsonPath.read(ler(doMes),
+                "$.totais[?(@.centroId==" + carro + ")].valor"));
+        ler("/centros-custo");
+        ler("/auditoria?entidade=BOLETO");
+        subirDeNovo();
+    }
+
+    private void criar2Sem201(String rota, String corpo) throws Exception {
+        chamar(HttpMethod.POST, rota, corpo, 201);
+    }
+
     private void criar2Sem(String rota, String corpo) throws Exception {
         chamar(HttpMethod.POST, rota, corpo, 204);
     }

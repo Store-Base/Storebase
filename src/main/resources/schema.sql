@@ -1852,3 +1852,81 @@ CREATE TRIGGER periodo_recebivel_cartao BEFORE INSERT OR UPDATE OR DELETE ON rec
 DROP TRIGGER IF EXISTS periodo_compra_cartao ON compra_cartao;
 CREATE TRIGGER periodo_compra_cartao BEFORE INSERT OR UPDATE OR DELETE ON compra_cartao FOR EACH ROW
     EXECUTE FUNCTION travar_periodo('data', 'data,valor,cancelada_em,plano_conta_id');
+
+-- M121 feature/boleto-simulado: um boleto por parcela a receber, em um banco que nao existe. O codigo de barras e
+-- invalido de proposito e o papel sai marcado como simulacao.
+CREATE TABLE IF NOT EXISTS configuracao_boleto (
+    id INT PRIMARY KEY CHECK (id = 1),
+    multa DECIMAL(5,2) NOT NULL DEFAULT 2 CHECK (multa >= 0 AND multa <= 100),
+    juros_mes DECIMAL(5,2) NOT NULL DEFAULT 1 CHECK (juros_mes >= 0 AND juros_mes <= 100),
+    desconto DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (desconto >= 0 AND desconto < 100),
+    desconto_dias INT NOT NULL DEFAULT 0 CHECK (desconto_dias BETWEEN 0 AND 365),
+    instrucoes VARCHAR(500)
+);
+INSERT INTO configuracao_boleto (id) VALUES (1) ON CONFLICT DO NOTHING;
+CREATE SEQUENCE IF NOT EXISTS boleto_nosso_numero_seq;
+CREATE TABLE IF NOT EXISTS remessa_cnab (
+    id SERIAL PRIMARY KEY,
+    conta_bancaria_id INT NOT NULL REFERENCES conta_bancaria(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    arquivo TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS boleto (
+    id SERIAL PRIMARY KEY,
+    nosso_numero BIGINT NOT NULL UNIQUE DEFAULT nextval('boleto_nosso_numero_seq'),
+    conta_receber_id INT NOT NULL REFERENCES conta_receber(id),
+    conta_bancaria_id INT NOT NULL REFERENCES conta_bancaria(id),
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
+    vencimento DATE NOT NULL,
+    multa DECIMAL(5,2) NOT NULL,
+    juros_mes DECIMAL(5,2) NOT NULL,
+    desconto DECIMAL(5,2) NOT NULL,
+    desconto_ate DATE,
+    instrucoes VARCHAR(500),
+    emitido_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    cancelado_em TIMESTAMP,
+    pago_em TIMESTAMP,
+    baixa_id BIGINT REFERENCES baixa(id),
+    remessa_id INT REFERENCES remessa_cnab(id)
+);
+-- Uma parcela tem um boleto valendo por vez.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_boleto_aberto ON boleto (conta_receber_id)
+    WHERE cancelado_em IS NULL AND pago_em IS NULL;
+
+-- M122 feature/ponto-de-equilibrio: o comportamento de cada tipo do plano de contas. Nulo: o sistema decide.
+ALTER TABLE plano_conta ADD COLUMN IF NOT EXISTS comportamento VARCHAR(10)
+    CHECK (comportamento IN ('RECEITA', 'VARIAVEL', 'FIXA', 'FORA'));
+CREATE TABLE IF NOT EXISTS configuracao_equilibrio (
+    id INT PRIMARY KEY CHECK (id = 1),
+    dias_de_venda INT NOT NULL DEFAULT 26 CHECK (dias_de_venda BETWEEN 1 AND 31)
+);
+
+-- M123 feature/gastos-por-centro: veiculos, obras, setores e o que mais a empresa quiser acompanhar, com o rateio de
+-- cada despesa entre eles. O rateio nao muda o DRE.
+CREATE TABLE IF NOT EXISTS grupo_centro (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_grupo_centro_nome ON grupo_centro (LOWER(nome));
+CREATE TABLE IF NOT EXISTS centro_custo (
+    id SERIAL PRIMARY KEY,
+    grupo_id INT NOT NULL REFERENCES grupo_centro(id),
+    nome VARCHAR(80) NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_centro_custo_nome ON centro_custo (grupo_id, LOWER(nome));
+-- origem FIXA e o rateio padrao da despesa fixa: vale para as contas dela que nao tem o proprio.
+CREATE TABLE IF NOT EXISTS rateio_centro (
+    origem VARCHAR(6) NOT NULL CHECK (origem IN ('PAGAR', 'CARTAO', 'BANCO', 'FIXA')),
+    documento_id BIGINT NOT NULL,
+    centro_id INT NOT NULL REFERENCES centro_custo(id),
+    percentual DECIMAL(7,4) NOT NULL CHECK (percentual > 0 AND percentual <= 100),
+    PRIMARY KEY (origem, documento_id, centro_id)
+);
+-- Os tres grupos de partida entram uma vez so: apagados, nao voltam (a configuracao abaixo marca que ja entraram).
+INSERT INTO grupo_centro (nome)
+SELECT v.nome FROM (VALUES ('Veículos'), ('Obras'), ('Setores')) AS v (nome)
+WHERE NOT EXISTS (SELECT 1 FROM configuracao_equilibrio) AND NOT EXISTS (SELECT 1 FROM grupo_centro);
+INSERT INTO configuracao_equilibrio (id) VALUES (1) ON CONFLICT DO NOTHING;

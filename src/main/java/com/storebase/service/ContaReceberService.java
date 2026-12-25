@@ -122,19 +122,32 @@ public class ContaReceberService {
             bancoService.ativa(pedido.contaBancariaId());
         }
         for (Baixa.Item item : Plano.conferirItens(pedido)) {
-            ContaReceber conta = buscar(item.contaId());
-            Baixa.Item baixa = Plano.completar(item, conta.saldo(), conta.descricao());
-            if (contaRepository.pagar(conta.id(), baixa.valor()) == 0) {
-                throw new IllegalArgumentException("A conta \"" + conta.descricao() + "\" mudou. Atualize a lista.");
-            }
-            contaRepository.inserirBaixa(conta.id(), baixa, pedido.formaPagamento(), funcionarioId);
-            if (pedido.contaBancariaId() != null) {
-                bancoRepository.gravarContaDaUltimaBaixa("conta_receber_id", conta.id(), pedido.contaBancariaId());
-            }
-            caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, pedido.formaPagamento(),
-                    baixa.valor().add(baixa.juros()).subtract(baixa.desconto()), funcionarioId,
-                    conta.cliente() + ": " + conta.descricao(), pedido.contaBancariaId());
+            receber(item, pedido.formaPagamento(), pedido.contaBancariaId(), funcionarioId);
         }
+    }
+
+    /**
+     * Baixa de um boleto, manual ou pelo retorno. A forma e sempre BOLETO, mesmo que a empresa a tenha
+     * desativado para vendas novas. Roda na transacao de quem chama.
+     */
+    void receberBoleto(Baixa.Item item, int contaBancariaId, int funcionarioId) {
+        bancoService.ativa(contaBancariaId);
+        receber(item, "BOLETO", contaBancariaId, funcionarioId);
+    }
+
+    private void receber(Baixa.Item item, String forma, Integer contaBancariaId, int funcionarioId) {
+        ContaReceber conta = buscar(item.contaId());
+        Baixa.Item baixa = Plano.completar(item, conta.saldo(), conta.descricao());
+        if (contaRepository.pagar(conta.id(), baixa.valor()) == 0) {
+            throw new IllegalArgumentException("A conta \"" + conta.descricao() + "\" mudou. Atualize a lista.");
+        }
+        contaRepository.inserirBaixa(conta.id(), baixa, forma, funcionarioId);
+        if (contaBancariaId != null) {
+            bancoRepository.gravarContaDaUltimaBaixa("conta_receber_id", conta.id(), contaBancariaId);
+        }
+        caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, forma,
+                baixa.valor().add(baixa.juros()).subtract(baixa.desconto()), funcionarioId,
+                conta.cliente() + ": " + conta.descricao(), contaBancariaId);
     }
 
     /** Desfaz uma baixa lancada por engano: a conta volta a dever e o caixa devolve o valor. */
@@ -205,7 +218,7 @@ public class ContaReceberService {
         }
     }
 
-    private ContaReceber buscar(int id) {
+    ContaReceber buscar(int id) {
         return contaRepository.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Conta a receber não encontrada com id: " + id));
     }
