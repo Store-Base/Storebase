@@ -9,7 +9,7 @@ muda (M100 a M104). Esta atualização ainda é manual; a tela Atualização val
 
 ### Adicionado
 - Fechamento do mês, por empresa: vendas, devoluções, contas e caixa do período ficam só para consulta, com a trava no
-  banco. Reabrir pede senha e motivo, vai para a Auditoria e dá para ver o que mudou. A baixa de conta antiga continua.
+  banco. Só o administrador reabre, com senha e motivo; vai para a Auditoria e dá para ver o que mudou. A baixa de conta antiga continua.
 - Produção simples: receita com perda e outros custos, baixa da matéria-prima, entrada do produto final, custo
   calculado, preço sugerido e pedido de compra do que falta.
 - Unidades de compra no cadastro do produto, por fornecedor ou gerais, usadas na entrada, no pedido de compra e na venda.

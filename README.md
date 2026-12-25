@@ -429,7 +429,7 @@ endereço público. Os nomes das telas do Stripe e do Google podem mudar com o t
 ### Fechamento do mês, produção e unidades
 
 - **Fechamento do mês** (Pagar/Receber): fecha um mês já terminado, com o caixa fechado. O banco passa a recusar
-  alterações em vendas, devoluções, contas, baixas e movimentos de caixa daquele período. Reabrir pede senha e motivo.
+  alterações em vendas, devoluções, contas, baixas e movimentos de caixa daquele período. Só o administrador reabre, com senha e motivo.
 - **Produção** (Estoque): cadastre a receita e produza por lotes. O custo do produto final soma materiais e outros
   custos, divididos pelas unidades que renderam. Outros custos que também são lançados como conta a pagar aparecem duas
   vezes no DRE.
