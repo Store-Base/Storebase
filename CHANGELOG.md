@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.3] - 2026-12-25
+
+Integrações sem custo. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M90 a M95).
+
+### Adicionado
+- CEP preenchendo o endereço também no fornecedor; busca de dados pelo CNPJ no fornecedor, no cliente e na loja.
+- Mapa e rota no Google Maps a partir do endereço de clientes e fornecedores.
+- Contatos em vCard, um a um ou em massa, sem CPF.
+- Resumo diário e alerta de falha do backup no Telegram.
+- Segunda cópia do backup numa pasta do Google Drive, com senha opcional.
+- Pacote para o contador: planilhas do mês (vendas, notas, despesas) em um `.zip`.
+- Feriados nacionais (BrasilAPI) e locais na Agenda, com opção de passar vencimentos para o próximo dia útil.
+- Liga e desliga de cada integração em Configurações.
+- Telas novas Contatos para o celular e Pacote para o contador no acesso por funcionário (só o administrador as vê até serem marcadas).
+
 ## [v4.2] - 2026-12-24
 
 Versão fiscal, toda simulada. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M77 a M82).

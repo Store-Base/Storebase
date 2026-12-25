@@ -543,3 +543,22 @@ classDiagram
     NotionService --> CartoesSincronizados
     GoogleService --> CartoesSincronizados
 ```
+
+## Integrações (v4.3)
+
+```mermaid
+classDiagram
+    IntegracoesController --> IntegracoesService
+    IntegracoesController --> CnpjService
+    IntegracoesController --> FeriadoService
+    ExportacaoController --> ContatoService
+    ExportacaoController --> PacoteContadorService
+    TelegramController --> TelegramService
+    IntegracoesService --> IntegracoesRepository
+    FeriadoService --> FeriadoRepository
+    ContatoService --> ExportacaoRepository
+    PacoteContadorService --> ExportacaoRepository
+    TelegramService --> TelegramRepository
+    TelegramService --> ExportacaoRepository
+    TelegramService --> BackupService
+```

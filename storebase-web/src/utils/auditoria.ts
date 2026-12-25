@@ -262,8 +262,13 @@ const EM_REAIS = [
   'valor_pago',
 ]
 
-export function nomeCampo(campo: string): string {
-  return NOME_CAMPO[campo] ?? campo
+/** Coluna que em um tipo de registro quer dizer outra coisa. */
+const NOME_POR_TIPO: Partial<Record<EntidadeAuditoria, Record<string, string>>> = {
+  CONFIGURACAO_TELEGRAM: { vendas: 'Vendas do dia' },
+}
+
+export function nomeCampo(campo: string, entidade?: EntidadeAuditoria): string {
+  return (entidade && NOME_POR_TIPO[entidade]?.[campo]) ?? NOME_CAMPO[campo] ?? campo
 }
 
 export function formatarValorAuditoria(campo: string, valor: ValorAuditoria): string {

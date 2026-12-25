@@ -72,7 +72,7 @@ const COLUNAS: Coluna<RegistroAuditoria>[] = [
           : alteracoes
         ).map(({ campo, antes, depois }) => (
           <li key={campo}>
-            <strong>{nomeCampo(campo)}:</strong>{' '}
+            <strong>{nomeCampo(campo, entidade)}:</strong>{' '}
             {campo === 'senha' ? (
               'trocada'
             ) : EH_ACONTECIMENTO.includes(entidade) && antes == null ? (
