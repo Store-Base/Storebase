@@ -31,6 +31,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -225,6 +226,14 @@ public class BackupService {
         return situacao();
     }
 
+    /** Um backup novo para o teste de restauracao. A falha volta como mensagem. */
+    void fazerParaTeste(boolean automatico, Integer funcionarioId) {
+        String erro = executar(automatico, funcionarioId, LocalDateTime.now());
+        if (erro != null) {
+            throw new IllegalStateException("Não consegui fazer o backup para testar: " + erro);
+        }
+    }
+
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT5M")
     public void verificar() {
         try {
@@ -269,11 +278,14 @@ public class BackupService {
             prepararPasta(pasta);
             Path arquivo = pasta.resolve(PREFIXO + CARIMBO.format(inicio) + SUFIXO);
             parcial = pasta.resolve(arquivo.getFileName() + ".parcial");
-            programa.gerar(parcial);
+            Map<String, String> impressao = programa.gerar(parcial);
             // So ganha o nome final inteiro: um arquivo pela metade passaria por backup bom.
             Files.move(parcial, arquivo, StandardCopyOption.REPLACE_EXISTING);
             int execucao = repository.registrar(inicio, LocalDateTime.now(), true, automatico, arquivo.toString(),
                     Files.size(arquivo), null, funcionarioId);
+            if (impressao != null && !impressao.isEmpty()) {
+                repository.registrarImpressao(execucao, impressao);
+            }
             apagarAntigos(pasta, configuracao.manter(), PREFIXO + "*" + SUFIXO);
             copiar(execucao, arquivo, configuracao.manter());
             return null;

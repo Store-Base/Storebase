@@ -1,8 +1,10 @@
 package com.storebase.controller;
 
 import com.storebase.model.Backup;
+import com.storebase.model.TesteRestauracao;
 import com.storebase.security.Acesso;
 import com.storebase.service.BackupService;
+import com.storebase.service.TesteRestauracaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,6 +19,9 @@ public class BackupController {
 
     @Autowired
     private BackupService service;
+
+    @Autowired
+    private TesteRestauracaoService testes;
 
     @GetMapping
     public Backup.Situacao situacao() {
@@ -42,5 +47,25 @@ public class BackupController {
     @PostMapping("/executar")
     public Backup.Situacao executar(Authentication usuario) {
         return service.rodarAgora(Integer.parseInt(usuario.getName()));
+    }
+
+    @GetMapping("/teste")
+    public TesteRestauracao.Situacao teste() {
+        return testes.situacao();
+    }
+
+    public record Mensal(boolean mensal) {
+    }
+
+    @PutMapping("/teste")
+    public TesteRestauracao.Situacao salvarTeste(@RequestBody Mensal dados) {
+        testes.salvar(dados.mensal());
+        return testes.situacao();
+    }
+
+    @Operation(summary = "Restaura o ultimo backup num banco a parte e compara")
+    @PostMapping("/teste/executar")
+    public TesteRestauracao.Situacao testar(Authentication usuario) {
+        return testes.testar(false, Integer.parseInt(usuario.getName()));
     }
 }
