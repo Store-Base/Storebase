@@ -65,6 +65,9 @@ public enum Tela {
     CHAT(null),
     EXPORTAR_CONTATOS(null),
     PACOTE_CONTADOR(null),
+    API(null),
+    PLANILHAS(null),
+    COBRANCAS_STRIPE(null),
     LIXEIRA(null);
 
     private final String cargoSugerido;

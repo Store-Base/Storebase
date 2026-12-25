@@ -1391,3 +1391,44 @@ CREATE TABLE IF NOT EXISTS exportacao (
     feita_em TIMESTAMP NOT NULL DEFAULT NOW(),
     descricao VARCHAR(200) NOT NULL
 );
+
+-- M97 feature/google-planilhas: a planilha de cada empresa no Google, o que vai para ela e de quando em quando. O
+-- envio e so de ida. O token vai cifrado.
+CREATE TABLE IF NOT EXISTS planilha_google (
+    id INT PRIMARY KEY CHECK (id = 1),
+    token BYTEA,
+    planilha_id VARCHAR(100),
+    vendas BOOLEAN NOT NULL DEFAULT TRUE,
+    estoque BOOLEAN NOT NULL DEFAULT TRUE,
+    nomes BOOLEAN NOT NULL DEFAULT FALSE,
+    meses INT NOT NULL DEFAULT 12 CHECK (meses BETWEEN 1 AND 60),
+    frequencia VARCHAR(10) NOT NULL DEFAULT 'MANUAL' CHECK (frequencia IN ('MANUAL', 'HORA', 'DIA')),
+    hora INT NOT NULL DEFAULT 20 CHECK (hora BETWEEN 0 AND 23),
+    ultima_tentativa TIMESTAMP,
+    ultimo_envio TIMESTAMP,
+    ultimo_erro VARCHAR(500)
+);
+
+-- M98 feature/stripe-teste: cobranca por link no Stripe, so em modo de teste. A chave vai cifrada.
+CREATE TABLE IF NOT EXISTS configuracao_stripe (
+    id INT PRIMARY KEY CHECK (id = 1),
+    chave BYTEA,
+    ligado BOOLEAN NOT NULL DEFAULT FALSE,
+    forma_baixa VARCHAR(50) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cobranca_stripe (
+    id SERIAL PRIMARY KEY,
+    link_id VARCHAR(100),
+    url VARCHAR(500),
+    descricao VARCHAR(200) NOT NULL,
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
+    conta_receber_id INT REFERENCES conta_receber(id),
+    pedido_id INT REFERENCES pedido(id),
+    situacao VARCHAR(10) NOT NULL DEFAULT 'PENDENTE' CHECK (situacao IN ('PENDENTE', 'PAGA', 'CANCELADA')),
+    criada_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    paga_em TIMESTAMP,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    aviso VARCHAR(300)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS cobranca_stripe_conta_aberta ON cobranca_stripe (conta_receber_id)
+    WHERE situacao = 'PENDENTE';

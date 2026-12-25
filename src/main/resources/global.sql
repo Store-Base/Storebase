@@ -144,3 +144,51 @@ ALTER TABLE configuracao_backup ADD COLUMN IF NOT EXISTS copia_pasta VARCHAR(500
 ALTER TABLE configuracao_backup ADD COLUMN IF NOT EXISTS copia_senha BYTEA;
 ALTER TABLE execucao_backup ADD COLUMN IF NOT EXISTS copia VARCHAR(700);
 ALTER TABLE execucao_backup ADD COLUMN IF NOT EXISTS copia_erro VARCHAR(500);
+
+-- M96 feature/api-storebase: chaves de leitura para outros programas. Cada chave vale para uma empresa. So o resumo
+-- (SHA-256) e guardado: a chave aparece uma vez, na criacao.
+CREATE TABLE IF NOT EXISTS chave_api (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    empresa_id INT NOT NULL REFERENCES empresa(id),
+    prefixo VARCHAR(16) NOT NULL,
+    resumo CHAR(64) NOT NULL UNIQUE,
+    recursos VARCHAR(200) NOT NULL,
+    dados_pessoais BOOLEAN NOT NULL DEFAULT FALSE,
+    limite_minuto INT NOT NULL DEFAULT 60 CHECK (limite_minuto BETWEEN 1 AND 600),
+    criada_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    criada_por INT NOT NULL REFERENCES usuario(id),
+    cancelada_em TIMESTAMP,
+    cancelada_por INT REFERENCES usuario(id),
+    ultimo_uso TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS acesso_api (
+    id BIGSERIAL PRIMARY KEY,
+    chave_id INT NOT NULL REFERENCES chave_api(id) ON DELETE CASCADE,
+    quando TIMESTAMP NOT NULL DEFAULT NOW(),
+    caminho VARCHAR(300) NOT NULL,
+    status INT NOT NULL,
+    origem VARCHAR(60)
+);
+CREATE INDEX IF NOT EXISTS acesso_api_quando ON acesso_api (chave_id, quando DESC);
+
+-- M99 feature/teste-de-restauracao. A impressao e o numero de linhas e um resumo de cada tabela no momento do backup;
+-- o teste restaura o arquivo num banco a parte e compara.
+ALTER TABLE execucao_backup ADD COLUMN IF NOT EXISTS impressao TEXT;
+CREATE TABLE IF NOT EXISTS configuracao_teste_restauracao (
+    id INT PRIMARY KEY CHECK (id = 1),
+    mensal BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE IF NOT EXISTS teste_restauracao (
+    id SERIAL PRIMARY KEY,
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    sucesso BOOLEAN NOT NULL,
+    automatico BOOLEAN NOT NULL,
+    arquivo VARCHAR(700),
+    backup_de TIMESTAMP,
+    tabelas INT,
+    linhas BIGINT,
+    detalhe VARCHAR(1000) NOT NULL,
+    usuario_id INT REFERENCES usuario(id)
+);
