@@ -82,6 +82,12 @@ public class DashboardController {
         return dashboardRepository.getStatsEstoque();
     }
 
+    @GetMapping("/valor-estoque")
+    @PreAuthorize("hasRole('GERENTE_ESTOQUE')")
+    public List<Map<String, Object>> getValorDoEstoque() {
+        return dashboardRepository.getValorDoEstoque();
+    }
+
     /**
      * Id do funcionario autenticado, lido do subject do JWT. Nunca de parametro
      * da requisicao: isso impede um vendedor de ver o dashboard de um colega

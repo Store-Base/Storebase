@@ -2894,6 +2894,100 @@ class BancoRealTest {
         subirDeNovo();
     }
 
+    @Test
+    @Order(104)
+    void analisesDaVersao49() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String mes = YearMonth.now().toString();
+        String ano = String.valueOf(LocalDate.now().getYear());
+        String periodo = "dataInicio=" + LocalDate.now().minusDays(400) + "&dataFim=" + LocalDate.now().plusDays(1);
+        int vendas = jdbc.queryForObject("SELECT COUNT(*) FROM pedido WHERE cancelada_em IS NULL", Integer.class);
+        double liquido = valor("SELECT COALESCE(SUM(valor_total - valor_devolvido), 0) FROM pedido "
+                + "WHERE cancelada_em IS NULL");
+
+        // As vendas explicadas somam o mesmo que os totais, e as formas de pagamento tambem.
+        String explicacao = ler("/relatorios/explicacao?origem=DASHBOARD&" + periodo);
+        assertEquals(vendas, JsonPath.<List<Integer>>read(explicacao, "$[*].id").size());
+        assertEquals(liquido, somar(explicacao, "$[*].total") - somar(explicacao, "$[*].devolvido"), 0.001);
+        String relatorio = ler("/relatorios/vendas?" + periodo);
+        double porForma = 0;
+        for (String forma : JsonPath.<List<String>>read(relatorio, "$.pagamentos[*].chave")) {
+            porForma += somar(ler("/relatorios/explicacao?origem=VENDAS&forma=" + forma + "&" + periodo),
+                    "$[*].valorRateado");
+        }
+        assertEquals(liquido, porForma, 0.001);
+        int produto = JsonPath.read(relatorio, "$.produtos[0].id");
+        assertEquals(JsonPath.<Number>read(relatorio, "$.produtos[0].total").doubleValue(),
+                somar(ler("/relatorios/explicacao?origem=CURVA_ABC&produtoId=" + produto + "&" + periodo),
+                        "$[*].valorRateado"), 0.001);
+        ler("/relatorios/produtos?" + periodo);
+
+        String horarios = ler("/relatorios/horarios?" + periodo);
+        assertEquals(vendas, (int) somar(horarios, "$[*].quantidade"));
+        int dia = JsonPath.read(horarios, "$[0].dia");
+        int hora = JsonPath.read(horarios, "$[0].hora");
+        assertEquals((int) JsonPath.read(horarios, "$[0].quantidade"), JsonPath.<List<Integer>>read(
+                ler("/relatorios/explicacao?origem=HORARIOS&dia=" + dia + "&hora=" + hora + "&" + periodo),
+                "$[*].id").size());
+        ler("/relatorios/retrospectiva?ano=" + ano);
+        chamar(HttpMethod.GET, "/relatorios/retrospectiva?ano=1999", null, 400);
+        ler("/dre?de=" + mes + "&ate=" + mes);
+
+        // Previsao de falta: 60 unidades em 30 dias, 2 por dia, com 10 em estoque e 5 dias de entrega.
+        int fornecedor = jdbc.queryForObject("INSERT INTO fornecedor (nome, documento) VALUES ('Distribuidora 49', "
+                + "'49000000000149') RETURNING id", Integer.class);
+        int lapis = jdbc.queryForObject("INSERT INTO produto (nome, codigo, preco_venda, custo, quantidade_estoque, "
+                + "estoque_minimo) VALUES ('Lapis 49', 'L49', 2, 1, 10, 4) RETURNING id", Integer.class);
+        for (int dias : new int[] {29, 20, 10}) {
+            jdbc.update("INSERT INTO movimentacao_estoque (produto_id, data, tipo, quantidade, saldo) VALUES (?, "
+                    + "CURRENT_DATE - ?::int, 'VENDA', -20, 0)", lapis, dias);
+        }
+        for (int i = 1; i <= 3; i++) {
+            int entrada = jdbc.queryForObject("INSERT INTO entrada_nota (numero, fornecedor, fornecedor_id, "
+                    + "data_entrada, valor_total, usuario_id) VALUES ('49-' || ?, 'Distribuidora 49', ?, CURRENT_DATE - ?::int, ?, "
+                    + "(SELECT id FROM usuario WHERE login = 'dono')) RETURNING id", Integer.class,
+                    i, fornecedor, 40 - i * 10, 10 * (9 + i));
+            jdbc.update("INSERT INTO item_entrada_nota (entrada_id, produto_id, quantidade, valor_total) VALUES "
+                    + "(?, ?, 10, ?)", entrada, lapis, 10 * (9 + i));
+        }
+        chamar(HttpMethod.PUT, "/previsao-falta/fornecedores/" + fornecedor + "/prazo", "{\"dias\":5}", 204);
+        String previsao = ler("/previsao-falta?periodo=90&cobertura=30&prazo=7");
+        String filtro = "$[?(@.produtoId==" + lapis + ")].";
+        assertEquals(List.of("COMPRAR_JA"), JsonPath.read(previsao, filtro + "situacao"));
+        assertEquals(List.of(5), JsonPath.read(previsao, filtro + "diasRestantes"));
+        assertEquals(List.of(64), JsonPath.read(previsao, filtro + "comprar")); // 2 x 35 + 4 - 10
+        assertEquals(List.of(fornecedor), JsonPath.read(previsao, filtro + "fornecedorId"));
+
+        // Nota do fornecedor: o custo foi de 10 para 12, 20% de aumento, e nada devolvido.
+        String notas = ler("/notas-fornecedor?" + periodo);
+        String dele = "$[?(@.fornecedorId==" + fornecedor + ")].";
+        assertEquals(List.of(0.0), JsonPath.read(notas, dele + "notaPreco"));
+        assertEquals(List.of(10.0), JsonPath.read(notas, dele + "notaDevolucao"));
+        assertEquals(List.of(5.0), JsonPath.read(notas, dele + "nota"));
+
+        // Calendario: a conta lancada hoje aparece no dia e baixa o saldo previsto.
+        String calendario = ler("/calendario-financeiro?mes=" + mes);
+        assertEquals(YearMonth.now().lengthOfMonth(), JsonPath.<List<String>>read(calendario, "$.dias[*].data").size());
+        ler("/calendario-financeiro?mes=" + YearMonth.now().plusMonths(3));
+        chamar(HttpMethod.GET, "/calendario-financeiro?mes=" + YearMonth.now().plusYears(3), null, 400);
+
+        criar("/funcionarios", "{\"nome\":\"Estoquista 49\",\"cargo\":\"GERENTE_ESTOQUE\",\"login\":\"estoque49\","
+                + "\"senha\":\"senha-do-estoque\"}");
+        token = JsonPath.read(entrar("estoque49", "senha-do-estoque"), "$.token");
+        assertTrue(somar(ler("/dashboard/valor-estoque"), "$[*].total") > 0);
+        ler("/previsao-falta");
+        chamar(HttpMethod.GET, "/relatorios/explicacao?origem=DASHBOARD&" + periodo, null, 403);
+        chamar(HttpMethod.GET, "/calendario-financeiro", null, 403);
+        chamar(HttpMethod.GET, "/notas-fornecedor?" + periodo, null, 403);
+        subirDeNovo();
+    }
+
+    private static double somar(String json, String caminho) {
+        return Math.round(JsonPath.<List<Number>>read(json, caminho).stream().mapToDouble(Number::doubleValue).sum()
+                * 100) / 100.0;
+    }
+
     private void criar2Sem201(String rota, String corpo) throws Exception {
         chamar(HttpMethod.POST, rota, corpo, 201);
     }
