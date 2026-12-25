@@ -143,6 +143,28 @@ public class Cliente {
     public String getInscricaoMunicipal() { return inscricaoMunicipal; }
     public void setInscricaoMunicipal(String inscricaoMunicipal) { this.inscricaoMunicipal = inscricaoMunicipal; }
 
+    // Relacionamento. Nulo mantem o que estava gravado; texto vazio apaga a data.
+    private String dataNascimento;     // aaaa-mm-dd
+    private Boolean aceitaMensagens;
+    private Integer grupoId;           // so leitura: muda na tela de grupos
+    private List<Preferencia> preferencias;
+
+    public String getDataNascimento() { return dataNascimento; }
+    public void setDataNascimento(String dataNascimento) { this.dataNascimento = dataNascimento; }
+
+    public Boolean getAceitaMensagens() { return aceitaMensagens; }
+    public void setAceitaMensagens(Boolean aceitaMensagens) { this.aceitaMensagens = aceitaMensagens; }
+
+    public Integer getGrupoId() { return grupoId; }
+    public void setGrupoId(Integer grupoId) { this.grupoId = grupoId; }
+
+    /** So vem no cadastro aberto. No envio, nulo mantem o que estava gravado. */
+    public List<Preferencia> getPreferencias() { return preferencias; }
+    public void setPreferencias(List<Preferencia> preferencias) { this.preferencias = preferencias; }
+
+    public record Preferencia(int campoId, String nome, String valor) {
+    }
+
     private String observacoes;
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }

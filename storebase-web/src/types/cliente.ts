@@ -1,4 +1,5 @@
 import type { RegimeTributario } from './emitente'
+import type { Preferencia } from './relacionamento'
 import type { Venda } from './venda'
 
 export type AtividadeCliente =
@@ -49,6 +50,13 @@ export interface Cliente extends EnderecoCliente {
   /** Saldo máximo. Nulo quando não há limite. */
   limiteCredito: number | null
   ativo: boolean
+  dataNascimento: string | null
+  /** Falso: não recebe mensagem de aniversário nem de volta. */
+  aceitaMensagens: boolean
+  /** Só leitura: muda na tela de grupos. */
+  grupoId: number | null
+  /** Só vem ao abrir um cliente. */
+  preferencias: Preferencia[] | null
   /** Vem vazio nas listagens. As compras vêm pela ficha do cliente. */
   historicoCompras: Venda[]
 }
@@ -63,6 +71,7 @@ export type ClienteEntrada = {
       | 'telefone'
       | 'celular'
       | 'observacoes'
+      | 'dataNascimento'
       | 'inscricaoEstadual'
       | 'inscricaoMunicipal'
       | 'atividade'
@@ -71,4 +80,8 @@ export type ClienteEntrada = {
       | 'finalidadeCompra'
       | keyof EnderecoCliente
   ]: string
-} & Pick<Cliente, 'indicadorIe' | 'orgaoPublico'>
+} & Pick<Cliente, 'indicadorIe' | 'orgaoPublico'> & {
+    aceitaMensagens: boolean
+    /** Nulo mantém o que está gravado. */
+    preferencias: Pick<Preferencia, 'campoId' | 'valor'>[] | null
+  }

@@ -1616,3 +1616,62 @@ CREATE TABLE IF NOT EXISTS acesso_dado (
     quando TIMESTAMP NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS ix_acesso_dado_usuario ON acesso_dado (usuario_id, cliente_id, quando DESC);
+
+-- M109 feature/aniversariantes: a data de nascimento e quem nao quer receber mensagens.
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS data_nascimento DATE;
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS aceita_mensagens BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- M110 feature/perfil-de-compra: os prazos de "sumido" e dos grupos de compra. Sem a linha, vale o padrao do sistema.
+CREATE TABLE IF NOT EXISTS configuracao_relacionamento (
+    id INT PRIMARY KEY CHECK (id = 1),
+    alerta_aniversario BOOLEAN NOT NULL,
+    dias_aniversario INT NOT NULL CHECK (dias_aniversario BETWEEN 0 AND 60),
+    mensagem_aniversario VARCHAR(1000) NOT NULL,
+    alerta_sumidos BOOLEAN NOT NULL,
+    dias_sumido INT NOT NULL CHECK (dias_sumido BETWEEN 1 AND 3650),
+    mensagem_sumido VARCHAR(1000) NOT NULL,
+    compras_fiel INT NOT NULL CHECK (compras_fiel BETWEEN 2 AND 1000),
+    dias_novo INT NOT NULL CHECK (dias_novo BETWEEN 1 AND 3650),
+    dias_risco INT NOT NULL CHECK (dias_risco BETWEEN 1 AND 3650),
+    dias_perdido INT NOT NULL CHECK (dias_perdido BETWEEN 1 AND 3650),
+    vezes_risco DECIMAL(4,1) NOT NULL CHECK (vezes_risco >= 1),
+    vezes_perdido DECIMAL(4,1) NOT NULL CHECK (vezes_perdido >= 1)
+);
+
+-- M111 feature/clientes-ligados: familia ou grupo de empresas. O limite e quanto o grupo inteiro pode ficar devendo;
+-- nulo, sem limite.
+CREATE TABLE IF NOT EXISTS grupo_cliente (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    limite_fiado DECIMAL(12,2) CHECK (limite_fiado >= 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_grupo_cliente_nome ON grupo_cliente (LOWER(nome));
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS grupo_id INT REFERENCES grupo_cliente(id) ON DELETE SET NULL;
+
+-- M112 feature/preferencias-do-cliente: os campos que a empresa anota e o valor de cada cliente. O campo nao e
+-- apagado, so desligado; por isso os tres iniciais nao voltam.
+CREATE TABLE IF NOT EXISTS campo_preferencia (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(40) NOT NULL,
+    ordem INT NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_campo_preferencia_nome ON campo_preferencia (LOWER(nome));
+INSERT INTO campo_preferencia (nome, ordem)
+SELECT v.nome, v.ordem FROM (VALUES ('Tamanho', 1), ('Cor', 2), ('Marca', 3)) AS v (nome, ordem)
+WHERE NOT EXISTS (SELECT 1 FROM campo_preferencia);
+CREATE TABLE IF NOT EXISTS cliente_preferencia (
+    cliente_id INT NOT NULL REFERENCES cliente(id) ON DELETE CASCADE,
+    campo_id INT NOT NULL REFERENCES campo_preferencia(id),
+    valor VARCHAR(200) NOT NULL,
+    PRIMARY KEY (cliente_id, campo_id)
+);
+
+-- M114 feature/montador-de-relatorios: os relatorios que a empresa salvou, com as escolhas em JSON.
+CREATE TABLE IF NOT EXISTS relatorio_montado (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    definicao VARCHAR(4000) NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    compartilhado BOOLEAN NOT NULL DEFAULT FALSE
+);

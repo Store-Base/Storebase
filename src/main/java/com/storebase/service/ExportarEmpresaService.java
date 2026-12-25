@@ -1,0 +1,108 @@
+package com.storebase.service;
+
+import com.storebase.model.RegistroAuditoria.Entidade;
+import com.storebase.repository.ExportacaoEmpresaRepository;
+import com.storebase.repository.ExportacaoRepository;
+import com.storebase.util.Contexto;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Tudo de uma empresa, uma aba por tabela. So sai o que esta na lista: uma tabela nova precisa ser posta aqui ou em
+ * FORA, e o teste cobra isso. Senhas, chaves de integracao e o chat nao saem.
+ */
+@Service
+public class ExportarEmpresaService {
+
+    /** Tabela e nome da aba, na ordem em que aparecem. */
+    public static final Map<String, String> DENTRO = new LinkedHashMap<>();
+
+    /** O que fica de fora de proposito: acesso, chaves, integracoes, chat, ajustes da maquina e tabelas publicas. */
+    public static final Set<String> FORA = Set.of("usuario", "empresa", "mensagem_chat", "layout_lista", "perfil_acesso",
+            "favorito_relatorio", "configuracao_backup", "execucao_backup", "configuracao_teste_restauracao",
+            "teste_restauracao", "configuracao_google", "conta_google", "configuracao_integracoes",
+            "configuracao_telegram", "chave_api", "acesso_api", "integracao_notion", "tarefa_notion",
+            "tarefa_google", "configuracao_stripe", "planilha_google", "configuracao_nfce", "autorizador",
+            "autorizacao", "configuracao_autorizacao", "ncm", "feriado_nacional");
+
+    static {
+        String[] tabelas = {
+                "cliente", "grupo_cliente", "campo_preferencia", "cliente_preferencia", "clientes_diferentes",
+                "movimento_credito", "produto", "categoria", "componente_kit", "conversao_unidade", "produto_foto",
+                "historico_preco_produto", "fornecedor", "pedido", "item_pedido", "item_pedido_imposto",
+                "item_pedido_componente", "pagamento_venda", "venda_espera", "envio", "orcamento", "item_orcamento",
+                "motivo_perda", "devolucao", "item_devolucao", "ordem_servico", "item_ordem_servico",
+                "pedido_compra", "item_pedido_compra", "entrada_nota", "item_entrada_nota", "devolucao_fornecedor",
+                "item_devolucao_fornecedor", "credito_fornecedor", "movimentacao_estoque", "inventario",
+                "item_inventario", "receita", "receita_item", "producao", "producao_item", "conta_receber",
+                "conta_pagar", "baixa", "fatura", "despesa_fixa", "plano_conta", "dre_linha", "dre_termo",
+                "forma_pagamento", "caixa", "caixa_movimento", "cobranca_stripe", "fechamento", "meta_venda",
+                "nfce", "nfe", "evento_fiscal", "inutilizacao_fiscal", "emitente", "matriz_tributaria",
+                "aliquota_uf", "tarefa", "tarefa_participante", "quadro_coluna", "quadro_etiqueta",
+                "tarefa_etiqueta", "tarefa_item", "tarefa_comentario", "tarefa_anexo", "tarefa_historico",
+                "quadro_automacao", "loja", "estoque_loja", "estoque_minimo_loja", "transferencia_estoque",
+                "item_transferencia", "transferencia_empresa", "item_transferencia_empresa", "modelo_documento",
+                "modelo_etiqueta", "ajuda_nota", "atalho", "relatorio_montado", "lixeira", "auditoria",
+                "acesso_dado", "exportacao", "liberacao", "excecao_inadimplencia", "limite_funcionario",
+                "feriado_local", "configuracao_venda", "configuracao_tributaria", "configuracao_plano",
+                "configuracao_atendimento", "configuracao_aviso", "configuracao_localizacao",
+                "configuracao_aparencia", "configuracao_agenda", "configuracao_quadro", "configuracao_nfe",
+                "configuracao_feriados", "configuracao_entrada", "configuracao_bloqueio",
+                "configuracao_relacionamento"};
+        for (String tabela : tabelas) {
+            String nome = tabela.replace('_', ' ');
+            nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
+            DENTRO.put(tabela, nome.length() > 31 ? nome.substring(0, 31) : nome);
+        }
+    }
+
+    @Autowired
+    private ExportacaoEmpresaRepository repository;
+
+    @Autowired
+    private ExportacaoRepository exportacoes;
+
+    @Autowired
+    private FuncionarioService funcionarios;
+
+    @Autowired
+    private EmpresaService empresas;
+
+    @Autowired
+    private AuditoriaService auditoria;
+
+    public record Aba(String nome, List<String> colunas, List<List<Object>> linhas) {
+    }
+
+    public record Exportado(String empresa, List<Aba> abas) {
+    }
+
+    /** A senha confirma que e a propria pessoa. Tudo e lido de uma vez, como estava num mesmo instante. */
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    public Exportado exportar(String senha, int usuarioId) {
+        funcionarios.conferirSenha(usuarioId, senha);
+        List<Aba> abas = new ArrayList<>();
+        int linhas = 0;
+        for (Map.Entry<String, String> tabela : DENTRO.entrySet()) {
+            var lida = repository.ler("SELECT * FROM " + tabela.getKey() + " ORDER BY 1");
+            linhas += lida.linhas().size();
+            abas.add(new Aba(tabela.getValue(), lida.colunas(), lida.linhas()));
+        }
+        // Os outros registros apontam para a pessoa pelo numero; salario, login e senha ficam de fora.
+        var pessoas = repository.ler("SELECT id, nome, cargo, ativo FROM usuario ORDER BY id");
+        abas.add(new Aba("Funcionários", pessoas.colunas(), pessoas.linhas()));
+        int id = exportacoes.registrar(usuarioId, "Exportação de todos os dados da empresa (" + linhas + " linhas)");
+        auditoria.registrarCadastro(Entidade.EXPORTACAO, id);
+        String nome = empresas.listar().stream().filter(empresa -> empresa.id() == Contexto.empresa())
+                .map(empresa -> empresa.nome()).findFirst().orElse("Empresa");
+        return new Exportado(nome, abas);
+    }
+}

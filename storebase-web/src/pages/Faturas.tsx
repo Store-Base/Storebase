@@ -143,6 +143,7 @@ export function Faturas() {
       </div>
 
       <TabelaPaginada
+        ajustavel
         key={busca}
         legenda="Faturas"
         colunas={colunas}

@@ -60,6 +60,7 @@ export function Kits() {
         </Botao>
       </div>
       <Tabela
+        ajustavel
         legenda="Kits e combos"
         colunas={colunas}
         linhas={dados ?? []}

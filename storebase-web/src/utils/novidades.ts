@@ -7,6 +7,19 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '4.6.1',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/clientes/relacionamento', texto: 'Aniversariantes, clientes sumidos e perfil de compra, com mensagem pronta para o WhatsApp.' },
+      { caminho: '/clientes/grupos', texto: 'Grupos de clientes, com limite a prazo em comum.' },
+      { caminho: '/clientes', texto: 'Data de nascimento e preferências do cliente, que aparecem na venda.' },
+      { caminho: '/relatorios/montador', texto: 'Montador de relatórios: colunas, filtros e agrupamentos.' },
+      { caminho: '/exportar-dados', texto: 'Exportar todos os dados da empresa em planilhas.' },
+      { texto: 'Botão "Colunas" nas listas principais, para escolher colunas, ordem e largura.' },
+      { texto: 'Busca no menu: digite o nome da tela.' },
+    ],
+  },
+  {
     versao: '4.6',
     data: '2026-12-25',
     itens: [

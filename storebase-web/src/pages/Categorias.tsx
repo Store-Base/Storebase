@@ -79,6 +79,7 @@ export function Categorias() {
         </Botao>
       </div>
       <Tabela
+        ajustavel
         legenda="Categorias"
         colunas={colunas}
         linhas={dados ?? []}

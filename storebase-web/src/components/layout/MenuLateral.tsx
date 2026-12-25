@@ -7,8 +7,10 @@ import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
 import { useLocal } from '../../hooks/useLocal'
 import { type GrupoMenu, type Tela, TELAS } from '../../routes/telas'
+import { buscarTelas } from '../../utils/buscaMenu'
 import { NOME_CARGO } from '../../utils/cargo'
 import { TrocarSenhaModal } from '../funcionarios/TrocarSenhaModal'
+import { BuscaMenu } from './BuscaMenu'
 
 const ITEM =
   'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-white hover:bg-barra-realce focus-visible:outline-white'
@@ -31,9 +33,15 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
   const { empresas, empresaId } = useLocal()
   const empresa = empresas.find(({ id }) => id === empresaId)?.nome
   const [trocandoSenha, setTrocandoSenha] = useState(false)
+  const [busca, setBusca] = useState('')
   if (!sessao) return null
 
   const telas = liberadas.filter((tela) => tela.icone || tela.grupo)
+  const achadas = busca.trim() ? buscarTelas(telas, busca) : null
+  const navegar = () => {
+    setBusca('')
+    aoNavegar()
+  }
 
   return (
     <aside
@@ -62,7 +70,9 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
       )}
 
       <nav aria-label="Principal" className="flex-1 overflow-y-auto p-3">
-        <ul className="flex flex-col gap-1">
+        <BuscaMenu busca={busca} aoMudar={setBusca} achadas={achadas} aoNavegar={navegar} />
+        {/* Só escondido, para os grupos abertos continuarem como estavam. */}
+        <ul hidden={achadas !== null} className="flex-col gap-1 not-[[hidden]]:flex">
           {telas.map((tela, i) => {
             const { caminho, titulo, icone: Icone, grupo } = tela
             if (!grupo) {

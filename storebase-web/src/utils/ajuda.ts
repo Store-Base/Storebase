@@ -30,6 +30,41 @@ export const AJUDA: Record<string, AjudaTela> = {
     finalidade: 'Organizar os produtos e limitar o desconto por grupo.',
     passos: ['Agrupa os produtos e define o desconto máximo de cada grupo na venda e no orçamento.'],
   },
+  '/clientes/relacionamento': {
+    finalidade: 'Lembrar de aniversários, chamar de volta quem sumiu e ver como cada cliente compra.',
+    passos: [
+      'Aniversariantes: só aparece quem tem a data de nascimento no cadastro. O botão WhatsApp abre a mensagem pronta, e quem envia é você.',
+      'Sumidos: já compraram e passaram do número de dias definido em Ajustes.',
+      'Perfil de compra: Novo, Fiel, Ocasional, Em risco e Perdido. A conta compara com o ritmo de cada cliente e mostra quem mudou no mês.',
+      'Cliente marcado como "não pode receber mensagens" não ganha o botão.',
+    ],
+    campos: [
+      ['Vezes o ritmo', 'Para quem já comprou em pelo menos 3 dias diferentes. Com 2, quem volta a cada 30 dias fica em risco depois de 60.'],
+    ],
+  },
+  '/clientes/grupos': {
+    finalidade: 'Ligar clientes da mesma família ou empresa e limitar o que devem juntos.',
+    passos: [
+      'Crie o grupo, inclua os clientes e, se quiser, informe o limite a prazo do grupo.',
+      'A venda a prazo que passar do limite é bloqueada e pede liberação, como os outros bloqueios. O limite não vale para débito lançado à mão nem para faturas.',
+      'É diferente do limite de crédito do cliente, que é quanto ele pode ter de saldo a favor.',
+    ],
+  },
+  '/relatorios/montador': {
+    finalidade: 'Montar o relatório que o sistema não traz pronto.',
+    passos: [
+      'Escolha os dados e o período, marque as colunas ou agrupe por até três delas.',
+      'Some filtros, gere e baixe em PDF ou planilha. Dá para salvar o relatório e deixar para os outros.',
+      'Só aparecem os dados das telas que você já pode abrir.',
+    ],
+  },
+  '/exportar-dados': {
+    finalidade: 'Guardar ou levar todos os registros da empresa em planilhas.',
+    passos: [
+      'Digite a sua senha e baixe o arquivo, com uma aba por tipo de registro.',
+      'Não saem senhas, chaves, chat nem anexos. Não substitui o backup.',
+    ],
+  },
   '/etiquetas': {
     finalidade: 'Imprimir etiquetas de preço e código de barras.',
     passos: ['Escolha os produtos, a quantidade de etiquetas e o modelo, e baixe o PDF para imprimir.'],

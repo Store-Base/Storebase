@@ -16,6 +16,8 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['CAIXA', 'Caixa'],
       ['CLIENTES', 'Clientes'],
       ['ANALISE_CLIENTES', 'Análise do cadastro de clientes'],
+      ['RELACIONAMENTO', 'Aniversariantes, sumidos e perfil de compra'],
+      ['GRUPOS_CLIENTES', 'Grupos de clientes (limite em comum)'],
       ['FORNECEDORES', 'Fornecedores'],
     ],
   },
@@ -64,6 +66,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['RELATORIO_CAIXA', 'Caixa'],
       ['RELATORIO_COMPARATIVO', 'Comparativo de empresas'],
       ['RELATORIO_VENDAS_PERDIDAS', 'Vendas perdidas'],
+      ['RELATORIO_MONTADOR', 'Montador de relatórios'],
     ],
   },
   {
@@ -87,6 +90,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['PLANILHAS', 'Google Planilhas'],
       ['COBRANCAS_STRIPE', 'Cobranças Stripe (teste)'],
       ['SAUDE', 'Saúde do sistema'],
+      ['EXPORTAR_DADOS', 'Exportar a empresa em planilhas'],
     ],
   },
 ]

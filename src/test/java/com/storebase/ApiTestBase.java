@@ -2,6 +2,10 @@ package com.storebase;
 
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
+import com.storebase.repository.ExportacaoEmpresaRepository;
+import com.storebase.repository.LayoutListaRepository;
+import com.storebase.repository.MontadorRepository;
+import com.storebase.repository.RelacionamentoRepository;
 import com.storebase.repository.AgendaRepository;
 import com.storebase.repository.FavoritoRepository;
 import com.storebase.repository.LixeiraRepository;
@@ -197,6 +201,14 @@ public abstract class ApiTestBase {
 
     @MockitoBean
     protected AliquotaUfRepository aliquotaUfRepository;
+    @MockitoBean
+    protected RelacionamentoRepository relacionamentoRepository;
+    @MockitoBean
+    protected MontadorRepository montadorRepository;
+    @MockitoBean
+    protected ExportacaoEmpresaRepository exportacaoEmpresaRepository;
+    @MockitoBean
+    protected LayoutListaRepository layoutListaRepository;
     @MockitoBean
     protected PedidoCompraRepository pedidoCompraRepository;
     @MockitoBean

@@ -20,6 +20,10 @@ import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.ContaReceberRepository;
 import com.storebase.repository.VendaRepository;
 import com.storebase.repository.OrdemServicoRepository;
+import com.storebase.repository.RelacionamentoRepository;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Collection;
 import com.storebase.util.DocumentoUtil;
 
 @Service
@@ -39,6 +43,9 @@ public class ClienteService {
             .map(RegimeTributario::name).collect(Collectors.toSet());
     private static final int TAMANHO_CNAE = 7;
     private static final int TAMANHO_INSCRICAO_MUNICIPAL = 15; // campo IM da NF-e
+
+    @Autowired
+    private RelacionamentoRepository relacionamento;
 
     @Autowired
     private OrdemServicoRepository ordemRepository;
@@ -63,7 +70,9 @@ public class ClienteService {
         prepararEndereco(cliente, new Cliente());
         prepararDadosFiscais(cliente, new Cliente());
         prepararPerfilFiscal(cliente, new Cliente());
+        prepararRelacionamento(cliente, new Cliente());
         clienteRepository.salvar(cliente);
+        relacionamento.gravarPreferencias(cliente.getId(), cliente.getPreferencias());
         auditoria.registrarCadastro(Entidade.CLIENTE, cliente.getId());
     }
 
@@ -86,8 +95,10 @@ public class ClienteService {
         prepararEndereco(cliente, existente);
         prepararDadosFiscais(cliente, existente);
         prepararPerfilFiscal(cliente, existente);
+        prepararRelacionamento(cliente, existente);
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CLIENTE, cliente.getId());
         clienteRepository.atualizar(cliente);
+        relacionamento.gravarPreferencias(cliente.getId(), cliente.getPreferencias());
         auditoria.registrar(antes);
     }
 
@@ -109,6 +120,36 @@ public class ClienteService {
     public Cliente buscarPorId(int id) {
         return clienteRepository.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado com id: " + id));
+    }
+
+    /** Nulo mantem; data vazia apaga. */
+    private void prepararRelacionamento(Cliente cliente, Cliente existente) {
+        if (cliente.getAceitaMensagens() == null) {
+            cliente.setAceitaMensagens(existente.getAceitaMensagens() == null || existente.getAceitaMensagens());
+        }
+        String nascimento = cliente.getDataNascimento();
+        if (nascimento == null) {
+            cliente.setDataNascimento(existente.getDataNascimento());
+            return;
+        }
+        if (nascimento.isBlank()) {
+            cliente.setDataNascimento(null);
+            return;
+        }
+        LocalDate data;
+        try {
+            data = LocalDate.parse(nascimento.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Data de nascimento inválida.");
+        }
+        if (data.isAfter(LocalDate.now()) || data.getYear() < 1900) {
+            throw new IllegalArgumentException("Confira a data de nascimento.");
+        }
+        cliente.setDataNascimento(data.toString());
+    }
+
+    public Pagina<Cliente> listarPagina(int page, int size, String search, Collection<Integer> apenas) {
+        return clienteRepository.listarPagina(page, size, search, apenas);
     }
 
     public List<Cliente> listarTodos() {

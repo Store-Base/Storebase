@@ -38,6 +38,7 @@ export function Producao() {
         }
       >
         <TabelaPaginada
+          ajustavel
           legenda="Receitas"
           linhas={receitas.dados ?? []}
           chave={({ id }) => id}
@@ -66,6 +67,7 @@ export function Producao() {
       </Cartao>
       <Cartao titulo="Produções feitas">
         <TabelaPaginada
+          ajustavel
           legenda="Produções"
           linhas={feitas.dados ?? []}
           chave={({ id }) => id}

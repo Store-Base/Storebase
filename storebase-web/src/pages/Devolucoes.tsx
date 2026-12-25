@@ -147,6 +147,7 @@ function Lista({
         </Botao>
       </div>
       <TabelaPaginada
+        ajustavel
         key={busca}
         legenda="Devoluções"
         colunas={colunas}

@@ -150,6 +150,7 @@ export function Entradas() {
       </div>
 
       <TabelaPaginada
+        ajustavel
         key={busca}
         legenda="Entradas por nota"
         colunas={colunas}

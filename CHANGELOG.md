@@ -2,6 +2,25 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.6.1] - 2026-12-25
+
+Clientes e relatórios: a segunda parte da v4.6. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M109 a M114).
+
+### Adicionado
+- Aniversariantes e clientes sumidos, com alerta no Dashboard, mensagem pronta para o WhatsApp (o envio é manual) e a
+  marca de quem não quer receber mensagens. Data de nascimento no cadastro.
+- Perfil de compra (Novo, Fiel, Ocasional, Em risco, Perdido), com limites ajustáveis e no ritmo de cada cliente,
+  etiqueta e filtro na lista, ficha, venda e quem mudou no mês.
+- Grupos de clientes com limite a prazo em comum, que entra na Central de liberações.
+- Preferências do cliente (tamanho, cor, marca e campos próprios), visíveis na venda.
+- Montador de relatórios, com colunas, filtros, agrupamentos, relatórios salvos, PDF e planilha.
+- Exportação de todos os dados da empresa em planilhas, com senha e registro na Auditoria. Não saem senhas, chaves,
+  chat nem anexos.
+- Botão "Colunas" nas listas principais: mostrar, esconder, ordenar e escolher a largura, por funcionário.
+- Busca no menu.
+- Telas novas no acesso por funcionário: Relacionamento, Grupos de clientes, Montador e Exportar.
+
 ## [v4.6] - 2026-12-25
 
 Bloqueios, central de liberações, registro de acesso, perfis de acesso e ajuda em cada tela. Antes de atualizar, faça o

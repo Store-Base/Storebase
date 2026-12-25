@@ -309,6 +309,7 @@ export function Orcamentos() {
       </div>
 
       <Tabela
+        ajustavel
         legenda="Orçamentos"
         colunas={colunas}
         linhas={linhas}

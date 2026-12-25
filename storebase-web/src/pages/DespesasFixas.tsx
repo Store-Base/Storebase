@@ -73,6 +73,7 @@ export function DespesasFixas() {
         </Botao>
       </div>
       <TabelaPaginada
+        ajustavel
         legenda="Despesas fixas"
         colunas={colunas}
         linhas={dados ?? []}

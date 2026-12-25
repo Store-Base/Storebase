@@ -135,6 +135,7 @@ export function Fornecedores() {
       </div>
 
       <TabelaPaginada
+        ajustavel
         key={busca}
         legenda="Fornecedores"
         colunas={colunas}

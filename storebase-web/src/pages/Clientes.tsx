@@ -1,8 +1,9 @@
 import { Contact, FileUser, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { CreditoModal } from '../components/clientes/CreditoModal'
+import { EtiquetaPerfil } from '../components/clientes/EtiquetaPerfil'
 import { FormularioCliente } from '../components/clientes/FormularioCliente'
 import {
   Botao,
@@ -13,18 +14,23 @@ import {
   Confirmacao,
   Etiqueta,
   Paginacao,
+  Selecao,
   Tabela,
   Vazio,
 } from '../components/ui'
 import { LinksEndereco } from '../components/integracoes/LinksEndereco'
+import { useConsulta } from '../hooks/useConsulta'
 import { useIntegracoes } from '../hooks/useIntegracoes'
 import { useParametro } from '../hooks/useParametro'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { buscarCliente, excluirCliente, listarPaginaClientes } from '../services/clientes'
 import { baixarContato } from '../services/integracoes'
-import type { Cliente } from '../types'
+import { buscarEtiquetas } from '../services/relacionamento'
+import type { Cliente, FiltroPagina } from '../types'
+import type { Perfil } from '../types/relacionamento'
 import { ehCnpj, formatarDocumento } from '../utils/documento'
 import { formatarCodigo, formatarMoeda, formatarTelefone } from '../utils/formatadores'
+import { PERFIS } from '../utils/perfil'
 
 export function Clientes() {
   /** Cliente em edição, ou "novo". */
@@ -34,8 +40,15 @@ export function Clientes() {
   const [aExcluir, setAExcluir] = useState<Cliente>()
   const [ocupado, setOcupado] = useState(false)
   const integracoes = useIntegracoes()
+  const [perfil, setPerfil] = useState<Perfil | ''>('')
+  const { dados: etiquetas } = useConsulta(buscarEtiquetas)
+  // A função muda junto com o filtro, e a lista volta para a primeira página.
+  const listar = useCallback(
+    (filtro: FiltroPagina) => listarPaginaClientes(perfil ? { ...filtro, perfil } : filtro),
+    [perfil],
+  )
   const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
-    useListaPaginada(listarPaginaClientes, useParametro('busca'))
+    useListaPaginada(listar, useParametro('busca'))
 
   async function editar(id: number) {
     try {
@@ -81,6 +94,11 @@ export function Clientes() {
           <Link className="font-medium hover:underline" to={`/clientes/ficha?cliente=${id}`}>
             {nome}
           </Link>
+          {etiquetas?.[id] && (
+            <span className="ml-2">
+              <EtiquetaPerfil perfil={etiquetas[id]} />
+            </span>
+          )}
           {saldoCredito > 0 && (
             <span className="block text-xs whitespace-nowrap text-sucesso-texto">
               crédito {formatarMoeda(saldoCredito)}
@@ -175,12 +193,22 @@ export function Clientes() {
             onChange={(evento) => setBusca(evento.target.value)}
           />
         </div>
+        <div className="w-48">
+          <Selecao
+            rotulo="Perfil de compra"
+            textoVazio="Todos"
+            opcoes={Object.entries(PERFIS).map(([valor, { texto }]) => ({ valor, texto }))}
+            value={perfil}
+            onChange={(evento) => setPerfil(evento.target.value as Perfil | '')}
+          />
+        </div>
         <Botao onClick={() => setFormulario('novo')}>
           <Plus aria-hidden className="size-4" /> Novo cliente
         </Botao>
       </div>
 
       <Tabela
+        ajustavel
         legenda="Clientes"
         colunas={colunas}
         linhas={linhas}

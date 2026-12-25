@@ -130,6 +130,7 @@ export function Debitos() {
 
       <Cartao titulo="Débitos lançados">
         <TabelaPaginada
+          ajustavel
           legenda="Débitos lançados"
           colunas={colunas}
           linhas={debitos}

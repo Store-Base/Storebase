@@ -1,7 +1,9 @@
 import { type ComponentProps, type FormEvent, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useBuscaCep } from '../../hooks/useBuscaCep'
+import { useConsulta } from '../../hooks/useConsulta'
 import { atualizarCliente, cadastrarCliente } from '../../services/clientes'
+import { listarCamposPreferencia } from '../../services/relacionamento'
 import type { Cliente, ClienteEntrada } from '../../types'
 import type { EmpresaCnpj } from '../../types/integracoes'
 import { documentoValido, formatarDocumento, limparDocumento } from '../../utils/documento'
@@ -26,8 +28,8 @@ interface FormularioClienteProps {
 }
 
 /** O indicador fica como texto, o valor da lista. */
-type Valores = Omit<ClienteEntrada, 'indicadorIe'> & { indicadorIe: string }
-type CampoTexto = Exclude<keyof Valores, 'orgaoPublico'>
+type Valores = Omit<ClienteEntrada, 'indicadorIe' | 'preferencias'> & { indicadorIe: string }
+type CampoTexto = Exclude<keyof Valores, 'orgaoPublico' | 'aceitaMensagens'>
 type Erros = Partial<Record<CampoTexto, string>>
 
 const CONTRIBUINTE = '1'
@@ -45,6 +47,8 @@ function valoresIniciais(cliente: Cliente | null): Valores {
     telefone: trocado ? '' : formatarTelefone(telefone),
     celular: formatarTelefone(trocado ? telefone : (cliente?.celular ?? '')),
     observacoes: cliente?.observacoes ?? '',
+    dataNascimento: cliente?.dataNascimento ?? '',
+    aceitaMensagens: cliente?.aceitaMensagens ?? true,
     indicadorIe: String(cliente?.indicadorIe ?? ''),
     inscricaoEstadual: cliente?.inscricaoEstadual ?? '',
     orgaoPublico: cliente?.orgaoPublico ?? false,
@@ -102,11 +106,16 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
   const idForm = useId()
   const refNumero = useRef<HTMLInputElement>(null)
   const [valores, setValores] = useState(() => valoresIniciais(cliente))
-  const [aba, setAba] = useState<'dados' | 'fiscal'>('dados')
+  const [aba, setAba] = useState<'dados' | 'preferencias' | 'fiscal'>('dados')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const documentoAtual = cliente ? limparDocumento(cliente.cpf) : undefined
   const erros = tentou ? validar(valores, documentoAtual) : {}
+  const { dados: campos } = useConsulta(listarCamposPreferencia)
+  /** Só o que a pessoa mexeu; o resto continua como está gravado. */
+  const [preferidos, setPreferidos] = useState<Record<number, string>>({})
+  const gravado = (campoId: number) =>
+    cliente?.preferencias?.find((preferencia) => preferencia.campoId === campoId)?.valor ?? ''
 
   const buscaCep = useBuscaCep({
     textoEncontrado: 'Endereço preenchido. Confira e complete o número.',
@@ -167,11 +176,17 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
       return
     }
 
-    const { indicadorIe, orgaoPublico, ...textos } = valores
+    const { indicadorIe, orgaoPublico, aceitaMensagens, ...textos } = valores
+    const mudados = Object.entries(preferidos).map(([campoId, valor]) => ({
+      campoId: Number(campoId),
+      valor: valor.trim(),
+    }))
     const entrada = {
       ...Object.fromEntries(Object.entries(textos).map(([nome, valor]) => [nome, valor.trim()])),
       indicadorIe: indicadorIe ? Number(indicadorIe) : null,
       orgaoPublico,
+      aceitaMensagens,
+      preferencias: mudados.length > 0 ? mudados : null,
     } as ClienteEntrada
     setSalvando(true)
     try {
@@ -229,6 +244,19 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
                   </div>
                   <div className="sm:col-span-3">
                     {campo('email', 'E-mail', undefined, { type: 'email', maxLength: 255 })}
+                  </div>
+                  <div className="sm:col-span-3">
+                    {campo('dataNascimento', 'Data de nascimento', undefined, { type: 'date' })}
+                  </div>
+                  <div className="self-end sm:col-span-3">
+                    <CaixaMarcar
+                      rotulo="Pode receber mensagens"
+                      dica="Desmarque se a pessoa pediu para não receber."
+                      checked={valores.aceitaMensagens}
+                      onChange={(evento) =>
+                        setValores((atuais) => ({ ...atuais, aceitaMensagens: evento.target.checked }))
+                      }
+                    />
                   </div>
                   <div className="empty:hidden sm:col-span-6">
                     <BotaoCnpj documento={valores.cpf} aoEncontrar={preencher} />
@@ -304,6 +332,30 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
                       placeholder="Preferências, combinados, anotações gerais..."
                     />
                   </div>
+                </div>
+              ),
+            },
+            {
+              id: 'preferencias',
+              titulo: 'Preferências',
+              conteudo: (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <p className="text-sm text-texto-suave sm:col-span-2">
+                    Aparecem na venda quando o cliente é escolhido. Os campos são definidos em Configurações.
+                  </p>
+                  {(campos ?? [])
+                    .filter((item) => item.ativo)
+                    .map((item) => (
+                      <Campo
+                        key={item.id}
+                        rotulo={item.nome}
+                        maxLength={200}
+                        value={preferidos[item.id] ?? gravado(item.id)}
+                        onChange={(evento) =>
+                          setPreferidos((atuais) => ({ ...atuais, [item.id]: evento.target.value }))
+                        }
+                      />
+                    ))}
                 </div>
               ),
             },

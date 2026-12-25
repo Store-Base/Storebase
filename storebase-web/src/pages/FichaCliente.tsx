@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { BuscaCliente } from '../components/clientes/BuscaCliente'
 import { CreditoModal } from '../components/clientes/CreditoModal'
 import { FormularioCliente } from '../components/clientes/FormularioCliente'
+import { ResumoCliente } from '../components/clientes/ResumoCliente'
 import {
   AreaTexto,
   Botao,
@@ -226,6 +227,12 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
                 {integracoes?.mapas && <LinksEndereco endereco={cliente.endereco} alvo={cliente.nome} />}
               </p>
             )}
+            {cliente.dataNascimento && (
+              <p className="text-sm text-texto-suave">Nascimento: {formatarData(cliente.dataNascimento)}</p>
+            )}
+            <div className="mt-1">
+              <ResumoCliente id={cliente.id} />
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {cliente.ativo && pode('/vendas/nova') && (

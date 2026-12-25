@@ -16,6 +16,8 @@ import org.springframework.stereotype.Repository;
 import java.sql.PreparedStatement;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,6 +53,9 @@ public class ClienteRepository {
         c.setFinalidadeCompra(rs.getString("finalidade_compra"));
         c.setInscricaoMunicipal(rs.getString("inscricao_municipal"));
         c.setObservacoes(rs.getString("observacoes"));
+        c.setDataNascimento(rs.getString("data_nascimento"));
+        c.setAceitaMensagens(rs.getBoolean("aceita_mensagens"));
+        c.setGrupoId(rs.getObject("grupo_id", Integer.class));
         c.setSaldoCredito(Dinheiro.ler(rs, "saldo_credito"));
         c.setLimiteCredito(rs.getBigDecimal("limite_credito"));
         c.setAtivo(rs.getBoolean("ativo")); // Mapeando o status do banco para o objeto!
@@ -61,8 +66,8 @@ public class ClienteRepository {
         String sql = "INSERT INTO cliente (nome, cpf, email, endereco, telefone, observacoes, celular, "
                 + "cep, logradouro, numero, complemento, bairro, cidade, uf, codigo_ibge, "
                 + "indicador_ie, inscricao_estadual, orgao_publico, atividade, cnae, "
-                + "regime_tributario, finalidade_compra, inscricao_municipal) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "regime_tributario, finalidade_compra, inscricao_municipal, data_nascimento, aceita_mensagens) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS DATE), ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -89,6 +94,8 @@ public class ClienteRepository {
             stmt.setString(21, cliente.getRegimeTributario());
             stmt.setString(22, cliente.getFinalidadeCompra());
             stmt.setString(23, cliente.getInscricaoMunicipal());
+            stmt.setString(24, cliente.getDataNascimento());
+            stmt.setBoolean(25, cliente.getAceitaMensagens() == null || cliente.getAceitaMensagens());
             return stmt;
         }, keyHolder);
         cliente.setId(keyHolder.getKey().intValue());
@@ -98,7 +105,8 @@ public class ClienteRepository {
         String sql = "UPDATE cliente SET nome = ?, cpf = ?, email = ?, endereco = ?, telefone = ?, observacoes = ?, celular = ?, "
                 + "cep = ?, logradouro = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, codigo_ibge = ?, "
                 + "indicador_ie = ?, inscricao_estadual = ?, orgao_publico = ?, atividade = ?, cnae = ?, "
-                + "regime_tributario = ?, finalidade_compra = ?, inscricao_municipal = ?, ativo = ? WHERE id = ?";
+                + "regime_tributario = ?, finalidade_compra = ?, inscricao_municipal = ?, data_nascimento = CAST(? AS DATE), "
+                + "aceita_mensagens = ?, ativo = ? WHERE id = ?";
         jdbcTemplate.update(sql,
                 cliente.getNome(), cliente.getCpf(), cliente.getEmail(),
                 cliente.getEndereco(), cliente.getTelefone(), cliente.getObservacoes(),
@@ -107,7 +115,7 @@ public class ClienteRepository {
                 cliente.getCodigoIbge(), cliente.getIndicadorIe(), cliente.getInscricaoEstadual(),
                 cliente.getOrgaoPublico(), cliente.getAtividade(), cliente.getCnae(), cliente.getRegimeTributario(),
                 cliente.getFinalidadeCompra(), cliente.getInscricaoMunicipal(),
-                cliente.isAtivo(), cliente.getId());
+                cliente.getDataNascimento(), cliente.getAceitaMensagens(), cliente.isAtivo(), cliente.getId());
     }
 
     // Mantivemos o método deletar, mas agora ele faz o Soft Delete direto no banco por segurança!
@@ -126,6 +134,11 @@ public class ClienteRepository {
 
     /** Procura no nome, no e-mail, no documento (com ou sem mascara) e no codigo automatico. */
     public Pagina<Cliente> listarPagina(int page, int size, String search) {
+        return listarPagina(page, size, search, null);
+    }
+
+    /** @param apenas os ids que podem aparecer; nulo, todos */
+    public Pagina<Cliente> listarPagina(int page, int size, String search, Collection<Integer> apenas) {
         String filtro = "ativo = true";
         List<Object> parametros = new ArrayList<>();
         if (!search.isBlank()) {
@@ -138,6 +151,14 @@ public class ClienteRepository {
                 parametros.add("%" + documento + "%");
             }
             filtro += ")";
+        }
+        if (apenas != null) {
+            if (apenas.isEmpty()) {
+                filtro += " AND FALSE";
+            } else {
+                filtro += " AND id IN (" + String.join(", ", Collections.nCopies(apenas.size(), "?")) + ")";
+                parametros.addAll(apenas);
+            }
         }
         return Paginador.consultar(jdbcTemplate, MAPPER, "cliente", filtro, parametros, page, size);
     }

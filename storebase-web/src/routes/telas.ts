@@ -110,6 +110,20 @@ export const TELAS: Tela[] = [
     codigo: 'CLIENTES',
   },
   {
+    caminho: '/clientes/relacionamento',
+    titulo: 'Aniversariantes, sumidos e perfil',
+    codigo: 'RELACIONAMENTO',
+    grupo: CLIENTES,
+    nomeNoGrupo: 'Relacionamento',
+  },
+  {
+    caminho: '/clientes/grupos',
+    titulo: 'Grupos de clientes',
+    codigo: 'GRUPOS_CLIENTES',
+    grupo: CLIENTES,
+    nomeNoGrupo: 'Grupos',
+  },
+  {
     caminho: '/fornecedores',
     titulo: 'Fornecedores',
     codigo: 'FORNECEDORES',
@@ -385,6 +399,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Vendas perdidas',
   },
   {
+    caminho: '/relatorios/montador',
+    titulo: 'Montador de relatórios',
+    codigo: 'RELATORIO_MONTADOR',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Montador',
+  },
+  {
     caminho: '/metas',
     titulo: 'Metas de venda',
     codigo: 'METAS',
@@ -458,6 +479,13 @@ export const TELAS: Tela[] = [
     titulo: 'Cobranças Stripe (teste)',
     codigo: 'COBRANCAS_STRIPE',
     grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/exportar-dados',
+    titulo: 'Exportar a empresa em planilhas',
+    codigo: 'EXPORTAR_DADOS',
+    grupo: UTILITARIOS,
+    nomeNoGrupo: 'Exportar tudo',
   },
   {
     caminho: '/atalhos',

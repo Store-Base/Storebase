@@ -95,6 +95,21 @@ public class JuncaoClienteRepository {
                 + "WHERE c.id = ? AND o.id = ?", manter, remover);
     }
 
+    /**
+     * O que o cadastro mantido nao tem vem do outro: nascimento, grupo e preferencias. Quem pediu para nao receber
+     * mensagens em qualquer um dos dois continua sem receber.
+     */
+    public void juntarRelacionamento(int manter, int remover) {
+        jdbcTemplate.update("UPDATE cliente c SET data_nascimento = COALESCE(c.data_nascimento, o.data_nascimento), "
+                + "grupo_id = COALESCE(c.grupo_id, o.grupo_id), "
+                + "aceita_mensagens = c.aceita_mensagens AND o.aceita_mensagens FROM cliente o "
+                + "WHERE c.id = ? AND o.id = ?", manter, remover);
+        jdbcTemplate.update("UPDATE cliente_preferencia p SET cliente_id = ? WHERE cliente_id = ? AND NOT EXISTS "
+                + "(SELECT 1 FROM cliente_preferencia q WHERE q.cliente_id = ? AND q.campo_id = p.campo_id)",
+                manter, remover, manter);
+        jdbcTemplate.update("UPDATE cliente SET grupo_id = NULL WHERE id = ?", remover);
+    }
+
     /** O credito se soma, mesmo que passe do limite do cadastro mantido. */
     public void passarCredito(int manter, int remover) {
         jdbcTemplate.update("UPDATE cliente c SET saldo_credito = c.saldo_credito + o.saldo_credito FROM cliente o "

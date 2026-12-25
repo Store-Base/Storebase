@@ -25,6 +25,9 @@ public class AtendimentoService {
     private static final int MAXIMO_BUSCA = 60;
 
     @Autowired
+    private RelacionamentoService relacionamentoService;
+
+    @Autowired
     private DespesaFixaService despesaFixaService;
 
     @Autowired
@@ -87,7 +90,27 @@ public class AtendimentoService {
             adicionar(alertas, "ORDENS_PRONTAS", false, plural(prontas, "ordem de serviço pronta para entregar",
                     "ordens de serviço prontas para entregar"), prontas, null, "/ordens-servico");
         }
+        if (telas.contains(Tela.RELACIONAMENTO)) {
+            relacionamento(alertas);
+        }
         return alertas;
+    }
+
+    private void relacionamento(List<Alerta> alertas) {
+        var c = relacionamentoService.configuracao();
+        if (c.alertaAniversario()) {
+            int quantos = relacionamentoService.aniversariantes(c.diasAniversario()).size();
+            adicionar(alertas, "ANIVERSARIOS", false, plural(quantos, "aniversário de cliente",
+                    "aniversários de clientes") + (c.diasAniversario() == 0 ? " hoje"
+                    : " em até " + plural(c.diasAniversario(), "dia", "dias")), quantos, null,
+                    "/clientes/relacionamento");
+        }
+        if (c.alertaSumidos()) {
+            int quantos = relacionamentoService.sumidos().size();
+            adicionar(alertas, "SUMIDOS", false, plural(quantos, "cliente sumido", "clientes sumidos")
+                    + " há " + c.diasSumido() + " dias ou mais", quantos, null,
+                    "/clientes/relacionamento?aba=sumidos");
+        }
     }
 
     private static void contas(List<Alerta> alertas, String codigo, String nome, String caminho, int dias,

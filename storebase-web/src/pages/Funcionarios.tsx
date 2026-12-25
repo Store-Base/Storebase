@@ -121,6 +121,7 @@ export function Funcionarios() {
       </div>
 
       <Tabela
+        ajustavel
         legenda="Funcionários"
         colunas={colunas}
         linhas={linhas}

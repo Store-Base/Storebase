@@ -181,6 +181,7 @@ export function Vendas() {
         </div>
 
         <Tabela
+          ajustavel
           legenda="Vendas"
           colunas={colunas}
           linhas={linhas}
