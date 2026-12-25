@@ -426,6 +426,24 @@ cobrado, e chave real (`sk_live_`) é recusada.
 com uma conta de teste (dá para estornar a baixa depois). O sistema consulta o Stripe a cada minuto; não é preciso
 endereço público. Os nomes das telas do Stripe e do Google podem mudar com o tempo.
 
+### Fechamento do mês, produção e unidades
+
+- **Fechamento do mês** (Pagar/Receber): fecha um mês já terminado, com o caixa fechado. O banco passa a recusar
+  alterações em vendas, devoluções, contas, baixas e movimentos de caixa daquele período. Reabrir pede senha e motivo.
+- **Produção** (Estoque): cadastre a receita e produza por lotes. O custo do produto final soma materiais e outros
+  custos, divididos pelas unidades que renderam. Outros custos que também são lançados como conta a pagar aparecem duas
+  vezes no DRE.
+- **Unidades** (aba no cadastro do produto): quantas unidades do estoque vêm em cada unidade de compra.
+
+### Saúde do sistema e atualização
+
+Utilitários, **Saúde do sistema** mostra banco, disco, backup e integrações. Utilitários, **Atualização** (só o
+administrador) procura a versão publicada no ramo `main` e troca pelo `scripts\atualizar.ps1`. Vale só no Windows
+instalado pelos scripts, com o projeto baixado pelo Git, sem arquivos alterados. O usuário do banco precisa ser dono
+dele e ter `CREATEDB`, para o banco poder voltar. Se existir `%USERPROFILE%\StoreBase-inicio\instalar-neste-pc.ps1`,
+ele é usado no lugar do `scripts\instalar.ps1`. Em caso de problema, veja `logs\atualizar.log`. O banco da tentativa que
+falhou fica guardado como `<banco>_falha_<data>`.
+
 ### Chat entre funcionários
 
 Recados entre duas pessoas que têm a tela **Chat**, com aviso no alto. Não há grupos, e o sistema não mostra as

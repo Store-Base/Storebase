@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AvisosDoSistema } from '../components/dashboard/AvisosDoSistema'
 import { CartaoAlertas } from '../components/dashboard/CartaoAlertas'
 import { CartaoMeta } from '../components/dashboard/CartaoMeta'
 import { DashboardAdministrador } from '../components/dashboard/DashboardAdministrador'
@@ -45,6 +46,7 @@ export default function Dashboard() {
         <h2 className="text-xl font-bold">{titulo}</h2>
       </div>
       {/* O administrador vê também a da loja, no painel dele. */}
+      <AvisosDoSistema />
       <CartaoAlertas />
       <CartaoMeta />
       <Painel />

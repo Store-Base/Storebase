@@ -1,9 +1,10 @@
 import { Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarFornecedores } from '../../services/fornecedores'
 import { registrarPedidoCompra } from '../../services/pedidosCompra'
+import { listarConversoes } from '../../services/v45'
 import { dataIso } from '../../utils/datas'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { BuscaProduto } from '../produtos/BuscaProduto'
@@ -14,7 +15,13 @@ interface Item {
   nome: string
   quantidade: string
   custo: string
+  /** Vazio é a unidade do estoque. */
+  unidade: string
+  fator: number
 }
+
+/** No pedido vão sempre as unidades do estoque. */
+const unidades = (item: Item) => Math.round(Number(item.quantidade) * item.fator * 10000) / 10000
 
 export function FormularioPedidoCompra({
   aoVoltar,
@@ -33,7 +40,7 @@ export function FormularioPedidoCompra({
   const { dados: fornecedores } = useConsulta(listarFornecedores)
 
   const quantidadeValida = (item: Item) =>
-    Number.isInteger(Number(item.quantidade)) && Number(item.quantidade) > 0
+    Number.isInteger(unidades(item)) && unidades(item) > 0
   const total = itens.reduce((soma, { quantidade, custo }) => soma + Number(quantidade) * Number(custo), 0)
 
   async function salvar() {
@@ -46,10 +53,12 @@ export function FormularioPedidoCompra({
         fornecedorId: Number(fornecedorId),
         previsao: previsao || null,
         observacao: observacao.trim() || null,
-        itens: itens.map(({ produtoId, quantidade, custo }) => ({
-          produtoId,
-          quantidade: Number(quantidade),
-          custoUnitario: Number(custo),
+        itens: itens.map((item) => ({
+          produtoId: item.produtoId,
+          quantidade: unidades(item),
+          custoUnitario: Math.round((Number(item.custo) / item.fator) * 100) / 100,
+          unidade: item.unidade || null,
+          fator: item.unidade ? item.fator : null,
         })),
       })
       toast.success(`Pedido de compra ${formatarCodigo(id)} registrado.`)
@@ -115,6 +124,8 @@ export function FormularioPedidoCompra({
                 nome: produto.nome,
                 quantidade: '1',
                 custo: produto.custo.toFixed(2),
+                unidade: '',
+                fator: 1,
               },
             ])
           }}
@@ -126,6 +137,14 @@ export function FormularioPedidoCompra({
               className="flex flex-wrap items-start gap-3 rounded-md border border-borda p-3"
             >
               <p className="min-w-48 flex-1 pt-7 font-medium">{item.nome}</p>
+              <UnidadeDoPedido
+                produtoId={item.produtoId}
+                unidade={item.unidade}
+                aoMudar={(unidade, fator) =>
+                  // O custo acompanha a unidade escolhida.
+                  mudar(i, { unidade, fator, custo: ((Number(item.custo) / item.fator) * fator).toFixed(2) })
+                }
+              />
               <div className="w-32">
                 <Campo
                   rotulo="Quantidade"
@@ -133,13 +152,14 @@ export function FormularioPedidoCompra({
                   min={1}
                   inputMode="numeric"
                   value={item.quantidade}
-                  erro={tentou && !quantidadeValida(item) ? 'Inteiro maior que zero.' : undefined}
+                  erro={tentou && !quantidadeValida(item) ? 'Precisa dar unidades inteiras.' : undefined}
+                  dica={item.unidade && item.quantidade ? `${unidades(item)} unidades` : undefined}
                   onChange={(evento) => mudar(i, { quantidade: evento.target.value })}
                 />
               </div>
               <div className="w-40">
                 <Campo
-                  rotulo="Custo por unidade"
+                  rotulo={item.unidade ? `Custo por ${item.unidade}` : 'Custo por unidade'}
                   type="number"
                   min={0}
                   step="0.01"
@@ -173,6 +193,36 @@ export function FormularioPedidoCompra({
           </Botao>
         </div>
       </Cartao>
+    </div>
+  )
+}
+
+function UnidadeDoPedido({
+  produtoId,
+  unidade,
+  aoMudar,
+}: {
+  produtoId: number
+  unidade: string
+  aoMudar: (unidade: string, fator: number) => void
+}) {
+  const consultar = useCallback(() => listarConversoes(produtoId), [produtoId])
+  const { dados } = useConsulta(consultar)
+  if (!dados?.length) return null
+
+  // Uma opção por unidade, com o fator geral quando houver.
+  const opcoes = [...dados]
+    .sort((a, b) => Number(a.fornecedorId !== null) - Number(b.fornecedorId !== null))
+    .filter((c, i, lista) => lista.findIndex((o) => o.unidade === c.unidade) === i)
+  return (
+    <div className="w-44">
+      <Selecao
+        rotulo="Unidade"
+        textoVazio="Do estoque"
+        opcoes={opcoes.map((c) => ({ valor: c.unidade, texto: `${c.unidade} (${c.fator.toLocaleString('pt-BR')})` }))}
+        value={unidade}
+        onChange={(e) => aoMudar(e.target.value, opcoes.find((c) => c.unidade === e.target.value)?.fator ?? 1)}
+      />
     </div>
   )
 }

@@ -41,6 +41,8 @@ public class FechamentoController {
         service.fechar(mes, Integer.parseInt(usuario.getName()));
     }
 
+    /** So o administrador reabre, mesmo que outra pessoa tenha a tela e possa fechar. */
+    @PreAuthorize(Acesso.ADMINISTRADOR)
     @PostMapping("/{mes}/reabrir")
     public void reabrir(@PathVariable String mes, @RequestBody Reabertura pedido, Authentication usuario) {
         service.reabrir(mes, pedido.senha(), pedido.motivo(), Integer.parseInt(usuario.getName()));

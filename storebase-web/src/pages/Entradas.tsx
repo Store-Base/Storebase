@@ -182,7 +182,14 @@ export function Entradas() {
 
 const COLUNAS_ITEM: Coluna<EntradaNota['itens'][number]>[] = [
   { titulo: 'Produto', celula: ({ nome, codigo }) => `${nome} (${codigo})` },
-  { titulo: 'Unidades', numerica: true, celula: ({ quantidade }) => quantidade },
+  {
+    titulo: 'Unidades',
+    numerica: true,
+    celula: ({ quantidade, unidade, quantidadeNota, fator }) =>
+      unidade && fator
+        ? `${quantidade} (${quantidadeNota?.toLocaleString('pt-BR')} ${unidade} de ${fator.toLocaleString('pt-BR')})`
+        : quantidade,
+  },
   {
     titulo: 'Custo por unidade',
     numerica: true,

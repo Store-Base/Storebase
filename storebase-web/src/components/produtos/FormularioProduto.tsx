@@ -1,10 +1,11 @@
-import { type ComponentProps, type FormEvent, useId, useState } from 'react'
+import { type ComponentProps, type FormEvent, useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useNomesLocalizacao } from '../../hooks/useNomesLocalizacao'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarCategorias } from '../../services/categorias'
 import { listarCodigosFiscais } from '../../services/tributos'
 import { atualizarProduto, cadastrarProduto, salvarFotoProduto } from '../../services/produtos'
+import { listarConversoes, salvarConversoes } from '../../services/v45'
 import type { Produto, Promocao } from '../../types'
 import { dataIso } from '../../utils/datas'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
@@ -13,6 +14,7 @@ import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 import { BuscaNcm } from './BuscaNcm'
 import { CodigosDoProduto } from './CodigosDoProduto'
 import { FotoDoProduto } from './FotoDoProduto'
+import { type LinhaConversao, UnidadesDoProduto } from './UnidadesDoProduto'
 
 interface FormularioProdutoProps {
   /** Sem produto, o formulário cadastra um novo. */
@@ -113,11 +115,24 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   const idForm = useId()
   const [valores, setValores] = useState(() => valoresIniciais(produto))
   const nomesLocal = useNomesLocalizacao()
-  const [aba, setAba] = useState<'dados' | 'impostos'>('dados')
+  const [aba, setAba] = useState<'dados' | 'impostos' | 'unidades'>('dados')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   /** Indefinida enquanto a foto não muda; nula para tirar. */
   const [foto, setFoto] = useState<string | null>()
+  /** Indefinidas enquanto não chegam; só são gravadas quando mudam. */
+  const [conversoes, setConversoes] = useState<LinhaConversao[] | undefined>(produto ? undefined : [])
+  const [mudouUnidades, setMudouUnidades] = useState(false)
+  useEffect(() => {
+    if (!produto) return
+    listarConversoes(produto.id).then(
+      (lista) =>
+        setConversoes(
+          lista.map((c) => ({ unidade: c.unidade, fator: String(c.fator), fornecedorId: String(c.fornecedorId ?? '') })),
+        ),
+      () => {},
+    )
+  }, [produto])
   const ncmAtual = soNumeros(produto?.ncm ?? '')
   const promocaoAtual = produto?.promocao ?? null
   const temPromocao = Boolean(
@@ -206,6 +221,18 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
       }
       // O produto já está salvo: se só a foto falhar, o aviso aparece e dá para tentar na edição.
       if (foto !== undefined) await salvarFotoProduto(id!, foto).catch(() => {})
+      if (mudouUnidades && conversoes) {
+        await salvarConversoes(
+          id!,
+          conversoes
+            .filter((c) => c.unidade || c.fator)
+            .map((c) => ({
+              unidade: c.unidade,
+              fator: Number(c.fator),
+              fornecedorId: c.fornecedorId ? Number(c.fornecedorId) : null,
+            })),
+        ).catch(() => {})
+      }
       toast.success(produto ? 'Produto atualizado.' : 'Produto cadastrado.')
       aoSalvar()
     } catch {
@@ -427,6 +454,21 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                   {campo('pis', 'PIS (%)', dinheiro)}
                   {campo('cofins', 'COFINS (%)', dinheiro)}
                 </div>
+              ),
+            },
+            {
+              id: 'unidades' as const,
+              titulo: 'Unidades',
+              conteudo: conversoes ? (
+                <UnidadesDoProduto
+                  linhas={conversoes}
+                  aoMudar={(linhas) => {
+                    setConversoes(linhas)
+                    setMudouUnidades(true)
+                  }}
+                />
+              ) : (
+                <p className="text-sm text-texto-suave">Carregando...</p>
               ),
             },
           ]}

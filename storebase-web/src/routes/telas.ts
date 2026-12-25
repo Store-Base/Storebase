@@ -234,6 +234,12 @@ export const TELAS: Tela[] = [
     grupo: FINANCEIRO,
   },
   {
+    caminho: '/fechamento',
+    titulo: 'Fechamento do mês',
+    codigo: 'FECHAMENTO',
+    grupo: FINANCEIRO,
+  },
+  {
     caminho: '/plano-contas',
     titulo: 'Plano de contas',
     codigo: 'PLANO_CONTAS',
@@ -263,6 +269,12 @@ export const TELAS: Tela[] = [
     caminho: '/inventario',
     titulo: 'Inventário',
     codigo: 'INVENTARIO',
+    grupo: ESTOQUE,
+  },
+  {
+    caminho: '/producao',
+    titulo: 'Produção',
+    codigo: 'PRODUCAO',
     grupo: ESTOQUE,
   },
   {
@@ -450,6 +462,23 @@ export const TELAS: Tela[] = [
     caminho: '/atalhos',
     titulo: 'Central de atalhos',
     codigo: 'ATALHOS',
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/saude',
+    titulo: 'Saúde do sistema',
+    codigo: 'SAUDE',
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/atualizacao',
+    titulo: 'Atualização',
+    soAdministrador: true,
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/novidades',
+    titulo: 'O que mudou',
     grupo: UTILITARIOS,
   },
   // Abre Configurações já no bloco do backup, que só o administrador vê.

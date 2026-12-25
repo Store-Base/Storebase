@@ -49,10 +49,12 @@ function paraImprimir(pedido: PedidoCompra): RelatorioPdf {
           { titulo: 'Custo por unidade', numerica: true },
           { titulo: 'Total', numerica: true },
         ],
-        linhas: pedido.itens.map(({ codigo, nome, quantidade, custoUnitario }) => [
+        linhas: pedido.itens.map(({ codigo, nome, quantidade, custoUnitario, unidade, fator }) => [
           codigo,
           nome,
-          String(quantidade),
+          unidade && fator
+            ? `${quantidade} (${(quantidade / fator).toLocaleString('pt-BR')} ${unidade})`
+            : String(quantidade),
           formatarMoeda(custoUnitario),
           formatarMoeda(quantidade * custoUnitario),
         ]),

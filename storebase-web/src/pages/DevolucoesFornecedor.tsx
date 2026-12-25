@@ -17,6 +17,7 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../components/ui'
+import { DicaConversao } from '../components/produtos/DicaConversao'
 import { useConsulta } from '../hooks/useConsulta'
 import { listarEntradas } from '../services/entradas'
 import {
@@ -216,6 +217,7 @@ function ItensADevolver({
         <>
           <span className="font-medium">{item.nome}</span>
           <span className="block text-texto-suave">{item.codigo}</span>
+          <DicaConversao produtoId={item.produtoId} />
         </>
       ),
     },

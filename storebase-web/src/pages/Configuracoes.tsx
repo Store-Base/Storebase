@@ -25,7 +25,9 @@ import { ConfiguracaoSenhaGerente } from '../components/configuracoes/Configurac
 import { ConfiguracaoTransferencia } from '../components/configuracoes/ConfiguracaoTransferencia'
 import { FormasPagamento } from '../components/configuracoes/FormasPagamento'
 import { FormularioEmitente } from '../components/configuracoes/FormularioEmitente'
+import { ConfiguracaoAlertaCusto } from '../components/configuracoes/ConfiguracaoAlertaCusto'
 import { Cartao, ResultadoConsulta } from '../components/ui'
+import { buscarAlertaDeCusto } from '../services/v45'
 import { buscarAparencia } from '../services/aparencia'
 import { buscarBackup } from '../services/backup'
 import { buscarFeriados, buscarIntegracoes, buscarTelegram } from '../services/integracoes'
@@ -100,6 +102,11 @@ export function Configuracoes() {
       <Cartao titulo="Feriados e vencimentos">
         <ResultadoConsulta consultar={buscarFeriados}>
           {(inicial) => <ConfiguracaoFeriados inicial={inicial} />}
+        </ResultadoConsulta>
+      </Cartao>
+      <Cartao titulo="Alerta de custo na entrada">
+        <ResultadoConsulta consultar={buscarAlertaDeCusto}>
+          {(inicial) => <ConfiguracaoAlertaCusto inicial={inicial} />}
         </ResultadoConsulta>
       </Cartao>
       <Cartao titulo="Localização dos produtos">

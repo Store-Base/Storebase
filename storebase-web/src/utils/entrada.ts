@@ -14,6 +14,21 @@ export interface ItemEntrada {
   novo: ProdutoDigitado | null
   /** Impostos que vieram no XML; a devolução ao fornecedor os repete. */
   tributos?: TributosDaEntrada | null
+  /** Unidade e quantidade como na nota; o fator é quantas unidades do estoque vale cada uma. */
+  unidadeNota?: string | null
+  quantidadeNota?: number
+  fator?: string
+  lembrar?: boolean
+  /** Preço de venda a aplicar ao produto junto com a entrada. */
+  novoPreco?: number | null
+}
+
+/** Muda a conversão e refaz a quantidade; quebrada, fica em branco. */
+export function converter(item: ItemEntrada, parte: Partial<ItemEntrada>): ItemEntrada {
+  const novo = { ...item, ...parte }
+  if (!novo.fator || !novo.quantidadeNota) return novo
+  const unidades = Math.round(novo.quantidadeNota * Number(novo.fator) * 10000) / 10000
+  return { ...novo, quantidade: Number.isInteger(unidades) && unidades > 0 ? String(unidades) : '' }
 }
 
 export interface ProdutoDigitado {
@@ -50,6 +65,8 @@ export function itemDaNota(item: ItemNotaLida, indice: number): ItemEntrada {
     descricao: item.descricao,
     codigoFornecedor: item.codigoFornecedor,
     naNota: `${quantidade} ${item.unidade ?? ''}`.trim(),
+    unidadeNota: item.unidade?.trim().toUpperCase().slice(0, 6) || null,
+    quantidadeNota: item.quantidade,
     // O estoque só aceita unidades inteiras: 2,5 metros a pessoa decide como entra.
     quantidade: Number.isInteger(item.quantidade) ? String(item.quantidade) : '',
     valorTotal: item.valorTotal.toFixed(2),
@@ -136,5 +153,15 @@ export function itemParaGravar(item: ItemEntrada): EntradaNotaPedido['itens'][nu
     quantidade: Number(item.quantidade),
     valorTotal: Number(item.valorTotal),
     tributos: item.tributos ?? null,
+    compra:
+      item.unidadeNota && item.fator && item.quantidadeNota
+        ? {
+            unidade: item.unidadeNota,
+            quantidade: item.quantidadeNota,
+            fator: Number(item.fator),
+            lembrar: item.lembrar ?? false,
+          }
+        : null,
+    novoPreco: novo ? null : (item.novoPreco ?? null),
   }
 }

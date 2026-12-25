@@ -2394,6 +2394,15 @@ class BancoRealTest {
         alterar("/produtos/" + material + "/conversoes", conversao);
         alterar("/produtos/" + material + "/conversoes", conversao);
         assertEquals("CX", JsonPath.read(ler("/produtos/" + material + "/conversoes"), "$[0].unidade"));
+
+        // Entrada em caixa: entram as unidades, a conversao do fornecedor fica lembrada e o preco muda.
+        criar("/entradas", "{\"numero\":\"4501\",\"fornecedor\":\"Moinho 45\",\"atualizarCusto\":true,\"itens\":[{"
+                + "\"produtoId\":" + material + ",\"quantidade\":24,\"valorTotal\":72,\"novoPreco\":15,"
+                + "\"compra\":{\"unidade\":\"FD\",\"quantidade\":2,\"fator\":12,\"lembrar\":true}}]}");
+        assertEquals(34, estoque(material));
+        assertEquals(15.0, valor("SELECT preco_venda FROM produto WHERE id = " + material), 0.001);
+        assertEquals(2, JsonPath.<List<Object>>read(ler("/produtos/" + material + "/conversoes"), "$").size());
+        assertTrue(ler("/entradas").contains("\"unidade\":\"FD\""));
     }
 
     private void conferirFechamento() throws Exception {

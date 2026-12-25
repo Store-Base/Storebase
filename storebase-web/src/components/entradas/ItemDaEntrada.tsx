@@ -10,17 +10,20 @@ import {
 import { formatarCodigo, formatarMargem, formatarMoeda } from '../../utils/formatadores'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, BotaoIcone, Campo, Etiqueta, Selecao } from '../ui'
+import { AlertaDeCusto } from './AlertaDeCusto'
+import { ConversaoDoItem } from './ConversaoDoItem'
 
 interface ItemDaEntradaProps {
   item: ItemEntrada
   erros: ErrosItem
   categorias: Categoria[]
+  fornecedor: string
   aoMudar: (item: ItemEntrada) => void
   aoRemover: () => void
 }
 
 /** Um item da nota: quanto entra no estoque e em qual produto da loja. */
-export function ItemDaEntrada({ item, erros, categorias, aoMudar, aoRemover }: ItemDaEntradaProps) {
+export function ItemDaEntrada({ item, erros, categorias, fornecedor, aoMudar, aoRemover }: ItemDaEntradaProps) {
   const { produto, novo } = item
   const nome = item.descricao || produto?.nome || novo?.nome || 'Item novo'
   const dinheiro = { type: 'number', min: 0, step: 0.01, inputMode: 'decimal' } as const
@@ -47,6 +50,8 @@ export function ItemDaEntrada({ item, erros, categorias, aoMudar, aoRemover }: I
         </div>
         <BotaoIcone icone={Trash2} dica="Não dar entrada" alvo={nome} onClick={aoRemover} />
       </div>
+
+      <ConversaoDoItem item={item} fornecedor={fornecedor} aoMudar={aoMudar} />
 
       <div className="grid items-start gap-3 sm:grid-cols-3">
         <Campo
@@ -76,6 +81,8 @@ export function ItemDaEntrada({ item, erros, categorias, aoMudar, aoRemover }: I
         />
       </div>
 
+      <AlertaDeCusto item={item} aoMudar={aoMudar} />
+
       <div className="mt-3">
         {produto ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-rebaixado px-3 py-2 text-sm">
@@ -83,7 +90,7 @@ export function ItemDaEntrada({ item, erros, categorias, aoMudar, aoRemover }: I
               Entra em <span className="tabular-nums">{formatarCodigo(produto.id)}</span>{' '}
               <strong>{produto.nome}</strong> ({produto.codigo})
             </p>
-            <Botao variante="discreto" onClick={() => aoMudar({ ...item, produto: null })}>
+            <Botao variante="discreto" onClick={() => aoMudar({ ...item, produto: null, fator: undefined, lembrar: false, novoPreco: null })}>
               Trocar produto
             </Botao>
           </div>

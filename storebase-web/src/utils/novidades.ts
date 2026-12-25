@@ -1,0 +1,61 @@
+/** O que mudou em cada versão, na linguagem de quem usa. A mais nova primeiro. */
+export interface Novidade {
+  /** Só aparece para quem abre esta tela. Sem caminho, é para todos. */
+  caminho?: string
+  texto: string
+}
+
+export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
+  {
+    versao: '4.5',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/fechamento', texto: 'Fechamento do mês: trava vendas, contas e caixa do período. Só o administrador reabre, com senha e motivo.' },
+      { caminho: '/producao', texto: 'Produção: receita com perda e outros custos, baixa da matéria-prima e custo do produto final.' },
+      { caminho: '/produtos', texto: 'Unidades de compra no cadastro do produto, como caixa com 12.' },
+      { caminho: '/entradas', texto: 'A entrada converte a unidade da nota e avisa quando o custo sobe, com preço sugerido.' },
+      { caminho: '/pedidos-compra', texto: 'O pedido de compra pode ser feito na unidade do fornecedor.' },
+      { caminho: '/saude', texto: 'Saúde do sistema: banco, disco, backup e integrações em verde, amarelo ou vermelho.' },
+      { caminho: '/atualizacao', texto: 'Atualizar o sistema por dentro dele, com backup e volta à versão anterior se falhar.' },
+      { texto: 'Esta página, "O que mudou".' },
+    ],
+  },
+  {
+    versao: '4.4',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/api-storebase', texto: 'API de consulta por chave, para outros programas.' },
+      { caminho: '/planilhas', texto: 'Envio das vendas e do estoque para o Google Planilhas.' },
+      { caminho: '/cobrancas-stripe', texto: 'Cobrança por link ou QR Code pelo Stripe, só em modo de teste.' },
+      { caminho: '/backup', texto: 'Teste de restauração do backup.' },
+    ],
+  },
+  {
+    versao: '4.3',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/clientes', texto: 'Busca por CEP e CNPJ, mapa e rota no Google Maps.' },
+      { caminho: '/contatos', texto: 'Contatos para o celular.' },
+      { caminho: '/pacote-contador', texto: 'Pacote do mês para o contador.' },
+      { caminho: '/configuracoes', texto: 'Telegram, cópia do backup no Google Drive e feriados.' },
+    ],
+  },
+  {
+    versao: '4.2',
+    data: '2026-12-24',
+    itens: [
+      { caminho: '/notas', texto: 'Central de notas, com NF-e simulada e DIFAL.' },
+      { caminho: '/devolucoes-fornecedor', texto: 'Devolução a fornecedor a partir da entrada.' },
+    ],
+  },
+  {
+    versao: '4.1',
+    data: '2026-12-24',
+    itens: [{ caminho: '/quadro', texto: 'Quadro de tarefas, ligado ao Notion e ao Google Agenda.' }],
+  },
+  {
+    versao: '4.0',
+    data: '2026-12-24',
+    itens: [{ texto: 'Menu Utilitários e revisão das telas.' }],
+  },
+]

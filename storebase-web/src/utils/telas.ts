@@ -28,6 +28,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['FATURAS', 'Faturas'],
       ['DESPESAS_FIXAS', 'Despesas fixas'],
       ['PLANO_CONTAS', 'Plano de contas'],
+      ['FECHAMENTO', 'Fechamento do mês (só fechar; reabrir é do administrador)'],
     ],
   },
   {
@@ -43,6 +44,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ENTRADAS', 'Entrada por nota'],
       ['INVENTARIO', 'Inventário'],
       ['PEDIDOS_COMPRA', 'Pedidos de compra'],
+      ['PRODUCAO', 'Produção'],
       ['TRANSFERENCIAS', 'Transferência entre empresas'],
     ],
   },
@@ -83,6 +85,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['API', 'API do StoreBase (chaves)'],
       ['PLANILHAS', 'Google Planilhas'],
       ['COBRANCAS_STRIPE', 'Cobranças Stripe (teste)'],
+      ['SAUDE', 'Saúde do sistema'],
     ],
   },
 ]

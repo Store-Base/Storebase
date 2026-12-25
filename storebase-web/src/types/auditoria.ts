@@ -42,6 +42,10 @@ export type EntidadeAuditoria =
   | 'CONFIGURACAO_FERIADOS'
   | 'FERIADO_LOCAL'
   | 'EXPORTACAO'
+  | 'CONFIGURACAO_ENTRADA'
+  | 'RECEITA'
+  | 'FECHAMENTO'
+  | 'PRODUCAO'
 
 export type AcaoAuditoria =
   | 'CADASTRO'
@@ -59,6 +63,9 @@ export type AcaoAuditoria =
   | 'AUTORIZADA'
   | 'RESTAURACAO'
   | 'JUNCAO'
+  | 'FECHAMENTO'
+  | 'REABERTURA'
+  | 'PRODUZIDA'
 
 export type ValorAuditoria = string | number | boolean | null
 
