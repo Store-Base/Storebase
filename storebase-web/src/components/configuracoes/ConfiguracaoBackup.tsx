@@ -1,10 +1,11 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
-import { fazerBackup, salvarBackup } from '../../services/backup'
+import { buscarBackup, fazerBackup, salvarBackup } from '../../services/backup'
 import type { DiaSemana, ExecucaoBackup, SituacaoBackup } from '../../types'
 import { descreverBackup } from '../../utils/backup'
 import { formatarDataHora } from '../../utils/formatadores'
 import { CopiaBackup } from './CopiaBackup'
+import { TesteRestauracao } from './TesteRestauracao'
 import { Botao, CaixaMarcar, Campo, type Coluna, Etiqueta, Tabela, Vazio } from '../ui'
 
 const DIAS: [DiaSemana, string][] = [
@@ -151,6 +152,7 @@ export function ConfiguracaoBackup({ inicial }: { inicial: SituacaoBackup }) {
         chave={({ id }) => id}
         vazio={<Vazio titulo="Nenhum backup feito por aqui ainda" />}
       />
+      <TesteRestauracao aoTestar={() => void buscarBackup().then(setSituacao, () => {})} />
     </div>
   )
 }

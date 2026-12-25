@@ -1,8 +1,11 @@
-import { Ban, HandCoins, History, ReceiptText, Tags } from 'lucide-react'
+import { Ban, HandCoins, History, QrCode, ReceiptText, Tags } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
+import { useConsulta } from '../../hooks/useConsulta'
 import { useParametro } from '../../hooks/useParametro'
+import { buscarStripe, cobrarConta } from '../../services/externos'
 import { cancelarConta, type Lado } from '../../services/financeiro'
+import type { CobrancaStripe } from '../../types/externos'
 import { combinaComBusca } from '../../utils/busca'
 import {
   type Conta,
@@ -28,6 +31,7 @@ import {
   Vazio,
 } from '../ui'
 import { AlterarTipoModal } from '../plano/AlterarTipoModal'
+import { CobrancaStripeModal } from '../stripe/CobrancaStripeModal'
 import { BaixaModal } from './BaixaModal'
 import { HistoricoBaixasModal } from './HistoricoBaixasModal'
 
@@ -39,6 +43,9 @@ const FILTROS = [
   { valor: 'cancelada', texto: 'Canceladas' },
   { valor: '', texto: 'Todas' },
 ]
+
+/** Conta a pagar não se cobra: nem pergunta ao servidor. */
+const semStripe = async () => null
 
 export type ContaNaTela = Conta & {
   /** Cliente ou fornecedor. */
@@ -73,6 +80,10 @@ export function TelaDeBaixa({
   const [aCancelar, setACancelar] = useState<ContaNaTela>()
   const [aClassificar, setAClassificar] = useState<ContaNaTela>()
   const [ocupado, setOcupado] = useState(false)
+  const [cobranca, setCobranca] = useState<CobrancaStripe>()
+  const [cobrando, setCobrando] = useState(false)
+  const { dados: stripe } = useConsulta(lado === 'receber' ? buscarStripe : semStripe)
+  const cobraPorStripe = Boolean(stripe?.ligado && stripe.temChave)
   const pessoa = lado === 'receber' ? 'Cliente' : 'Fornecedor'
   const verbo = lado === 'receber' ? 'Receber' : 'Pagar'
 
@@ -106,6 +117,17 @@ export function TelaDeBaixa({
     } finally {
       setACancelar(undefined)
       setOcupado(false)
+    }
+  }
+
+  async function cobrar(conta: ContaNaTela) {
+    setCobrando(true)
+    try {
+      setCobranca(await cobrarConta(conta.id))
+    } catch {
+      // O http.ts já mostrou o aviso.
+    } finally {
+      setCobrando(false)
     }
   }
 
@@ -162,6 +184,15 @@ export function TelaDeBaixa({
                 dica={verbo}
                 alvo={alvo}
                 onClick={() => setABaixar([conta])}
+              />
+            )}
+            {cobraPorStripe && conta.saldo > 0 && (
+              <BotaoIcone
+                icone={QrCode}
+                dica="Cobrar por link ou QR Code (Stripe teste)"
+                alvo={alvo}
+                disabled={cobrando}
+                onClick={() => void cobrar(conta)}
               />
             )}
             <BotaoIcone
@@ -260,6 +291,17 @@ export function TelaDeBaixa({
           conta={historico}
           aoFechar={() => setHistorico(undefined)}
           aoEstornar={recarregar}
+        />
+      )}
+      {cobranca && (
+        <CobrancaStripeModal
+          cobranca={cobranca}
+          aoMudar={(nova) => {
+            setCobranca(nova)
+            // Paga: o sistema já deu a baixa.
+            if (nova.situacao === 'PAGA') recarregar()
+          }}
+          aoFechar={() => setCobranca(undefined)}
         />
       )}
       {aClassificar && (

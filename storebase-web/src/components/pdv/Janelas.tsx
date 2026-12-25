@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { type FormEvent, useId, useState } from 'react'
 import type { ItemCarrinho } from '../../hooks/useCarrinho'
 import { useAtalhos } from '../../hooks/useAtalhos'
@@ -174,10 +175,13 @@ export function JanelaPagamento({
   venda,
   aoConfirmar,
   aoFechar,
+  cobranca,
 }: {
   venda: VendaAberta
   aoConfirmar: () => void
   aoFechar: () => void
+  /** A cobrança por Stripe, quando ligada. */
+  cobranca?: ReactNode
 }) {
   const { tecla } = useAtalhos()
   const { tributos, tentou } = venda
@@ -229,6 +233,7 @@ export function JanelaPagamento({
             </p>
           )}
           <ResumoPagamento {...venda.pagamento.resumo} />
+          {cobranca}
         </div>
       </div>
     </Modal>

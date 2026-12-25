@@ -9,14 +9,17 @@ import { type ItemCarrinho, passaDoEstoque, totalNoCarrinho } from '../../hooks/
 import { useConsulta } from '../../hooks/useConsulta'
 import { useLocal } from '../../hooks/useLocal'
 import { useVenda } from '../../hooks/useVenda'
+import { cancelarCobranca, ligarCobrancaAVenda } from '../../services/externos'
 import { buscarFotoProduto } from '../../services/produtos'
 import type { AcaoAtalho, Produto } from '../../types'
+import type { CobrancaStripe } from '../../types/externos'
 import type { RegrasVenda } from '../../utils/desconto'
 import { formatarMoeda } from '../../utils/formatadores'
 import type { Retomada } from '../../utils/retomada'
 import { ConsultaPreco } from '../layout/ConsultaPreco'
 import { AvisoChat } from '../layout/AvisoChat'
 import { Leitura } from '../layout/Leitura'
+import { CobrancaStripeModal } from '../stripe/CobrancaStripeModal'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, Confirmacao } from '../ui'
 import { JanelasDaVenda, LiberarDesconto } from '../vendas/JanelasDaVenda'
@@ -27,6 +30,7 @@ import {
   JanelaQuantidade,
   JanelaRetomar,
 } from './Janelas'
+import { CobrancaNoPdv } from './CobrancaNoPdv'
 
 type Janela = 'quantidade' | 'desconto' | 'cliente' | 'pagamento' | 'retomar' | 'cancelar' | 'sair'
 
@@ -53,13 +57,21 @@ export function TelaPdv({
 }: TelaPdvProps) {
   const [janela, setJanela] = useState<Janela>()
   const [selecionado, setSelecionado] = useState<number>()
+  const [cobranca, setCobranca] = useState<CobrancaStripe>()
+  const [vendoCobranca, setVendoCobranca] = useState(false)
   const venda = useVenda({
     regras,
     retomada,
-    aoRegistrar,
+    aoRegistrar: (id) => {
+      // A venda já está gravada: falhar aqui só deixa a cobrança sem o número dela.
+      if (cobranca && cobranca.situacao !== 'CANCELADA') {
+        ligarCobrancaAVenda(cobranca.id, id).catch(() => {})
+      }
+      aoRegistrar(id)
+    },
     aoGuardar: podeGuardar ? aoRecomecar : undefined,
     aoPedirFinalizar: () => {
-      if (venda.senha || venda.confirmando) return
+      if (venda.senha || venda.confirmando || vendoCobranca) return
       if (janela === 'pagamento') confirmarPagamento()
       else if (livre()) abrirPagamento()
     },
@@ -88,6 +100,12 @@ export function TelaPdv({
     if (venda.salvando || venda.tributos.calculando) return
     if (venda.podeFinalizar) void venda.finalizar()
     else venda.marcarTentativa()
+  }
+
+  /** A venda descartada não deixa um link aceitando pagamento. */
+  function descartarCobranca() {
+    if (cobranca?.situacao === 'PENDENTE') cancelarCobranca(cobranca.id).catch(() => {})
+    setCobranca(undefined)
   }
 
   function adicionar(produto: Produto) {
@@ -279,7 +297,25 @@ export function TelaPdv({
         <JanelaCliente venda={venda} podeGuardar={podeGuardar} aoFechar={fechar} />
       )}
       {janela === 'pagamento' && (
-        <JanelaPagamento venda={venda} aoConfirmar={confirmarPagamento} aoFechar={fechar} />
+        <JanelaPagamento
+          venda={venda}
+          aoConfirmar={confirmarPagamento}
+          aoFechar={fechar}
+          cobranca={
+            <CobrancaNoPdv
+              valor={Math.round((venda.total - venda.pagamento.creditoUsado) * 100) / 100}
+              cobranca={cobranca}
+              aoCobrar={(nova) => {
+                setCobranca(nova)
+                setVendoCobranca(true)
+              }}
+              aoVer={() => setVendoCobranca(true)}
+            />
+          }
+        />
+      )}
+      {vendoCobranca && cobranca && (
+        <CobrancaStripeModal cobranca={cobranca} aoMudar={setCobranca} aoFechar={() => setVendoCobranca(false)} />
       )}
       {janela === 'retomar' && (
         <JanelaRetomar
@@ -300,6 +336,7 @@ export function TelaPdv({
         aoCancelar={fechar}
         aoConfirmar={() => {
           fechar()
+          descartarCobranca()
           venda.cancelar(aoRecomecar)
         }}
       />
@@ -316,6 +353,7 @@ export function TelaPdv({
         aoCancelar={fechar}
         aoConfirmar={() => {
           fechar()
+          descartarCobranca()
           // A venda que veio da espera continua lá: sair não a descarta.
           if (retomada) navegar('/dashboard')
           else venda.cancelar(() => navegar('/dashboard'))

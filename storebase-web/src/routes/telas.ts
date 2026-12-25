@@ -422,6 +422,31 @@ export const TELAS: Tela[] = [
     grupo: UTILITARIOS,
   },
   {
+    caminho: '/api-storebase',
+    titulo: 'API do StoreBase',
+    codigo: 'API',
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/planilhas',
+    titulo: 'Google Planilhas',
+    codigo: 'PLANILHAS',
+    grupo: UTILITARIOS,
+  },
+  // A volta do Google depois de permitir o acesso.
+  {
+    caminho: '/planilhas/google',
+    titulo: 'Google Planilhas',
+    codigo: 'PLANILHAS',
+    oculta: true,
+  },
+  {
+    caminho: '/cobrancas-stripe',
+    titulo: 'Cobranças Stripe (teste)',
+    codigo: 'COBRANCAS_STRIPE',
+    grupo: UTILITARIOS,
+  },
+  {
     caminho: '/atalhos',
     titulo: 'Central de atalhos',
     codigo: 'ATALHOS',
