@@ -92,8 +92,8 @@ export function ConfiguracaoDifal({ inicial }: { inicial: AliquotaUf[] }) {
           colunas={[
             { titulo: 'UF', celula: ({ uf }) => uf },
             { titulo: 'NCM', celula: ({ ncm }) => ncm || 'Geral' },
-            { titulo: 'Interna', numerica: true, celula: ({ interna }) => `${interna}%` },
-            { titulo: 'FCP', numerica: true, celula: ({ fcp }) => `${fcp}%` },
+            { titulo: 'Interna', numerica: true, celula: ({ interna }) => `${interna.toLocaleString('pt-BR')}%` },
+            { titulo: 'FCP', numerica: true, celula: ({ fcp }) => `${fcp.toLocaleString('pt-BR')}%` },
             { titulo: 'Fonte', celula: ({ fonte }) => fonte },
             { titulo: 'Conferida em', celula: ({ conferidoEm }) => formatarData(conferidoEm) },
             {
