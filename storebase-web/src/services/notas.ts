@@ -1,4 +1,6 @@
 import type {
+  AliquotaUf,
+  ResumoDifal,
   ConfiguracaoNfe,
   CreditoFornecedor,
   Danfe,
@@ -19,6 +21,8 @@ import type {
 import { http } from './http'
 
 export interface Emissao {
+  /** O consumidor de outro estado comprou e levou na loja: sem DIFAL. */
+  retirada?: boolean
   clienteId?: number
   transporte?: Transporte
 }
@@ -29,6 +33,22 @@ export async function buscarConfiguracaoNfe(): Promise<ConfiguracaoNfe> {
 
 export async function salvarConfiguracaoNfe(configuracao: ConfiguracaoNfe): Promise<void> {
   await http.put('/nfe/configuracao', configuracao)
+}
+
+export async function listarAliquotasUf(): Promise<AliquotaUf[]> {
+  return (await http.get<AliquotaUf[]>('/nfe/aliquotas-uf')).data
+}
+
+export async function salvarAliquotaUf(aliquota: AliquotaUf): Promise<void> {
+  await http.put('/nfe/aliquotas-uf', aliquota)
+}
+
+export async function excluirAliquotaUf({ uf, ncm }: AliquotaUf): Promise<void> {
+  await http.delete(`/nfe/aliquotas-uf/${uf}/${ncm}`)
+}
+
+export async function resumoDifal(inicio: string, fim: string): Promise<ResumoDifal[]> {
+  return (await http.get<ResumoDifal[]>('/nfe/difal', { params: { inicio, fim } })).data
 }
 
 /** De onde a nota nasce: a venda, a devolução de cliente ou a devolução ao fornecedor. */
@@ -51,10 +71,11 @@ export async function revisarNota(
   vendaId: number,
   modelo: 55 | 65,
   clienteId?: number,
+  retirada?: boolean,
 ): Promise<Pendencia[]> {
   return (
     await http.get<Pendencia[]>(`/vendas/${vendaId}/nota-revisao`, {
-      params: { modelo, clienteId },
+      params: { modelo, clienteId, retirada },
     })
   ).data
 }
