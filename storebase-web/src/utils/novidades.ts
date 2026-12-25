@@ -7,6 +7,16 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '4.8',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/boletos', texto: 'Boleto simulado, com código de barras e PDF, sem valor para pagamento.' },
+      { caminho: '/cnab', texto: 'Remessa e retorno simulados, com baixa automática.' },
+      { caminho: '/dre', texto: 'Ponto de equilíbrio no DRE e no Dashboard: quanto vender no mês e por dia.' },
+      { caminho: '/centros-custo', texto: 'Gastos por veículo, obra ou setor, com rateio.' },
+    ],
+  },
+  {
     versao: '4.7',
     data: '2026-12-25',
     itens: [

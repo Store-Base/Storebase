@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GraficoDre } from '../components/plano/GraficoDre'
+import { PontoEquilibrio } from '../components/plano/PontoEquilibrio'
 import { Favoritos } from '../components/relatorios/Favoritos'
 import { BotoesRelatorio } from '../components/relatorios/BotoesRelatorio'
 import {
@@ -74,6 +75,7 @@ export default function Dre() {
         </div>
         <p className="mt-3 text-sm text-texto-suave">{AVISO}</p>
       </Cartao>
+      {!erro && <PontoEquilibrio mes={ate} />}
       {!erro && (
         <ResultadoConsulta consultar={consultar}>
           {(dre) => <Demonstrativo key={`${de}${ate}${base}`} dre={dre} base={base} />}

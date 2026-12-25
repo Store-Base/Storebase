@@ -30,6 +30,11 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         CONTA_BANCARIA("conta_bancaria", "id::text", "apelido"),
         OPERADORA_CARTAO("operadora_cartao", "id::text", "nome"),
         CARTAO_EMPRESA("cartao_empresa", "id::text", "apelido"),
+        BOLETO("boleto", "id::text", "'Boleto ' || nosso_numero"),
+        CONFIGURACAO_BOLETO("configuracao_boleto", "id::text", "'Condições do boleto'"),
+        GRUPO_CENTRO("grupo_centro", "id::text", "nome"),
+        CENTRO_CUSTO("centro_custo", "id::text", "nome"),
+        CONFIGURACAO_EQUILIBRIO("configuracao_equilibrio", "id::text", "'Ponto de equilíbrio'"),
         DESPESA_FIXA("despesa_fixa", "id::text", "descricao"),
         CONFIGURACAO_PLANO("configuracao_plano", "id::text", "'Tipos automáticos do plano de contas'"),
         MODELO_ETIQUETA("modelo_etiqueta", "id::text", "nome"),
@@ -106,7 +111,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         public boolean ehConfiguracao() {
             return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
                     || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO
-                    || this == CONFIGURACAO_PLANO
+                    || this == CONFIGURACAO_PLANO || this == CONFIGURACAO_BOLETO || this == CONFIGURACAO_EQUILIBRIO
                     || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
                     || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP || this == CONFIGURACAO_INTEGRACOES
                     || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS || this == CONFIGURACAO_ENTRADA
