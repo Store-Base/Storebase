@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.0.4] - 2026-12-26
+
+Vendas, a quarta parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M160 a M165).
+
+As funções com chave começam desligadas, por empresa, em Configurações, "Recursos de venda". Desligar só esconde.
+
+### Adicionado
+- Tela do cliente no segundo monitor, sem custo nem lucro, com mensagem de agradecimento e foto opcional (com chave).
+- Vendas que se repetem, com aviso no dia. O pedido abre preenchido, ao preço atual, e só vale depois de confirmado
+  (com chave).
+- Versões do orçamento: comparar, marcar a aprovada pelo cliente e voltar a uma anterior (com chave).
+- Indicação de clientes: crédito para quem indicou quando a compra do indicado fica paga, retirado se ela for
+  cancelada, devolvida ou voltar a ficar em aberto (com chave).
+- "Leve junto": até três sugestões na venda, escolhidas à mão ou pelo que saiu junto (com chave).
+- Retirada aos poucos, com saldo a levar, registro, comprovante e estorno.
+- Combo na hora, no pedido de venda e no PDV, respeitando o limite de desconto.
+- Etiquetas de envio em 10x15 ou A4, uma ou várias de uma vez.
+- Telas novas no acesso por funcionário: Tela do cliente, Vendas que se repetem, Retiradas, Etiquetas de envio,
+  Indicações e Leve junto.
+
 ## [v5.0.3] - 2026-12-26
 
 Avisos e automação, a terceira parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

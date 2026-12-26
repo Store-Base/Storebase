@@ -3505,6 +3505,93 @@ class BancoRealTest {
         subirDeNovo();
     }
 
+    @Test
+    @Order(110)
+    void recursosDeVendaDaVersao504() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int item = Integer.parseInt(JsonPath.read(criar("/produtos", produto("RV-1", 50, "")), "$.id").toString());
+        int outro = Integer.parseInt(JsonPath.read(criar("/produtos", produto("RV-2", 30, "")), "$.id").toString());
+        criar("/clientes", "{\"nome\":\"Quem Indicou\",\"cpf\":\"74185296355\",\"email\":\"r@teste.com\"}");
+        int indicador = ultimo("cliente");
+        criar("/clientes", "{\"nome\":\"Cliente Indicado\",\"cpf\":\"74185296436\",\"email\":\"r@teste.com\"}");
+        int indicado = ultimo("cliente");
+        String itens = "\"itens\":[{\"produtoId\":" + item + ",\"quantidade\":2}]";
+        String indicacao = "{\"indicadorId\":" + indicador + ",\"indicadoId\":" + indicado + "}";
+
+        // Desligadas, nada acontece.
+        chamar(HttpMethod.POST, "/indicacoes", indicacao, 400);
+        alterar("/configuracoes/recursos-venda", "{\"telaCliente\":true,\"vendaRepetida\":true,"
+                + "\"versoesOrcamento\":true,\"indicacao\":true,\"indicacaoValor\":10,"
+                + "\"indicacaoCompraMinima\":50,\"leveJunto\":true}");
+        assertTrue(ler("/segunda-tela").contains("\"ligada\":true"));
+
+        // Indicacao: o credito sai com a compra paga e volta se ela deixar de estar.
+        criar("/indicacoes", indicacao);
+        String saldo = "/clientes/" + indicador + "/credito";
+        String fiado = "{\"clienteId\":" + indicado + ",\"formaPagamento\":\"FIADO\",\"parcelas\":1," + itens + "}";
+        int venda = JsonPath.read(criar("/vendas", fiado), "$.id");
+        assertEquals(0.0, JsonPath.<Number>read(ler(saldo), "$.saldo").doubleValue());
+        int conta = jdbc.queryForObject("SELECT id FROM conta_receber WHERE pedido_id = ?", Integer.class, venda);
+        criar("/contas-receber/baixas", "{\"formaPagamento\":\"PIX\",\"itens\":[{\"contaId\":" + conta + "}]}");
+        assertEquals(10.0, JsonPath.<Number>read(ler(saldo), "$.saldo").doubleValue());
+        int baixa = JsonPath.read(ler("/contas-receber/" + conta + "/baixas"), "$[0].id");
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + baixa + "/estornar", null, 2);
+        assertEquals(0.0, JsonPath.<Number>read(ler(saldo), "$.saldo").doubleValue());
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar", "{\"motivo\":\"teste\"}", 200);
+
+        // Retirada aos poucos: sobra o que falta levar, e nao passa dele.
+        int aos = JsonPath.read(criar("/vendas", "{\"clienteId\":" + indicado + ",\"formaPagamento\":\"PIX\","
+                + "\"retiradaPosterior\":true," + itens + "}"), "$.id");
+        assertEquals(10.0, JsonPath.<Number>read(ler(saldo), "$.saldo").doubleValue());
+        String retirada = "{\"retiradoPor\":\"Ana\",\"itens\":[{\"produtoId\":" + item + ",\"quantidade\":1}]}";
+        String situacao = chamar(HttpMethod.POST, "/retiradas/venda/" + aos, retirada, 200);
+        assertEquals(1, JsonPath.<Integer>read(situacao, "$.itens[0].pendente"));
+        chamar(HttpMethod.POST, "/retiradas/venda/" + aos, retirada.replace(":1}", ":2}"), 400);
+        assertTrue(ler("/retiradas").contains("Cliente Indicado"));
+        int registro = JsonPath.read(situacao, "$.retiradas[0].id");
+        situacao = chamar(HttpMethod.POST, "/retiradas/" + registro + "/estornar", null, 200);
+        assertEquals(2, JsonPath.<Integer>read(situacao, "$.itens[0].pendente"));
+        ler("/vendas/" + aos + "/linha-do-tempo");
+        assertTrue(ler("/etiquetas-envio?venda=" + aos).contains("Cliente Indicado"));
+        ler("/etiquetas-envio");
+
+        // Leve junto: o par escolhido e o que saiu nas vendas.
+        criar2Sem201("/leve-junto", "{\"produtoId\":" + item + ",\"sugeridoId\":" + outro + "}");
+        assertEquals(outro, JsonPath.<Integer>read(ler("/leve-junto/sugestoes?produtos=" + item), "$[0].produtoId"));
+        assertTrue(ler("/leve-junto").contains("RV-2") || ler("/leve-junto").contains("sugeridoNome"));
+        chamar(HttpMethod.DELETE, "/leve-junto/" + item + "/" + outro, null, 204);
+
+        // Venda que se repete: gerar o pedido avanca a data uma vez so.
+        String repeticao = "{\"clienteId\":" + indicado + ",\"nome\":\"Do mes\",\"unidade\":\"MESES\","
+                + "\"intervalo\":1,\"proximaData\":\"" + HOJE + "\",\"itens\":[{\"produtoId\":" + item
+                + ",\"quantidade\":1}]}";
+        int id = JsonPath.read(criar("/vendas-repetidas", repeticao), "$.id");
+        String pedido = "{\"clienteId\":" + indicado + ",\"formaPagamento\":\"PIX\",\"repeticaoId\":" + id
+                + ",\"repeticaoData\":\"" + HOJE + "\"," + itens + "}";
+        criar("/vendas", pedido);
+        assertEquals(LocalDate.now().plusMonths(1).toString(),
+                JsonPath.read(ler("/vendas-repetidas/" + id), "$.proximaData"));
+        chamar(HttpMethod.POST, "/vendas", pedido, 400);
+        alterar("/vendas-repetidas/" + id, repeticao.replace("Do mes", "Do mes novo"));
+        chamar(HttpMethod.POST, "/vendas-repetidas/" + id + "/pular", null, 200);
+
+        // Versoes do orcamento: cada mudanca guarda a anterior, e aprovar a antiga volta a ela.
+        String proposta = orcamento(indicado, item, 1);
+        criar("/orcamentos", proposta);
+        int orcamento = ultimo("orcamento");
+        alterar("/orcamentos/" + orcamento, orcamento(indicado, item, 3));
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/orcamentos/" + orcamento + "/versoes"), "$").size());
+        chamar(HttpMethod.POST, "/orcamentos/" + orcamento + "/versoes/1/aprovar", null, 200);
+        String atual = ler("/orcamentos/" + orcamento);
+        assertEquals(1, JsonPath.<Integer>read(atual, "$.itens[0].quantidade"));
+        assertEquals(3, JsonPath.<Integer>read(atual, "$.versao"));
+        assertEquals(3, JsonPath.<Integer>read(atual, "$.versaoAprovada"));
+
+        chamar(HttpMethod.DELETE, "/vendas-repetidas/" + id, null, 204);
+        subirDeNovo();
+    }
+
     private static double somar(String json, String caminho) {
         return Math.round(JsonPath.<List<Number>>read(json, caminho).stream().mapToDouble(Number::doubleValue).sum()
                 * 100) / 100.0;

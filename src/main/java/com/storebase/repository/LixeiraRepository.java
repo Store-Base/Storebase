@@ -17,7 +17,8 @@ public class LixeiraRepository {
 
     /** As tabelas de itens que vao junto com o registro apagado, e a coluna que aponta para ele. */
     private static final Map<Entidade, Map<String, String>> FILHOS =
-            Map.of(Entidade.ORCAMENTO, Map.of("item_orcamento", "orcamento_id"),
+            Map.of(Entidade.ORCAMENTO, Map.of("item_orcamento", "orcamento_id",
+                    "orcamento_versao", "orcamento_id", "item_orcamento_versao", "orcamento_id"),
                     Entidade.TAREFA, Map.of("tarefa_participante", "tarefa_id", "tarefa_etiqueta", "tarefa_id",
                             "tarefa_item", "tarefa_id", "tarefa_comentario", "tarefa_id", "tarefa_anexo", "tarefa_id",
                             "tarefa_historico", "tarefa_id"));

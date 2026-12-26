@@ -9,6 +9,10 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['PDV', 'PDV (frente de caixa)'],
       ['VENDAS_ESPERA', 'Vendas não finalizadas (com Vendas ou PDV)'],
       ['ORCAMENTOS', 'Orçamentos'],
+      ['SEGUNDA_TELA', 'Abrir a tela do cliente (segundo monitor)'],
+      ['VENDAS_REPETIDAS', 'Vendas que se repetem'],
+      ['RETIRADAS', 'Retiradas em partes'],
+      ['ETIQUETAS_ENVIO', 'Etiquetas de envio'],
       ['SIMULADOR_PARCELAMENTO', 'Simulador de parcelamento'],
       ['LUCRO_NA_HORA', 'Ver o lucro durante o pedido de venda'],
       ['ORDENS_SERVICO', 'Ordens de serviço'],
@@ -22,6 +26,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ANALISE_CLIENTES', 'Análise do cadastro de clientes'],
       ['RELACIONAMENTO', 'Aniversariantes, sumidos e perfil de compra'],
       ['GRUPOS_CLIENTES', 'Grupos de clientes (limite em comum)'],
+      ['INDICACOES', 'Indicação de clientes'],
       ['FORNECEDORES', 'Fornecedores'],
       ['NOTA_FORNECEDORES', 'Nota dos fornecedores'],
     ],
@@ -63,6 +68,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['CATEGORIAS', 'Categorias'],
       ['ETIQUETAS', 'Etiquetas'],
       ['KITS', 'Kits e combos'],
+      ['LEVE_JUNTO', 'Sugestões "leve junto"'],
       ['IMPORTACAO_PRODUTOS', 'Importar produtos'],
       ['REAJUSTE_PRECOS', 'Reajuste de preços'],
       ['ESTOQUE', 'Estoque'],
@@ -134,7 +140,8 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
 /** Ponto de partida no cadastro, igual ao do servidor. O administrador tem sempre todas. */
 export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
   ADMINISTRADOR: GRUPOS_TELAS.flatMap(({ telas }) => telas.map(([codigo]) => codigo)),
-  VENDEDOR: ['VENDAS', 'PDV', 'VENDAS_ESPERA', 'ORCAMENTOS', 'ORDENS_SERVICO', 'DEVOLUCOES', 'CAIXA', 'CLIENTES'],
+  VENDEDOR: ['VENDAS', 'PDV', 'VENDAS_ESPERA', 'ORCAMENTOS', 'ORDENS_SERVICO', 'DEVOLUCOES', 'CAIXA', 'CLIENTES',
+    'SEGUNDA_TELA', 'RETIRADAS', 'ETIQUETAS_ENVIO'],
   GERENTE_ESTOQUE: [
     'PRODUTOS',
     'CATEGORIAS',

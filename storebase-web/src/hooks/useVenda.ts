@@ -7,12 +7,16 @@ import type { AutorizacaoDada, PedidoAutorizacao } from '../types'
 import { descontoUnitario, type RegrasVenda } from '../utils/desconto'
 import { formatarMoeda } from '../utils/formatadores'
 import { nomeFormaPagamento, textoPagamento } from '../utils/pagamento'
+import type { Repetindo } from '../utils/repeticao'
 import type { Retomada } from '../utils/retomada'
+import type { ComboEscolhido } from '../components/vendas/JanelaCombo'
 import { useSimulacaoEscolhida } from '../utils/simulacao'
 import { useAtalho } from './useAtalho'
 import { useAtalhos } from './useAtalhos'
 import { useAutorizacoes } from './useAutorizacoes'
-import { type ItemCarrinho, passaDoEstoque, useCarrinho } from './useCarrinho'
+import { type ItemCarrinho, passaDoEstoque, totalNoCarrinho, useCarrinho } from './useCarrinho'
+import { useLocal } from './useLocal'
+import { useTelaCliente } from './useTelaCliente'
 import { useDesconto } from './useDesconto'
 import { useCartoes } from './useCartoes'
 import { useDivisao } from './useDivisao'
@@ -24,6 +28,8 @@ export interface OpcoesVenda {
   aoRegistrar: (id: number) => void
   /** A venda não finalizada que está sendo concluída. */
   retomada?: Retomada
+  /** A venda que se repete que está virando pedido. */
+  repeticao?: Repetindo
   /** O cliente escolhido antes de a venda abrir, como pela ficha dele. */
   clienteInicial?: ClienteEscolhido
   /** Só de quem tem a tela das não finalizadas: sem ela, não dá para retomar. */
@@ -44,19 +50,21 @@ export function useVenda({
   regras,
   aoRegistrar,
   retomada,
+  repeticao,
   clienteInicial,
   aoGuardar,
   aoPedirFinalizar,
 }: OpcoesVenda) {
   const guardada = retomada?.venda.conteudo
   const simulada = useSimulacaoEscolhida(!retomada)
-  const carrinho = useCarrinho(retomada?.itens)
+  const carrinho = useCarrinho(retomada?.itens ?? repeticao?.itens)
   const { itens, subtotal } = carrinho
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(
-    retomada?.cliente ?? clienteInicial ?? null,
+    retomada?.cliente ?? repeticao?.cliente ?? clienteInicial ?? null,
   )
   const [entrega, setEntrega] = useState(guardada?.entrega ?? false)
   const [observacoes, setObservacoes] = useState(guardada?.observacoes ?? '')
+  const [retiradaPosterior, setRetiradaPosterior] = useState(false)
   const [planoContaId, setPlanoContaId] = useState<number | null>(null)
   const [identificacao, setIdentificacao] = useState(retomada?.venda.identificacao ?? '')
   const [guardando, setGuardando] = useState(false)
@@ -121,6 +129,23 @@ export function useVenda({
   const pagamentos = pagamento.soCredito ? undefined : divisao.pagamentos
   const cartoes = useCartoes(
     pagamento.soCredito ? [] : (pagamentos?.map((p) => p.formaPagamento) ?? [formaPagamento]),
+  )
+  const { empresaId } = useLocal()
+  const concluirNaTela = useTelaCliente(
+    {
+      itens: itens.map((item) => ({
+        produtoId: item.produtoId,
+        nome: item.nome,
+        quantidade: item.quantidade,
+        preco: item.precoUnitario,
+        total: regras.descontoPorItem ? totalNoCarrinho(item) : item.precoUnitario * item.quantidade,
+      })),
+      desconto: itens.length > 0 ? desconto.valor : 0,
+      total: itens.length > 0 ? total : 0,
+      troco: divisao.troco ?? 0,
+      concluido: false,
+    },
+    empresaId,
   )
   const codigosErrados = tributos.codigos?.itens.some(({ erro }) => erro) ?? false
   // A venda a prazo gera contas a receber, e precisa de quem vai pagar.
@@ -223,7 +248,11 @@ export function useVenda({
         observacoes: observacoes.trim() || null,
         planoContaId,
         itens: itensDaVenda,
+        repeticaoId: repeticao?.id,
+        repeticaoData: repeticao?.data,
+        retiradaPosterior,
       })
+      concluirNaTela()
       toast.success('Pedido de venda registrado.')
       // O servidor usa o preço de hoje, que pode ter mudado com o carrinho aberto.
       if (venda.total !== total) {
@@ -323,6 +352,15 @@ export function useVenda({
     },
     entrega,
     setEntrega,
+    retiradaPosterior,
+    setRetiradaPosterior,
+    aplicarCombo(combo: ComboEscolhido) {
+      if (regras.descontoPorItem) carrinho.aplicarDescontos(combo.linhas)
+      else {
+        informado.mudarEmPercentual(false)
+        informado.setDigitado(String(combo.descontoExato))
+      }
+    },
     observacoes,
     setObservacoes,
     planoContaId,

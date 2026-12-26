@@ -6,6 +6,7 @@ import com.storebase.model.ItemOrcamento;
 import com.storebase.model.Orcamento;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
+import com.storebase.model.OrcamentoVersao;
 import com.storebase.security.Acesso;
 import com.storebase.service.OrcamentoService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -127,6 +128,16 @@ public class OrcamentoController {
     public ResponseEntity<Void> removerItem(@PathVariable int id, @PathVariable int produtoId) {
         orcamentoService.removerItem(id, produtoId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/versoes")
+    public List<OrcamentoVersao> versoes(@PathVariable int id) {
+        return orcamentoService.versoes(id);
+    }
+
+    @PostMapping("/{id}/versoes/{numero}/aprovar")
+    public Map<String, Object> aprovarVersao(@PathVariable int id, @PathVariable int numero) {
+        return resumo(orcamentoService.aprovarVersao(id, numero));
     }
 
     @PostMapping("/{id}/converter")

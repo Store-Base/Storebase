@@ -5,8 +5,8 @@ import { useRegimeCaixa } from './useRegimeCaixa'
 /** Telas que a pessoa pode abrir agora. */
 export function useAcesso() {
   const { sessao } = useAuth()
-  const { regimeCaixa, transferenciaEmpresas, carregando } = useRegimeCaixa()
-  const telas = sessao ? TELAS.filter((tela) => podeAbrir(tela, sessao, { regimeCaixa, transferenciaEmpresas })) : []
+  const { regimeCaixa, transferenciaEmpresas, recursos, carregando } = useRegimeCaixa()
+  const telas = sessao ? TELAS.filter((tela) => podeAbrir(tela, sessao, { regimeCaixa, transferenciaEmpresas, recursos })) : []
   return {
     telas,
     pode: (caminho: string) => telas.some((tela) => tela.caminho === caminho),

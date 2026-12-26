@@ -7,6 +7,7 @@ import com.storebase.model.PlanoContas.Classificacao;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.UsuarioAtual;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
@@ -144,6 +145,10 @@ public class VendaController {
         }
         venda.setItens(itens);
 
+        if (body.get("repeticaoId") instanceof Number repeticao) {
+            venda.setRepeticao(repeticao.intValue(), data(body.get("repeticaoData")));
+        }
+        venda.setRetiradaPosterior(Boolean.TRUE.equals(body.get("retiradaPosterior")));
         venda.setPlanoContaId(body.get("planoContaId") instanceof Number tipo ? tipo.intValue() : null);
         venda.setValorRecebido(Dinheiro.ler(body.get("valorRecebido")));
         if (body.get("pagamentos") instanceof List<?> partes) {
@@ -171,6 +176,14 @@ public class VendaController {
         resp.put("total", venda.getValorTotal());
         resp.put("impostosSomados", venda.getImpostosSomados());
         return ResponseEntity.status(201).body(resp);
+    }
+
+    private static LocalDate data(Object texto) {
+        try {
+            return texto == null ? null : LocalDate.parse(texto.toString());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Data inválida: " + texto);
+        }
     }
 
     /** @param formaDevolucao como o dinheiro voltou ao cliente; nula, a mesma forma da venda */

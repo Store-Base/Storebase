@@ -16,6 +16,8 @@ import { ConfiguracaoAgenda } from '../components/configuracoes/ConfiguracaoAgen
 import { ConfiguracaoAtendimento } from '../components/configuracoes/ConfiguracaoAtendimento'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
+import { ConfiguracaoRecursosVenda } from '../components/configuracoes/ConfiguracaoRecursosVenda'
+import { buscarRecursos } from '../services/recursos'
 import { ConfiguracaoImpostos } from '../components/configuracoes/ConfiguracaoImpostos'
 import { ConfiguracaoPlano } from '../components/configuracoes/ConfiguracaoPlano'
 import { ConfiguracaoNfce } from '../components/configuracoes/ConfiguracaoNfce'
@@ -161,6 +163,17 @@ const BLOCOS: Bloco[] = [
     campos: ['Parcelas', 'Venda a prazo (fiado)', 'Dias até cada parcela'],
     conteudo: () => (
       <FormasPagamento />
+    ),
+  },
+  {
+    id: 'recursos-venda',
+    aba: 'vendas',
+    titulo: 'Recursos de venda',
+    campos: ['Tela do cliente (segundo monitor)', 'Venda que se repete', 'Versões do orçamento', 'Leve junto', 'Indicação de clientes'],
+    conteudo: () => (
+      <ResultadoConsulta consultar={buscarRecursos}>
+        {(inicial) => <ConfiguracaoRecursosVenda inicial={inicial} />}
+      </ResultadoConsulta>
     ),
   },
   {

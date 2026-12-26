@@ -93,6 +93,7 @@ public class AnaliseClienteService {
         }
         repository.juntarObservacoes(manter, remover);
         repository.juntarRelacionamento(manter, remover);
+        repository.juntarIndicacoes(manter, remover);
         repository.passarCredito(manter, remover);
         Map<String, Integer> movidos = repository.mover(manter, remover);
         clienteRepository.deletar(remover);

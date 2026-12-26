@@ -7,6 +7,21 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.0.4',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/configuracoes', texto: 'Recursos de venda: ligue só o que a sua empresa usa.' },
+      { caminho: '/tela-cliente', texto: 'Tela do cliente no segundo monitor, aberta pelo pedido de venda ou pelo PDV.' },
+      { caminho: '/vendas/repetidas', texto: 'Vendas que se repetem, com aviso no dia e pedido já preenchido.' },
+      { caminho: '/orcamentos', texto: 'Versões do orçamento: compare e marque a que o cliente aprovou.' },
+      { caminho: '/clientes/indicacoes', texto: 'Indicação de clientes, com crédito para quem indicou.' },
+      { caminho: '/produtos/leve-junto', texto: '"Leve junto": sugestões na hora da venda.' },
+      { caminho: '/vendas/retiradas', texto: 'Retirada aos poucos, com saldo e comprovante.' },
+      { caminho: '/vendas/nova', texto: 'Combo na hora: junte itens do carrinho num preço só.' },
+      { caminho: '/vendas/etiquetas-envio', texto: 'Etiquetas de envio em 10x15 ou A4.' },
+    ],
+  },
+  {
     versao: '5.0.3',
     data: '2026-12-26',
     itens: [

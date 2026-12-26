@@ -7,6 +7,7 @@ import { useAcesso } from '../hooks/useAcesso'
 import { buscarCliente } from '../services/clientes'
 import { buscarRegrasVenda } from '../services/configuracaoVenda'
 import { formatarCodigo } from '../utils/formatadores'
+import { carregarRepeticao } from '../utils/repeticao'
 import { carregarRetomada } from '../utils/retomada'
 
 export function NovaVenda() {
@@ -21,18 +22,21 @@ export function NovaVenda() {
 
   const clienteId = Number(parametros.get('cliente')) || undefined
 
+  const repeticaoId = Number(parametros.get('repeticao')) || undefined
+
   const consultar = useCallback(async () => {
-    const [regras, retomada, cliente] = await Promise.all([
+    const [regras, retomada, cliente, repeticao] = await Promise.all([
       buscarRegrasVenda(),
       espera === undefined ? undefined : carregarRetomada(espera),
       clienteId === undefined || espera !== undefined ? undefined : buscarCliente(clienteId),
+      repeticaoId === undefined || espera !== undefined ? undefined : carregarRepeticao(repeticaoId),
     ])
-    return { regras, retomada, cliente: cliente?.ativo ? cliente : undefined }
-  }, [espera, clienteId])
+    return { regras, retomada, repeticao, cliente: cliente?.ativo ? cliente : undefined }
+  }, [espera, clienteId, repeticaoId])
 
   function recomecar() {
     // Só uma das duas mudanças: juntas, a venda que saiu da espera era buscada de novo.
-    if (parametros.has('espera') || parametros.has('cliente')) setParametros({}, { replace: true })
+    if (parametros.has('espera') || parametros.has('cliente') || parametros.has('repeticao')) setParametros({}, { replace: true })
     else setVez((atual) => atual + 1)
   }
 
@@ -45,15 +49,21 @@ export function NovaVenda() {
           </Link>
         </p>
       )}
-      <ResultadoConsulta key={`${espera} ${clienteId} ${vez}`} consultar={consultar}>
-        {({ regras, retomada, cliente }) => (
+      <ResultadoConsulta key={`${espera} ${clienteId} ${repeticaoId} ${vez}`} consultar={consultar}>
+        {({ regras, retomada, repeticao, cliente }) => (
           <>
             {retomada && retomada.fora.length > 0 && (
               <p role="alert" className="mb-3 text-sm font-medium text-erro-texto">
                 Ficaram de fora por estarem inativos: {retomada.fora.join(', ')}.
               </p>
             )}
+            {repeticao && repeticao.fora.length > 0 && (
+              <p role="alert" className="mb-3 text-sm font-medium text-erro-texto">
+                Ficaram de fora por estarem inativos: {repeticao.fora.join(', ')}.
+              </p>
+            )}
             <FormularioVenda
+              repeticao={repeticao}
               regras={regras}
               retomada={retomada}
               clienteInicial={cliente}

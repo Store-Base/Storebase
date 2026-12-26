@@ -11,6 +11,7 @@ export interface EventoVenda {
     | 'PAGAMENTO'
     | 'ESTORNO'
     | 'DEVOLUCAO'
+    | 'RETIRADA'
     | 'NOTA'
     | 'CANCELAMENTO'
     | 'PENDENTE'

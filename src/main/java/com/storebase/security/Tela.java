@@ -31,6 +31,13 @@ public enum Tela {
     VENDAS("VENDEDOR"),
     PDV("VENDEDOR"),
     VENDAS_ESPERA("VENDEDOR"),
+    /** A segunda tela, virada para o cliente. */
+    SEGUNDA_TELA("VENDEDOR"),
+    VENDAS_REPETIDAS(null),
+    RETIRADAS("VENDEDOR"),
+    ETIQUETAS_ENVIO("VENDEDOR"),
+    INDICACOES(null),
+    LEVE_JUNTO(null),
     DEVOLUCOES("VENDEDOR"),
     CAIXA("VENDEDOR"),
     NOTAS_FISCAIS(null),

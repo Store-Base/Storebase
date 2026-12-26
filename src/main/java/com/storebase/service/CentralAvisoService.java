@@ -70,6 +70,8 @@ public class CentralAvisoService {
     @Autowired
     private NegocioService negocio;
     @Autowired
+    private VendaRepetidaService repetidas;
+    @Autowired
     private AuditoriaService auditoria;
 
     public static String reais(BigDecimal valor) {
@@ -148,6 +150,7 @@ public class CentralAvisoService {
                 .map(p -> new Novo(Tipo.ESTOQUE, p.getId() + ":" + p.getSituacaoEstoque(), (p.getSituacaoEstoque()
                         == SituacaoEstoque.CRITICO ? "Estoque crítico: " : "Estoque baixo: ") + p.getNome(),
                         p.getQuantidadeEstoque() + " em estoque, mínimo de " + p.getEstoqueMinimo())).toList());
+        substituir(Tipo.VENDA_REPETIDA, repetidas.avisos(hoje));
         substituir(Tipo.CONSUMO, negocio.avisosDeConsumo());
         substituir(Tipo.DATA_COMERCIAL, negocio.avisosDeDatas(hoje));
         substituir(Tipo.BACKUP, falhaDoBackup());

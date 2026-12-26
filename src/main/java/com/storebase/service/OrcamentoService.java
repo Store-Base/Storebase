@@ -10,6 +10,8 @@ import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.OrcamentoRepository;
+import com.storebase.repository.OrcamentoVersaoRepository;
+import com.storebase.model.OrcamentoVersao;
 import com.storebase.util.CondicaoPagamento;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.DocumentoUtil;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class OrcamentoService {
@@ -51,6 +54,12 @@ public class OrcamentoService {
 
     @Autowired
     private FormaPagamentoService formaPagamentoService;
+
+    @Autowired
+    private RecursosVendaService recursosService;
+
+    @Autowired
+    private OrcamentoVersaoRepository versaoRepository;
 
     @Transactional
     public void criar(Orcamento orcamento) {
@@ -87,6 +96,73 @@ public class OrcamentoService {
         for (ItemOrcamento item : orcamento.getItens()) {
             orcamentoRepository.inserirItem(orcamento.getId(), item);
         }
+        registrarVersao(existente);
+    }
+
+    /** Se o conteudo mudou, o anterior vira uma versao e a aprovacao deixa de valer. */
+    private void registrarVersao(Orcamento antes) {
+        if (!recursosService.buscar().versoesOrcamento()) {
+            return;
+        }
+        if (!conteudo(antes).equals(conteudo(buscarPorId(antes.getId())))) {
+            versaoRepository.guardar(antes);
+            versaoRepository.numerar(antes.getId(), antes.getVersao() + 1, null);
+        }
+    }
+
+    private static String conteudo(Orcamento o) {
+        String itens = o.getItens().stream()
+                .map(i -> i.getProduto().getId() + ":" + i.getQuantidade() + ":" + i.getPrecoUnitario() + ":"
+                        + i.getDescontoUnitario())
+                .sorted().collect(Collectors.joining(";"));
+        return String.join("|", String.valueOf(o.getValidadeDias()), String.valueOf(o.getDesconto()),
+                o.getFormaPagamento(), String.valueOf(o.getParcelas()), String.valueOf(o.getTaxaJuros()),
+                String.valueOf(o.getValorTotal()), itens);
+    }
+
+    public List<OrcamentoVersao> versoes(int orcamentoId) {
+        buscarPorId(orcamentoId);
+        return versaoRepository.listar(orcamentoId);
+    }
+
+    /**
+     * A versao que o cliente aprovou passa a valer, e e dela que sai o pedido de venda. Aprovar uma antiga traz o
+     * conteudo dela de volta numa versao nova, sem apagar a que estava valendo.
+     */
+    @Transactional
+    public Orcamento aprovarVersao(int orcamentoId, int numero) {
+        RecursosVendaService.exigir(recursosService.buscar().versoesOrcamento(), "Versões do orçamento");
+        Orcamento atual = buscarPorId(orcamentoId);
+        if (CONVERTIDO.equals(atual.getStatus())) {
+            throw new IllegalArgumentException("Orçamento já convertido em venda não pode ser alterado.");
+        }
+        conferirNaoPerdido(atual);
+        if (numero == atual.getVersao()) {
+            versaoRepository.numerar(orcamentoId, numero, numero);
+            return buscarPorId(orcamentoId);
+        }
+        OrcamentoVersao antiga = versaoRepository.listar(orcamentoId).stream()
+                .filter(v -> v.numero() == numero).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Versão não encontrada."));
+        versaoRepository.guardar(atual);
+        orcamentoRepository.removerItens(orcamentoId);
+        for (OrcamentoVersao.Item item : antiga.itens()) {
+            Produto produto = new Produto();
+            produto.setId(item.produtoId());
+            ItemOrcamento novo = new ItemOrcamento(orcamentoId, produto, item.quantidade(), item.precoUnitario());
+            novo.setDescontoUnitario(item.descontoUnitario());
+            orcamentoRepository.inserirItem(orcamentoId, novo);
+        }
+        atual.setValidadeDias(antiga.validadeDias());
+        atual.setDesconto(antiga.desconto());
+        atual.setFormaPagamento(antiga.formaPagamento());
+        atual.setParcelas(antiga.parcelas());
+        atual.setTaxaJuros(antiga.taxaJuros());
+        atual.setImpostosSomados(antiga.impostosSomados());
+        atual.setValorTotal(antiga.valorTotal());
+        orcamentoRepository.atualizarOrcamento(atual);
+        versaoRepository.numerar(orcamentoId, atual.getVersao() + 1, atual.getVersao() + 1);
+        return buscarPorId(orcamentoId);
     }
 
     /** Completa o que nao foi informado, confere as regras e calcula o total. */
@@ -205,6 +281,7 @@ public class OrcamentoService {
 
         orcamentoRepository.adicionarItem(orcamentoId, item);
         atualizarTotal(orcamentoId, descontoNoTotal);
+        registrarVersao(existente);
     }
 
     /** Desfaz a remocao se o desconto passar do que sobrou. */
@@ -215,6 +292,7 @@ public class OrcamentoService {
         BigDecimal descontoNoTotal = descontoNoTotal(existente);
         orcamentoRepository.removerItem(orcamentoId, produtoId);
         atualizarTotal(orcamentoId, descontoNoTotal);
+        registrarVersao(existente);
     }
 
     /** Parte do desconto que nao esta em nenhum item. */

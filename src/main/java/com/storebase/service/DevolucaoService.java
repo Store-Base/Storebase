@@ -31,6 +31,9 @@ import java.util.Set;
 public class DevolucaoService {
 
     @Autowired
+    private IndicacaoService indicacaoService;
+
+    @Autowired
     private DevolucaoRepository devolucaoRepository;
 
     @Autowired
@@ -140,6 +143,7 @@ public class DevolucaoService {
             creditoService.devolver(clienteId, credito, escolhido, pedido.vendaId(), id, funcionarioId);
         }
         caixaService.registrarEstorno(disponivel.venda(), pedido.formaDevolucao(), dinheiro, id, funcionarioId, motivo);
+        indicacaoService.reavaliar(pedido.vendaId(), funcionarioId);
         return buscarPorId(id);
     }
 

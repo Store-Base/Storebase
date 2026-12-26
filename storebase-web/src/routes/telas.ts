@@ -24,6 +24,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import type { CodigoTela, Sessao } from '../types'
+import type { RecursosVenda } from '../types/recursos'
 
 export interface Tela {
   /** Só existe como endereço: não aparece no menu nem na busca. */
@@ -39,6 +40,8 @@ export interface Tela {
   regimeCaixa?: boolean
   /** Só aparece com a transferência entre empresas ligada em Configurações. */
   transferencia?: boolean
+  /** Só existe com a função ligada em Configurações. */
+  recurso?: 'telaCliente' | 'vendaRepetida' | 'indicacao' | 'leveJunto'
   /** Direto no menu. Sem ícone nem grupo, a tela existe mas não aparece nele. */
   icone?: LucideIcon
   /** Item do menu que abre os caminhos dentro dele. */
@@ -109,6 +112,14 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Kits',
   },
   {
+    caminho: '/produtos/leve-junto',
+    titulo: 'Leve junto',
+    codigo: 'LEVE_JUNTO',
+    recurso: 'leveJunto',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Leve junto',
+  },
+  {
     caminho: '/reajuste-precos',
     titulo: 'Reajuste de preços',
     codigo: 'REAJUSTE_PRECOS',
@@ -140,6 +151,14 @@ export const TELAS: Tela[] = [
     codigo: 'GRUPOS_CLIENTES',
     grupo: CLIENTES,
     nomeNoGrupo: 'Grupos',
+  },
+  {
+    caminho: '/clientes/indicacoes',
+    titulo: 'Indicação de clientes',
+    codigo: 'INDICACOES',
+    recurso: 'indicacao',
+    grupo: CLIENTES,
+    nomeNoGrupo: 'Indicações',
   },
   {
     caminho: '/fornecedores',
@@ -210,6 +229,36 @@ export const TELAS: Tela[] = [
     exigeUma: ['VENDAS', 'PDV'],
     grupo: VENDAS,
     nomeNoGrupo: 'Não finalizadas',
+  },
+  {
+    caminho: '/vendas/repetidas',
+    titulo: 'Vendas que se repetem',
+    codigo: 'VENDAS_REPETIDAS',
+    recurso: 'vendaRepetida',
+    grupo: VENDAS,
+    nomeNoGrupo: 'Que se repetem',
+  },
+  {
+    caminho: '/vendas/retiradas',
+    titulo: 'Retiradas pendentes',
+    codigo: 'RETIRADAS',
+    grupo: VENDAS,
+    nomeNoGrupo: 'Retiradas',
+  },
+  {
+    caminho: '/vendas/etiquetas-envio',
+    titulo: 'Etiquetas de envio',
+    codigo: 'ETIQUETAS_ENVIO',
+    grupo: VENDAS,
+    nomeNoGrupo: 'Etiquetas de envio',
+  },
+  // Fora do menu: a segunda tela abre pelo botão do pedido de venda e do PDV.
+  {
+    caminho: '/tela-cliente',
+    titulo: 'Tela do cliente',
+    codigo: 'SEGUNDA_TELA',
+    recurso: 'telaCliente',
+    oculta: true,
   },
   {
     caminho: '/devolucoes',
@@ -706,8 +755,9 @@ export const TELAS: Tela[] = [
 export function podeAbrir(
   tela: Tela,
   sessao: Sessao,
-  ligado: { regimeCaixa: boolean; transferenciaEmpresas: boolean },
+  ligado: { regimeCaixa: boolean; transferenciaEmpresas: boolean; recursos?: RecursosVenda },
 ): boolean {
+  if (tela.recurso && !ligado.recursos?.[tela.recurso]) return false
   if (tela.regimeCaixa && !ligado.regimeCaixa) return false
   if (tela.transferencia && !ligado.transferenciaEmpresas) return false
   if (sessao.cargo === 'ADMINISTRADOR') return true

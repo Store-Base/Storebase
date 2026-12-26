@@ -58,6 +58,12 @@ import { Metas } from '../pages/Metas'
 import { NaoEncontrada } from '../pages/NaoEncontrada'
 import { NovaVenda } from '../pages/NovaVenda'
 import { Orcamentos } from '../pages/Orcamentos'
+import { EtiquetasEnvio } from '../pages/EtiquetasEnvio'
+import { Indicacoes } from '../pages/Indicacoes'
+import { LeveJunto } from '../pages/LeveJunto'
+import { Retiradas } from '../pages/Retiradas'
+import { TelaCliente } from '../pages/TelaCliente'
+import { VendasRepetidas } from '../pages/VendasRepetidas'
 import { Pdv } from '../pages/Pdv'
 import { OrdensServico } from '../pages/OrdensServico'
 import { PedidosCompra } from '../pages/PedidosCompra'
@@ -141,6 +147,12 @@ const PAGINAS: Record<string, ComponentType> = {
   '/ordens-servico': OrdensServico,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
+  '/vendas/repetidas': VendasRepetidas,
+  '/vendas/retiradas': Retiradas,
+  '/vendas/etiquetas-envio': EtiquetasEnvio,
+  '/tela-cliente': TelaCliente,
+  '/clientes/indicacoes': Indicacoes,
+  '/produtos/leve-junto': LeveJunto,
   '/pdv': Pdv,
   '/vendas/nao-finalizadas': VendasEspera,
   '/devolucoes': Devolucoes,
@@ -216,6 +228,7 @@ const PAGINAS: Record<string, ComponentType> = {
 
 /** O PDV ocupa a tela toda: sem menu nem cabeçalho. */
 const TELA_PDV = TELAS.find((tela) => tela.caminho === '/pdv')!
+const TELA_CLIENTE = TELAS.find((tela) => tela.caminho === '/tela-cliente')!
 
 export function Rotas() {
   return (
@@ -235,9 +248,20 @@ export function Rotas() {
               </Provedores>
             }
           />
+          {/* A tela do cliente também ocupa a janela toda. */}
+          <Route
+            path="/tela-cliente"
+            element={
+              <Provedores>
+                <RotaPorTela tela={TELA_CLIENTE}>
+                  <TelaCliente />
+                </RotaPorTela>
+              </Provedores>
+            }
+          />
           <Route element={<Layout />}>
             <Route path="/relatorios" element={<PrimeiroRelatorio />} />
-            {TELAS.filter((tela) => tela !== TELA_PDV).map((tela) => {
+            {TELAS.filter((tela) => tela !== TELA_PDV && tela !== TELA_CLIENTE).map((tela) => {
               const { caminho } = tela
               const Pagina = PAGINAS[caminho]
               return (
