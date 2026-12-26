@@ -2,6 +2,11 @@ import { type ComponentType, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout, Provedores } from '../components/layout/Layout'
 import { Carregando } from '../components/ui'
+import { Automacoes } from '../pages/Automacoes'
+import { Avisos } from '../pages/Avisos'
+import { Consumo } from '../pages/Consumo'
+import { DatasComerciais } from '../pages/DatasComerciais'
+import { Marcos } from '../pages/Marcos'
 import { Agenda } from '../pages/Agenda'
 import { Atalhos } from '../pages/Atalhos'
 import { Lixeira } from '../pages/Lixeira'
@@ -193,6 +198,11 @@ const PAGINAS: Record<string, ComponentType> = {
   '/saude': Saude,
   '/atualizacao': Atualizacao,
   '/novidades': Novidades,
+  '/avisos': Avisos,
+  '/automacoes': Automacoes,
+  '/marcos': Marcos,
+  '/datas-comerciais': DatasComerciais,
+  '/consumo': Consumo,
   '/backup': () => <Navigate to="/configuracoes#backup" replace />,
 }
 

@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.0.3] - 2026-12-26
+
+Avisos e automação, a terceira parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M150 a M157).
+
+### Adicionado
+- Central de avisos, com o que avisar, para quem, por onde e a que horas, e o resumo do dia na primeira entrada.
+- Automações "se isso, então aquilo", com modelos, teste e registro. Só avisam, criam tarefa ou preparam pedido de
+  compra.
+- Tarefas repetidas, na Agenda e no Quadro, pulando fim de semana e feriado se você quiser.
+- Relatórios agendados em PDF ou planilha, gravados numa pasta.
+- Contas de consumo, com limite, ligação ao contas a pagar e comparação com o ano anterior.
+- Marcos do negócio e datas comerciais com lista de preparo.
+- Pacote do contador gravado sozinho numa pasta depois do fechamento do mês.
+- Telas novas no acesso por funcionário: Central de avisos, Automações, Marcos, Datas comerciais e Contas de consumo.
+
 ## [v5.0.1] - 2026-12-26
 
 Uso diário, a segunda parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

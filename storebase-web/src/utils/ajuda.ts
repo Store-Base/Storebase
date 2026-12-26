@@ -245,6 +245,45 @@ export const AJUDA: Record<string, AjudaTela> = {
       '"Google Agenda" abre o Google com a tarefa preenchida, para você salvar lá. Esse botão não sincroniza; para acompanhar as mudanças, ligue sua conta no Quadro de tarefas.',
     ],
   },
+  '/avisos': {
+    finalidade: 'Ver num lugar só o que pede atenção.',
+    passos: [
+      'Contas, estoque, orçamentos, ordens de serviço, consumo, datas, marcos, automações e backup, cada um só para quem tem acesso ao assunto. Clique no aviso para ir à tela.',
+      'O administrador escolhe, em "O que avisar", o que aparece, para quem, e se vai também por Telegram ou e-mail e a que horas.',
+      'Na primeira entrada do dia aparece o resumo. Desligue ou religue em Configurações, Minhas preferências.',
+    ],
+  },
+  '/automacoes': {
+    finalidade: 'Deixar o sistema fazer sozinho o que se repete.',
+    passos: [
+      'Em "Se isso, então aquilo", escolha o acontecimento e o que fazer: avisar, criar tarefa ou preparar pedido de compra. Teste antes de ligar. Uma regra nunca vende, paga, exclui ou muda preço.',
+      'Em "Tarefas repetidas", cada ocorrência vira uma tarefa na Agenda e no Quadro.',
+      'Em "Relatórios agendados", o administrador escolhe o relatório, a pasta e a hora. Só funciona com o sistema ligado; o que ficou para trás sai quando ele volta.',
+    ],
+  },
+  '/marcos': {
+    finalidade: 'Acompanhar as metas grandes do negócio.',
+    passos: [
+      'Crie um marco de total vendido, número de vendas, número de clientes ou uma data.',
+      'Quando é alcançado, avisa uma vez na central e fica no histórico.',
+    ],
+  },
+  '/datas-comerciais': {
+    finalidade: 'Chegar preparado nas datas que vendem.',
+    passos: [
+      'Ligue as datas que interessam ou crie as suas. As datas variáveis são calculadas todo ano.',
+      'Com a antecedência escolhida, o sistema cria a tarefa de preparo, com a lista, na Agenda e no Quadro.',
+      '"Da última vez" soma as vendas do período até a data e compara com o ano anterior.',
+    ],
+  },
+  '/consumo': {
+    finalidade: 'Acompanhar luz, água, telefone e afins.',
+    passos: [
+      'Cadastre a conta, com o limite de valor ou de consumo, se quiser ser avisado.',
+      'Em "Lançar mês", lance a conta a pagar nova ou escolha a que já existe, para não contar duas vezes.',
+      'Cada mês é comparado com o mesmo mês do ano anterior.',
+    ],
+  },
   '/fechamento': {
     finalidade: 'Travar um mês já conferido.',
     passos: [
@@ -542,6 +581,7 @@ export const AJUDA: Record<string, AjudaTela> = {
   '/pacote-contador': {
     finalidade: 'Entregar o mês ao contador.',
     passos: [
+      'Para sair sozinho, o administrador escolhe a pasta e o dia em "Gravar sozinho numa pasta". Vale depois de o mês ser fechado.',
       'Escolha o mês e baixe o .zip com as planilhas. Marque nomes e XMLs só se o contador precisar.',
     ],
   },

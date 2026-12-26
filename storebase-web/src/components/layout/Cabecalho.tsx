@@ -1,5 +1,6 @@
 import { Menu } from 'lucide-react'
 import type { Ref } from 'react'
+import { SinoDeAvisos } from '../avisos/SinoDeAvisos'
 import { AlternarTema } from './AlternarTema'
 import { Ajuda } from './Ajuda'
 import { AvisoChat } from './AvisoChat'
@@ -48,6 +49,7 @@ export function Cabecalho({
       <AvisoChat />
       <AvisoLiberacoes />
       <Lembretes />
+      <SinoDeAvisos />
       <BuscaGeral />
       <BotaoCalculadora />
       <BotaoDividir />

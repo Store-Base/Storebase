@@ -1,6 +1,7 @@
 import { Download } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { PastaDoContador } from '../components/avisos/PastaDoContador'
 import { Botao, CaixaMarcar, Campo, Cartao } from '../components/ui'
 import { baixarPacoteContador } from '../services/integracoes'
 import { mesAnterior } from '../utils/datas'
@@ -24,6 +25,7 @@ export function PacoteContador() {
   }
 
   return (
+    <div className="flex flex-col gap-4">
     <Cartao>
       <form onSubmit={(evento) => void baixar(evento)} className="flex flex-col items-start gap-3">
         <p className="text-sm text-texto-suave">
@@ -54,5 +56,7 @@ export function PacoteContador() {
         </Botao>
       </form>
     </Cartao>
+      <PastaDoContador />
+    </div>
   )
 }

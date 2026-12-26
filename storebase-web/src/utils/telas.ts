@@ -117,6 +117,16 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['EXPORTAR_DADOS', 'Exportar a empresa em planilhas'],
     ],
   },
+  {
+    titulo: 'Avisos e automação',
+    telas: [
+      ['AVISOS', 'Central de avisos'],
+      ['AUTOMACOES', 'Automações'],
+      ['MARCOS', 'Marcos do negócio'],
+      ['DATAS_COMERCIAIS', 'Datas comerciais'],
+      ['CONTAS_CONSUMO', 'Contas de consumo'],
+    ],
+  },
 ]
 
 /** Ponto de partida no cadastro, igual ao do servidor. O administrador tem sempre todas. */

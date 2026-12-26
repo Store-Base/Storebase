@@ -8,6 +8,7 @@ import { LayoutListasProvider } from '../../contexts/LayoutListasProvider'
 import { LocalProvider } from '../../contexts/LocalProvider'
 import { RegimeCaixaProvider } from '../../contexts/RegimeCaixaProvider'
 import { TELAS } from '../../routes/telas'
+import { ResumoDoDia } from '../avisos/ResumoDoDia'
 import { Cabecalho } from './Cabecalho'
 import { Calculadora } from './Calculadora'
 import { SincronizarPreferencias } from './SincronizarPreferencias'
@@ -106,6 +107,7 @@ export function Layout() {
           </main>
         </div>
         <PainelDividido />
+        <ResumoDoDia />
       </div>
       </LayoutListasProvider>
       </FavoritosProvider>
