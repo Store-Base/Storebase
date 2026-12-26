@@ -16,6 +16,12 @@ export interface Produto {
   precoVenda: number
   /** O preço de hoje, calculado pelo servidor: o da promoção enquanto ela vale. */
   precoVigente: number
+  /** O do dia, sem o preço por horário: vai na etiqueta. */
+  precoDoDia: number
+  /** O do horário que está valendo agora. */
+  precoHorario: number | null
+  /** Vende o que sobrou, mas não é mais reposto. */
+  foraDeLinha: boolean
   /** Continua no cadastro depois de encerrada. */
   promocao: Promocao | null
   custo: number
@@ -61,6 +67,9 @@ export type ProdutoEntrada = Omit<
   | 'ativo'
   | 'situacaoEstoque'
   | 'precoVigente'
+  | 'precoDoDia'
+  | 'precoHorario'
+  | 'foraDeLinha'
   | 'promocao'
   | 'kit'
   | 'modeloId'

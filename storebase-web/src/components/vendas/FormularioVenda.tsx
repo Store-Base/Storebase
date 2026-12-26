@@ -2,6 +2,8 @@ import { useAtalhos } from '../../hooks/useAtalhos'
 import { type OpcoesVenda, useVenda } from '../../hooks/useVenda'
 import { AvisoCaixaFechado } from '../caixa/AvisoCaixaFechado'
 import { CampoCliente } from '../clientes/CampoCliente'
+import { LucroNaHora } from '../precos/LucroNaHora'
+import { descontoUnitario } from '../../utils/desconto'
 import { SelecaoTipo } from '../plano/SelecaoTipo'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, CaixaMarcar, Campo, Cartao } from '../ui'
@@ -114,6 +116,15 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
           <div className="border-t border-borda pt-4">
             <ResumoPagamento {...pagamento.resumo} />
           </div>
+          <LucroNaHora
+            desconto={desconto.porItem ? 0 : desconto.valor}
+            itens={itens.map((item) => ({
+              produtoId: item.produtoId,
+              quantidade: item.quantidade,
+              preco: item.precoUnitario,
+              desconto: desconto.porItem ? descontoUnitario(item) : 0,
+            }))}
+          />
           {tentou && regras.descontoPorItem && pagamento.erros.desconto && (
             <p role="alert" className="text-sm font-medium text-erro-texto">
               Há item com desconto acima do permitido.

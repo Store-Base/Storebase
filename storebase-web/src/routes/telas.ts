@@ -79,6 +79,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Produto',
   },
   {
+    caminho: '/produtos/repetidos',
+    titulo: 'Produtos repetidos',
+    codigo: 'PRODUTOS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Repetidos',
+  },
+  {
     caminho: '/categorias',
     titulo: 'Categorias',
     codigo: 'CATEGORIAS',
@@ -523,6 +530,18 @@ export const TELAS: Tela[] = [
     titulo: 'Empresas',
     codigo: 'EMPRESAS',
     icone: Building2,
+  },
+  {
+    caminho: '/calculadora-preco',
+    titulo: 'Calculadora de preço',
+    codigo: 'CALCULADORA_PRECO',
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/parcelamento',
+    titulo: 'Simulador de parcelamento',
+    codigo: 'SIMULADOR_PARCELAMENTO',
+    grupo: UTILITARIOS,
   },
   {
     caminho: '/etiquetas',

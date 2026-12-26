@@ -19,6 +19,8 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Cadastra e edita os produtos, com preço, promoção, estoque mínimo e dados fiscais.',
       'As variações de tamanho e cor saem do botão da própria linha. Produto inativo sai das buscas, mas continua nas vendas antigas.',
+      'A coluna Curva mostra a classe pelo faturamento e pelo lucro. Em "Ajustar curva" mudam o período e o desenho da etiqueta.',
+      'Na aba "Ficha e horários" do cadastro ficam fora de linha, preço por horário e a ficha técnica em PDF.',
     ],
     campos: [
       ['CFOP', 'Código de 4 dígitos do tipo de operação. Começa com 5 dentro do estado e 6 para fora. Ex.: 5102, venda de mercadoria comprada para revender.'],
@@ -96,6 +98,28 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Escolha o ano e a empresa. No ano em andamento, a comparação vai até o mesmo dia do ano anterior.',
       'Os botões no alto baixam o PDF e a planilha.',
+    ],
+  },
+  '/produtos/repetidos': {
+    finalidade: 'Achar cadastros em dobro.',
+    passos: [
+      'Mostra produtos ativos com as mesmas palavras no nome, sem ligar para acento e ordem. Edite o nome ou inative o que sobrar; nada é juntado sozinho.',
+    ],
+  },
+  '/calculadora-preco': {
+    finalidade: 'Chegar ao preço de venda a partir do custo.',
+    passos: [
+      'Escolha um produto ou digite o custo, a margem desejada e os percentuais que saem do preço.',
+      'Para o caminho inverso, digite o preço que quer testar e veja o lucro e a margem.',
+      'O preço só vai para o produto depois da confirmação, e fica no histórico e na Auditoria.',
+    ],
+  },
+  '/parcelamento': {
+    finalidade: 'Comparar as formas de parcelar antes de oferecer ao cliente.',
+    passos: [
+      'Informe o valor, a entrada e quem paga o parcelamento. Os juros são simples por parcela, como na venda.',
+      '"Loja recebe" desconta a taxa da maquininha escolhida. O botão da linha leva a condição para a venda, o PDV ou o orçamento.',
+      'O texto do WhatsApp não mostra as taxas.',
     ],
   },
   '/categorias': {

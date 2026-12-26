@@ -13,7 +13,10 @@ import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatado
 import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 import { BuscaNcm } from './BuscaNcm'
 import { CodigosDoProduto } from './CodigosDoProduto'
+import { type Extras, FichaEPrecos } from './FichaEPrecos'
+import { horarioIncompleto } from '../../utils/horario'
 import { FotoDoProduto } from './FotoDoProduto'
+import { buscarFicha, listarHorarios, marcarForaDeLinha, salvarFicha, salvarHorarios } from '../../services/precos'
 import { type LinhaConversao, UnidadesDoProduto } from './UnidadesDoProduto'
 
 interface FormularioProdutoProps {
@@ -115,7 +118,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   const idForm = useId()
   const [valores, setValores] = useState(() => valoresIniciais(produto))
   const nomesLocal = useNomesLocalizacao()
-  const [aba, setAba] = useState<'dados' | 'impostos' | 'unidades'>('dados')
+  const [aba, setAba] = useState<'dados' | 'impostos' | 'unidades' | 'ficha'>('dados')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   /** Indefinida enquanto a foto não muda; nula para tirar. */
@@ -130,6 +133,26 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
         setConversoes(
           lista.map((c) => ({ unidade: c.unidade, fator: String(c.fator), fornecedorId: String(c.fornecedorId ?? '') })),
         ),
+      () => {},
+    )
+  }, [produto])
+  /** Indefinidos enquanto não chegam; só são gravados quando mudam. */
+  const [extras, setExtras] = useState<Extras | undefined>(
+    produto ? undefined : { ficha: { descricao: '', especificacoes: '' }, horarios: [], foraDeLinha: false },
+  )
+  const [extrasIniciais, setExtrasIniciais] = useState<Extras | undefined>(extras)
+  useEffect(() => {
+    if (!produto) return
+    Promise.all([buscarFicha(produto.id), listarHorarios(produto.id)]).then(
+      ([ficha, horarios]) => {
+        const lidos = {
+          ficha,
+          horarios: horarios.map((h) => ({ ...h, inicio: h.inicio.slice(0, 5), fim: h.fim.slice(0, 5), preco: String(h.preco) })),
+          foraDeLinha: produto.foraDeLinha,
+        }
+        setExtras(lidos)
+        setExtrasIniciais(lidos)
+      },
       () => {},
     )
   }, [produto])
@@ -176,6 +199,11 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
     if (comErro.length > 0) {
       // Mostra a aba em que está o erro.
       setAba(comErro.every((nome) => NA_ABA_IMPOSTOS.includes(nome)) ? 'impostos' : 'dados')
+      return
+    }
+
+    if (extras?.horarios.some(horarioIncompleto)) {
+      setAba('ficha')
       return
     }
 
@@ -232,6 +260,20 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
               fornecedorId: c.fornecedorId ? Number(c.fornecedorId) : null,
             })),
         ).catch(() => {})
+      }
+      // Como a foto: o produto já está salvo, e o que falhar avisa sozinho.
+      if (extras) {
+        const mudou = (parte: keyof Extras) => JSON.stringify(extras[parte]) !== JSON.stringify(extrasIniciais?.[parte] ?? extras[parte])
+        const novo = !produto
+        if (novo ? extras.ficha.descricao || extras.ficha.especificacoes : mudou('ficha')) {
+          await salvarFicha(id!, extras.ficha).catch(() => {})
+        }
+        if (novo ? extras.horarios.length : mudou('horarios')) {
+          await salvarHorarios(id!, extras.horarios.map((h) => ({ ...h, preco: Number(h.preco) }))).catch(() => {})
+        }
+        if (novo ? extras.foraDeLinha : mudou('foraDeLinha')) {
+          await marcarForaDeLinha(id!, extras.foraDeLinha).catch(() => {})
+        }
       }
       toast.success(produto ? 'Produto atualizado.' : 'Produto cadastrado.')
       aoSalvar()
@@ -467,6 +509,15 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     setMudouUnidades(true)
                   }}
                 />
+              ) : (
+                <p className="text-sm text-texto-suave">Carregando...</p>
+              ),
+            },
+            {
+              id: 'ficha' as const,
+              titulo: 'Ficha e horários',
+              conteudo: extras ? (
+                <FichaEPrecos produto={produto} extras={extras} aoMudar={setExtras} />
               ) : (
                 <p className="text-sm text-texto-suave">Carregando...</p>
               ),

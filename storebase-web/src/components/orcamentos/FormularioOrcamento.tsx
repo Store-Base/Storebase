@@ -1,5 +1,7 @@
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { LucroNaHora } from '../precos/LucroNaHora'
+import { useSimulacaoEscolhida } from '../../utils/simulacao'
 import { useCarrinho } from '../../hooks/useCarrinho'
 import { useDesconto } from '../../hooks/useDesconto'
 import { useImpostosVenda } from '../../hooks/useImpostosVenda'
@@ -50,6 +52,7 @@ export function FormularioOrcamento({
       cst: '',
     })),
   )
+  const simulada = useSimulacaoEscolhida(!orcamento)
   const [validade, setValidade] = useState(String(orcamento?.validadeDias ?? 7))
   const itensDoOrcamento = itens.map((item) => ({
     produtoId: item.produtoId,
@@ -74,6 +77,8 @@ export function FormularioOrcamento({
     impostos,
     regras.formas,
     orcamento ?? undefined,
+    0,
+    simulada,
   )
   /** Dado antes de a loja trocar para o desconto por item. */
   const descontoAntigo =
@@ -198,6 +203,15 @@ export function FormularioOrcamento({
         </div>
 
         <ResumoPagamento {...pagamento.resumo} />
+        <LucroNaHora
+          desconto={desconto.porItem ? 0 : desconto.valor}
+          itens={itensDoOrcamento.map((item) => ({
+            produtoId: item.produtoId,
+            quantidade: item.quantidade,
+            preco: item.precoUnitario,
+            desconto: item.descontoUnitario,
+          }))}
+        />
         {impostos > 0 && (
           <p className="text-right text-sm text-texto-suave">
             Impostos estimados para retirada na loja. A venda calcula de novo ao converter.

@@ -9,6 +9,8 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['PDV', 'PDV (frente de caixa)'],
       ['VENDAS_ESPERA', 'Vendas não finalizadas (com Vendas ou PDV)'],
       ['ORCAMENTOS', 'Orçamentos'],
+      ['SIMULADOR_PARCELAMENTO', 'Simulador de parcelamento'],
+      ['LUCRO_NA_HORA', 'Ver o lucro durante a venda'],
       ['ORDENS_SERVICO', 'Ordens de serviço'],
       ['DEVOLUCOES', 'Devolução de venda'],
       ['NOTAS_FISCAIS', 'Central de notas'],
@@ -54,6 +56,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
   {
     titulo: 'Produtos e estoque',
     telas: [
+      ['CALCULADORA_PRECO', 'Calculadora de preço'],
       ['PRODUTOS', 'Produtos'],
       ['CATEGORIAS', 'Categorias'],
       ['ETIQUETAS', 'Etiquetas'],

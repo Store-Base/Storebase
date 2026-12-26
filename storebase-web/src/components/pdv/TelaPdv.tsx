@@ -1,6 +1,8 @@
 import { Expand, LogOut } from 'lucide-react'
 import { useCallback, useEffect, useState, use } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { LucroNaHora } from '../precos/LucroNaHora'
+import { descontoUnitario } from '../../utils/desconto'
 import { AparenciaContext } from '../../contexts/AparenciaContext'
 import { useAtalho } from '../../hooks/useAtalho'
 import { useAtalhos } from '../../hooks/useAtalhos'
@@ -253,6 +255,15 @@ export function TelaPdv({
             )}
           </div>
           <LiberarDesconto limite={venda.limite} />
+          <LucroNaHora
+            desconto={venda.desconto.porItem ? 0 : venda.desconto.valor}
+            itens={itens.map((i) => ({
+              produtoId: i.produtoId,
+              quantidade: i.quantidade,
+              preco: i.precoUnitario,
+              desconto: venda.desconto.porItem ? descontoUnitario(i) : 0,
+            }))}
+          />
           <div className="mt-auto grid grid-cols-2 gap-2">
             {acoes.map(([acao, nome, executar, desligado]) => (
               <Botao

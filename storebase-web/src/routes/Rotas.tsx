@@ -80,6 +80,9 @@ const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
 const Comparativo = lazy(() => import('../pages/Comparativo'))
 const Dre = lazy(() => import('../pages/Dre'))
+const CalculadoraPreco = lazy(() => import('../pages/CalculadoraPreco'))
+const Parcelamento = lazy(() => import('../pages/Parcelamento'))
+const ProdutosRepetidos = lazy(() => import('../pages/ProdutosRepetidos'))
 const PrevisaoFalta = lazy(() => import('../pages/PrevisaoFalta'))
 const SimuladorRegime = lazy(() => import('../pages/SimuladorRegime'))
 const SimuladorReforma = lazy(() => import('../pages/SimuladorReforma'))
@@ -103,6 +106,9 @@ const PAGINAS: Record<string, ComponentType> = {
   '/produtos': Produtos,
   '/categorias': Categorias,
   '/etiquetas': Etiquetas,
+  '/calculadora-preco': CalculadoraPreco,
+  '/parcelamento': Parcelamento,
+  '/produtos/repetidos': ProdutosRepetidos,
   '/kits': Kits,
   '/importar-produtos': ImportarProdutos,
   '/reajuste-precos': ReajustePrecos,

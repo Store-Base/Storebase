@@ -1,8 +1,9 @@
 import { History, Package, Pencil, Plus, Power, RotateCcw, Shapes, Tag } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { EtiquetaSituacao } from '../components/estoque/EtiquetaSituacao'
+import { AjustarCurva, TagCurva } from '../components/produtos/CurvaDoProduto'
 import { FormularioProduto } from '../components/produtos/FormularioProduto'
 import { HistoricoPrecoModal } from '../components/produtos/HistoricoPrecoModal'
 import { NcmParaRevisar } from '../components/produtos/NcmParaRevisar'
@@ -15,6 +16,7 @@ import {
   Cartao,
   type Coluna,
   Confirmacao,
+  Etiqueta,
   Paginacao,
   Selecao,
   Tabela,
@@ -22,7 +24,9 @@ import {
 } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
 import { useParametro } from '../hooks/useParametro'
+import { useConsulta } from '../hooks/useConsulta'
 import { useListaPaginada } from '../hooks/useListaPaginada'
+import { buscarCurva } from '../services/precos'
 import {
   buscarProduto,
   inativarProduto,
@@ -30,7 +34,7 @@ import {
   listarPaginaProdutosInativos,
   reativarProduto,
 } from '../services/produtos'
-import type { Produto } from '../types'
+import type { FiltroPagina, Produto } from '../types'
 import { formatarCodigo, formatarMoeda } from '../utils/formatadores'
 
 export function Produtos() {
@@ -45,11 +49,19 @@ export function Produtos() {
   const { pode } = useAcesso()
   const navegar = useNavigate()
 
-  const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } =
-    useListaPaginada(
-      inativos ? listarPaginaProdutosInativos : listarPaginaProdutos,
-      buscaPedida,
-    )
+  const [curva, setCurva] = useState('')
+  const [curvaAberta, setCurvaAberta] = useState(false)
+  const listar = useCallback(
+    (filtro: FiltroPagina) =>
+      inativos ? listarPaginaProdutosInativos(filtro) : listarPaginaProdutos({ ...filtro, curva: curva || undefined }),
+    [inativos, curva],
+  )
+  const { busca, setBusca, setPagina, linhas, paginacao, carregando, falhou, recarregar } = useListaPaginada(
+    listar,
+    buscaPedida,
+  )
+  const { dados: classes, recarregar: recarregarCurva } = useConsulta(buscarCurva)
+  const classeDe = new Map(classes?.produtos.map((c) => [c.produtoId, c]))
 
   async function editar(id: number) {
     try {
@@ -96,6 +108,7 @@ export function Produtos() {
           <span className="block min-w-36 font-medium">{produto.nome}</span>
           <span className="block text-xs text-texto-suave">Ref. {produto.codigo}</span>
           {produto.kit && <span className="block text-xs text-texto-suave">Kit</span>}
+          {produto.foraDeLinha && <Etiqueta tom="roxo">Fora de linha</Etiqueta>}
           {produto.marca && (
             <span className="block text-xs text-texto-suave">{produto.marca}</span>
           )}
@@ -103,6 +116,13 @@ export function Produtos() {
       ),
     },
     { titulo: 'Categoria', celula: (produto) => produto.categoria },
+    {
+      titulo: 'Curva',
+      celula: (produto) => {
+        const classe = classeDe.get(produto.id)
+        return classe && <TagCurva classe={classe} cruzada={classes!.configuracao.cruzada} />
+      },
+    },
     { titulo: 'Preço', numerica: true, celula: (produto) => <PrecoDoProduto produto={produto} /> },
     { titulo: 'Custo', numerica: true, celula: (produto) => formatarMoeda(produto.custo) },
     { titulo: 'Estoque', numerica: true, celula: (produto) => produto.quantidadeEstoque },
@@ -179,6 +199,24 @@ export function Produtos() {
             setPagina(0)
           }}
         />
+        {!inativos && (
+          <Selecao
+            rotulo="Curva ABC"
+            textoVazio="Todas"
+            opcoes={[
+              { valor: 'A', texto: 'A, os que mais faturam' },
+              { valor: 'B', texto: 'B' },
+              { valor: 'C', texto: 'C' },
+              { valor: 'D', texto: 'D, sem giro' },
+              { valor: 'NOVO', texto: 'Novo' },
+            ]}
+            value={curva}
+            onChange={(evento) => setCurva(evento.target.value)}
+          />
+        )}
+        <Botao variante="secundario" onClick={() => setCurvaAberta(true)} disabled={!classes}>
+          Ajustar curva
+        </Botao>
         <NcmParaRevisar aoEditar={editar} />
         <Botao onClick={() => setFormulario('novo')}>
           <Plus aria-hidden className="size-4" /> Novo produto
@@ -212,6 +250,16 @@ export function Produtos() {
       />
       {paginacao && <Paginacao {...paginacao} aoMudar={setPagina} />}
 
+      {curvaAberta && classes && (
+        <AjustarCurva
+          curva={classes}
+          aoFechar={() => setCurvaAberta(false)}
+          aoMudar={() => {
+            recarregarCurva()
+            recarregar()
+          }}
+        />
+      )}
       {formulario && (
         <FormularioProduto
           produto={formulario === 'novo' ? null : formulario}

@@ -12,6 +12,8 @@ export interface ItemCarrinho extends ItemComDesconto {
   /** Escolhidos nesta venda. Vazios usam os do cadastro do produto. */
   cfop: string
   cst: string
+  /** Quando o item entrou no carrinho: o preço por horário é o daquele momento. */
+  incluidoEm?: string
 }
 
 export function passaDoEstoque({ quantidade, estoque }: ItemCarrinho): boolean {
@@ -46,6 +48,7 @@ export function useCarrinho(iniciais: ItemCarrinho[] = []) {
               estoque: quantidadeEstoque,
               cfop: '',
               cst: '',
+              incluidoEm: new Date().toISOString(),
             },
           ],
     )

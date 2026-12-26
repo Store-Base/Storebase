@@ -21,6 +21,8 @@ export interface FiltroPagina {
   size?: number
   /** Só na lista de clientes. */
   perfil?: string
+  /** Só na lista de produtos: a classe da curva ABC. */
+  curva?: string
 }
 
 export type SituacaoEstoque = 'OK' | 'BAIXO' | 'CRITICO'

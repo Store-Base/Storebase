@@ -7,6 +7,18 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.0',
+    data: '2026-12-26',
+    itens: [
+      { texto: 'Configurações agora em abas, com busca. Em "Minhas preferências" cada pessoa ajusta a sua tela.' },
+      { caminho: '/calculadora-preco', texto: 'Calculadora de preço: do custo e da margem ao preço, ou o contrário.' },
+      { caminho: '/parcelamento', texto: 'Simulador de parcelamento, com o que a loja recebe e quando.' },
+      { caminho: '/produtos', texto: 'Curva ABC em cada produto, fora de linha, preço por horário e ficha em PDF.' },
+      { caminho: '/produtos/repetidos', texto: 'Produtos repetidos pelo nome, para conferir.' },
+      { texto: 'Quem tem a permissão pode ver o lucro durante a venda, no botão "Ver lucro".' },
+    ],
+  },
+  {
     versao: '4.9.1',
     data: '2026-12-26',
     itens: [
