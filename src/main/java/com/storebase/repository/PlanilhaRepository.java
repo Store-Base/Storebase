@@ -89,7 +89,7 @@ public class PlanilhaRepository {
         linhas.add(new ArrayList<>(Arrays.asList("Código", "Produto", "Categoria", "Quantidade", "Mínimo",
                 "Preço de venda", "Abaixo do mínimo")));
         linhas.addAll(jdbc.query("SELECT codigo, nome, COALESCE(categoria, ''), quantidade_estoque, estoque_minimo, "
-                + "preco_venda, CASE WHEN quantidade_estoque <= estoque_minimo THEN 'Sim' ELSE 'Não' END "
+                + "preco_venda, CASE WHEN NOT fora_de_linha AND quantidade_estoque <= estoque_minimo THEN 'Sim' ELSE 'Não' END "
                 + "FROM produto WHERE ativo AND NOT kit ORDER BY nome", (rs, n) -> linha(rs, 7)));
         return linhas;
     }

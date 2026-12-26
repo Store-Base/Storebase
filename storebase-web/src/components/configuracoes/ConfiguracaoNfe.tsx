@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarConfiguracaoNfe } from '../../services/notas'
 import type { ConfiguracaoNfe as Configuracao } from '../../types'
 import { Botao, CaixaMarcar, Campo } from '../ui'
@@ -7,12 +8,14 @@ import { Botao, CaixaMarcar, Campo } from '../ui'
 export function ConfiguracaoNfe({ inicial }: { inicial: Configuracao }) {
   const [dados, setDados] = useState(inicial)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(dados)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     setSalvando(true)
     try {
       await salvarConfiguracaoNfe(dados)
+      marcarSalvo()
       toast.success('Configuração da NF-e salva.')
     } catch {
       // O http.ts já mostrou o aviso.

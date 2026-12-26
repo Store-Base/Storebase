@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarCopiaBackup } from '../../services/backup'
 import type { SituacaoBackup } from '../../types'
 import { Botao, CaixaMarcar, Campo } from '../ui'
@@ -10,12 +11,14 @@ export function CopiaBackup({ situacao, aoSalvar }: { situacao: SituacaoBackup; 
   const [senha, setSenha] = useState('')
   const [removerSenha, setRemoverSenha] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo([pasta, senha, removerSenha])
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     setSalvando(true)
     try {
       aoSalvar(await salvarCopiaBackup({ pasta, senha, removerSenha }))
+      marcarSalvo([pasta, '', false])
       setSenha('')
       setRemoverSenha(false)
       toast.success('Segunda cópia configurada.')

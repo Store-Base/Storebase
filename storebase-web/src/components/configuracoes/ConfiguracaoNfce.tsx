@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarConfiguracaoNfce } from '../../services/nfce'
 import type { ConfiguracaoNfce as Configuracao } from '../../types'
 import { Botao, CaixaMarcar, Campo } from '../ui'
@@ -19,12 +20,14 @@ const TEXTOS: [CampoTexto, string, number][] = [
 export function ConfiguracaoNfce({ inicial }: { inicial: Configuracao }) {
   const [dados, setDados] = useState(inicial)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(dados)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     setSalvando(true)
     try {
       await salvarConfiguracaoNfce(dados)
+      marcarSalvo()
       toast.success(
         dados.ativa
           ? 'NFC-e simulada ligada. O botão de emitir aparece no detalhe de cada venda.'

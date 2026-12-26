@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarConfiguracaoAutorizacao } from '../../services/autorizacoes'
 import type { ConfiguracaoAutorizacao, Funcionario } from '../../types'
 import { Botao, CaixaMarcar } from '../ui'
@@ -36,12 +37,15 @@ export function ConfiguracaoSenhaGerente({
 }) {
   const [configuracao, setConfiguracao] = useState(inicial)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(configuracao)
   const outros = funcionarios.filter(({ cargo, ativo }) => cargo !== 'ADMINISTRADOR' && ativo)
 
   async function salvar() {
     setSalvando(true)
     try {
-      setConfiguracao(await salvarConfiguracaoAutorizacao(configuracao))
+      const gravada = await salvarConfiguracaoAutorizacao(configuracao)
+      setConfiguracao(gravada)
+      marcarSalvo(gravada)
       toast.success('Configuração salva.')
     } catch {
       // O http.ts já mostrou o aviso.

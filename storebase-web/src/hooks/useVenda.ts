@@ -8,6 +8,7 @@ import { descontoUnitario, type RegrasVenda } from '../utils/desconto'
 import { formatarMoeda } from '../utils/formatadores'
 import { nomeFormaPagamento, textoPagamento } from '../utils/pagamento'
 import type { Retomada } from '../utils/retomada'
+import { useSimulacaoEscolhida } from '../utils/simulacao'
 import { useAtalho } from './useAtalho'
 import { useAtalhos } from './useAtalhos'
 import { useAutorizacoes } from './useAutorizacoes'
@@ -48,6 +49,7 @@ export function useVenda({
   aoPedirFinalizar,
 }: OpcoesVenda) {
   const guardada = retomada?.venda.conteudo
+  const simulada = useSimulacaoEscolhida(!retomada)
   const carrinho = useCarrinho(retomada?.itens)
   const { itens, subtotal } = carrinho
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(
@@ -80,6 +82,7 @@ export function useVenda({
     descontoUnitario: descontoDoItem(item),
     cfop: item.cfop || null,
     cst: item.cst || null,
+    incluidoEm: item.incluidoEm,
   }))
 
   const informado = useDesconto(itens, subtotal, regras, 0, guardada)
@@ -93,7 +96,13 @@ export function useVenda({
 
   const tributos = useImpostosVenda(
     itens.length > 0 && !desconto.erro
-      ? { clienteId: cliente?.id ?? null, entrega, desconto: desconto.valor, itens: itensDaVenda }
+      ? {
+          clienteId: cliente?.id ?? null,
+          entrega,
+          desconto: desconto.valor,
+          // O preço do carrinho, que pode ser o de um horário que já passou.
+          itens: itensDaVenda.map((item, i) => ({ ...item, precoUnitario: itens[i].precoUnitario })),
+        }
       : null,
   )
   const pagamento = usePagamento(
@@ -103,7 +112,7 @@ export function useVenda({
     regras.formas,
     undefined,
     cliente?.saldoCredito,
-    guardada,
+    guardada ?? simulada,
   )
   const { total, parcelas, formaPagamento } = pagamento.resumo
   const aCobrar = Math.round((total - pagamento.creditoUsado) * 100) / 100

@@ -241,6 +241,11 @@ public class ProdutoService {
         return produtoRepository.listarPagina(ativo, page, size, search);
     }
 
+    public Pagina<Produto> listarPagina(boolean ativo, int page, int size, String search, String curva) {
+        return curva.isBlank() ? produtoRepository.listarPagina(ativo, page, size, search)
+                : produtoRepository.listarPagina(ativo, page, size, search, curva);
+    }
+
     public List<Produto> listarTodos() {
         return produtoRepository.listarTodos();
     }
@@ -261,7 +266,7 @@ public class ProdutoService {
     public List<Produto> listarEstoqueBaixo(Integer limite) {
         if (limite == null) {
             return listarTodos().stream()
-                    .filter(p -> !p.isKit() && p.getSituacaoEstoque() != SituacaoEstoque.OK)
+                    .filter(p -> !p.isKit() && !p.isForaDeLinha() && p.getSituacaoEstoque() != SituacaoEstoque.OK)
                     .sorted(Comparator.comparingInt(Produto::getQuantidadeEstoque))
                     .toList();
         }

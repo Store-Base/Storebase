@@ -14,8 +14,16 @@ final class EstoqueSql {
                 + ".id), 0) ELSE " + produto + ".quantidade_estoque END)";
     }
 
+    /** O menor preco por horario que vale no momento dado, ou nulo. */
+    static String precoHorario(String produtoId, String momento) {
+        return "(SELECT MIN(h.preco) FROM preco_horario h WHERE h.produto_id = " + produtoId
+                + " AND strpos(h.dias, EXTRACT(ISODOW FROM " + momento + ")::int::text) > 0 AND CAST(" + momento
+                + " AS time) >= h.inicio AND CAST(" + momento + " AS time) < h.fim)";
+    }
+
     /** A tabela produto com a coluna estoque_disponivel, para usar no FROM. */
     static String produtos() {
-        return "(SELECT pr.*, " + disponivel("pr") + " AS estoque_disponivel FROM produto pr) produto";
+        return "(SELECT pr.*, " + disponivel("pr") + " AS estoque_disponivel, " + precoHorario("pr.id", "LOCALTIMESTAMP")
+                + " AS preco_horario FROM produto pr) produto";
     }
 }

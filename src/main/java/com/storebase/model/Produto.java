@@ -47,6 +47,8 @@ public class Produto {
     private String tamanho;
     private String cor;
     private boolean kit;
+    private boolean foraDeLinha;
+    private BigDecimal precoHorario; // o do horario que esta valendo, nulo fora dele
 
     // Onde fica nesta empresa. Nulo numa chamada que nao quer mudar; vazio apaga.
     private String corredor;
@@ -109,11 +111,28 @@ public class Produto {
     public Promocao getPromocao() { return promocao; }
     public void setPromocao(Promocao promocao) { this.promocao = promocao; }
 
-    /** O preco de hoje: o da promocao enquanto ela vale, e o de venda no resto do tempo. */
+    /** O preco de agora: o do horario, se houver um valendo, e senao o do dia. Com promocao, fica o menor. */
     public BigDecimal getPrecoVigente() {
-        return promocao != null && !promocao.incompleta() && promocao.vigenteEm(LocalDate.now())
-                ? promocao.preco() : precoVenda;
+        if (precoHorario == null) return getPrecoDoDia();
+        return emPromocao() ? precoHorario.min(promocao.preco()) : precoHorario;
     }
+
+    /** O da promocao enquanto ela vale, e o de venda no resto do tempo. E o que vai na etiqueta. */
+    public BigDecimal getPrecoDoDia() {
+        return emPromocao() ? promocao.preco() : precoVenda;
+    }
+
+    private boolean emPromocao() {
+        return promocao != null && !promocao.incompleta() && promocao.vigenteEm(LocalDate.now());
+    }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public BigDecimal getPrecoHorario() { return precoHorario; }
+    public void setPrecoHorario(BigDecimal precoHorario) { this.precoHorario = precoHorario; }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public boolean isForaDeLinha() { return foraDeLinha; }
+    public void setForaDeLinha(boolean foraDeLinha) { this.foraDeLinha = foraDeLinha; }
 
     public BigDecimal getCusto() { return custo; }
     public void setCusto(BigDecimal custo) { this.custo = Dinheiro.aceitar(custo); }

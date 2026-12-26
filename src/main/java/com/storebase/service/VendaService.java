@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import java.time.LocalDateTime;
 import java.math.BigDecimal;
 import com.storebase.model.Autorizacao;
 import com.storebase.model.Comprovante;
@@ -137,6 +138,13 @@ public class VendaService {
                             "Produto não encontrado com id: " + item.getProduto().getId()));
             if (!produtoDoBanco.isAtivo()) {
                 throw new IllegalArgumentException("Produto inativo não pode ser vendido: " + produtoDoBanco.getNome());
+            }
+            // O preco por horario e o de quando o item entrou no carrinho, aceito por ate 4 horas.
+            LocalDateTime incluido = item.getIncluidoEm();
+            if (incluido != null && incluido.isBefore(LocalDateTime.now().plusMinutes(5))
+                    && incluido.isAfter(LocalDateTime.now().minusHours(4))) {
+                produtoDoBanco.setPrecoHorario(produtoRepository.precoNoHorario(produtoDoBanco.getId(), incluido)
+                        .orElse(null));
             }
             BigDecimal preco = deOrcamento ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVigente();
             item.setProduto(produtoDoBanco);

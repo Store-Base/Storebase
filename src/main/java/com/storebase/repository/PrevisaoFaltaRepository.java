@@ -48,7 +48,7 @@ public class PrevisaoFaltaRepository {
                 + "LEFT JOIN fornecedor f ON f.id = (" + ULTIMO_FORNECEDOR + ") "
                 + "LEFT JOIN prazo_fornecedor z ON z.fornecedor_id = f.id "
                 + "LEFT JOIN medido md ON md.fornecedor_id = f.id "
-                + "WHERE p.ativo AND NOT p.kit ORDER BY p.nome, p.id";
+                + "WHERE p.ativo AND NOT p.kit AND NOT p.fora_de_linha ORDER BY p.nome, p.id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             Date inicio = rs.getDate("inicio");
             return new ConsumoProduto(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),

@@ -148,6 +148,8 @@ export interface CurvaAbc {
   }[]
   /** Do que mais faturou ao que menos faturou. */
   produtos: ProdutoCurvaAbc[]
+  /** Os ativos sem venda no período. */
+  semGiro: { id: number; nome: string; codigo: string; categoria: string | null; novo: boolean }[]
 }
 
 export interface ProdutoCurvaAbc extends ProdutoRelatorio {
@@ -155,4 +157,7 @@ export interface ProdutoCurvaAbc extends ProdutoRelatorio {
   /** Somada à dos produtos que faturaram mais. */
   acumulado: number
   classe: ClasseAbc
+  /** Nulos quando falta o custo. */
+  lucro: number | null
+  classeLucro: ClasseAbc | null
 }

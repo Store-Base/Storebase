@@ -3,9 +3,11 @@ package com.storebase.controller;
 import com.storebase.model.EntradaEstoque;
 import com.storebase.model.HistoricoPreco;
 import com.storebase.model.Pagina;
+import com.storebase.model.Precos;
 import com.storebase.model.Produto;
 import com.storebase.repository.HistoricoPrecoRepository;
 import com.storebase.security.Acesso;
+import com.storebase.service.PrecoService;
 import com.storebase.service.ProdutoFotoService;
 import com.storebase.service.ProdutoService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,8 +60,9 @@ public class ProdutoController {
     @PreAuthorize(Acesso.LER_PRODUTOS)
     public Pagina<Produto> listarPagina(@RequestParam(defaultValue = "0") int page,
                                         @RequestParam(defaultValue = "10") int size,
-                                        @RequestParam(defaultValue = "") String search) {
-        return produtoService.listarPagina(true, page, size, search);
+                                        @RequestParam(defaultValue = "") String search,
+                                        @RequestParam(defaultValue = "") String curva) {
+        return produtoService.listarPagina(true, page, size, search, curva);
     }
 
     @GetMapping("/{id}")
@@ -145,6 +148,46 @@ public class ProdutoController {
     @PreAuthorize(Acesso.LER_ESTOQUE_BAIXO)
     public List<Produto> listarEstoqueBaixo(@RequestParam(required = false) Integer limite) {
         return produtoService.listarEstoqueBaixo(limite);
+    }
+
+    @Autowired
+    private PrecoService precoService;
+
+    @GetMapping("/repetidos")
+    public List<List<Precos.Repetido>> repetidos() {
+        return precoService.repetidos();
+    }
+
+    @GetMapping("/{id}/ficha")
+    @PreAuthorize(Acesso.LER_PRODUTOS)
+    public Precos.Ficha ficha(@PathVariable int id) {
+        return precoService.ficha(id);
+    }
+
+    @PutMapping("/{id}/ficha")
+    public ResponseEntity<Void> gravarFicha(@PathVariable int id, @RequestBody Precos.Ficha ficha) {
+        precoService.gravarFicha(id, ficha);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/horarios")
+    public List<Precos.Horario> horarios(@PathVariable int id) {
+        return precoService.horarios(id);
+    }
+
+    @PutMapping("/{id}/horarios")
+    public ResponseEntity<Void> gravarHorarios(@PathVariable int id, @RequestBody List<Precos.Horario> horarios) {
+        precoService.gravarHorarios(id, horarios);
+        return ResponseEntity.noContent().build();
+    }
+
+    public record ForaDeLinha(boolean fora) {
+    }
+
+    @PatchMapping("/{id}/fora-de-linha")
+    public ResponseEntity<Void> foraDeLinha(@PathVariable int id, @RequestBody ForaDeLinha pedido) {
+        precoService.marcarForaDeLinha(id, pedido.fora());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/historico-preco")

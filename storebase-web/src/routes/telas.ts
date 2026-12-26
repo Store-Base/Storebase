@@ -79,6 +79,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Produto',
   },
   {
+    caminho: '/produtos/repetidos',
+    titulo: 'Produtos repetidos',
+    codigo: 'PRODUTOS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Repetidos',
+  },
+  {
     caminho: '/categorias',
     titulo: 'Categorias',
     codigo: 'CATEGORIAS',
@@ -525,6 +532,18 @@ export const TELAS: Tela[] = [
     icone: Building2,
   },
   {
+    caminho: '/calculadora-preco',
+    titulo: 'Calculadora de preço',
+    codigo: 'CALCULADORA_PRECO',
+    grupo: UTILITARIOS,
+  },
+  {
+    caminho: '/parcelamento',
+    titulo: 'Simulador de parcelamento',
+    codigo: 'SIMULADOR_PARCELAMENTO',
+    grupo: UTILITARIOS,
+  },
+  {
     caminho: '/etiquetas',
     titulo: 'Etiquetas',
     codigo: 'ETIQUETAS',
@@ -624,10 +643,10 @@ export const TELAS: Tela[] = [
     codigo: 'LIXEIRA',
     grupo: UTILITARIOS,
   },
+  // Aberta a todos, pelas preferências de cada um. As abas da empresa pedem o acesso CONFIGURACOES.
   {
     caminho: '/configuracoes',
     titulo: 'Configurações',
-    codigo: 'CONFIGURACOES',
     icone: Settings,
   },
   {

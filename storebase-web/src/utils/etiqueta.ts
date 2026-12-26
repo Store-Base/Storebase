@@ -111,7 +111,7 @@ export function desenharEtiqueta(
   if (modelo.mostrarMarca && produto.marca) juntar(produto.marca, 1, base * 0.85)
   if (modelo.mostrarLocalizacao) juntar(textoLocal(produto, nomesLocal), 1, base * 0.85)
   if (modelo.texto) juntar(modelo.texto, 1, base * 0.85)
-  if (modelo.mostrarPreco) juntar(formatarMoeda(produto.precoVigente), 1, base * 1.8, true)
+  if (modelo.mostrarPreco) juntar(formatarMoeda(produto.precoDoDia), 1, base * 1.8, true)
 
   const barras = modelo.mostrarBarras ? barrasDoProduto(produto) : null
   if (modelo.mostrarBarras && !barras) {

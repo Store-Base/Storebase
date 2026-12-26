@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarNomesLocalizacao } from '../../services/localizacao'
 import type { NomesLocalizacao } from '../../types'
 import { Botao, Campo } from '../ui'
@@ -7,12 +8,14 @@ import { Botao, Campo } from '../ui'
 export function ConfiguracaoLocalizacao({ inicial }: { inicial: NomesLocalizacao }) {
   const [nomes, setNomes] = useState(inicial)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(nomes)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     setSalvando(true)
     try {
       await salvarNomesLocalizacao(nomes)
+      marcarSalvo()
       toast.success('Nomes salvos.')
     } catch {
       // O http.ts já mostrou o aviso.

@@ -111,7 +111,8 @@ public final class Acesso {
     public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDER + " or " + ORCAMENTOS + " or " + ESTOQUE
             + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS
             + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO + " or " + ORDENS_SERVICO
-            + " or " + PRODUCAO;
+            + " or " + PRODUCAO + " or hasAuthority('TELA_CALCULADORA_PRECO') or "
+            + "hasAuthority('TELA_SIMULADOR_PARCELAMENTO')";
     public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
     /** O limite de desconto da categoria vale na venda e no orcamento. */
     public static final String LER_CATEGORIAS = CATEGORIAS + " or " + PRODUTOS + " or " + VENDER + " or " + ORCAMENTOS
@@ -150,6 +151,14 @@ public final class Acesso {
     public static final String PRECO_UF = "hasAuthority('TELA_PRECO_UF')";
     public static final String NOVIDADES_FISCAIS = "hasAuthority('TELA_NOVIDADES_FISCAIS')";
     public static final String LER_PARAMETROS_FISCAIS = SIMULADOR_REGIME + " or " + SIMULADOR_REFORMA;
+
+    public static final String LER_TAXAS =
+            "hasAnyAuthority('TELA_CALCULADORA_PRECO','TELA_SIMULADOR_PARCELAMENTO')";
+    /** Calculadora mais uma das telas que ja trocam preco. */
+    public static final String APLICAR_PRECO = "hasAuthority('TELA_CALCULADORA_PRECO') and "
+            + "hasAnyAuthority('TELA_PRODUTOS','TELA_REAJUSTE_PRECOS')";
+    public static final String LUCRO_NA_HORA = "hasAuthority('TELA_LUCRO_NA_HORA')";
+    public static final String LER_CURVA = "hasAnyAuthority('TELA_PRODUTOS','TELA_RELATORIO_CURVA_ABC')";
 
     private Acesso() {}
 }

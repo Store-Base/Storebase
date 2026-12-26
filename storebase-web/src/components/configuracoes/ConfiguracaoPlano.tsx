@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarAutomaticos } from '../../services/plano'
 import type { SituacaoAutomatica, TiposAutomaticos } from '../../types/plano'
 import { SelecaoTipo } from '../plano/SelecaoTipo'
@@ -23,12 +24,14 @@ const SITUACOES: [SituacaoAutomatica, string][] = [
 export function ConfiguracaoPlano({ inicial }: { inicial: TiposAutomaticos }) {
   const [automaticos, setAutomaticos] = useState(inicial)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(automaticos)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setSalvando(true)
     try {
       await salvarAutomaticos(automaticos)
+      marcarSalvo()
       toast.success('Tipos automáticos gravados.')
     } catch {
       // O http.ts já mostrou o aviso.

@@ -59,6 +59,8 @@ public class ProdutoRepository {
                     rs.getObject("promocao_fim", LocalDate.class)));
         }
         p.setKit(rs.getBoolean("kit"));
+        p.setForaDeLinha(rs.getBoolean("fora_de_linha"));
+        p.setPrecoHorario(rs.getBigDecimal("preco_horario"));
         p.setModeloId(rs.getObject("modelo_id", Integer.class));
         p.setNomeModelo(rs.getString("nome_modelo"));
         p.setTamanho(rs.getString("tamanho"));
@@ -263,6 +265,17 @@ public class ProdutoRepository {
         jdbcTemplate.update("UPDATE produto SET custo = ? WHERE id = ?", custo, produtoId);
     }
 
+    public void marcarForaDeLinha(int id, boolean fora) {
+        jdbcTemplate.update("UPDATE produto SET fora_de_linha = ? WHERE id = ?", fora, id);
+    }
+
+    /** O preco por horario que valia no momento dado. */
+    public Optional<BigDecimal> precoNoHorario(int id, java.time.LocalDateTime momento) {
+        return Optional.ofNullable(jdbcTemplate.queryForObject("SELECT "
+                + EstoqueSql.precoHorario("?", "CAST(? AS timestamp)"), BigDecimal.class,
+                id, momento, momento, momento));
+    }
+
     public void deletar(int id) {
         // Soft delete no produto!
         jdbcTemplate.update("UPDATE produto SET ativo = false WHERE id=?", id);
@@ -285,8 +298,17 @@ public class ProdutoRepository {
 
     /** Procura no nome, na referencia, na categoria, na marca, no codigo automatico e no codigo de barras inteiro. */
     public Pagina<Produto> listarPagina(boolean ativo, int page, int size, String search) {
+        return listarPagina(ativo, page, size, search, "");
+    }
+
+    /** @param curva A, B, C, D ou NOVO; vazio traz todas */
+    public Pagina<Produto> listarPagina(boolean ativo, int page, int size, String search, String curva) {
         String filtro = "ativo = ?";
         List<Object> parametros = new ArrayList<>(List.of(ativo));
+        if (!curva.isBlank()) {
+            filtro += " AND id IN (SELECT produto_id FROM curva_produto WHERE classe = ?)";
+            parametros.add(curva);
+        }
         if (!search.isBlank()) {
             filtro += " AND (" + BuscaSql.coluna("nome") + " OR " + BuscaSql.coluna("codigo")
                     + " OR " + BuscaSql.coluna("categoria") + " OR " + BuscaSql.coluna("marca") + " OR id = ? OR codigo_barras = ?)";

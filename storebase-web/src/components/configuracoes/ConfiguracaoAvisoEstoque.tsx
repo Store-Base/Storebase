@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarAvisoEstoque, testarAvisoEstoque } from '../../services/avisoEstoque'
 import type { SituacaoAvisoEstoque } from '../../types'
 import { formatarData } from '../../utils/formatadores'
@@ -22,6 +23,7 @@ export function ConfiguracaoAvisoEstoque({
   const [destinatarios, setDestinatarios] = useState(aviso.destinatarios)
   const [hora, setHora] = useState(String(aviso.hora))
   const [ocupado, setOcupado] = useState<'salvar' | 'testar'>()
+  const marcarSalvo = useNaoSalvo([ligado, destinatarios, hora])
   const mudou =
     ligado !== aviso.ligado ||
     destinatarios !== aviso.destinatarios ||
@@ -31,6 +33,7 @@ export function ConfiguracaoAvisoEstoque({
     setOcupado(acao)
     try {
       await tarefa()
+      if (acao === 'salvar') marcarSalvo()
       toast.success(texto)
       if (acao === 'salvar') aoSalvar()
     } catch {

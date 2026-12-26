@@ -52,6 +52,7 @@ import com.storebase.repository.PedidoCompraRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.KitRepository;
 import com.storebase.repository.ReajusteRepository;
+import com.storebase.repository.PrecoRepository;
 import com.storebase.repository.InventarioRepository;
 import com.storebase.repository.RelatorioRepository;
 import com.storebase.repository.TributoVendaRepository;
@@ -154,6 +155,8 @@ public abstract class ApiTestBase {
     protected KitRepository kitRepository;
     @MockitoBean
     protected ReajusteRepository reajusteRepository;
+    @MockitoBean
+    protected PrecoRepository precoRepository;
     @MockitoBean
     protected InventarioRepository inventarioRepository;
     @MockitoBean

@@ -1,5 +1,6 @@
 import { type ChangeEvent, type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarAparencia } from '../../services/aparencia'
 import { buscarModeloDocumento } from '../../services/modeloDocumento'
 import type { Aparencia } from '../../types'
@@ -23,6 +24,7 @@ export function ConfiguracaoAparencia({ inicial }: { inicial: Aparencia }) {
   const [cor, setCor] = useState(inicial.cor ?? COR_PADRAO)
   const [logo, setLogo] = useState(inicial.logo)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo([cor, logo])
 
   async function escolherLogo(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -50,6 +52,7 @@ export function ConfiguracaoAparencia({ inicial }: { inicial: Aparencia }) {
     setSalvando(true)
     try {
       await salvarAparencia({ cor: cor === COR_PADRAO ? null : cor, logo })
+      marcarSalvo()
       // Recarrega para o menu e os botões já saírem com a escolha.
       window.location.reload()
     } catch {

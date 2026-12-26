@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { atualizarMotivoPerda, criarMotivoPerda } from '../../services/vendaPerdida'
 import type { MotivoPerda } from '../../types'
 import { Botao, Campo, CaixaMarcar } from '../ui'
@@ -8,6 +9,7 @@ export function ConfiguracaoMotivosPerda({ inicial }: { inicial: MotivoPerda[] }
   const [motivos, setMotivos] = useState(inicial)
   const [novo, setNovo] = useState('')
   const [salvando, setSalvando] = useState(false)
+  useNaoSalvo(novo)
 
   async function gravar(acao: () => Promise<MotivoPerda[]>, aviso: string) {
     setSalvando(true)

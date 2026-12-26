@@ -6,6 +6,9 @@ import java.math.BigDecimal;
 public class ItemVenda {
 
     private Produto produto;
+    /** Quando entrou no carrinho: o preco por horario e o daquele momento. Nao e gravado. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private java.time.LocalDateTime incluidoEm;
     private int quantidade;
     private BigDecimal subtotal = Dinheiro.ZERO;
     private BigDecimal descontoUnitario = Dinheiro.ZERO;
@@ -14,6 +17,9 @@ public class ItemVenda {
     private String cfop;
     private String cst;
     private BigDecimal impostosSomados = Dinheiro.ZERO;
+
+    public java.time.LocalDateTime getIncluidoEm() { return incluidoEm; }
+    public void setIncluidoEm(java.time.LocalDateTime incluidoEm) { this.incluidoEm = incluidoEm; }
 
     public ItemVenda() {}
 

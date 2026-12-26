@@ -6,6 +6,10 @@ import com.storebase.service.PlanoContaService;
 import com.storebase.model.PlanoContas.Classificacao;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.UsuarioAtual;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.math.BigDecimal;
 import com.storebase.model.Cliente;
 import com.storebase.model.Comprovante;
@@ -133,6 +137,7 @@ public class VendaController {
             int qtd = ((Number) itemJson.get("quantidade")).intValue();
             ItemVenda item = new ItemVenda(produto, qtd);
             item.setDescontoUnitario(Dinheiro.ler(itemJson.get("descontoUnitario")));
+            item.setIncluidoEm(momento(itemJson.get("incluidoEm")));
             item.setCfop((String) itemJson.get("cfop"));
             item.setCst((String) itemJson.get("cst"));
             itens.add(item);
@@ -198,5 +203,15 @@ public class VendaController {
     public ResponseEntity<Void> classificar(@PathVariable int id, @RequestBody Classificacao classificacao) {
         planoService.reclassificarVenda(id, classificacao.planoContaId());
         return ResponseEntity.noContent().build();
+    }
+
+    /** O instante que o navegador manda, na hora do servidor. */
+    private static LocalDateTime momento(Object valor) {
+        if (!(valor instanceof String texto) || texto.isBlank()) return null;
+        try {
+            return LocalDateTime.ofInstant(Instant.parse(texto), ZoneId.systemDefault());
+        } catch (DateTimeParseException erro) {
+            throw new IllegalArgumentException("Hora de inclusão do item inválida.");
+        }
     }
 }
