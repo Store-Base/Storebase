@@ -5,6 +5,11 @@ export interface ChavesIntegracoes {
   mapas: boolean
   contatos: boolean
   feriados: boolean
+  isbn: boolean
+  ddd: boolean
+  mapaBrasil: boolean
+  expectativas: boolean
+  indices: boolean
 }
 
 export interface EmpresaCnpj {

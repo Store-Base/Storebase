@@ -209,6 +209,44 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Se forem pessoas diferentes, marque assim e o par não volta a ser sugerido.',
     ],
   },
+  '/painel-tv': {
+    finalidade: 'Mostrar os números da loja numa TV ou num monitor, atualizando sozinho.',
+    passos: [
+      'Em O que mostrar, marque os quadros e, se quiser, esconda os valores. A escolha fica neste computador.',
+      'Clique em Tela cheia. Para sair, aperte Esc.',
+      'Se o acesso ao sistema vencer, a TV volta à tela de entrada e é preciso entrar de novo.',
+    ],
+  },
+  '/clientes/mapa': {
+    finalidade: 'Ver de onde são os clientes e quanto cada bairro compra, sem dados de ninguém.',
+    passos: [
+      'Escolha o período e o que o mapa mostra.',
+      'Clique num estado para filtrar a lista.',
+      'O mapa é baixado do IBGE na primeira vez. A lista funciona sem internet.',
+    ],
+  },
+  '/clientes/lucro': {
+    finalidade: 'Ver quanto cada cliente deixa de lucro sobre o custo dos produtos.',
+    passos: [
+      'Escolha o período.',
+      'Confira o aviso de itens sem custo e complete o custo no cadastro do produto.',
+    ],
+  },
+  '/devolucoes/motivos': {
+    finalidade: 'Saber por que as mercadorias voltam.',
+    passos: [
+      'Na devolução, escolha o motivo.',
+      'Aqui, veja os totais por motivo, produto e fornecedor no período.',
+      'Inclua ou desligue motivos no fim da tela.',
+    ],
+  },
+  '/expectativas': {
+    finalidade: 'Ver o que o mercado espera para inflação, juros, dólar e PIB, pelo Banco Central.',
+    passos: [
+      'Confira a data da pesquisa e da consulta.',
+      'Use como informação para planejar. Nada no sistema muda sozinho.',
+    ],
+  },
   '/fornecedores': {
     finalidade: 'Guardar os dados de quem vende para a loja.',
     passos: ['Cadastra quem vende para a loja. A entrada por nota também cria o cadastro.'],

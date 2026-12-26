@@ -10,6 +10,11 @@ const OPCOES: [keyof ChavesIntegracoes, string, string][] = [
   ['mapas', 'Links para o Google Maps', 'Ver o endereço e traçar a rota.'],
   ['contatos', 'Salvar contatos no celular (vCard)', 'Sem CPF no arquivo.'],
   ['feriados', 'Feriados nacionais', 'Baixados da BrasilAPI e mostrados na Agenda.'],
+  ['isbn', 'Buscar livro pelo ISBN', 'Consulta a BrasilAPI. Só o ISBN é enviado.'],
+  ['ddd', 'Conferir o DDD do telefone', 'Consulta a BrasilAPI. Só os 2 números do DDD são enviados.'],
+  ['mapaBrasil', 'Mapa do Brasil no mapa de clientes', 'O desenho é baixado do IBGE uma vez e guardado neste computador.'],
+  ['expectativas', 'Expectativas da economia', 'Consulta o Banco Central. Nada seu é enviado.'],
+  ['indices', 'Reajuste pelo IPCA, INPC ou IGP-M', 'Consulta o Banco Central. Nada seu é enviado.'],
 ]
 
 /** Vale para o sistema todo. Desligado, o resto continua funcionando. */

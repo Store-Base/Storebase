@@ -161,6 +161,19 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Indicações',
   },
   {
+    caminho: '/clientes/mapa',
+    titulo: 'Mapa de clientes',
+    codigo: 'MAPA_CLIENTES',
+    grupo: CLIENTES,
+    nomeNoGrupo: 'Mapa',
+  },
+  {
+    caminho: '/clientes/lucro',
+    titulo: 'Lucro por cliente',
+    codigo: 'LUCRO_CLIENTE',
+    grupo: CLIENTES,
+  },
+  {
     caminho: '/fornecedores',
     titulo: 'Fornecedores',
     codigo: 'FORNECEDORES',
@@ -264,6 +277,12 @@ export const TELAS: Tela[] = [
     caminho: '/devolucoes',
     titulo: 'Devolução de pedido de venda',
     codigo: 'DEVOLUCOES',
+    grupo: VENDAS,
+  },
+  {
+    caminho: '/devolucoes/motivos',
+    titulo: 'Motivos de devolução',
+    codigo: 'MOTIVOS_DEVOLUCAO',
     grupo: VENDAS,
   },
   {
@@ -598,6 +617,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Montador',
   },
   {
+    caminho: '/expectativas',
+    titulo: 'Expectativas da economia',
+    codigo: 'EXPECTATIVAS',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Expectativas',
+  },
+  {
     caminho: '/metas',
     titulo: 'Metas de venda',
     codigo: 'METAS',
@@ -695,6 +721,12 @@ export const TELAS: Tela[] = [
     codigo: 'EXPORTAR_DADOS',
     grupo: UTILITARIOS,
     nomeNoGrupo: 'Exportar tudo',
+  },
+  {
+    caminho: '/painel-tv',
+    titulo: 'Painel de TV',
+    codigo: 'PAINEL_TV',
+    grupo: UTILITARIOS,
   },
   {
     caminho: '/atalhos',

@@ -380,7 +380,7 @@ const BLOCOS: Bloco[] = [
     aba: 'integracoes',
     titulo: 'Integrações com serviços de fora',
     administrador: true,
-    campos: ['Preencher o endereço pelo CEP', 'Preencher o cadastro pelo CNPJ', 'Google Maps', 'Salvar contatos no celular (vCard)', 'Feriados nacionais', 'ViaCEP', 'BrasilAPI'],
+    campos: ['Preencher o endereço pelo CEP', 'Preencher o cadastro pelo CNPJ', 'Google Maps', 'Salvar contatos no celular (vCard)', 'Feriados nacionais', 'ViaCEP', 'BrasilAPI', 'ISBN', 'DDD do telefone', 'Mapa do Brasil', 'IBGE', 'Expectativas da economia', 'Banco Central', 'IPCA', 'IGP-M'],
     conteudo: () => (
       <ResultadoConsulta consultar={buscarIntegracoes}>
         {(inicial) => <ConfiguracaoIntegracoes inicial={inicial} />}

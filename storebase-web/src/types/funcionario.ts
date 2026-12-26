@@ -100,6 +100,11 @@ export type CodigoTela =
   | 'PLANILHAS'
   | 'COBRANCAS_STRIPE'
   | 'LIXEIRA'
+  | 'PAINEL_TV'
+  | 'MAPA_CLIENTES'
+  | 'MOTIVOS_DEVOLUCAO'
+  | 'LUCRO_CLIENTE'
+  | 'EXPECTATIVAS'
 
 /** A senha nunca volta da API. */
 export interface Funcionario {

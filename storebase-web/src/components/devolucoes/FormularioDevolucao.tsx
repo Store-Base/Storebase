@@ -1,3 +1,5 @@
+import { listarMotivosDevolucao } from '../../services/paineis'
+import { useConsulta } from '../../hooks/useConsulta'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCaixaAberto } from '../../hooks/useCaixaAberto'
@@ -41,6 +43,8 @@ export function FormularioDevolucao({
   const caixaAberto = useCaixaAberto()
   const [forma, setForma] = useState('')
   const [motivo, setMotivo] = useState('')
+  const [motivoId, setMotivoId] = useState('')
+  const { dados: motivos } = useConsulta(listarMotivosDevolucao)
   const [planoContaId, setPlanoContaId] = useState<number | null>(null)
   const [tentou, setTentou] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
@@ -75,7 +79,8 @@ export function FormularioDevolucao({
         vendaId: venda.id,
         clienteId: cliente?.id ?? null,
         gerarCredito: destino === 'credito',
-        motivo: motivo.trim() || null,
+        motivo: motivo.trim() || motivos?.find((m) => String(m.id) === motivoId)?.nome || null,
+        motivoId: Number(motivoId) || null,
         planoContaId,
         formaDevolucao: (caixaAberto && valores.dinheiro > 0 && forma) || undefined,
         itens: escolhidos
@@ -232,8 +237,15 @@ export function FormularioDevolucao({
               aoMudar={setForma}
             />
           )}
-          <Campo
+          <Selecao
             rotulo="Motivo"
+            textoVazio="Não informado"
+            opcoes={(motivos ?? []).filter((m) => m.ativo).map((m) => ({ valor: String(m.id), texto: m.nome }))}
+            value={motivoId}
+            onChange={(evento) => setMotivoId(evento.target.value)}
+          />
+          <Campo
+            rotulo="Detalhe do motivo"
             maxLength={255}
             placeholder="Ex.: produto com defeito"
             value={motivo}
