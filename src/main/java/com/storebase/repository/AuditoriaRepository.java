@@ -12,12 +12,15 @@ import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Repository
 public class AuditoriaRepository {
@@ -43,11 +46,65 @@ public class AuditoriaRepository {
         }, id).stream().findFirst();
     }
 
-    public void inserir(Integer funcionarioId, Entidade entidade, String id, String descricao, Acao acao,
+    /** Devolve o id do registro. */
+    public Long inserir(Integer funcionarioId, Entidade entidade, String id, String descricao, Acao acao,
                         List<Alteracao> alteracoes) {
-        jdbcTemplate.update("INSERT INTO auditoria (usuario_id, entidade, registro_id, descricao, acao, alteracoes) "
-                + "VALUES (?, ?, ?, ?, ?, ?::jsonb)", funcionarioId, entidade.name(), id, descricao, acao.name(),
-                objectMapper.writeValueAsString(alteracoes));
+        return jdbcTemplate.queryForObject("INSERT INTO auditoria (usuario_id, entidade, registro_id, descricao, "
+                + "acao, alteracoes) VALUES (?, ?, ?, ?, ?, ?::jsonb) RETURNING id", Long.class, funcionarioId,
+                entidade.name(), id, descricao, acao.name(), objectMapper.writeValueAsString(alteracoes));
+    }
+
+    /** Um registro gravado, com quem o fez: o que e preciso para desfazer. */
+    public record Gravado(long id, LocalDateTime data, Integer usuarioId, String funcionario, Entidade entidade,
+                          String registroId, String descricao, Acao acao, List<Alteracao> alteracoes) {
+    }
+
+    private static final String GRAVADOS = "SELECT a.id, a.data, a.usuario_id, u.nome, a.entidade, a.registro_id, "
+            + "a.descricao, a.acao, a.alteracoes::text AS alteracoes FROM auditoria a "
+            + "LEFT JOIN usuario u ON u.id = a.usuario_id ";
+
+    private Gravado gravado(ResultSet rs, int rowNum) throws SQLException {
+        return new Gravado(rs.getLong("id"), rs.getObject("data", LocalDateTime.class),
+                rs.getObject("usuario_id", Integer.class), rs.getString("nome"),
+                Entidade.valueOf(rs.getString("entidade")), rs.getString("registro_id"), rs.getString("descricao"),
+                Acao.valueOf(rs.getString("acao")),
+                List.of(objectMapper.readValue(rs.getString("alteracoes"), Alteracao[].class)));
+    }
+
+    public Optional<Gravado> buscar(long id) {
+        return jdbcTemplate.query(GRAVADOS + "WHERE a.id = ?", this::gravado, id).stream().findFirst();
+    }
+
+    /** O historico de um registro, do mais antigo para o mais novo. */
+    public List<Gravado> doRegistro(Entidade entidade, String registroId) {
+        return jdbcTemplate.query(GRAVADOS + "WHERE a.entidade = ? AND a.registro_id = ? ORDER BY a.id",
+                this::gravado, entidade.name(), registroId);
+    }
+
+    /** As mudancas nestas entidades, da mais nova para a mais antiga. */
+    public List<Gravado> recentes(List<Entidade> entidades, int limite) {
+        String marcas = String.join(", ", entidades.stream().map(e -> "?").toList());
+        List<Object> parametros = new ArrayList<>(entidades.stream().map(Entidade::name).toList());
+        parametros.add(limite);
+        return jdbcTemplate.query(GRAVADOS + "WHERE a.entidade IN (" + marcas + ") ORDER BY a.id DESC LIMIT ?",
+                this::gravado, parametros.toArray());
+    }
+
+    /** Volta estes campos do cadastro aos valores dados. Os outros ficam como estao. */
+    public void escrever(Entidade entidade, String id, Map<String, Object> campos) {
+        List<String> colunas = jdbcTemplate.queryForList("SELECT attname FROM pg_attribute "
+                + "WHERE attrelid = to_regclass(?) AND attnum > 0 AND NOT attisdropped ORDER BY attnum",
+                String.class, entidade.tabela());
+        // So nomes de coluna que existem entram no SQL.
+        String atribuicoes = colunas.stream().filter(campos::containsKey)
+                .map(coluna -> coluna + " = p." + coluna).collect(Collectors.joining(", "));
+        if (atribuicoes.isEmpty()) {
+            throw new IllegalArgumentException("Não há o que desfazer neste registro.");
+        }
+        jdbcTemplate.update("UPDATE " + entidade.tabela() + " AS alvo SET " + atribuicoes
+                + " FROM jsonb_populate_record(NULL::" + entidade.tabela() + ", ?::jsonb) p WHERE alvo.ctid IN "
+                + "(SELECT ctid FROM " + entidade.tabela() + " WHERE " + entidade.chave() + " = ?)",
+                objectMapper.writeValueAsString(campos), id);
     }
 
     /**

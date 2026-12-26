@@ -7,6 +7,7 @@ import com.storebase.model.RegistroAuditoria.Alteracao;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.AuditoriaRepository;
 import com.storebase.repository.AuditoriaRepository.Linha;
+import com.storebase.util.AvisoDesfazer;
 import com.storebase.util.UsuarioAtual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -90,7 +91,9 @@ public class AuditoriaService {
     }
 
     private void gravar(Foto foto, String descricao, Acao acao, List<Alteracao> alteracoes) {
-        auditoriaRepository.inserir(UsuarioAtual.id(), foto.entidade(), foto.id(), descricao, acao, alteracoes);
+        Long id = auditoriaRepository.inserir(UsuarioAtual.id(), foto.entidade(), foto.id(), descricao, acao,
+                alteracoes);
+        AvisoDesfazer.registrar(Reversiveis.aceita(foto.entidade(), acao) ? id : null);
     }
 
     private static List<Alteracao> comparar(Map<String, Object> antes, Map<String, Object> depois) {

@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Fornecedor;
 import com.storebase.model.PedidoCompra;
 import com.storebase.model.Produto;
@@ -19,6 +20,9 @@ import java.util.Set;
 
 @Service
 public class PedidoCompraService {
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private PedidoCompraRepository pedidoRepository;
@@ -88,6 +92,7 @@ public class PedidoCompraService {
         int id = pedidoRepository.inserir(fornecedor.id(), pedido.previsao(),
                 TextoUtil.limitar(pedido.observacao(), 500), funcionarioId);
         itens.forEach(item -> pedidoRepository.inserirItem(id, item));
+        auditoria.registrarCadastro(Entidade.PEDIDO_COMPRA, id);
         return id;
     }
 
@@ -117,8 +122,10 @@ public class PedidoCompraService {
     }
 
     private void encerrar(int id, PedidoCompra.Status status, Integer entradaId) {
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.PEDIDO_COMPRA, id);
         if (!pedidoRepository.encerrar(id, status, entradaId)) {
             throw new IllegalArgumentException("O pedido de compra " + id + " não está em aberto.");
         }
+        auditoria.registrar(antes);
     }
 }

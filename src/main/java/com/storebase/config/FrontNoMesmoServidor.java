@@ -103,7 +103,8 @@ public class FrontNoMesmoServidor {
             resposta.setHeader("Cache-Control", arquivo.startsWith(raiz.resolve("assets"))
                     ? "max-age=31536000, immutable" : "no-cache");
             resposta.setHeader("X-Content-Type-Options", "nosniff");
-            resposta.setHeader("X-Frame-Options", "DENY");
+            // So o proprio sistema abre as telas num quadro, na tela dividida.
+            resposta.setHeader("X-Frame-Options", "SAMEORIGIN");
             resposta.setContentLengthLong(Files.size(arquivo));
             if ("GET".equals(pedido.getMethod())) {
                 Files.copy(arquivo, resposta.getOutputStream());

@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Baixa;
 import com.storebase.model.Cliente;
 import com.storebase.model.ContaReceber;
@@ -29,6 +30,9 @@ import java.util.Set;
 public class OrdemServicoService {
 
     private static final BigDecimal MAIOR_VALOR = new BigDecimal("9999999999.99");
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private BloqueioService bloqueioService;
@@ -76,6 +80,7 @@ public class OrdemServicoService {
         OrdemServico.Entrada ordem = preparar(entrada, null);
         int id = ordemRepository.inserir(ordem, funcionarioId);
         gravarPecas(id, ordem.itens(), Map.of());
+        auditoria.registrarCadastro(Entidade.ORDEM_SERVICO, id);
         return id;
     }
 
@@ -86,9 +91,11 @@ public class OrdemServicoService {
         OrdemServico.Entrada ordem = preparar(entrada, atual);
         Map<Integer, BigDecimal> combinados = new HashMap<>();
         atual.itens().forEach(peca -> combinados.put(peca.produtoId(), peca.precoUnitario()));
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORDEM_SERVICO, id);
         ordemRepository.atualizar(id, ordem);
         ordemRepository.removerPecas(id);
         gravarPecas(id, ordem.itens(), combinados);
+        auditoria.registrar(antes);
     }
 
     /** Entregar passa pela cobranca; aqui ficam os outros passos. */
@@ -99,7 +106,9 @@ public class OrdemServicoService {
         }
         ordemRepository.travar(id);
         buscarAberta(id);
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORDEM_SERVICO, id);
         ordemRepository.mudarStatus(id, status, funcionarioId);
+        auditoria.registrar(antes);
     }
 
     /**

@@ -15,13 +15,13 @@ public class AparenciaRepository {
     private JdbcTemplate jdbcTemplate;
 
     public Optional<Aparencia> buscar() {
-        return jdbcTemplate.query("SELECT cor, logo FROM configuracao_aparencia WHERE id = 1",
-                (rs, rowNum) -> new Aparencia(rs.getString("cor"), rs.getString("logo"))).stream().findFirst();
+        return jdbcTemplate.query("SELECT cor, logo, tema FROM configuracao_aparencia WHERE id = 1",
+                (rs, rowNum) -> new Aparencia(rs.getString("cor"), rs.getString("logo"), rs.getString("tema"))).stream().findFirst();
     }
 
     public void salvar(Aparencia aparencia) {
-        jdbcTemplate.update("INSERT INTO configuracao_aparencia (id, cor, logo) VALUES (1, ?, ?) "
-                        + "ON CONFLICT (id) DO UPDATE SET cor = excluded.cor, logo = excluded.logo",
-                aparencia.cor(), aparencia.logo());
+        jdbcTemplate.update("INSERT INTO configuracao_aparencia (id, cor, logo, tema) VALUES (1, ?, ?, ?) "
+                        + "ON CONFLICT (id) DO UPDATE SET cor = excluded.cor, logo = excluded.logo, tema = excluded.tema",
+                aparencia.cor(), aparencia.logo(), aparencia.tema());
     }
 }

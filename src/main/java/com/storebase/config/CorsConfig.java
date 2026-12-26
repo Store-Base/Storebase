@@ -21,6 +21,7 @@ public class CorsConfig {
         cors.setAllowedOrigins(origensPermitidas());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
+        cors.setExposedHeaders(List.of("X-Desfazer"));
         cors.setMaxAge(1800L);
         UrlBasedCorsConfigurationSource origem = new UrlBasedCorsConfigurationSource();
         origem.registerCorsConfiguration("/**", cors);

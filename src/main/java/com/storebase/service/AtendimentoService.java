@@ -4,12 +4,14 @@ import com.storebase.model.Atendimento;
 import com.storebase.model.Atendimento.Alerta;
 import com.storebase.model.Atendimento.Contagem;
 import com.storebase.model.Produto;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.SituacaoEstoque;
 import com.storebase.repository.AtendimentoRepository;
 import com.storebase.security.Tela;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -23,6 +25,9 @@ public class AtendimentoService {
 
     private static final int MINIMO_BUSCA = 2;
     private static final int MAXIMO_BUSCA = 60;
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private RelacionamentoService relacionamentoService;
@@ -40,12 +45,18 @@ public class AtendimentoService {
         return repository.buscarConfiguracao().orElse(Atendimento.Configuracao.PADRAO);
     }
 
+    @Transactional
     public void salvarConfiguracao(Atendimento.Configuracao c) {
         int diasContas = dias(c.diasContas());
         int diasOrcamentos = dias(c.diasOrcamentos());
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONFIGURACAO_ATENDIMENTO, 1);
+        Atendimento.Configuracao atual = configuracao();
         repository.salvarConfiguracao(new Atendimento.Configuracao(c.alertaReceber(), c.alertaPagar(),
                 c.alertaEstoque(), c.alertaOrcamentos(), c.alertaOrdens(), diasContas, diasOrcamentos,
-                mensagem(c.mensagemOrcamento()), mensagem(c.mensagemVenda()), mensagem(c.mensagemOrdem())));
+                mensagem(c.mensagemOrcamento()), mensagem(c.mensagemVenda()), mensagem(c.mensagemOrdem()),
+                mensagem(c.mensagemCobranca(), atual.mensagemCobranca()),
+                mensagem(c.mensagemPedido(), atual.mensagemPedido())));
+        auditoria.registrar(antes);
     }
 
     private static int dias(Integer dias) {
@@ -55,10 +66,15 @@ public class AtendimentoService {
         return dias;
     }
 
+    /** As mensagens que vieram depois ficam como estao quando quem grava nao as manda. */
+    private static String mensagem(String texto, String atual) {
+        return mensagem(texto == null ? atual : texto);
+    }
+
     private static String mensagem(String texto) {
         String limpo = TextoUtil.limitar(texto, 1000);
         if (limpo == null) {
-            throw new IllegalArgumentException("Escreva o texto das três mensagens.");
+            throw new IllegalArgumentException("Escreva o texto de todas as mensagens.");
         }
         return limpo;
     }
