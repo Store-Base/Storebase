@@ -79,6 +79,7 @@ export interface SituacaoRetirada {
 }
 
 export interface RetiradaAberta {
+  dataEntrega: string | null
   vendaId: number
   cliente: string | null
   data: string

@@ -4,6 +4,7 @@ import com.storebase.model.FichaCliente;
 import com.storebase.service.FichaClienteService;
 import io.swagger.v3.oas.annotations.Operation;
 import com.storebase.model.Cliente;
+import com.storebase.model.Endereco;
 import com.storebase.model.Pagina;
 import com.storebase.model.Venda;
 import com.storebase.security.Acesso;
@@ -71,6 +72,29 @@ public class ClienteController {
     @PreAuthorize(Acesso.LER_CLIENTES)
     public ResponseEntity<Cliente> buscarPorCpf(@PathVariable String cpf) {
         return ResponseEntity.ok(abrir(clienteService.buscarPorCpf(cpf), "Busca por CPF"));
+    }
+
+    @GetMapping("/{id}/enderecos")
+    @PreAuthorize(Acesso.LER_CLIENTES)
+    public List<Endereco> enderecos(@PathVariable int id) {
+        return clienteService.listarEnderecos(id);
+    }
+
+    @PostMapping("/{id}/enderecos")
+    public ResponseEntity<Endereco> novoEndereco(@PathVariable int id, @RequestBody Endereco endereco) {
+        return ResponseEntity.status(201).body(clienteService.salvarEndereco(id, null, endereco));
+    }
+
+    @PutMapping("/{id}/enderecos/{enderecoId}")
+    public Endereco alterarEndereco(@PathVariable int id, @PathVariable int enderecoId,
+                                    @RequestBody Endereco endereco) {
+        return clienteService.salvarEndereco(id, enderecoId, endereco);
+    }
+
+    @DeleteMapping("/{id}/enderecos/{enderecoId}")
+    public ResponseEntity<Void> excluirEndereco(@PathVariable int id, @PathVariable int enderecoId) {
+        clienteService.excluirEndereco(id, enderecoId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping

@@ -53,6 +53,8 @@ public final class Acesso {
     public static final String LER_INDICES = EXPECTATIVAS + " or hasAuthority('TELA_DESPESAS_FIXAS')";
     public static final String CONSULTAR_ISBN = "hasAuthority('TELA_PRODUTOS')";
     public static final String CONSULTAR_DDD = "hasAnyAuthority('TELA_CLIENTES','TELA_FORNECEDORES')";
+    public static final String ADIANTAMENTOS = "hasAuthority('TELA_ADIANTAMENTOS')";
+    public static final String HISTORICO_PRECO = "hasAuthority('TELA_HISTORICO_PRECO_CLIENTE')";
     public static final String LEVE_JUNTO = "hasAuthority('TELA_LEVE_JUNTO')";
     public static final String ATALHOS = "hasAuthority('TELA_ATALHOS')";
     public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";

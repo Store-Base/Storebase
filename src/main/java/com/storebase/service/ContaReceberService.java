@@ -100,6 +100,12 @@ public class ContaReceberService {
         }
     }
 
+    /** O que falta de um pedido com sinal, numa conta que vence na entrega. */
+    public void gerarRestante(int vendaId, int clienteId, BigDecimal valor, LocalDate vencimento, int funcionarioId) {
+        contaRepository.inserir(clienteId, vendaId, "Pedido de venda " + String.format("%06d", vendaId)
+                + ", restante na entrega", 1, 1, valor, vencimento, funcionarioId);
+    }
+
     /**
      * Venda paga na hora: fatura e ja quita, numa conta so, mesmo com o cartao parcelado. Nao lanca no caixa, que
      * recebeu o dinheiro pela propria venda. Roda na transacao da venda.

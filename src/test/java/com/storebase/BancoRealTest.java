@@ -77,6 +77,9 @@ class BancoRealTest {
     private static final ServicosDeFora FORA = new ServicosDeFora();
 
     @Autowired
+    private com.storebase.repository.ImpostoRepository impostoRepository;
+
+    @Autowired
     private MockMvc mvc;
     @Autowired
     private JdbcTemplate jdbc;
@@ -3720,6 +3723,89 @@ class BancoRealTest {
                 + "current_schema() AND column_name = 'quantidade' AND data_type = 'integer' "
                 + "AND table_name IN ('item_nota_manual', 'estoque_loja')", Integer.class));
         assertQuantidade("10.5", kg);
+    }
+
+    @Test
+    @Order(122)
+    void pedidoComSinalEEntrega() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        criar("/produtos", produto("SINAL-1", 10, ""));
+        int produto = ultimo("produto");
+        jdbc.update("INSERT INTO cliente (nome, cpf, email) VALUES ('Cliente do sinal', 'SINAL-CPF', 'sinal@teste')");
+        int cliente = ultimo("cliente");
+        String entrega = LocalDate.now().plusDays(7).toString();
+        String base = "{\"formaPagamento\":\"PIX\",\"clienteId\":" + cliente + ",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":5}],\"dataEntrega\":\"" + entrega + "\",";
+
+        // Sinal sem cliente, maior que o total ou a prazo e recusado; data passada tambem.
+        chamar(HttpMethod.POST, "/vendas", base + "\"sinal\":{\"valor\":500,\"formaPagamento\":\"PIX\"}}", 400);
+        chamar(HttpMethod.POST, "/vendas", base.replace(entrega, "2020-01-01")
+                + "\"sinal\":{\"valor\":10,\"formaPagamento\":\"PIX\"}}", 400);
+
+        int venda = JsonPath.read(criar("/vendas", base + "\"sinal\":{\"valor\":10,\"formaPagamento\":\"PIX\"}}"),
+                "$.id");
+        BigDecimal total = jdbc.queryForObject("SELECT valor_total FROM pedido WHERE id = ?", BigDecimal.class, venda);
+        assertEquals(0, total.subtract(BigDecimal.TEN).compareTo(jdbc.queryForObject("SELECT valor - valor_pago "
+                + "FROM conta_receber WHERE pedido_id = ? AND valor > valor_pago AND vencimento = ?::date",
+                BigDecimal.class, venda, entrega)));
+        assertEquals(entrega, JsonPath.read(ler("/retiradas"), "$[0].dataEntrega"));
+        assertEquals(entrega, JsonPath.read(ler("/vendas/" + venda), "$.dataEntrega"));
+        ler("/relatorios/vendas?" + PERIODO);
+
+        // Endereco extra: entra no pedido e so vale para o proprio cliente.
+        String endereco = "{\"nome\":\"Obra\",\"logradouro\":\"Rua B\",\"numero\":\"9\",\"cidade\":\"Curitiba\",\"uf\":\"PR\",\"codigoIbge\":\"4106902\"}";
+        chamar(HttpMethod.POST, "/clientes/" + cliente + "/enderecos", "{\"logradouro\":\"sem nome\"}", 400);
+        int extra = JsonPath.read(criar("/clientes/" + cliente + "/enderecos", endereco), "$.id");
+        chamar(HttpMethod.PUT, "/clientes/" + cliente + "/enderecos/" + extra, endereco.replace("Rua B", "Rua C"), 200);
+        assertEquals("Rua C", JsonPath.read(ler("/clientes/" + cliente + "/enderecos"), "$[0].logradouro"));
+        chamar(HttpMethod.POST, "/vendas", "{\"formaPagamento\":\"PIX\",\"enderecoId\":" + extra
+                + ",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":1}]}", 400);
+        int noExtra = JsonPath.read(criar("/vendas", "{\"formaPagamento\":\"PIX\",\"clienteId\":" + cliente
+                + ",\"entrega\":true,\"enderecoId\":" + extra + ",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1}]}"), "$.id");
+        assertEquals(extra, (int) JsonPath.read(ler("/vendas/" + noExtra), "$.enderecoId"));
+        // A explicacao do imposto usa o destino do endereco do pedido.
+        assertEquals("PR", impostoRepository.venda(noExtra).orElseThrow().ufCliente());
+        chamar(HttpMethod.POST, "/vendas/" + noExtra + "/cancelar",
+                "{\"motivo\":\"teste\",\"formaDevolucao\":\"PIX\"}", 200);
+
+        // Cancelar devolve so o sinal, que foi o que entrou.
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar",
+                "{\"motivo\":\"desistiu\",\"formaDevolucao\":\"PIX\"}", 200);
+        assertQuantidade("10", produto);
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM conta_receber WHERE pedido_id = ? AND cancelada_em "
+                + "IS NULL", Integer.class, venda));
+    }
+
+    @Test
+    @Order(123)
+    void adiantamentosEPrecosPagos() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int cliente = ultimo("cliente");
+        String rota = "/adiantamentos/clientes/" + cliente;
+        chamar(HttpMethod.POST, rota, "{\"valor\":0,\"formaPagamento\":\"PIX\"}", 400);
+        criar(rota, "{\"valor\":100,\"formaPagamento\":\"PIX\"}");
+        assertEquals(100, ((Number) JsonPath.read(ler("/adiantamentos/clientes"), "$.saldos[0].devolvivel")).intValue());
+        chamar(HttpMethod.POST, rota + "/devolver", "{\"valor\":150,\"formaPagamento\":\"PIX\"}", 400);
+        criar(rota + "/devolver", "{\"valor\":40,\"formaPagamento\":\"PIX\"}");
+        assertEquals(0, new BigDecimal("60").compareTo(
+                jdbc.queryForObject("SELECT saldo_credito FROM cliente WHERE id = ?", BigDecimal.class, cliente)));
+
+        jdbc.update("INSERT INTO fornecedor (nome) VALUES ('Fornecedor do adiantamento')");
+        String fornecedor = "/adiantamentos/fornecedores/" + ultimo("fornecedor");
+        criar(fornecedor, "{\"valor\":80,\"formaPagamento\":\"PIX\"}");
+        chamar(HttpMethod.POST, fornecedor + "/devolver", "{\"valor\":90,\"formaPagamento\":\"PIX\"}", 400);
+        criar(fornecedor + "/devolver", "{\"valor\":80,\"formaPagamento\":\"PIX\"}");
+        ler("/adiantamentos/fornecedores");
+
+        criar("/produtos", produto("PRECO-PAGO", 10, ""));
+        int produto = ultimo("produto");
+        criar("/vendas", "{\"formaPagamento\":\"PIX\",\"clienteId\":" + cliente + ",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":1}]}");
+        assertEquals(produto, (int) JsonPath.read(ler("/vendas/cliente/" + cliente + "/precos?produtos=" + produto),
+                "$[0].produtoId"));
     }
 
     private static String venda(int produto, String quantidade) {

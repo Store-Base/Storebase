@@ -117,6 +117,8 @@ public enum Tela {
     MAPA_CLIENTES(null),
     MOTIVOS_DEVOLUCAO(null),
     LUCRO_CLIENTE(null),
+    HISTORICO_PRECO_CLIENTE(null),
+    ADIANTAMENTOS(null),
     EXPECTATIVAS(null),
     MARCOS(null),
     DATAS_COMERCIAIS(null),

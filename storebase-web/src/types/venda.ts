@@ -21,6 +21,9 @@ export interface ItemVenda {
 }
 
 export interface Venda {
+  dataEntrega?: string | null
+  sinal?: PagamentoVenda | null
+  enderecoId?: number | null
   id: number
   /** Onde a venda foi feita. */
   /** Nulo na venda avulsa. */
@@ -89,6 +92,11 @@ export interface VendaEntrada {
   repeticaoData?: string
   /** O cliente vai levar depois, em partes. */
   retiradaPosterior?: boolean
+  /** Opcionais, no próprio pedido. */
+  dataEntrega?: string
+  sinal?: PagamentoVenda
+  /** Sem ele, o endereço principal do cliente. */
+  enderecoId?: number
   /** Sem cliente, a venda é avulsa. */
   clienteId?: number | null
   formaPagamento: string

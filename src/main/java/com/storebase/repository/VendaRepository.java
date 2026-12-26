@@ -18,6 +18,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Types;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +47,11 @@ public class VendaRepository {
         v.setCanceladaPor(rs.getString("cancelada_por"));
         v.setMotivoCancelamento(rs.getString("motivo_cancelamento"));
         v.setValorRecebido(rs.getBigDecimal("valor_recebido"));
+        v.setEnderecoId(rs.getObject("endereco_id", Integer.class));
+        v.setDataEntrega(rs.getObject("data_entrega", LocalDate.class));
+        if (rs.getString("sinal_forma") != null) {
+            v.setSinal(new Venda.Pagamento(rs.getString("sinal_forma"), Dinheiro.ler(rs, "sinal_valor")));
+        }
         int cId = rs.getInt("c_id");
         if (!rs.wasNull()) {
             Cliente c = new Cliente();
@@ -87,7 +93,7 @@ public class VendaRepository {
 
     private static final String SELECT_BASE =
             "SELECT v.id, v.valor_total, v.desconto, v.forma_pagamento, v.status, v.data, v.parcelas, v.taxa_juros, v.observacoes, " +
-            "v.valor_recebido, v.credito_usado, v.valor_devolvido, v.impostos_somados, v.cancelada_em, v.motivo_cancelamento, " +
+            "v.endereco_id, v.data_entrega, v.sinal_valor, v.sinal_forma, v.valor_recebido, v.credito_usado, v.valor_devolvido, v.impostos_somados, v.cancelada_em, v.motivo_cancelamento, " +
             "(SELECT nome FROM usuario WHERE id = v.cancelada_por) AS cancelada_por, " +
             "c.id AS c_id, c.nome AS c_nome, c.cpf AS c_cpf, c.email AS c_email, c.endereco AS c_endereco, " +
             "u.id AS u_id, u.nome AS u_nome, u.cargo AS u_cargo, u.login AS u_login " +
@@ -98,7 +104,7 @@ public class VendaRepository {
      * amarra pedido + itens fica em VendaService.registrarVenda (@Transactional).
      */
     public int inserirPedido(Venda venda) {
-        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes, credito_usado, impostos_somados, valor_recebido) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO pedido (valor_total, desconto, forma_pagamento, status, cliente_id, usuario_id, parcelas, taxa_juros, observacoes, credito_usado, impostos_somados, valor_recebido, data_entrega, sinal_valor, sinal_forma, endereco_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -118,6 +124,10 @@ public class VendaRepository {
             stmt.setBigDecimal(10, venda.getCreditoUsado());
             stmt.setBigDecimal(11, venda.getImpostosSomados());
             stmt.setBigDecimal(12, venda.getValorRecebido());
+            stmt.setObject(13, venda.getDataEntrega(), Types.DATE);
+            stmt.setBigDecimal(14, venda.getSinal() == null ? null : venda.getSinal().valor());
+            stmt.setString(15, venda.getSinal() == null ? null : venda.getSinal().formaPagamento());
+            stmt.setObject(16, venda.getEnderecoId(), Types.INTEGER);
             return stmt;
         }, keyHolder);
         return keyHolder.getKey().intValue();
@@ -189,6 +199,22 @@ public class VendaRepository {
         List<Venda> lista = jdbcTemplate.query(sql, MAPPER, clienteId);
         lista.forEach(this::completar);
         return lista;
+    }
+
+    /** Os ultimos precos que o cliente pagou em cada produto, sem os pedidos cancelados. */
+    public List<com.storebase.model.PrecoPago> precosPagos(int clienteId, List<Integer> produtos) {
+        String marcas = String.join(",", produtos.stream().map(id -> "?").toList());
+        List<Object> valores = new java.util.ArrayList<>();
+        valores.add(clienteId);
+        valores.addAll(produtos);
+        return jdbcTemplate.query("SELECT * FROM (SELECT i.produto_id, p.id AS pedido_id, p.data, i.quantidade, "
+                        + "i.preco_unitario - i.desconto_unitario AS preco, ROW_NUMBER() OVER (PARTITION BY "
+                        + "i.produto_id ORDER BY p.data DESC, p.id DESC) AS ordem FROM item_pedido i "
+                        + "JOIN pedido p ON p.id = i.pedido_id WHERE p.cliente_id = ? AND p.cancelada_em IS NULL "
+                        + "AND i.produto_id IN (" + marcas + ")) u WHERE ordem <= 3 ORDER BY produto_id, ordem",
+                (rs, rowNum) -> new com.storebase.model.PrecoPago(rs.getInt("produto_id"), rs.getInt("pedido_id"),
+                        rs.getDate("data").toLocalDate(), Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "preco")),
+                valores.toArray());
     }
 
     private List<ItemVenda> carregarItens(int vendaId) {

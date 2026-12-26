@@ -229,6 +229,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Cadastra os clientes. O CPF ou CNPJ, o e-mail e o celular são usados no pedido de venda e no envio de documentos.',
       'Na linha do cliente ficam a ficha, o crédito a favor, a edição e a exclusão. O nome também abre a ficha.',
+      'Na edição, "Outros endereços" guarda obra, casa de praia e outros, para escolher no pedido de venda.',
     ],
     campos: [
       ['Limite de crédito', 'Quanto o cliente pode dever nas compras a prazo.'],
@@ -462,6 +463,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',
       'F2 finaliza o pedido de venda e F8 deixa em espera. As teclas podem ser trocadas na Central de atalhos.',
       'Desconto acima do limite da categoria pede a senha do gerente. Dá para dividir o pagamento e calcular o troco.',
+      'Data de entrega e sinal são opcionais. Com sinal, o restante fica a receber na entrega.',
       'Pedido de venda abaixo do custo e cliente com conta vencida podem pedir o motivo ou uma liberação. Libere na hora com o login e a senha de quem pode, ou envie para a central.',
     ],
     campos: [
@@ -550,6 +552,14 @@ export const AJUDA: Record<string, AjudaTela> = {
   '/pagar': {
     finalidade: 'Pagar o que a loja deve.',
     passos: ['Mostra o que a loja deve. Lance as contas e dê a baixa quando pagar.'],
+  },
+  '/adiantamentos': {
+    finalidade: 'Controlar o dinheiro pago antes da mercadoria.',
+    passos: [
+      'Receba o adiantamento do cliente: vira crédito, usado no pedido de venda.',
+      'Pague o adiantamento ao fornecedor: vira crédito, abatido nas contas dele.',
+      '"Devolver" acerta o que foi adiantado e não usado. Nada disso entra no DRE antes do uso.',
+    ],
   },
   '/faturas': {
     finalidade: 'Cobrar várias contas de um cliente de uma vez.',

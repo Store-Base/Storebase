@@ -25,7 +25,8 @@ public final class Retirada {
     public record Situacao(int vendaId, boolean marcada, List<Saldo> itens, List<Registro> retiradas) {
     }
 
-    public record Aberta(int vendaId, String cliente, LocalDateTime data, BigDecimal vendida, BigDecimal pendente) {
+    public record Aberta(int vendaId, String cliente, LocalDateTime data, BigDecimal vendida, BigDecimal pendente,
+                         java.time.LocalDate dataEntrega) {
     }
 
     public record Pedido(String retiradoPor, String observacao, List<Item> itens) {

@@ -2648,6 +2648,37 @@ BEGIN
     END LOOP;
 END';
 
+-- M182 feature/pedido-de-venda-completo: data de entrega e sinal no proprio pedido, os dois opcionais. Com sinal, o
+-- restante fica a receber na entrega.
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS data_entrega DATE;
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS sinal_valor DECIMAL(10,2) CHECK (sinal_valor > 0);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS sinal_forma VARCHAR(50);
+
+-- M183 feature/enderecos-do-cliente: enderecos alem do principal (que continua no cadastro). No pedido, nulo e o
+-- principal. Excluir so desativa, porque o pedido aponta para o endereco.
+CREATE TABLE IF NOT EXISTS cliente_endereco (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    nome VARCHAR(60) NOT NULL,
+    cep VARCHAR(8),
+    logradouro VARCHAR(150) NOT NULL,
+    numero VARCHAR(10),
+    complemento VARCHAR(100),
+    bairro VARCHAR(100),
+    cidade VARCHAR(100),
+    uf CHAR(2),
+    codigo_ibge VARCHAR(7),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE INDEX IF NOT EXISTS ix_cliente_endereco_cliente ON cliente_endereco (cliente_id);
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS endereco_id INT REFERENCES cliente_endereco(id);
+
+-- M184 feature/adiantamentos: dinheiro pago adiantado pelo cliente e ao fornecedor. Vira credito, fora do DRE ate
+-- ser abatido; o que sobrar pode ser devolvido.
+ALTER TABLE credito_fornecedor ADD COLUMN IF NOT EXISTS tipo VARCHAR(20);
+ALTER TABLE credito_fornecedor ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50);
+ALTER TABLE movimento_credito ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50);
+
 -- M200 feature/beneficios-fiscais: isencoes, reducoes e outros beneficios, com a base legal e a validade. Servem para
 -- consultar e auditar: nenhum imposto do pedido de venda muda por causa deles.
 CREATE TABLE IF NOT EXISTS beneficio_fiscal (
