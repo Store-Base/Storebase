@@ -13,6 +13,7 @@ export type SituacaoLiberacao = 'PENDENTE' | 'APROVADA' | 'NEGADA' | 'USADA'
 
 export type TipoBloqueio =
   | 'ABAIXO_CUSTO'
+  | 'APROVACAO_CONTA'
   | 'INADIMPLENCIA'
   | 'LIMITE_CANCELAMENTOS'
   | 'LIMITE_DESCONTO'
@@ -72,6 +73,12 @@ export interface LimiteFuncionario {
   cancelamentos: number | null
   desconto: number | null
   sangria: number | null
+}
+
+/** Contas a pagar acima do limite esperam aprovação. Sem limite, não confere. */
+export interface RegrasAprovacao {
+  geral: { limite: number | null; propriaProibida: boolean }
+  pessoas: { funcionarioId: number; nome: string; limite: number }[]
 }
 
 export interface ExcecaoInadimplencia {

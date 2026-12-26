@@ -42,7 +42,7 @@ export interface Folha {
   nomeEmpresa: string
 }
 
-const MEDIDAS: Record<Papel, { largura: number; altura: number; margem: number; letra: number }> = {
+export const MEDIDAS: Record<Papel, { largura: number; altura: number; margem: number; letra: number }> = {
   A4: { largura: 210, altura: 297, margem: 15, letra: 10 },
   A5: { largura: 148, altura: 210, margem: 10, letra: 9 },
   BOBINA_80: { largura: 80, altura: 2000, margem: 4, letra: 8 },
@@ -93,8 +93,8 @@ export function gerarDocumento(conteudo: Conteudo, folha: Folha, papel?: Papel, 
   return doc
 }
 
-/** Devolve onde o desenho terminou. */
-function desenhar(
+/** Desenha na página atual e devolve onde o desenho terminou. */
+export function desenhar(
   doc: jsPDF,
   conteudo: Conteudo,
   folha: Folha,

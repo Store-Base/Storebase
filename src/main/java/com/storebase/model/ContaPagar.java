@@ -8,7 +8,18 @@ import java.time.LocalDate;
 /** Uma parcela que a loja deve, lancada a mao ou pela entrada por nota. */
 public record ContaPagar(int id, Integer fornecedorId, String fornecedor, Integer entradaId, String descricao,
                          int parcela, int parcelas, BigDecimal valor, BigDecimal valorPago, LocalDate emissao,
-                         LocalDate vencimento, boolean cancelada) {
+                         LocalDate vencimento, boolean cancelada, Aprovacao aprovacao) {
+
+    /** Nula: a conta nao precisou de aprovacao. */
+    public enum Aprovacao { PENDENTE, APROVADA, NEGADA }
+
+    /** Sem aprovacao pedida. */
+    public ContaPagar(int id, Integer fornecedorId, String fornecedor, Integer entradaId, String descricao,
+                      int parcela, int parcelas, BigDecimal valor, BigDecimal valorPago, LocalDate emissao,
+                      LocalDate vencimento, boolean cancelada) {
+        this(id, fornecedorId, fornecedor, entradaId, descricao, parcela, parcelas, valor, valorPago, emissao,
+                vencimento, cancelada, null);
+    }
 
     @JsonProperty
     public BigDecimal saldo() {

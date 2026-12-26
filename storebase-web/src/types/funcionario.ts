@@ -27,6 +27,7 @@ export type CodigoTela =
   | 'VENDAS_REPETIDAS'
   | 'RETIRADAS'
   | 'ETIQUETAS_ENVIO'
+  | 'IMPRESSAO_LOTE'
   | 'INDICACOES'
   | 'LEVE_JUNTO'
   | 'DEVOLUCOES'

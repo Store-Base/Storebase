@@ -1,8 +1,10 @@
 package com.storebase.controller;
 
+import com.storebase.model.AprovacaoConta;
 import com.storebase.model.Bloqueio;
 import com.storebase.model.Pagina;
 import com.storebase.security.Acesso;
+import com.storebase.service.AprovacaoContaService;
 import com.storebase.service.BloqueioService;
 import com.storebase.service.LiberacaoService;
 import com.storebase.util.UsuarioAtual;
@@ -32,6 +34,9 @@ public class LiberacaoController {
 
     @Autowired
     private BloqueioService bloqueioService;
+
+    @Autowired
+    private AprovacaoContaService aprovacaoService;
 
     public record Motivo(String motivo) {
     }
@@ -81,6 +86,26 @@ public class LiberacaoController {
         boolean temTela = usuario.getAuthorities().stream()
                 .anyMatch(a -> "TELA_LIBERACOES".equals(a.getAuthority()));
         return service.avisos(id(usuario), temTela);
+    }
+
+    // Contas a pagar que precisam de aprovacao. So o administrador mexe na regra.
+
+    @GetMapping("/contas")
+    @PreAuthorize(Acesso.ADMINISTRADOR)
+    public AprovacaoConta.Regras regrasDasContas() {
+        return aprovacaoService.regras();
+    }
+
+    @PutMapping("/contas/regra")
+    @PreAuthorize(Acesso.ADMINISTRADOR)
+    public AprovacaoConta.Regras salvarRegraDasContas(@RequestBody AprovacaoConta.Regra regra) {
+        return aprovacaoService.salvarRegra(regra);
+    }
+
+    @PutMapping("/contas/limite")
+    @PreAuthorize(Acesso.ADMINISTRADOR)
+    public AprovacaoConta.Regras salvarLimiteDasContas(@RequestBody AprovacaoConta.Limite limite) {
+        return aprovacaoService.salvarLimite(limite);
     }
 
     // Alertas e regras

@@ -64,8 +64,9 @@ export async function emitirNfeDe(
   origem: OrigemDaNfe,
   id: number,
   emissao: Emissao,
+  semAviso = false,
 ): Promise<NotaFiscal> {
-  return (await http.post<NotaFiscal>(`/${origem}/${id}/nfe`, emissao)).data
+  return (await http.post<NotaFiscal>(`/${origem}/${id}/nfe`, emissao, { erroNaTela: semAviso })).data
 }
 
 export async function revisarNota(

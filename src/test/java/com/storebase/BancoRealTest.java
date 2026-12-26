@@ -3731,4 +3731,82 @@ class BancoRealTest {
                 produto);
         assertEquals(0, new BigDecimal(esperada).compareTo(atual), () -> "estoque " + atual);
     }
+
+    @Test
+    @Order(130)
+    void aprovacaoDeContaAcessoTemporarioEMarcaDeImpresso() throws Exception {
+        empresa = null;
+        String dono = JsonPath.read(entrar("dono", SENHA), "$.token");
+        token = dono;
+        criar("/funcionarios", "{\"nome\":\"Cida 51\",\"cargo\":\"VENDEDOR\",\"login\":\"cida51\","
+                + "\"senha\":\"senha-da-cida-51\",\"telas\":[\"CONTAS_PAGAR\"]}");
+        int cida = ultimo("usuario");
+        jdbc.update("UPDATE usuario SET trocar_senha = FALSE WHERE id = ?", cida);
+        String dela = JsonPath.read(entrar("cida51", "senha-da-cida-51"), "$.token");
+
+        // Aprovacao: acima de 100 espera, e nao se paga.
+        token = dono;
+        alterar("/liberacoes/contas/regra", "{\"limite\":100,\"propriaProibida\":true}");
+        token = dela;
+        chamar(HttpMethod.PUT, "/liberacoes/contas/regra", "{\"limite\":999999}", 403);
+        String conta = "{\"descricao\":\"%s\",\"valor\":%d,\"parcelas\":1,\"primeiroVencimento\":\""
+                + java.time.LocalDate.now().plusDays(5) + "\",\"intervaloDias\":30}";
+        criar("/contas-pagar", conta.formatted("Pequena 51", 80));
+        int pequena = ultimo("conta_pagar");
+        criar("/contas-pagar", conta.formatted("Grande 51", 500));
+        int grande = ultimo("conta_pagar");
+        String baixa = "{\"formaPagamento\":\"PIX\",\"itens\":[{\"contaId\":%d}]%s}";
+        String recusa = chamar(HttpMethod.POST, "/contas-pagar/baixas", baixa.formatted(grande, ""), 400);
+        assertTrue(recusa.contains("aprova"), recusa);
+
+        // Pagamento com a data informada; data futura nao passa.
+        String ontem = java.time.LocalDate.now().minusDays(1).toString();
+        chamar(HttpMethod.POST, "/contas-pagar/baixas",
+                baixa.formatted(pequena, ",\"data\":\"" + java.time.LocalDate.now().plusDays(1) + "\""), 400);
+        chamar(HttpMethod.POST, "/contas-pagar/baixas", baixa.formatted(pequena, ",\"data\":\"" + ontem + "\""), 2);
+        assertEquals(ontem, jdbc.queryForObject("SELECT CAST(data AS date)::text FROM baixa WHERE conta_pagar_id = ?",
+                String.class, pequena));
+
+        token = dono;
+        int pedido = ultimo("liberacao");
+        chamar(HttpMethod.POST, "/liberacoes/" + pedido + "/decidir", "{\"aprovar\":true}", 2);
+        token = dela;
+        chamar(HttpMethod.POST, "/contas-pagar/baixas", baixa.formatted(grande, ""), 2);
+
+        // Acesso temporario: abre a tela, e encerrado ela fecha na chamada seguinte.
+        chamar(HttpMethod.GET, "/orcamentos", null, 403);
+        token = dono;
+        String emprestimo = "{\"funcionarioId\":" + cida + ",\"tela\":\"%s\",\"minutos\":30,"
+                + "\"motivo\":\"Conferir um orcamento\"}";
+        chamar(HttpMethod.POST, "/acessos-temporarios", emprestimo.formatted("LIBERACOES"), 400);
+        chamar(HttpMethod.POST, "/acessos-temporarios", emprestimo.formatted("ORCAMENTOS"), 2);
+        int acesso = ultimo("acesso_temporario");
+        token = dela;
+        chamar(HttpMethod.GET, "/orcamentos", null, 200);
+        assertTrue(ler("/acessos-temporarios/meus").contains("ORCAMENTOS"));
+        chamar(HttpMethod.GET, "/acessos-temporarios", null, 403);
+        token = dono;
+        chamar(HttpMethod.POST, "/acessos-temporarios/" + acesso + "/encerrar", null, 2);
+        chamar(HttpMethod.POST, "/acessos-temporarios/" + acesso + "/encerrar", null, 400);
+        token = dela;
+        chamar(HttpMethod.GET, "/orcamentos", null, 403);
+        // Passada a hora, tambem fecha sozinho.
+        token = dono;
+        chamar(HttpMethod.POST, "/acessos-temporarios", emprestimo.formatted("ORCAMENTOS"), 2);
+        jdbc.update("UPDATE acesso_temporario SET inicio = LOCALTIMESTAMP - INTERVAL '2 hour', "
+                + "fim = LOCALTIMESTAMP - INTERVAL '1 second' WHERE id = ?", ultimo("acesso_temporario"));
+        token = dela;
+        chamar(HttpMethod.GET, "/orcamentos", null, 403);
+
+        // Marca de impresso: a tela tem acesso proprio, e imprimir de novo nao duplica.
+        chamar(HttpMethod.GET, "/impressoes?tipo=PEDIDO", null, 403);
+        token = dono;
+        for (int vez = 0; vez < 2; vez++) {
+            chamar(HttpMethod.POST, "/impressoes", "{\"tipo\":\"PEDIDO\",\"ids\":[7,8]}", 2);
+        }
+        assertEquals(2, ((List<?>) JsonPath.read(ler("/impressoes?tipo=PEDIDO"), "$")).size());
+
+        token = dono;
+        alterar("/liberacoes/contas/regra", "{\"limite\":null,\"propriaProibida\":true}");
+    }
 }

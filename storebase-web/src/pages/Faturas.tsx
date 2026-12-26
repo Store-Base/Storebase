@@ -138,7 +138,7 @@ export function Faturas() {
           <FileStack aria-hidden className="size-4" /> Gerar em lote
         </Botao>
         <Botao onClick={() => setJanela('nova')}>
-          <Plus aria-hidden className="size-4" /> Nova fatura
+          <Plus aria-hidden className="size-4" /> Nova fatura / fechar pedidos
         </Botao>
       </div>
 

@@ -34,6 +34,8 @@ export interface ContaPagar {
   emissao: string
   vencimento: string
   cancelada: boolean
+  /** Nulo quando a conta não precisou de aprovação. */
+  aprovacao: 'PENDENTE' | 'APROVADA' | 'NEGADA' | null
 }
 
 export interface Baixa {
@@ -55,6 +57,8 @@ export interface BaixaEntrada {
   formaPagamento: string
   /** Sem ela, vale a conta da forma de pagamento. */
   contaBancariaId?: number | null
+  /** Só no pagamento fora do dinheiro: "AAAA-MM-DD" quando não foi hoje. */
+  data?: string
   /** Sem valor, paga o saldo. */
   itens: { contaId: number; valor?: number; juros?: number; desconto?: number }[]
 }

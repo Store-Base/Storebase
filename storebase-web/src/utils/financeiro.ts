@@ -150,3 +150,15 @@ export interface ParcelaDigitada {
 export function parcelaValida({ vencimento, valor }: ParcelaDigitada): boolean {
   return vencimento !== '' && Number(valor) > 0
 }
+
+/** As contas juntadas por pedido de venda; o débito lançado à mão fica sozinho. */
+export function porPedido<T extends Conta & { vendaId: number | null }>(contas: T[]) {
+  const grupos = new Map<string, { vendaId: number | null; contas: T[] }>()
+  for (const conta of contas) {
+    const chave = conta.vendaId === null ? `conta-${conta.id}` : `pedido-${conta.vendaId}`
+    const grupo = grupos.get(chave) ?? { vendaId: conta.vendaId, contas: [] }
+    grupo.contas.push(conta)
+    grupos.set(chave, grupo)
+  }
+  return [...grupos].map(([chave, grupo]) => ({ chave, ...grupo }))
+}

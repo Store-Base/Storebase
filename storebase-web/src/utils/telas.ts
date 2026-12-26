@@ -13,6 +13,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['VENDAS_REPETIDAS', 'Vendas que se repetem'],
       ['RETIRADAS', 'Retiradas em partes'],
       ['ETIQUETAS_ENVIO', 'Etiquetas de envio'],
+      ['IMPRESSAO_LOTE', 'Impressão em lote'],
       ['SIMULADOR_PARCELAMENTO', 'Simulador de parcelamento'],
       ['LUCRO_NA_HORA', 'Ver o lucro durante o pedido de venda'],
       ['ORDENS_SERVICO', 'Ordens de serviço'],
@@ -151,7 +152,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
 export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
   ADMINISTRADOR: GRUPOS_TELAS.flatMap(({ telas }) => telas.map(([codigo]) => codigo)),
   VENDEDOR: ['VENDAS', 'PDV', 'VENDAS_ESPERA', 'ORCAMENTOS', 'ORDENS_SERVICO', 'DEVOLUCOES', 'CAIXA', 'CLIENTES',
-    'SEGUNDA_TELA', 'RETIRADAS', 'ETIQUETAS_ENVIO'],
+    'SEGUNDA_TELA', 'RETIRADAS', 'ETIQUETAS_ENVIO', 'IMPRESSAO_LOTE'],
   GERENTE_ESTOQUE: [
     'PRODUTOS',
     'CATEGORIAS',
@@ -204,3 +205,6 @@ export const PERFIS_PRONTOS: { nome: string; telas: CodigoTela[] }[] = [
     ],
   },
 ]
+
+export const nomeDaTela = (codigo: CodigoTela): string =>
+  GRUPOS_TELAS.flatMap(({ telas }) => telas).find(([outro]) => outro === codigo)?.[1] ?? codigo

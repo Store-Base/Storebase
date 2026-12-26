@@ -5,6 +5,7 @@ import type {
   Liberacao,
   LimiteFuncionario,
   Pagina,
+  RegrasAprovacao,
   RegrasBloqueio,
   SituacaoLiberacao,
 } from '../types'
@@ -73,4 +74,17 @@ export async function salvarExcecao(clienteId: number, motivo: string): Promise<
 
 export async function excluirExcecao(clienteId: number): Promise<void> {
   await http.delete(`/liberacoes/excecoes/${clienteId}`)
+}
+
+export async function buscarAprovacaoDeContas(): Promise<RegrasAprovacao> {
+  return (await http.get<RegrasAprovacao>('/liberacoes/contas')).data
+}
+
+export async function salvarRegraDeAprovacao(regra: RegrasAprovacao['geral']): Promise<void> {
+  await http.put('/liberacoes/contas/regra', regra)
+}
+
+/** Sem limite, a pessoa volta a seguir o da empresa. */
+export async function salvarLimiteDeAprovacao(funcionarioId: number, limite: number | null): Promise<void> {
+  await http.put('/liberacoes/contas/limite', { funcionarioId, limite })
 }

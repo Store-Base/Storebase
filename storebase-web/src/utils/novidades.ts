@@ -7,6 +7,17 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.1.5',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/notas/nfce', texto: 'Emita várias notas de uma vez, com a lista do que falhou.' },
+      { caminho: '/faturas', texto: 'Feche vários pedidos do cliente em uma cobrança só.' },
+      { caminho: '/pagar', texto: 'Conta acima do limite espera aprovação, e o pagamento aceita a data em que foi feito.' },
+      { caminho: '/funcionarios', texto: 'Empreste uma tela a alguém por um tempo: ela fecha sozinha.' },
+      { caminho: '/impressao-lote', texto: 'Imprima pedidos, ordens e notas em um PDF só, na ordem que quiser, e as etiquetas em abas próprias.' },
+    ],
+  },
+  {
     versao: '5.1.2',
     data: '2026-12-26',
     itens: [
