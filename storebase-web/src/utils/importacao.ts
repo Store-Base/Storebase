@@ -41,7 +41,7 @@ export const COLUNAS: [Coluna, string[]][] = [
 
 const NUMERICAS: Coluna[] = ['precoVenda', 'custo', 'estoque', 'estoqueMinimo']
 
-function normalizar(texto: string): string {
+export function normalizar(texto: string): string {
   return texto
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -88,7 +88,7 @@ function texto(celula: unknown, numerica: boolean): string {
 }
 
 /** O Excel em português costuma gravar o CSV em Windows-1252, e não em UTF-8. */
-async function lerTexto(arquivo: File): Promise<string> {
+export async function lerTexto(arquivo: File): Promise<string> {
   const bytes = await arquivo.arrayBuffer()
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
@@ -98,7 +98,7 @@ async function lerTexto(arquivo: File): Promise<string> {
 }
 
 /** Separado por ponto e vírgula ou por vírgula, com aspas em volta do que tiver o separador. */
-function lerCsv(conteudo: string): string[][] {
+export function lerCsv(conteudo: string): string[][] {
   const primeira = conteudo.split('\n', 1)[0]
   const separador = primeira.includes(';') ? ';' : primeira.includes('\t') ? '\t' : ','
   const linhas: string[][] = []

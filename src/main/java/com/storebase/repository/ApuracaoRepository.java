@@ -60,6 +60,11 @@ public class ApuracaoRepository {
             + "* CASE WHEN n.tipo = 'DEVOLUCAO_CLIENTE' THEN -1 ELSE 1 END FROM nfe n "
             + "WHERE n.cancelada_em IS NULL AND n.uf_destino IS NOT NULL AND n.tipo IN ('VENDA', 'DEVOLUCAO_CLIENTE') ";
 
+    /** O DIFAL e o FCP das compras para uso, consumo ou ativo, no mes da entrada. */
+    private static final String DIFAL_COMPRAS = "SELECT e.data_entrada, 'DIFAL', FALSE, "
+            + "'Compras para uso, consumo ou ativo', c.valor_difal + c.valor_fcp FROM difal_compra c "
+            + "JOIN entrada_nota e ON e.id = c.entrada_id ";
+
     /** O ISS retido pelo tomador e pago por ele, e nao pela empresa. */
     private static final String SERVICOS = "SELECT s.emitida_em, x.imposto, x.credito, x.origem, x.valor "
             + "FROM nfse s CROSS JOIN LATERAL (VALUES ('ISS', FALSE, 'Notas de serviço', s.valor_iss - s.ret_iss), "
@@ -79,7 +84,8 @@ public class ApuracaoRepository {
 
     private static final String MOVIMENTOS = "SELECT date_trunc('month', data)::date AS competencia, imposto, "
             + "credito, origem, ROUND(SUM(valor), 2) AS valor FROM (" + String.join(" UNION ALL ", VENDAS, DEVOLUCOES,
-            ENTRADAS, DEVOLVIDAS_AO_FORNECEDOR, DIFAL, SERVICOS, RECEITA_VENDAS, RECEITA_DEVOLVIDA, AJUSTES)
+            ENTRADAS, DEVOLVIDAS_AO_FORNECEDOR, DIFAL,
+            DIFAL_COMPRAS, SERVICOS, RECEITA_VENDAS, RECEITA_DEVOLVIDA, AJUSTES)
             + ") AS m (data, imposto, credito, origem, valor) WHERE data < ? GROUP BY 1, 2, 3, 4 "
             + "HAVING ROUND(SUM(valor), 2) <> 0 ORDER BY 1, 2, 3, 4";
 

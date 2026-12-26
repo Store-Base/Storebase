@@ -89,6 +89,45 @@ export const AJUDA: Record<string, AjudaTela> = {
       'A lista vem com o sistema; o que você anotar fica só na sua empresa.',
     ],
   },
+  '/fiscal/consulta': {
+    finalidade: 'Ver os impostos de uma venda antes de fazer, e comparar cenários.',
+    passos: [
+      'Escolha o produto ou digite o NCM, o estado de quem compra e se é contribuinte.',
+      'Marque a substituição tributária para ver a MVA original, a ajustada e o ICMS-ST.',
+      'Cada consulta vira um cenário ao lado do anterior. Nada é gravado.',
+      'É simulação: confira a regra e a alíquota na SEFAZ e com o contador.',
+    ],
+  },
+  '/fiscal/beneficios': {
+    finalidade: 'Guardar os benefícios fiscais com código, base legal e validade.',
+    passos: [
+      'Cadastre só o que a lei dá, e informe qual lei.',
+      'Eles aparecem na consulta tributária e na auditoria fiscal. O pedido de venda não muda.',
+    ],
+  },
+  '/fiscal/auditoria': {
+    finalidade: 'Achar no cadastro o que pode dar problema em uma nota.',
+    passos: [
+      'A lista vem do mais grave para o menos grave. "Abrir a tela" leva aonde se corrige.',
+      'A auditoria não muda nada, nem nota já emitida.',
+    ],
+  },
+  '/fiscal/importar': {
+    finalidade: 'Cadastrar várias regras, alíquotas ou benefícios de uma vez.',
+    passos: [
+      'Escolha a tabela, baixe o modelo, preencha e escolha o arquivo.',
+      'Confira a prévia: nada é gravado até você clicar em Importar. Linha com erro fica de fora.',
+      '"Desfazer" volta a importação inteira, menos o que foi alterado depois.',
+    ],
+  },
+  '/fiscal/difal-compras': {
+    finalidade: 'Calcular o DIFAL do que foi comprado de outro estado para uso ou patrimônio.',
+    passos: [
+      'Abra a nota e marque cada item como uso e consumo ou ativo. O que é para revender fica sem marca.',
+      'Calcule, confira a conta e grave. Com um vencimento, entra uma conta a pagar.',
+      'A forma de calcular e quem paga variam por estado e regime. Confirme com o contador.',
+    ],
+  },
   '/previsao-falta': {
     finalidade: 'Saber quando cada produto acaba e quanto comprar.',
     passos: [

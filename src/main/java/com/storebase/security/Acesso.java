@@ -82,6 +82,11 @@ public final class Acesso {
     public static final String EMPRESAS = "hasAuthority('TELA_EMPRESAS')";
     public static final String TRANSFERENCIAS = "hasAuthority('TELA_TRANSFERENCIAS')";
     public static final String METAS = "hasAuthority('TELA_METAS')";
+    public static final String CONSULTA_TRIBUTARIA = "hasAuthority('TELA_CONSULTA_TRIBUTARIA')";
+    public static final String BENEFICIOS_FISCAIS = "hasAuthority('TELA_BENEFICIOS_FISCAIS')";
+    public static final String AUDITORIA_FISCAL = "hasAuthority('TELA_AUDITORIA_FISCAL')";
+    public static final String IMPORTACAO_FISCAL = "hasAuthority('TELA_IMPORTACAO_FISCAL')";
+    public static final String DIFAL_COMPRAS = "hasAuthority('TELA_DIFAL_COMPRAS')";
     public static final String MATRIZ_TRIBUTARIA = "hasAuthority('TELA_MATRIZ_TRIBUTARIA')";
     public static final String CONFIGURACOES = "hasAuthority('TELA_CONFIGURACOES')";
     public static final String AUDITORIA = "hasAuthority('TELA_AUDITORIA')";
@@ -136,7 +141,7 @@ public final class Acesso {
     /** Converter faz uma venda: so com as duas telas. */
     public static final String CONVERTER_ORCAMENTO = ORCAMENTOS + " and " + VENDAS;
     /** Buscar e consultar produtos. */
-    public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDER + " or " + ORCAMENTOS + " or " + ESTOQUE
+    public static final String LER_PRODUTOS = PRODUTOS + " or " + CONSULTA_TRIBUTARIA + " or " + VENDER + " or " + ORCAMENTOS + " or " + ESTOQUE
             + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS
             + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO + " or " + ORDENS_SERVICO
             + " or " + PRODUCAO + " or " + PERDAS + " or hasAuthority('TELA_CALCULADORA_PRECO') or "

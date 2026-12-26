@@ -10,7 +10,7 @@ Perdas, apuração do mês, SPED simulado e retenções, a terceira parte da v5.
 ### Adicionado
 - Perdas e quebras: baixa pelo custo com motivo e foto, senha do gerente acima de um valor, estorno, análise, linha
   "Perdas" no DRE e falta de inventário lançada como perda.
-- Apuração do mês por imposto, com saldo credor que passa ao mês seguinte e ajustes manuais.
+- Apuração do mês por imposto, com saldo credor que passa ao mês seguinte, ajustes manuais e o DIFAL das compras.
 - SPED simulado (EFD ICMS/IPI) com cada linha traduzida, conferência e download do arquivo.
 - Retenções na nota de serviço, por regras de serviço e cliente: bruto, retido e líquido. A parte retida abate a conta
   a receber sem passar pelo caixa nem pelo banco.
@@ -18,6 +18,24 @@ Perdas, apuração do mês, SPED simulado e retenções, a terceira parte da v5.
 ### Observações
 - Nenhum percentual de retenção vem cadastrado.
 - O SPED não foi validado no PVA e não gera os registros E111 e E116; o perfil e o tipo de atividade são fixos.
+
+## [v5.1.2] - 2026-12-26
+
+Consultar e conferir os impostos, parte da v5.1. **Tudo é simulado, sem valor fiscal.** Antes de atualizar, faça o
+backup (`scripts\backup.ps1`): o banco ganha tabelas novas (M200 a M202). Nada do que já existe muda.
+
+### Adicionado
+- "Explicar o imposto": a conta de cada tributo no pedido de venda e no XML da central de notas.
+- Consulta tributária, com substituição tributária (MVA original e ajustada), DIFAL e comparação de cenários.
+- Benefícios fiscais com código, base legal e validade. Eles não mudam o cálculo do pedido de venda.
+- Auditoria fiscal do cadastro, por gravidade, sem alterar nada.
+- DIFAL das compras de uso, consumo e ativo, com conta a pagar.
+- Matriz tributária, alíquotas internas e benefícios por planilha, com prévia, erros por linha e desfazer.
+- Conferência de NCM, CFOP, impostos e totais do XML na entrada, só com avisos.
+- Cinco telas novas no menu Fiscal, cada uma liberada por funcionário.
+
+### Observações
+- A forma de calcular o DIFAL e a MVA ajustada varia por estado. Nada disso foi validado por contador.
 
 ## [v5.1.0] - 2026-12-26
 

@@ -18,6 +18,7 @@ import {
 } from '../../utils/entrada'
 import { type ParcelaDigitada, parcelaValida } from '../../utils/financeiro'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
+import { ConferenciaXml } from '../impostos/ConferenciaXml'
 import { Botao, CaixaMarcar, Campo, Cartao, Confirmacao, Selecao } from '../ui'
 import { ContaAPagarDaNota } from './ContaAPagarDaNota'
 import { ItemDaEntrada } from './ItemDaEntrada'
@@ -162,6 +163,10 @@ export function FormularioEntrada({ nota, pedido, aoVoltar, aoRegistrar }: Formu
             ))}
           </ul>
         </div>
+      )}
+
+      {nota?.xml && (
+        <ConferenciaXml xml={nota.xml} fornecedor={nota.documentoFornecedor ?? ''} />
       )}
 
       <Cartao titulo="Dados da nota">
