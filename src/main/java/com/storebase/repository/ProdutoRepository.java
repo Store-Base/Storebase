@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.OrigemEstoque;
@@ -21,6 +22,7 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -37,7 +39,7 @@ public class ProdutoRepository {
         p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
         p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
-        p.setQuantidadeEstoque(rs.getInt("estoque_disponivel"));
+        p.setQuantidadeEstoque(Quantidade.ler(rs, "estoque_disponivel"));
         p.setIcms(Dinheiro.ler(rs, "icms"));
         p.setIpi(Dinheiro.ler(rs, "ipi"));
         p.setPis(Dinheiro.ler(rs, "pis"));
@@ -46,7 +48,7 @@ public class ProdutoRepository {
         p.setCfop(rs.getString("cfop"));
         p.setCst(rs.getString("cst"));
         p.setAtivo(rs.getBoolean("ativo")); // Mapeamento da nova coluna!
-        p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
+        p.setEstoqueMinimo(Quantidade.ler(rs, "estoque_minimo"));
         p.setCodigoBarras(rs.getString("codigo_barras"));
         p.setCest(rs.getString("cest"));
         p.setOrigem(rs.getInt("origem"));
@@ -58,6 +60,7 @@ public class ProdutoRepository {
             p.setPromocao(new Promocao(Dinheiro.ler(rs, "preco_promocional"), inicio,
                     rs.getObject("promocao_fim", LocalDate.class)));
         }
+        p.setCasasQuantidade(rs.getInt("casas_quantidade"));
         p.setKit(rs.getBoolean("kit"));
         p.setForaDeLinha(rs.getBoolean("fora_de_linha"));
         p.setPrecoHorario(rs.getBigDecimal("preco_horario"));
@@ -93,12 +96,13 @@ public class ProdutoRepository {
         copia.setUnidadeTributavel(origem.getUnidadeTributavel());
         copia.setIncideImpostoSeletivo(origem.getIncideImpostoSeletivo());
         copia.setMarca(origem.getMarca());
+        copia.setCasasQuantidade(origem.getCasasQuantidade());
         return copia;
     }
 
     /** Entra com estoque zero e soma a quantidade em seguida, para o cadastro tambem virar movimentacao. */
     public void salvar(Produto produto) {
-        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo, marca, preco_promocional, promocao_inicio, promocao_fim, kit, modelo_id, nome_modelo, tamanho, cor, corredor, prateleira, gaveta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO produto (nome, codigo, preco_venda, custo, categoria, quantidade_estoque, icms, ipi, pis, cofins, ncm, cfop, cst, estoque_minimo, codigo_barras, cest, origem, unidade_tributavel, incide_imposto_seletivo, marca, preco_promocional, promocao_inicio, promocao_fim, kit, modelo_id, nome_modelo, tamanho, cor, corredor, prateleira, gaveta, casas_quantidade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(conn -> {
             PreparedStatement stmt = conn.prepareStatement(sql, new String[]{"id"});
@@ -115,7 +119,7 @@ public class ProdutoRepository {
             stmt.setString(11, produto.getNcm());
             stmt.setString(12, produto.getCfop());
             stmt.setString(13, produto.getCst());
-            stmt.setInt(14, produto.getEstoqueMinimo());
+            stmt.setBigDecimal(14, produto.getEstoqueMinimo());
             stmt.setString(15, produto.getCodigoBarras());
             stmt.setString(16, produto.getCest());
             stmt.setInt(17, produto.getOrigem());
@@ -134,10 +138,11 @@ public class ProdutoRepository {
             stmt.setString(29, produto.getCorredor());
             stmt.setString(30, produto.getPrateleira());
             stmt.setString(31, produto.getGaveta());
+            stmt.setInt(32, produto.getCasasQuantidade());
             return stmt;
         }, keyHolder);
         produto.setId(keyHolder.getKey().intValue());
-        if (produto.getQuantidadeEstoque() != 0) {
+        if (produto.getQuantidadeEstoque().signum() != 0) {
             movimentarEstoque(produto.getId(), produto.getQuantidadeEstoque(),
                     OrigemEstoque.de(OrigemEstoque.Tipo.CADASTRO));
         }
@@ -145,7 +150,7 @@ public class ProdutoRepository {
 
     /** Nao mexe na quantidade em estoque, para nao desfazer uma venda feita ao mesmo tempo. */
     public void atualizar(Produto produto) {
-        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=?, marca=?, preco_promocional=?, promocao_inicio=?, promocao_fim=?, corredor=?, prateleira=?, gaveta=? WHERE id=?";
+        String sql = "UPDATE produto SET nome=?, codigo=?, preco_venda=?, custo=?, categoria=?, icms=?, ipi=?, pis=?, cofins=?, ncm=?, cfop=?, cst=?, ativo=?, estoque_minimo=?, codigo_barras=?, cest=?, origem=?, unidade_tributavel=?, incide_imposto_seletivo=?, marca=?, preco_promocional=?, promocao_inicio=?, promocao_fim=?, corredor=?, prateleira=?, gaveta=?, casas_quantidade=? WHERE id=?";
         Promocao promocao = promocaoOuVazia(produto);
         jdbcTemplate.update(sql,
                 produto.getNome(), produto.getCodigo(), produto.getPrecoVenda(), produto.getCusto(),
@@ -155,7 +160,7 @@ public class ProdutoRepository {
                 produto.getCest(), produto.getOrigem(), produto.getUnidadeTributavel(),
                 produto.getIncideImpostoSeletivo(), produto.getMarca(),
                 promocao.preco(), promocao.inicio(), promocao.fim(), produto.getCorredor(), produto.getPrateleira(),
-                produto.getGaveta(), produto.getId());
+                produto.getGaveta(), produto.getCasasQuantidade(), produto.getId());
     }
 
     private static Promocao promocaoOuVazia(Produto produto) {
@@ -167,14 +172,14 @@ public class ProdutoRepository {
      * sem mudar nada, se o estoque fosse ficar negativo.
      */
     @Transactional
-    public int movimentarEstoque(int produtoId, int quantidade, OrigemEstoque origem) {
+    public int movimentarEstoque(int produtoId, BigDecimal quantidade, OrigemEstoque origem) {
         if (ehKit(produtoId)) {
             return movimentarKit(produtoId, quantidade, origem);
         }
         return movimentarProduto(produtoId, quantidade, origem);
     }
 
-    private int movimentarProduto(int produtoId, int quantidade, OrigemEstoque origem) {
+    private int movimentarProduto(int produtoId, BigDecimal quantidade, OrigemEstoque origem) {
         return jdbcTemplate.update("WITH p AS (UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
                         + "WHERE id = ? AND quantidade_estoque + ? >= 0 RETURNING id, quantidade_estoque, custo) "
                         + "INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario, "
@@ -194,7 +199,7 @@ public class ProdutoRepository {
      * O kit nao tem estoque: a venda, o cancelamento e a devolucao movem os componentes. Devolve 0 se faltar algum, e
      * quem chama desfaz a transacao.
      */
-    private int movimentarKit(int kitId, int quantidade, OrigemEstoque origem) {
+    private int movimentarKit(int kitId, BigDecimal quantidade, OrigemEstoque origem) {
         String nome = jdbcTemplate.queryForObject("SELECT nome FROM produto WHERE id = ?", String.class, kitId);
         if (origem.vendaId() == null) {
             throw new IllegalArgumentException(nome + " é um kit e não tem estoque próprio. "
@@ -207,11 +212,12 @@ public class ProdutoRepository {
         }
         OrigemEstoque doKit = origem.motivo() != null ? origem : new OrigemEstoque(origem.tipo(), origem.vendaId(),
                 origem.devolucaoId(), origem.entradaId(), origem.custo(), "Kit " + nome);
-        List<int[]> componentes = jdbcTemplate.query("SELECT produto_id, quantidade FROM item_pedido_componente "
+        List<Map.Entry<Integer, BigDecimal>> componentes = jdbcTemplate.query("SELECT produto_id, quantidade FROM item_pedido_componente "
                         + "WHERE pedido_id = ? AND kit_id = ? ORDER BY produto_id",
-                (rs, rowNum) -> new int[]{rs.getInt(1), rs.getInt(2)}, origem.vendaId(), kitId);
-        for (int[] componente : componentes) {
-            if (movimentarProduto(componente[0], quantidade * componente[1], doKit) == 0) {
+                (rs, rowNum) -> Map.entry(rs.getInt(1), Quantidade.ler(rs, 2)), origem.vendaId(), kitId);
+        for (Map.Entry<Integer, BigDecimal> componente : componentes) {
+            BigDecimal doComponente = Quantidade.normalizar(quantidade.multiply(componente.getValue()));
+            if (movimentarProduto(componente.getKey(), doComponente, doKit) == 0) {
                 return 0;
             }
         }
@@ -254,11 +260,11 @@ public class ProdutoRepository {
     }
 
     /** Quantidade em estoque, com o produto travado ate o fim da transacao. */
-    public int travarEstoque(int produtoId) {
+    public BigDecimal travarEstoque(int produtoId) {
         jdbcTemplate.queryForList("SELECT id FROM produto WHERE id = ? FOR UPDATE", Integer.class, produtoId);
         // Num comando novo, para enxergar o que outra venda ou transferencia acabou de gravar.
         return jdbcTemplate.queryForList("SELECT " + EstoqueSql.disponivel("p") + " FROM produto p WHERE p.id = ?",
-                Integer.class, produtoId).stream().findFirst().orElse(0);
+                BigDecimal.class, produtoId).stream().findFirst().map(Quantidade::normalizar).orElse(Quantidade.ZERO);
     }
 
     public void atualizarCusto(int produtoId, BigDecimal custo) {

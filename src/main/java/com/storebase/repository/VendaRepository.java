@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.Cliente;
@@ -71,12 +72,12 @@ public class VendaRepository {
         p.setCodigo(rs.getString("codigo"));
         p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
         p.setCusto(Dinheiro.ler(rs, "custo"));
-        p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
-        ItemVenda item = new ItemVenda(p, rs.getInt("quantidade"));
+        p.setQuantidadeEstoque(Quantidade.ler(rs, "quantidade_estoque"));
+        ItemVenda item = new ItemVenda(p, Quantidade.ler(rs, "quantidade"));
         // O preco da venda, e nao o atual do produto, que pode ter mudado depois.
         item.setSubtotal(Dinheiro.vezes(Dinheiro.ler(rs, "preco_unitario"), item.getQuantidade()));
         item.setDescontoUnitario(Dinheiro.ler(rs, "desconto_unitario"));
-        item.setQuantidadeDevolvida(rs.getInt("quantidade_devolvida"));
+        item.setQuantidadeDevolvida(Quantidade.ler(rs, "quantidade_devolvida"));
         item.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
         item.setCfop(rs.getString("cfop"));
         item.setCst(rs.getString("cst"));

@@ -23,6 +23,7 @@ import {
 } from '../services/simuladores'
 import type { NovidadeFiscal } from '../types/simulador'
 import { formatarData } from '../utils/formatadores'
+import { formatarQuantidade } from '../utils/quantidade'
 
 export default function NovidadesFiscais() {
   const { dados, ultimosDados, falhou, recarregar } = useConsulta(listarNovidadesFiscais)
@@ -96,7 +97,7 @@ export default function NovidadesFiscais() {
                     ) : (
                       a.nome
                     )}
-                    {a.quantidade !== null && `: ${a.quantidade}`}
+                    {a.quantidade !== null && `: ${formatarQuantidade(a.quantidade)}`}
                   </li>
                 ))}
               </ul>

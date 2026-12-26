@@ -74,7 +74,7 @@ public class PaineisService {
         LocalDate mes = hoje.withDayOfMonth(1);
         Item dia = repository.total(hoje, hoje);
         Item noMes = repository.total(mes, hoje);
-        return new PainelTv(dia.quantidade(), dia.total(), noMes.quantidade(), noMes.total(),
+        return new PainelTv(dia.quantidade().intValue(), dia.total(), noMes.quantidade().intValue(), noMes.total(),
                 metaRepository.daLoja(YearMonth.from(hoje)).valor(), repository.produtosMaisVendidos(mes, hoje),
                 repository.vendedores(mes, hoje), repository.vendasPorHora(hoje, hoje), repository.estoqueBaixo(),
                 repository.ordens("ABERTA", "EM_ANDAMENTO", "AGUARDANDO"), repository.ordens("PRONTA"));

@@ -5,6 +5,7 @@ import { salvarReceita } from '../../services/v45'
 import type { Receita } from '../../types/v45'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, BotaoIcone, Campo, Modal } from '../ui'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 export function FormularioReceita({
   receita,
@@ -21,7 +22,7 @@ export function FormularioReceita({
   const [outros, setOutros] = useState(String(receita?.outrosCustos ?? 0))
   const [observacao, setObservacao] = useState(receita?.observacao ?? '')
   const [itens, setItens] = useState(
-    () => receita?.itens.map(({ produtoId, nome, quantidade }) => ({ produtoId, nome, quantidade: String(quantidade) })) ?? [],
+    () => receita?.itens.map(({ produtoId, nome, quantidade }) => ({ produtoId, nome, quantidade: formatarQuantidade(quantidade) })) ?? [],
   )
   const [salvando, setSalvando] = useState(false)
 
@@ -35,7 +36,7 @@ export function FormularioReceita({
         perdaPercentual: Number(perda),
         outrosCustos: Number(outros),
         observacao: observacao.trim() || null,
-        itens: itens.map(({ produtoId, quantidade }) => ({ produtoId, quantidade: Number(quantidade) })),
+        itens: itens.map(({ produtoId, quantidade }) => ({ produtoId, quantidade: lerQuantidade(quantidade) })),
       })
       toast.success('Receita salva.')
       aoSalvar()
@@ -76,7 +77,7 @@ export function FormularioReceita({
           </div>
         )}
         <div className="grid items-start gap-3 sm:grid-cols-3">
-          <Campo rotulo="Unidades por lote" type="number" min={1} step={1} value={rendimento} onChange={(e) => setRendimento(e.target.value)} />
+          <Campo rotulo="Unidades por lote" type="text" inputMode="decimal" value={rendimento} onChange={(e) => setRendimento(e.target.value)} />
           <Campo rotulo="Perda (%)" type="number" min={0} max={99} step="0.01" value={perda} onChange={(e) => setPerda(e.target.value)} />
           <Campo
             rotulo="Outros custos por lote (R$)"
@@ -104,9 +105,7 @@ export function FormularioReceita({
                 <div className="w-32">
                   <Campo
                     rotulo="Quantidade"
-                    type="number"
-                    min={1}
-                    step={1}
+                    type="text" inputMode="decimal"
                     value={item.quantidade}
                     onChange={(e) => setItens(itens.with(i, { ...item, quantidade: e.target.value }))}
                   />

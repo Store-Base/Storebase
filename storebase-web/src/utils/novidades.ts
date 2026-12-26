@@ -7,6 +7,14 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.1.0',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/produtos', texto: 'Venda em fração: escolha no produto quantas casas a quantidade aceita (1,5 kg, 0,25 m).' },
+      { texto: 'A quantidade aceita vírgula no pedido de venda, no estoque, na entrada e nas outras telas.' },
+    ],
+  },
+  {
     versao: '5.0.5',
     data: '2026-12-26',
     itens: [

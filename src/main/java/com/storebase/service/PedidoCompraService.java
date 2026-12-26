@@ -76,7 +76,7 @@ public class PedidoCompraService {
             if (!produtos.add(item.produtoId())) {
                 throw new IllegalArgumentException("O mesmo produto está duas vezes no pedido.");
             }
-            if (item.quantidade() <= 0) {
+            if (item.quantidade() == null || item.quantidade().signum() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
             }
             BigDecimal custo = Dinheiro.arredondar(item.custoUnitario());

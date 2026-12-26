@@ -1,5 +1,7 @@
 package com.storebase.controller;
 
+import com.storebase.util.Qtd;
+import java.math.BigDecimal;
 import com.storebase.model.Produto;
 import com.storebase.model.SituacaoEstoque;
 import com.storebase.security.Acesso;
@@ -54,7 +56,7 @@ public class EstoqueController {
     }
 
     /** Na entrada, a quantidade que chegou; no ajuste, a quantidade contada. */
-    public record Movimento(int produtoId, int quantidade, String motivo) {
+    public record Movimento(int produtoId, @Qtd BigDecimal quantidade, String motivo) {
     }
 
     @PostMapping("/entrada")

@@ -202,7 +202,7 @@ class SimulacaoTributosTest extends ApiTestBase {
     }
 
     private void produto(int id, String nome, double preco, String ncm) {
-        Produto produto = new Produto(nome, "REF-" + id, dec(preco), dec("1"), "Teste", 10);
+        Produto produto = new Produto(nome, "REF-" + id, dec(preco), dec("1"), "Teste", BigDecimal.valueOf(10));
         produto.setId(id);
         produto.setNcm(ncm);
         when(produtoRepository.buscarPorId(id)).thenReturn(Optional.of(produto));

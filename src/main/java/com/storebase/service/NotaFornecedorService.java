@@ -108,7 +108,7 @@ public class NotaFornecedorService {
     }
 
     private static BigDecimal unitario(ItemComprado item) {
-        return item.valor().divide(BigDecimal.valueOf(item.quantidade()), 2, RoundingMode.HALF_UP);
+        return item.valor().divide(item.quantidade(), 2, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal entre(BigDecimal nota) {

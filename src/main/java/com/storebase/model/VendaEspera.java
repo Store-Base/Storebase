@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.List;
  * @param valorItens    soma dos itens aos precos de quando foi guardada, sem desconto nem juros
  */
 public record VendaEspera(int id, String identificacao, Integer clienteId, String cliente, String funcionario,
-                          int unidades, BigDecimal valorItens, LocalDateTime criadaEm,
+                          BigDecimal unidades, BigDecimal valorItens, LocalDateTime criadaEm,
                           LocalDateTime atualizadaEm, Conteudo conteudo) {
 
     /** O que a tela precisa para remontar o carrinho. Os descontos ficam como foram digitados. */
@@ -19,7 +20,7 @@ public record VendaEspera(int id, String identificacao, Integer clienteId, Strin
                            String taxaJuros, String desconto, Boolean descontoEmPercentual, List<Item> itens) {
     }
 
-    public record Item(int produtoId, int quantidade, String desconto, Boolean descontoEmPercentual, String cfop,
+    public record Item(int produtoId, @Qtd BigDecimal quantidade, String desconto, Boolean descontoEmPercentual, String cfop,
                        String cst) {
     }
 

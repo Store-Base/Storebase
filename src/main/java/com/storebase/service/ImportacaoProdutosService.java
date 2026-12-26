@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Categoria;
 import com.storebase.model.Produto;
 import com.storebase.repository.CategoriaRepository;
@@ -154,11 +155,13 @@ public class ImportacaoProdutosService {
             throw new IllegalArgumentException("Falta o preço de venda.");
         }
         BigDecimal custo = numero(linha.custo(), "custo");
-        Integer estoque = inteiro(linha.estoque(), "estoque");
+        BigDecimal estoque = quantidade(linha.estoque(), "estoque");
         Produto produto = new Produto(nome, referencia, Dinheiro.arredondar(preco), Dinheiro.arredondar(custo), null,
-                estoque == null ? 0 : estoque);
+                estoque == null ? Quantidade.ZERO : estoque);
         conferirCusto(produto.getCusto());
-        produto.setEstoqueMinimo(inteiro(linha.estoqueMinimo(), "estoque mínimo"));
+        produto.setEstoqueMinimo(quantidade(linha.estoqueMinimo(), "estoque mínimo"));
+        // Estoque quebrado na planilha diz que o produto é vendido em fração.
+        produto.setCasasQuantidade(Math.max(casas(produto.getQuantidadeEstoque()), casas(produto.getEstoqueMinimo())));
         produto.setMarca(linha.marca());
         produto.setCodigoBarras(linha.codigoBarras());
         produto.setNcm(linha.ncm());
@@ -208,7 +211,7 @@ public class ImportacaoProdutosService {
             produto.setCusto(Dinheiro.arredondar(custo));
             conferirCusto(produto.getCusto());
         }
-        Integer minimo = inteiro(linha.estoqueMinimo(), "estoque mínimo");
+        BigDecimal minimo = quantidade(linha.estoqueMinimo(), "estoque mínimo");
         if (minimo != null) {
             produto.setEstoqueMinimo(minimo);
         }
@@ -307,14 +310,20 @@ public class ImportacaoProdutosService {
         return valor;
     }
 
-    private static Integer inteiro(String texto, String campo) {
+    private static int casas(BigDecimal valor) {
+        return valor == null ? 0 : Math.max(Quantidade.normalizar(valor).scale(), 0);
+    }
+
+    private static BigDecimal quantidade(String texto, String campo) {
         BigDecimal valor = numero(texto, campo);
         if (valor == null) {
             return null;
         }
-        if (valor.signum() < 0 || valor.stripTrailingZeros().scale() > 0 || valor.compareTo(BigDecimal.valueOf(1_000_000)) > 0) {
-            throw new IllegalArgumentException("O " + campo + " deve ser um número inteiro, sem sinal.");
+        if (valor.signum() < 0 || valor.stripTrailingZeros().scale() > Quantidade.CASAS_MAXIMAS
+                || valor.compareTo(BigDecimal.valueOf(1_000_000)) > 0) {
+            throw new IllegalArgumentException("O " + campo + " deve ser um número sem sinal, com até "
+                    + Quantidade.CASAS_MAXIMAS + " casas decimais.");
         }
-        return valor.intValueExact();
+        return Quantidade.normalizar(valor);
     }
 }

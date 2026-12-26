@@ -36,7 +36,7 @@ public class DescontoService {
     private CaixaRepository caixaRepository;
 
     /** @param descontoUnitario em reais, por unidade */
-    public record Item(String produto, String categoria, int quantidade, BigDecimal precoUnitario,
+    public record Item(String produto, String categoria, BigDecimal quantidade, BigDecimal precoUnitario,
                        BigDecimal descontoUnitario) {
     }
 

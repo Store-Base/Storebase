@@ -1,3 +1,4 @@
+import { valorVezes } from '../utils/quantidade'
 import { useState } from 'react'
 import { erroDescontoItem, erroDescontoTotal, type RegrasVenda } from '../utils/desconto'
 import { descontoPercentual } from '../utils/pagamento'
@@ -19,7 +20,7 @@ export function useDesconto(
   const nosItens =
     itens.reduce(
       (soma, item) =>
-        soma + Math.round((item.precoUnitario * item.quantidade - totalNoCarrinho(item)) * 100),
+        soma + Math.round((valorVezes(item.precoUnitario, item.quantidade) - totalNoCarrinho(item)) * 100),
       0,
     ) / 100
   const noTotal = emPercentual

@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.SituacaoEstoque;
@@ -66,8 +67,8 @@ public class DashboardRepository {
                         + " WHERE ativo = true AND NOT kit AND estoque_disponivel <> 0 "
                         + "ORDER BY estoque_disponivel * custo DESC, nome",
                 (rs, rowNum) -> Map.<String, Object>of("nome", rs.getString("nome"), "codigo", rs.getString("codigo"),
-                        "quantidade", rs.getInt("estoque_disponivel"), "custo", Dinheiro.ler(rs, "custo"),
-                        "total", Dinheiro.vezes(Dinheiro.ler(rs, "custo"), rs.getInt("estoque_disponivel"))));
+                        "quantidade", Quantidade.ler(rs, "estoque_disponivel"), "custo", Dinheiro.ler(rs, "custo"),
+                        "total", Dinheiro.vezes(Dinheiro.ler(rs, "custo"), Quantidade.ler(rs, "estoque_disponivel"))));
     }
 
     /** @param funcionarioId nulo para as vendas de todos */
@@ -145,9 +146,9 @@ public class DashboardRepository {
                     a.put("produtoId", rs.getInt("id"));
                     a.put("nomeProduto", rs.getString("nome"));
                     a.put("codigo", rs.getString("codigo"));
-                    int qty = rs.getInt("estoque_disponivel");
+                    BigDecimal qty = Quantidade.ler(rs, "estoque_disponivel");
                     a.put("quantidade", qty);
-                    a.put("status", SituacaoEstoque.de(qty, rs.getInt("estoque_minimo")));
+                    a.put("status", SituacaoEstoque.de(qty, Quantidade.ler(rs, "estoque_minimo")));
                     return a;
                 });
 
@@ -161,7 +162,7 @@ public class DashboardRepository {
         for (SituacaoEstoque situacao : SituacaoEstoque.values()) total.put(situacao, 0);
         jdbcTemplate.query("SELECT estoque_disponivel, estoque_minimo FROM " + EstoqueSql.produtos() + " WHERE ativo = true AND NOT kit",
                 (RowCallbackHandler) rs -> total.merge(
-                        SituacaoEstoque.de(rs.getInt("estoque_disponivel"), rs.getInt("estoque_minimo")),
+                        SituacaoEstoque.de(Quantidade.ler(rs, "estoque_disponivel"), Quantidade.ler(rs, "estoque_minimo")),
                         1, Integer::sum));
         return total;
     }

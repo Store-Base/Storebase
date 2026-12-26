@@ -124,6 +124,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             return ResponseEntity.badRequest().body(Map.of("message", "O mês " + (mes.find() ? mes.group() : "")
                     + " está fechado. Para alterar, reabra o mês em Financeiro, Fechamento do mês."));
         }
+        // A trava das casas decimais (M181) ja vem com o texto para a pessoa.
+        if (e.getMostSpecificCause() instanceof SQLException sql && "SB002".equals(sql.getSQLState())) {
+            String texto = String.valueOf(sql.getMessage()).lines().findFirst().orElse("");
+            return ResponseEntity.badRequest().body(Map.of("message", texto.replaceFirst("^(ERROR|ERRO): ", "")));
+        }
         log.error("Erro inesperado de acesso a dados", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("message", ERRO_INTERNO));

@@ -22,6 +22,7 @@ import { useCartoes } from './useCartoes'
 import { useDivisao } from './useDivisao'
 import { useImpostosVenda } from './useImpostosVenda'
 import { usePagamento } from './usePagamento'
+import { formatarQuantidade, valorVezes, arredondarQuantidade } from '../utils/quantidade'
 
 export interface OpcoesVenda {
   regras: RegrasVenda
@@ -82,7 +83,7 @@ export function useVenda({
   const descontoDoItem = (item: ItemCarrinho) =>
     regras.descontoPorItem ? descontoUnitario(item) : 0
 
-  const unidades = itens.reduce((soma, item) => soma + item.quantidade, 0)
+  const unidades = arredondarQuantidade(itens.reduce((soma, item) => soma + item.quantidade, 0))
   const semEstoque = itens.some(passaDoEstoque)
   const itensDaVenda = itens.map((item) => ({
     produtoId: item.produtoId,
@@ -138,7 +139,7 @@ export function useVenda({
         nome: item.nome,
         quantidade: item.quantidade,
         preco: item.precoUnitario,
-        total: regras.descontoPorItem ? totalNoCarrinho(item) : item.precoUnitario * item.quantidade,
+        total: regras.descontoPorItem ? totalNoCarrinho(item) : valorVezes(item.precoUnitario, item.quantidade),
       })),
       desconto: itens.length > 0 ? desconto.valor : 0,
       total: itens.length > 0 ? total : 0,
@@ -285,14 +286,14 @@ export function useVenda({
   function remover(produtoId: number) {
     const item = itens.find((i) => i.produtoId === produtoId)
     if (!item) return
-    comSenhaDeItem(`Retirar ${item.quantidade} x ${item.nome}`, () => carrinho.remover(produtoId))
+    comSenhaDeItem(`Retirar ${formatarQuantidade(item.quantidade)} x ${item.nome}`, () => carrinho.remover(produtoId))
   }
 
   function mudarItem(...[produtoId, mudanca]: Parameters<typeof carrinho.mudarItem>) {
     const item = itens.find((i) => i.produtoId === produtoId)
     // Diminuir também retira unidades da venda.
     if (item && mudanca.quantidade !== undefined && mudanca.quantidade < item.quantidade) {
-      comSenhaDeItem(`Reduzir ${item.nome} de ${item.quantidade} para ${mudanca.quantidade}`, () =>
+      comSenhaDeItem(`Reduzir ${item.nome} de ${formatarQuantidade(item.quantidade)} para ${formatarQuantidade(mudanca.quantidade!)}`, () =>
         carrinho.mudarItem(produtoId, mudanca),
       )
     } else {

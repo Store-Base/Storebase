@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Autorizacao;
 import com.storebase.model.Produto;
 import com.storebase.model.VendaEspera;
@@ -77,7 +78,7 @@ public class VendaEsperaService {
         }
     }
 
-    private record Resumo(String identificacao, int unidades, BigDecimal valorItens) {
+    private record Resumo(String identificacao, BigDecimal unidades, BigDecimal valorItens) {
     }
 
     private Resumo conferir(VendaEspera.Pedido pedido) {
@@ -91,15 +92,16 @@ public class VendaEsperaService {
         if (pedido.clienteId() != null) {
             clienteService.buscarPorId(pedido.clienteId());
         }
-        int unidades = 0;
+        BigDecimal unidades = Quantidade.ZERO;
         List<BigDecimal> subtotais = new ArrayList<>();
         for (VendaEspera.Item item : itens) {
-            if (item.quantidade() <= 0 || item.quantidade() > 1_000_000) {
+            if (item.quantidade() == null || item.quantidade().signum() <= 0
+                    || item.quantidade().compareTo(Quantidade.de(1_000_000)) > 0) {
                 throw new IllegalArgumentException("Quantidade inválida para o produto: " + item.produtoId());
             }
             Produto produto = produtoRepository.buscarPorId(item.produtoId()).orElseThrow(
                     () -> new IllegalArgumentException("Produto não encontrado com id: " + item.produtoId()));
-            unidades += item.quantidade();
+            unidades = unidades.add(item.quantidade());
             subtotais.add(Dinheiro.vezes(produto.getPrecoVigente(), item.quantidade()));
         }
         return new Resumo(TextoUtil.limitar(pedido.identificacao(), 80), unidades,

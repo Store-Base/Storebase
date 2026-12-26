@@ -22,7 +22,7 @@ public record CurvaAbc(BigDecimal total, List<Resumo> classes, List<Item> produt
     /** @param acumulado participacao deste produto somada a de todos os que faturaram mais
      *  @param lucro       faturamento menos o custo do vendido, nulo quando falta o custo
      */
-    public record Item(int id, String nome, String codigo, String categoria, int quantidade, BigDecimal total,
+    public record Item(int id, String nome, String codigo, String categoria, BigDecimal quantidade, BigDecimal total,
                        BigDecimal participacao, BigDecimal acumulado, Classe classe, BigDecimal lucro,
                        Classe classeLucro) {
     }

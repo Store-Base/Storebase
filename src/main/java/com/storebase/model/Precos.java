@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -19,7 +20,7 @@ public final class Precos {
     }
 
     /** @param desconto por unidade */
-    public record ItemLucro(int produtoId, int quantidade, BigDecimal preco, BigDecimal desconto) {
+    public record ItemLucro(int produtoId, @Qtd BigDecimal quantidade, BigDecimal preco, BigDecimal desconto) {
     }
 
     /** @param desconto o da venda inteira, alem do desconto de cada item */
@@ -34,7 +35,7 @@ public final class Precos {
     public record Lucro(BigDecimal lucro, int semCusto, List<LucroItem> itens) {
     }
 
-    public record Repetido(int id, String nome, String codigo, BigDecimal precoVenda, int quantidadeEstoque,
+    public record Repetido(int id, String nome, String codigo, BigDecimal precoVenda, BigDecimal quantidadeEstoque,
                            Integer modeloId) {
     }
 

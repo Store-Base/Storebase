@@ -11,6 +11,7 @@ import { PRIORIDADES, SITUACOES_ORDEM } from '../../utils/ordem'
 import { NfseEmitida } from '../notas/NfseEmitida'
 import { NotasDaVenda } from '../notas/NotasDaVenda'
 import { Botao, Campo, Etiqueta, Modal } from '../ui'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 /** Tudo da ordem em um lugar: o que entrou, o que se fez, a resposta do cliente e as duas notas. */
 export function FichaOrdem({
@@ -66,7 +67,7 @@ export function FichaOrdem({
             {linhas.map((l, i) => (
               <li key={i} className="flex justify-between gap-4">
                 <span>
-                  {l.tipo}: {l.nome} ({l.quantidade} x {formatarMoeda(l.precoUnitario)})
+                  {l.tipo}: {l.nome} ({formatarQuantidade(l.quantidade)} x {formatarMoeda(l.precoUnitario)})
                 </span>
                 <span className="tabular-nums">{formatarMoeda(l.subtotal)}</span>
               </li>

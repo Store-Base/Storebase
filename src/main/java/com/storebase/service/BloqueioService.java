@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.exception.BloqueioException;
 import com.storebase.model.Bloqueio;
 import com.storebase.model.Bloqueio.Tipo;
@@ -153,7 +154,7 @@ public class BloqueioService {
             BigDecimal liquido = bruto.subtract(Dinheiro.vezes(item.getDescontoUnitario(), item.getQuantidade()))
                     .subtract(rateio);
             if (liquido.compareTo(Dinheiro.vezes(custo, item.getQuantidade())) < 0) {
-                abaixo.add(produto.getNome() + " (" + item.getQuantidade() + " un. por "
+                abaixo.add(produto.getNome() + " (" + Quantidade.formatar(item.getQuantidade()) + " un. por "
                         + Dinheiro.formatar(liquido) + ")");
             }
         }
@@ -205,7 +206,7 @@ public class BloqueioService {
     static String chave(Venda venda) {
         String itens = venda.getItens().stream()
                 .sorted(Comparator.comparingInt((ItemVenda item) -> item.getProduto().getId())
-                        .thenComparingInt(ItemVenda::getQuantidade))
+                        .thenComparing(ItemVenda::getQuantidade))
                 .map(item -> item.getProduto().getId() + ":" + item.getQuantidade() + ":"
                         + Dinheiro.arredondar(item.getSubtotal()) + ":"
                         + Dinheiro.arredondar(item.getDescontoUnitario()))

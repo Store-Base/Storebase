@@ -67,7 +67,7 @@ class NfceTest {
             produto.setCodigoBarras(i == 0 ? "7891000100103" : "123");
             produto.setNcm(i == 0 ? "96081000" : null);
             produto.setUnidadeTributavel("UN");
-            ItemVenda item = new ItemVenda(produto, 3);
+            ItemVenda item = new ItemVenda(produto, BigDecimal.valueOf(3));
             item.setSubtotal(d("30.00"));
             item.setCfop(csts.get(i).equals("500") || csts.get(i).equals("60") ? "5405" : "5102");
             item.setCst(csts.get(i));

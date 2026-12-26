@@ -18,8 +18,8 @@ class AnalisesServiceTest {
     private static final LocalDate HOJE = LocalDate.of(2026, 6, 30);
 
     private static Previsao prever(int estoque, int saidas, int diasComSaida, int diasDeHistorico, int jaPedido) {
-        ConsumoProduto produto = new ConsumoProduto(1, "Caneta", "C1", estoque, 2, BigDecimal.ONE, saidas,
-                diasComSaida, HOJE.minusDays(diasDeHistorico - 1L), 7, "Fornecedor", null, null, jaPedido);
+        ConsumoProduto produto = new ConsumoProduto(1, "Caneta", "C1", BigDecimal.valueOf(estoque), BigDecimal.valueOf(2), BigDecimal.ONE, BigDecimal.valueOf(saidas),
+                diasComSaida, HOJE.minusDays(diasDeHistorico - 1L), 7, "Fornecedor", null, null, BigDecimal.valueOf(jaPedido));
         return PrevisaoFaltaService.calcular(produto, 90, 30, 10, HOJE);
     }
 
@@ -39,7 +39,7 @@ class AnalisesServiceTest {
         assertEquals(8, previsao.diasRestantes());
         assertEquals(HOJE.plusDays(8), previsao.acabaEm());
         assertEquals("COMPRAR_JA", previsao.situacao());
-        assertEquals(34, previsao.comprar()); // 1 x (10 + 30) + 2 - 8
+        assertEquals(java.math.BigDecimal.valueOf(34), previsao.comprar()); // 1 x (10 + 30) + 2 - 8
         assertEquals("COMPRAR_EM_BREVE", prever(15, 60, 20, 60, 0).situacao());
         assertEquals("TRANQUILO", prever(40, 60, 20, 60, 0).situacao());
         assertEquals("A_CAMINHO", prever(8, 60, 20, 60, 30).situacao());

@@ -4,6 +4,7 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { buscarRetirada, estornarRetirada, marcarRetirada, registrarRetirada } from '../../services/recursos'
 import { formatarCodigo, formatarDataHora } from '../../utils/formatadores'
 import { Botao, Campo, Carregando, Modal } from '../ui'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 /** O que o cliente já levou de um pedido e o que continua guardado na loja. */
 export function RetiradaModal({ vendaId, aoFechar }: { vendaId: number; aoFechar: () => void }) {
@@ -29,7 +30,7 @@ export function RetiradaModal({ vendaId, aoFechar }: { vendaId: number; aoFechar
   }
 
   const itens = Object.entries(levando)
-    .map(([produtoId, texto]) => ({ produtoId: Number(produtoId), quantidade: Number(texto) || 0 }))
+    .map(([produtoId, texto]) => ({ produtoId: Number(produtoId), quantidade: lerQuantidade(texto) || 0 }))
     .filter((i) => i.quantidade > 0)
   const pendente = dados?.itens.some((i) => i.pendente > 0) ?? false
 
@@ -72,15 +73,13 @@ export function RetiradaModal({ vendaId, aoFechar }: { vendaId: number; aoFechar
               {dados.itens.map((item) => (
                 <tr key={item.produtoId} className="border-t border-borda">
                   <td className="py-2">{item.nome}</td>
-                  <td className="text-right tabular-nums">{item.vendida}</td>
-                  <td className="text-right tabular-nums">{item.retirada}</td>
+                  <td className="text-right tabular-nums">{formatarQuantidade(item.vendida)}</td>
+                  <td className="text-right tabular-nums">{formatarQuantidade(item.retirada)}</td>
                   <td className="text-right tabular-nums">{item.devolvida}</td>
-                  <td className="text-right font-semibold tabular-nums">{item.pendente}</td>
+                  <td className="text-right font-semibold tabular-nums">{formatarQuantidade(item.pendente)}</td>
                   <td className="text-right">
                     <input
-                      type="number"
-                      min={0}
-                      max={item.pendente}
+                      type="text" inputMode="decimal"
                       disabled={item.pendente === 0}
                       aria-label={`Levando agora: ${item.nome}`}
                       className="w-20 rounded-md border border-borda-campo bg-superficie px-2 py-1 text-right"
@@ -117,7 +116,7 @@ export function RetiradaModal({ vendaId, aoFechar }: { vendaId: number; aoFechar
                 <li key={r.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
                   <div className={`min-w-0 flex-1 ${r.estornada ? 'line-through opacity-60' : ''}`}>
                     <p className="font-medium">
-                      {formatarDataHora(r.data)} · {r.itens.map((i) => `${i.quantidade}x ${i.nome}`).join(', ')}
+                      {formatarDataHora(r.data)} · {r.itens.map((i) => `${formatarQuantidade(i.quantidade)}x ${i.nome}`).join(', ')}
                     </p>
                     <p className="text-texto-suave">
                       Entregue por {r.funcionario}

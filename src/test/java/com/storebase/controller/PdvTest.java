@@ -43,9 +43,9 @@ class PdvTest extends ApiTestBase {
         produto.setId(10);
         produto.setNome("Cabo");
         produto.setPrecoVenda(new BigDecimal("50.00"));
-        produto.setQuantidadeEstoque(20);
+        produto.setQuantidadeEstoque(BigDecimal.valueOf(20));
         when(produtoRepository.buscarPorId(10)).thenReturn(Optional.of(produto));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
         when(vendaRepository.inserirPedido(any())).thenReturn(7);
     }
 

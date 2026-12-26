@@ -6,6 +6,7 @@ import { buscarFotoProduto } from '../services/produtos'
 import { buscarSegundaTela } from '../services/recursos'
 import { formatarMoeda } from '../utils/formatadores'
 import { CANAL_TELA_CLIENTE, PEDIR, type PedidoNaTela } from '../utils/telaCliente'
+import { formatarQuantidade } from '../utils/quantidade'
 
 const VAZIO: PedidoNaTela = { itens: [], desconto: 0, total: 0, troco: 0, concluido: false }
 
@@ -60,7 +61,7 @@ export function TelaCliente() {
               <li key={item.produtoId} className="flex items-baseline gap-4 border-b border-borda pb-2 text-2xl">
                 <span className="min-w-0 flex-1">{item.nome}</span>
                 <span className="text-texto-suave tabular-nums">
-                  {item.quantidade} x {formatarMoeda(item.preco)}
+                  {formatarQuantidade(item.quantidade)} x {formatarMoeda(item.preco)}
                 </span>
                 <span className="w-40 text-right font-semibold tabular-nums">{formatarMoeda(item.total)}</span>
               </li>

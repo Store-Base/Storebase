@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Paineis.Item;
 import com.storebase.model.Paineis.LinhaDevolucao;
 import com.storebase.model.Paineis.LucroCliente;
@@ -100,7 +101,7 @@ public class PaineisRepository {
                         + "WHERE e.produto_id = i.produto_id ORDER BY n.data_entrada DESC, n.id DESC LIMIT 1) forn ON TRUE "
                         + "WHERE DATE(d.data) BETWEEN ? AND ? GROUP BY 1 ORDER BY valor DESC, rotulo",
                 (rs, rowNum) -> new LinhaDevolucao(rs.getString("rotulo"), rs.getInt("devolucoes"),
-                        rs.getInt("quantidade"), Dinheiro.ler(rs, "valor")), Date.valueOf(inicio), Date.valueOf(fim));
+                        Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "valor")), Date.valueOf(inicio), Date.valueOf(fim));
     }
 
     public List<LinhaDevolucao> devolucoesPorMotivo(LocalDate inicio, LocalDate fim) {
@@ -153,7 +154,7 @@ public class PaineisRepository {
     }
 
     private List<Item> itens(String sql, LocalDate inicio, LocalDate fim) {
-        return jdbcTemplate.query(sql, (rs, rowNum) -> new Item(rs.getString("nome"), rs.getInt("quantidade"),
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new Item(rs.getString("nome"), Quantidade.ler(rs, "quantidade"),
                 Dinheiro.ler(rs, "total")), Date.valueOf(inicio), Date.valueOf(fim));
     }
 }

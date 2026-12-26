@@ -31,6 +31,7 @@ import {
 import { buscarVenda } from '../services/vendas'
 import type { UnidadeRepeticao, VendaRepetida, VendaRepetidaEntrada } from '../types/recursos'
 import { formatarData } from '../utils/formatadores'
+import { formatarQuantidade } from '../utils/quantidade'
 
 const UNIDADES: Record<UnidadeRepeticao, [string, string]> = {
   DIAS: ['dia', 'dias'],
@@ -88,7 +89,7 @@ export function VendasRepetidas() {
         <>
           <span className="font-medium">{r.nome}</span>
           <span className="block text-texto-suave">
-            {r.itens.map((i) => `${i.quantidade}x ${i.nome}`).join(', ')}
+            {r.itens.map((i) => `${formatarQuantidade(i.quantidade)}x ${i.nome}`).join(', ')}
           </span>
         </>
       ),
@@ -294,7 +295,8 @@ function Formulario({ repeticao, vendaBase, aoFechar, aoSalvar }: FormularioProp
                 <Campo
                   rotulo="Qtd."
                   type="number"
-                  min={1}
+                  min={0.001}
+                  step="any"
                   required
                   value={item.quantidade || ''}
                   onChange={(e) =>

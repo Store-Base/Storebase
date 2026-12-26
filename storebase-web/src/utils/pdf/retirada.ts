@@ -1,3 +1,4 @@
+import { formatarQuantidade } from '../quantidade'
 import { jsPDF } from 'jspdf'
 import type { SituacaoRetirada } from '../../types/recursos'
 import { formatarCodigo, formatarDataHora } from '../formatadores'
@@ -13,7 +14,7 @@ export async function comprovanteDeRetirada(
     [formatarDataHora(retirada.data)],
     [''],
     ['Levado agora:', true],
-    ...retirada.itens.map((i): [string] => [`${i.quantidade}x ${i.nome}`]),
+    ...retirada.itens.map((i): [string] => [`${formatarQuantidade(i.quantidade)}x ${i.nome}`]),
     [''],
     ['Falta retirar hoje:', true],
     ...situacao.itens.filter((i) => i.pendente > 0).map((i): [string] => [`${i.pendente}x ${i.nome}`]),

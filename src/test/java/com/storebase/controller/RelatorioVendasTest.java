@@ -26,7 +26,7 @@ class RelatorioVendasTest extends ApiTestBase {
     private static final Produto MONITOR = produto(2, "Monitor", 900);
 
     private static Produto produto(int id, String nome, double preco) {
-        Produto produto = new Produto(nome, "C-" + id, dec(preco), dec("0"), "Informática", 5);
+        Produto produto = new Produto(nome, "C-" + id, dec(preco), dec("0"), "Informática", java.math.BigDecimal.valueOf(5));
         produto.setId(id);
         return produto;
     }
@@ -54,7 +54,7 @@ class RelatorioVendasTest extends ApiTestBase {
     }
 
     private static ItemVenda comDesconto(Produto produto, int quantidade, double desconto) {
-        ItemVenda item = new ItemVenda(produto, quantidade);
+        ItemVenda item = new ItemVenda(produto, java.math.BigDecimal.valueOf(quantidade));
         item.setDescontoUnitario(dec(desconto));
         return item;
     }
@@ -69,10 +69,10 @@ class RelatorioVendasTest extends ApiTestBase {
     void somaEDivideAsVendasDoPeriodo() throws Exception {
         when(relatorioRepository.listarVendasPorPeriodo(any(), any())).thenReturn(List.of(
                 // R$ 50 no total: 5 no mouse, 45 no monitor
-                venda(3, 20, 7, "PIX", 50, 950, new ItemVenda(MOUSE, 1), new ItemVenda(MONITOR, 1)),
+                venda(3, 20, 7, "PIX", 50, 950, new ItemVenda(MOUSE, java.math.BigDecimal.valueOf(1)), new ItemVenda(MONITOR, java.math.BigDecimal.valueOf(1))),
                 // R$ 10 em cada mouse e R$ 18 de juros
                 parcelada(venda(2, 20, null, "BOLETO", 20, 198, comDesconto(MOUSE, 2, 10)), 2, 5),
-                venda(1, 2, 7, null, 0, 100, new ItemVenda(MOUSE, 1))));
+                venda(1, 2, 7, null, 0, 100, new ItemVenda(MOUSE, java.math.BigDecimal.valueOf(1)))));
 
         mvc.perform(get("/relatorios/vendas?dataInicio=2026-12-01&dataFim=2026-12-31")
                         .header(AUTHORIZATION, token("ADMINISTRADOR")))
@@ -109,11 +109,11 @@ class RelatorioVendasTest extends ApiTestBase {
     void totalQueNaoBateComOsItensNaoViraJuros() throws Exception {
         when(relatorioRepository.listarVendasPorPeriodo(any(), any())).thenReturn(List.of(
                 // o desconto foi gravado, mas nao saiu do total
-                venda(4, 20, 7, "PIX", 30, 100, new ItemVenda(MOUSE, 1)),
-                parcelada(venda(3, 20, 7, "BOLETO", 0, 110, new ItemVenda(MOUSE, 1)), 2, 5),
+                venda(4, 20, 7, "PIX", 30, 100, new ItemVenda(MOUSE, java.math.BigDecimal.valueOf(1))),
+                parcelada(venda(3, 20, 7, "BOLETO", 0, 110, new ItemVenda(MOUSE, java.math.BigDecimal.valueOf(1))), 2, 5),
                 // parcelada, com o total abaixo dos itens
-                parcelada(venda(2, 20, 7, "BOLETO", 0, 90, new ItemVenda(MOUSE, 1)), 2, 5),
-                venda(1, 2, 7, null, 0, 700, new ItemVenda(MONITOR, 1))));
+                parcelada(venda(2, 20, 7, "BOLETO", 0, 90, new ItemVenda(MOUSE, java.math.BigDecimal.valueOf(1))), 2, 5),
+                venda(1, 2, 7, null, 0, 700, new ItemVenda(MONITOR, java.math.BigDecimal.valueOf(1)))));
 
         mvc.perform(get("/relatorios/vendas?dataInicio=2026-12-01&dataFim=2026-12-31")
                         .header(AUTHORIZATION, token("ADMINISTRADOR")))

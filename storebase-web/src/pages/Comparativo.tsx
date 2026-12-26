@@ -20,6 +20,7 @@ import type { Recorte } from '../types/favorito'
 import { periodoDe, RECORTES } from '../utils/recorte'
 import { dataIso, erroPeriodo } from '../utils/datas'
 import { formatarMoeda, formatarParticipacao, textoPeriodo } from '../utils/formatadores'
+import { formatarQuantidade } from '../utils/quantidade'
 
 type Numeros = Pick<
   LinhaComparativo,
@@ -219,7 +220,7 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
           {
             nome: 'Estoque pelo custo',
             valor: formatarMoeda(geral.valorEstoque),
-            detalhe: `${geral.estoque} unidades agora`,
+            detalhe: `${formatarQuantidade(geral.estoque)} unidades agora`,
           },
         ]
         return (
@@ -267,7 +268,7 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
                       ],
                       linhas: linhas.map((linha) => [
                         linha.empresa,
-                        String(linha.estoque),
+                        formatarQuantidade(linha.estoque),
                         formatarMoeda(linha.valorEstoque),
                         String(linha.abaixoDoMinimo),
                       ]),

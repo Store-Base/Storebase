@@ -5,6 +5,7 @@ import { buscarAlertaDeCusto } from '../../services/v45'
 import { custoUnitario, type ItemEntrada } from '../../utils/entrada'
 import { formatarMoeda } from '../../utils/formatadores'
 import { CaixaMarcar } from '../ui'
+import { lerQuantidade } from '../../utils/quantidade'
 
 /** Avisa quando o custo desta nota foge do cadastrado, com o preço que mantém a margem. */
 export function AlertaDeCusto({ item, aoMudar }: { item: ItemEntrada; aoMudar: (item: ItemEntrada) => void }) {
@@ -13,7 +14,7 @@ export function AlertaDeCusto({ item, aoMudar }: { item: ItemEntrada; aoMudar: (
   const { dados: produto } = useConsulta(consultar)
   const { dados: limite } = useConsulta(buscarAlertaDeCusto)
   const custo = custoUnitario(item)
-  const quantidade = Number(item.quantidade)
+  const quantidade = lerQuantidade(item.quantidade)
   const valor = Number(item.valorTotal)
   // O custo tem duas casas: em unidade muito pequena o arredondamento pesa.
   const arredondado = quantidade > 0 && valor > 0 && Math.abs(custo * quantidade - valor) / valor > 0.01

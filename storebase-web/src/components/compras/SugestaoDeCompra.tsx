@@ -9,6 +9,7 @@ import { formatarMoeda } from '../../utils/formatadores'
 import { EtiquetaSituacao } from '../estoque/EtiquetaSituacao'
 import { Botao, Campo, Cartao, type Coluna, Tabela, Vazio } from '../ui'
 import { CLASSE_CONTROLE } from '../ui/controle'
+import { lerQuantidade, quantidadeValida } from '../../utils/quantidade'
 
 /** O que a pessoa mudou numa linha. O que não mudou segue a sugestão. */
 interface Ajuste {
@@ -55,10 +56,9 @@ export function SugestaoDeCompra({
   const marcadas = linhas.filter(({ marcado }) => marcado)
   const valida = ({ quantidadeAPedir, fornecedorEscolhido }: Linha) =>
     fornecedorEscolhido !== '' &&
-    Number.isInteger(Number(quantidadeAPedir)) &&
-    Number(quantidadeAPedir) > 0
+    quantidadeValida(quantidadeAPedir)
   const fornecedoresMarcados = [...new Set(marcadas.map((linha) => linha.fornecedorEscolhido))]
-  const total = marcadas.reduce((soma, linha) => soma + Number(linha.quantidadeAPedir) * linha.custo, 0)
+  const total = marcadas.reduce((soma, linha) => soma + (lerQuantidade(linha.quantidadeAPedir) || 0) * linha.custo, 0)
 
   function ajustar({ produtoId }: SugestaoCompra, ajuste: Ajuste) {
     setAjustes((atuais) => ({ ...atuais, [produtoId]: { ...atuais[produtoId], ...ajuste } }))
@@ -82,7 +82,7 @@ export function SugestaoDeCompra({
           observacao: null,
           itens: doFornecedor.map(({ produtoId, quantidadeAPedir, custo }) => ({
             produtoId,
-            quantidade: Number(quantidadeAPedir),
+            quantidade: lerQuantidade(quantidadeAPedir),
             custoUnitario: custo,
           })),
         })
@@ -119,11 +119,10 @@ export function SugestaoDeCompra({
       titulo: 'Quantidade',
       celula: (linha) => (
         <input
-          type="number"
-          min={1}
+          type="text" inputMode="decimal"
           className={`${CLASSE_CONTROLE} w-24`}
           aria-label={`Quantidade de ${linha.nome}`}
-          aria-invalid={tentou && linha.marcado && !(Number(linha.quantidadeAPedir) > 0)}
+          aria-invalid={tentou && linha.marcado && !quantidadeValida(linha.quantidadeAPedir)}
           value={linha.quantidadeAPedir}
           onChange={(evento) => ajustar(linha, { quantidade: evento.target.value })}
         />

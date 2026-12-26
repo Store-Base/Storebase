@@ -22,6 +22,7 @@ import { listarFornecedores } from '../services/fornecedores'
 import { registrarPedidoCompra } from '../services/pedidosCompra'
 import type { Previsao, SituacaoPrevisao } from '../types/analise'
 import { formatarData, formatarMoeda } from '../utils/formatadores'
+import { formatarQuantidade } from '../utils/quantidade'
 
 const SITUACOES: Record<SituacaoPrevisao, { nome: string; tom: TomEtiqueta }> = {
   EM_FALTA: { nome: 'Já faltou', tom: 'erro' },
@@ -314,14 +315,14 @@ function Conta({
   }
 
   const linhas: [string, string][] = [
-    ['Saídas no período', `${p.saidas} em ${p.diasComSaida} ${p.diasComSaida === 1 ? 'dia' : 'dias'} com movimento`],
+    ['Saídas no período', `${formatarQuantidade(p.saidas)} em ${p.diasComSaida} ${p.diasComSaida === 1 ? 'dia' : 'dias'} com movimento`],
     ['Dias de histórico considerados', String(p.diasObservados)],
     ['Sai por dia (média)', p.porDia === null ? 'dados insuficientes' : numero(p.porDia)],
-    ['Estoque hoje', String(p.estoque)],
+    ['Estoque hoje', formatarQuantidade(p.estoque)],
     ['Dura', p.diasRestantes === null ? '-' : `${p.diasRestantes} dias`],
     ['Prazo de entrega', `${p.prazo} dias (${ORIGEM_PRAZO[p.origemPrazo]})`],
-    ['Estoque mínimo', String(p.estoqueMinimo)],
-    ['Já pedido e não recebido', String(p.jaPedido)],
+    ['Estoque mínimo', formatarQuantidade(p.estoqueMinimo)],
+    ['Já pedido e não recebido', formatarQuantidade(p.jaPedido)],
   ]
 
   return (

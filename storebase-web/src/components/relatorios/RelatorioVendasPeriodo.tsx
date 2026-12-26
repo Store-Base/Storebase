@@ -40,6 +40,7 @@ import {
 } from '../ui'
 import { DetalheVendaModal } from '../vendas/DetalheVendaModal'
 import { BotoesRelatorio } from './BotoesRelatorio'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 const SEM_CLIENTE = 'Pedido de venda avulso'
 
@@ -395,7 +396,7 @@ function montarPdf(
     ],
     linhas: grupos.map((grupo) => [
       grupo.nome,
-      String(grupo.quantidade),
+      formatarQuantidade(grupo.quantidade),
       formatarMoeda(grupo.total),
       formatarParticipacao(grupo.total, dados.totalGeral),
     ]),
@@ -445,7 +446,7 @@ function montarPdf(
           produto.codigo,
           produto.nome,
           produto.categoria ?? 'Sem categoria',
-          String(produto.quantidade),
+          formatarQuantidade(produto.quantidade),
           formatarMoeda(produto.total),
         ]),
       },
@@ -468,7 +469,7 @@ function montarPdf(
           venda.cliente ?? SEM_CLIENTE,
           venda.vendedor,
           textoPagamento(venda, nomeForma),
-          String(venda.quantidadeItens),
+          formatarQuantidade(venda.quantidadeItens),
           formatarMoeda(venda.desconto),
           ...(comAcrescimos ? [acrescimos(venda)] : []),
           totalComNotas(venda.total, venda.devolvido, venda.diferenca),
@@ -480,13 +481,13 @@ function montarPdf(
                 `Itens do pedido de venda ${formatarCodigo(id)}`,
                 ...itens.map(
                   (item) =>
-                    `${item.quantidade} x ${item.nome} a ${formatarMoeda(item.precoUnitario)}` +
+                    `${formatarQuantidade(item.quantidade)} x ${item.nome} a ${formatarMoeda(item.precoUnitario)}` +
                     (item.descontoUnitario > 0
                       ? `, desconto de ${formatarMoeda(item.descontoUnitario)} por unidade`
                       : '') +
                     `: ${formatarMoeda(item.total)}` +
                     (item.quantidadeDevolvida > 0
-                      ? ` (${item.quantidadeDevolvida} devolvidos)`
+                      ? ` (${formatarQuantidade(item.quantidadeDevolvida)} devolvidos)`
                       : ''),
                 ),
               ].join('\n'),

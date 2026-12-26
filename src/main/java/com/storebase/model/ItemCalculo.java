@@ -8,5 +8,5 @@ import java.math.BigDecimal;
  * @param valor                 quantidade vezes preco, menos a parte do item no desconto da venda
  * @param incideImpostoSeletivo sem isso, o IS da regra e ignorado
  */
-public record ItemCalculo(int quantidade, BigDecimal valor, boolean incideImpostoSeletivo) {
+public record ItemCalculo(BigDecimal quantidade, BigDecimal valor, boolean incideImpostoSeletivo) {
 }

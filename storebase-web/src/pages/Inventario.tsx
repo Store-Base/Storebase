@@ -30,6 +30,7 @@ import {
 } from '../services/inventario'
 import { formatarDataHora } from '../utils/formatadores'
 import { textoLocal } from '../utils/localizacao'
+import { arredondarQuantidade, formatarQuantidade, lerQuantidade } from '../utils/quantidade'
 
 const STATUS = { ABERTO: 'Aberto', APLICADO: 'Aplicado', CANCELADO: 'Cancelado' }
 
@@ -181,7 +182,7 @@ function Contagem({ id, aoMudar }: { id: number; aoMudar: () => void }) {
     { titulo: 'Referência', celula: ({ codigo }) => codigo },
     { titulo: 'Produto', celula: ({ nome }) => <span className="font-medium">{nome}</span> },
     { titulo: 'Localização', celula: ({ local }) => textoLocal(local, nomes) },
-    { titulo: 'No sistema', numerica: true, celula: ({ sistema }) => sistema },
+    { titulo: 'No sistema', numerica: true, celula: ({ sistema }) => formatarQuantidade(sistema) },
     {
       titulo: 'Contado',
       numerica: true,
@@ -193,7 +194,7 @@ function Contagem({ id, aoMudar }: { id: number; aoMudar: () => void }) {
             aoMudar={(quantidade) => contar(item.produtoId, quantidade, false)}
           />
         ) : (
-          item.contado
+          formatarQuantidade(item.contado)
         ),
     },
     {
@@ -202,7 +203,7 @@ function Contagem({ id, aoMudar }: { id: number; aoMudar: () => void }) {
       celula: ({ contado, sistema }) => (
         <span className={contado < sistema ? 'text-erro-texto' : ''}>
           {contado > sistema ? '+' : ''}
-          {contado - sistema}
+          {formatarQuantidade(arredondarQuantidade(contado - sistema))}
         </span>
       ),
     },
@@ -266,7 +267,7 @@ function Contagem({ id, aoMudar }: { id: number; aoMudar: () => void }) {
             {naoContados.map((produto) => (
               <li key={produto.produtoId} className="flex flex-wrap items-center gap-2">
                 <span>
-                  {produto.codigo} · {produto.nome} ({produto.sistema})
+                  {produto.codigo} · {produto.nome} ({formatarQuantidade(produto.sistema)})
                   {textoLocal(produto.local, nomes) && ` · ${textoLocal(produto.local, nomes)}`}
                 </span>
                 <Botao
@@ -317,20 +318,18 @@ function CampoContado({
   item: ItemInventario
   aoMudar: (quantidade: number) => void
 }) {
-  const [texto, setTexto] = useState(String(item.contado))
+  const [texto, setTexto] = useState(formatarQuantidade(item.contado))
 
   function gravar() {
-    const numero = Number(texto)
-    if (texto === '' || !Number.isInteger(numero) || numero < 0) setTexto(String(item.contado))
+    const numero = lerQuantidade(texto)
+    if (!(numero >= 0)) setTexto(formatarQuantidade(item.contado))
     else if (numero !== item.contado) aoMudar(numero)
   }
 
   return (
     <input
-      type="number"
-      min={0}
-      step={1}
-      inputMode="numeric"
+      type="text"
+      inputMode="decimal"
       aria-label={`Contado: ${item.nome}`}
       className="w-24 rounded-md border border-borda-campo bg-superficie px-2 py-1 text-right"
       value={texto}

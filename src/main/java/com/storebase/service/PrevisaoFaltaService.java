@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Analise.ConsumoProduto;
 import com.storebase.model.Analise.Previsao;
 import com.storebase.repository.PrevisaoFaltaRepository;
@@ -58,20 +59,24 @@ public class PrevisaoFaltaService {
         int observados = p.inicioHistorico() == null ? 0
                 : (int) Math.min(periodo, ChronoUnit.DAYS.between(p.inicioHistorico(), hoje) + 1);
         boolean suficiente = p.diasComSaida() >= MINIMO_DIAS_COM_SAIDA && observados >= MINIMO_DIAS_OBSERVADOS
-                && p.saidas() > 0;
+                && p.saidas().signum() > 0;
 
         BigDecimal porDia = null;
         Integer restantes = null;
         LocalDate acabaEm = null;
-        Integer comprar = null;
-        String situacao = p.estoque() <= 0 && p.saidas() > 0 ? "EM_FALTA" : "DADOS_INSUFICIENTES";
+        BigDecimal comprar = null;
+        String situacao = p.estoque().signum() <= 0 && p.saidas().signum() > 0 ? "EM_FALTA" : "DADOS_INSUFICIENTES";
         if (suficiente) {
-            porDia = BigDecimal.valueOf(p.saidas()).divide(BigDecimal.valueOf(observados), 2, RoundingMode.HALF_UP);
-            // Em inteiros, para nao errar por arredondamento: estoque / (saidas / observados).
-            restantes = (int) Math.min(36_500, (long) p.estoque() * observados / p.saidas());
+            porDia = p.saidas().divide(BigDecimal.valueOf(observados), 2, RoundingMode.HALF_UP);
+            // Multiplica antes de dividir, para nao errar por arredondamento: estoque / (saidas / observados).
+            restantes = p.estoque().multiply(BigDecimal.valueOf(observados))
+                    .divide(p.saidas(), 0, RoundingMode.DOWN).min(BigDecimal.valueOf(36_500)).intValue();
             acabaEm = hoje.plusDays(restantes);
-            long necessario = divideParaCima((long) p.saidas() * (prazo + cobertura), observados) + p.estoqueMinimo();
-            comprar = (int) Math.max(0, necessario - p.estoque() - p.jaPedido());
+            // A compra sai em unidades inteiras.
+            BigDecimal necessario = p.saidas().multiply(BigDecimal.valueOf((long) prazo + cobertura))
+                    .divide(BigDecimal.valueOf(observados), 0, RoundingMode.CEILING).add(p.estoqueMinimo());
+            comprar = Quantidade.normalizar(necessario.subtract(p.estoque()).subtract(p.jaPedido())
+                    .max(Quantidade.ZERO));
             situacao = situacao(p, restantes, prazo, observados);
         }
         return new Previsao(p.produtoId(), p.nome(), p.codigo(), p.estoque(), p.estoqueMinimo(), p.custo(),
@@ -80,14 +85,15 @@ public class PrevisaoFaltaService {
     }
 
     private static String situacao(ConsumoProduto p, int restantes, int prazo, int observados) {
-        if (p.estoque() <= 0) {
+        if (p.estoque().signum() <= 0) {
             return "EM_FALTA";
         }
         if (restantes > prazo + 7) {
             return "TRANQUILO";
         }
         // O que ja foi pedido cobre o tempo de entrega.
-        if (p.jaPedido() > 0 && (long) (p.estoque() + p.jaPedido()) * observados / p.saidas() > prazo + 7) {
+        if (p.jaPedido().signum() > 0 && p.estoque().add(p.jaPedido()).multiply(BigDecimal.valueOf(observados))
+                .divide(p.saidas(), 0, RoundingMode.DOWN).compareTo(BigDecimal.valueOf(prazo + 7L)) > 0) {
             return "A_CAMINHO";
         }
         return restantes <= prazo ? "COMPRAR_JA" : "COMPRAR_EM_BREVE";

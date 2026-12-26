@@ -1,3 +1,4 @@
+import { centavosVezes } from './quantidade'
 import type { ItemCarrinho } from '../hooks/useCarrinho'
 
 /**
@@ -6,7 +7,7 @@ import type { ItemCarrinho } from '../hooks/useCarrinho'
  */
 export function dividirCombo(itens: ItemCarrinho[], precoCombo: number) {
   const centavos = (valor: number) => Math.round(valor * 100)
-  const cheio = itens.reduce((soma, i) => soma + centavos(i.precoUnitario) * i.quantidade, 0)
+  const cheio = itens.reduce((soma, i) => soma + centavosVezes(centavos(i.precoUnitario), i.quantidade), 0)
   const desconto = cheio - centavos(precoCombo)
   if (desconto <= 0 || cheio === 0) return null
 

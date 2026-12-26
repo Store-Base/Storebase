@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -8,7 +9,8 @@ import java.time.LocalDate;
 
 public class Produto {
 
-    public static final int ESTOQUE_MINIMO_PADRAO = 10;
+    public static final int CASAS_QUANTIDADE_PADRAO = 0;
+    public static final BigDecimal ESTOQUE_MINIMO_PADRAO = BigDecimal.TEN;
 
     private int id;
     private String nome;
@@ -18,7 +20,9 @@ public class Produto {
     private String categoria;
     private String marca;
     private Promocao promocao; // nula quando o produto nao tem, mesmo que ja encerrada
-    private int quantidadeEstoque;
+    private BigDecimal quantidadeEstoque = BigDecimal.ZERO;
+    /** Quantas casas decimais a quantidade aceita. Zero e o produto que so sai inteiro. Nulo numa chamada que nao muda. */
+    private Integer casasQuantidade;
 
     private BigDecimal icms = Dinheiro.ZERO;      // percentual, ex: 18.0
     private BigDecimal ipi = Dinheiro.ZERO;       // percentual
@@ -37,9 +41,9 @@ public class Produto {
     private Boolean incideImpostoSeletivo;
 
     // Na edicao, a quantidade que estava na tela: so a diferenca entra no estoque.
-    private Integer quantidadeAnterior;
+    private BigDecimal quantidadeAnterior;
 
-    private Integer estoqueMinimo; // nulo quando nao foi informado ou carregado
+    private BigDecimal estoqueMinimo; // nulo quando nao foi informado ou carregado
 
     // Variacao: o produto de origem do modelo (inclusive nele), o nome sem tamanho e cor, e os dois.
     private Integer modeloId;
@@ -81,13 +85,13 @@ public class Produto {
         this.ativo = ativo;
     }
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    public Integer getQuantidadeAnterior() { return quantidadeAnterior; }
-    public void setQuantidadeAnterior(Integer quantidadeAnterior) { this.quantidadeAnterior = quantidadeAnterior; }
+    public BigDecimal getQuantidadeAnterior() { return quantidadeAnterior; }
+    public void setQuantidadeAnterior(@Qtd BigDecimal quantidadeAnterior) { this.quantidadeAnterior = quantidadeAnterior; }
 
     public Produto() {}
 
     public Produto(String nome, String codigo, BigDecimal precoVenda, BigDecimal custo,
-                   String categoria, int quantidadeEstoque) {
+                   String categoria, BigDecimal quantidadeEstoque) {
         this.nome = nome;
         this.codigo = codigo;
         this.precoVenda = precoVenda;
@@ -143,8 +147,8 @@ public class Produto {
     public String getMarca() { return marca; }
     public void setMarca(String marca) { this.marca = marca; }
 
-    public int getQuantidadeEstoque() { return quantidadeEstoque; }
-    public void setQuantidadeEstoque(int quantidadeEstoque) {
+    public BigDecimal getQuantidadeEstoque() { return quantidadeEstoque; }
+    public void setQuantidadeEstoque(@Qtd BigDecimal quantidadeEstoque) {
         this.quantidadeEstoque = quantidadeEstoque;
     }
 
@@ -186,8 +190,11 @@ public class Produto {
         this.incideImpostoSeletivo = incideImpostoSeletivo;
     }
 
-    public Integer getEstoqueMinimo() { return estoqueMinimo; }
-    public void setEstoqueMinimo(Integer estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
+    public Integer getCasasQuantidade() { return casasQuantidade; }
+    public void setCasasQuantidade(Integer casasQuantidade) { this.casasQuantidade = casasQuantidade; }
+
+    public BigDecimal getEstoqueMinimo() { return estoqueMinimo; }
+    public void setEstoqueMinimo(@Qtd BigDecimal estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
 
     /** Nula quando o estoque minimo nao foi carregado, como no produto dentro do item de venda. */
     public SituacaoEstoque getSituacaoEstoque() {

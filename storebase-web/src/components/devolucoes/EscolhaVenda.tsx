@@ -8,6 +8,7 @@ import { combinaComBusca } from '../../utils/busca'
 import { formatarDocumento } from '../../utils/documento'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { Botao, Campo, Cartao, type Coluna, TabelaPaginada, Vazio } from '../ui'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 const buscarVendas = () => listarVendas()
 
@@ -46,7 +47,7 @@ export function EscolhaVenda({
     {
       titulo: 'Itens',
       celula: ({ itens }) =>
-        itens.map((item) => `${item.quantidade}x ${item.nomeProduto}`).join(', '),
+        itens.map((item) => `${formatarQuantidade(item.quantidade)}x ${item.nomeProduto}`).join(', '),
     },
     { titulo: 'Total', numerica: true, celula: ({ total }) => formatarMoeda(total) },
     {

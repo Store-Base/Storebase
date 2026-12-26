@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Cliente;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemVenda;
@@ -62,7 +63,7 @@ public class RelatorioVendasService {
                 Dinheiro.somar(linhas, Linha::diferenca),
                 Dinheiro.somar(linhas, Linha::devolvido),
                 vendas.isEmpty() ? Dinheiro.ZERO : Dinheiro.dividir(total, vendas.size()),
-                linhas.stream().mapToInt(Linha::quantidadeItens).sum(),
+                Quantidade.somar(linhas, Linha::quantidadeItens),
                 clientes.size(), agruparDias(vendas), pagamentos, agruparVendedores(vendas), clientes,
                 agruparProdutos(vendas), linhas);
     }
@@ -83,7 +84,7 @@ public class RelatorioVendasService {
         return new Linha(venda.getId(), venda.getData(),
                 cliente == null ? null : cliente.getNome(), cliente == null ? null : cliente.getCpf(),
                 venda.getFuncionarioNome(), venda.getFormaPagamento(), venda.getParcelas(),
-                venda.getItens().stream().mapToInt(RelatorioVendasService::quantidadeLiquida).sum(),
+                Quantidade.somar(venda.getItens(), RelatorioVendasService::quantidadeLiquida),
                 subtotal, venda.getDesconto(), venda.getImpostosSomados(),
                 juros, Dinheiro.arredondar(alemDosItens.subtract(juros)),
                 venda.getValorLiquido(), venda.getCreditoUsado(), venda.getValorDevolvido(),
@@ -186,14 +187,14 @@ public class RelatorioVendasService {
             for (int i = 0; i < valores.size(); i++) {
                 ItemVenda item = venda.getItens().get(i);
                 Produto produto = item.getProduto();
-                int quantidade = quantidadeLiquida(item);
-                if (quantidade == 0) continue; // devolvido por inteiro
+                BigDecimal quantidade = quantidadeLiquida(item);
+                if (quantidade.signum() == 0) continue; // devolvido por inteiro
                 BigDecimal valor = RateioVendaService.parte(valores.get(i),
-                        BigDecimal.valueOf(quantidade), BigDecimal.valueOf(item.getQuantidade()));
+                        quantidade, item.getQuantidade());
                 totais.merge(produto.getId(), new ProdutoTotal(produto.getId(), produto.getNome(), produto.getCodigo(),
                         produto.getCategoria(), quantidade, valor),
                         (a, b) -> new ProdutoTotal(a.id(), a.nome(), a.codigo(), a.categoria(),
-                                a.quantidade() + b.quantidade(), Dinheiro.arredondar(a.total().add(b.total()))));
+                                a.quantidade().add(b.quantidade()), Dinheiro.arredondar(a.total().add(b.total()))));
             }
         }
         List<ProdutoTotal> produtos = new ArrayList<>(totais.values());
@@ -201,8 +202,8 @@ public class RelatorioVendasService {
         return produtos;
     }
 
-    private static int quantidadeLiquida(ItemVenda item) {
-        return item.getQuantidade() - item.getQuantidadeDevolvida();
+    private static BigDecimal quantidadeLiquida(ItemVenda item) {
+        return item.getQuantidade().subtract(item.getQuantidadeDevolvida());
     }
 
     private static BigDecimal somar(List<Venda> vendas) {

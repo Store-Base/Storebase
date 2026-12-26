@@ -4,6 +4,7 @@ import { ajustarEstoque, registrarEntradaEstoque } from '../../services/estoque'
 import type { ItemEstoque } from '../../types'
 import { formatarCodigo } from '../../utils/formatadores'
 import { Botao, Campo, Modal } from '../ui'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 export type TipoMovimento = 'entrada' | 'ajuste'
 
@@ -18,15 +19,14 @@ interface MovimentoModalProps {
 export function MovimentoModal({ tipo, item, aoFechar, aoSalvar }: MovimentoModalProps) {
   const idForm = useId()
   const entrada = tipo === 'entrada'
-  const minimo = entrada ? 1 : 0
-  const [texto, setTexto] = useState(entrada ? '' : String(item.quantidade))
+  const [texto, setTexto] = useState(entrada ? '' : formatarQuantidade(item.quantidade))
   const [motivo, setMotivo] = useState('')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
-  const quantidade = Number(texto)
+  const quantidade = lerQuantidade(texto)
   const faltaMotivo = !entrada && !motivo.trim()
-  const valida = texto !== '' && Number.isInteger(quantidade) && quantidade >= minimo
+  const valida = entrada ? quantidade > 0 : quantidade >= 0
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -42,7 +42,7 @@ export function MovimentoModal({ tipo, item, aoFechar, aoSalvar }: MovimentoModa
       const { novaQuantidade } = await (entrada
         ? registrarEntradaEstoque(movimento)
         : ajustarEstoque(movimento))
-      toast.success(`${item.nomeProduto}: estoque atual de ${novaQuantidade} un.`)
+      toast.success(`${item.nomeProduto}: estoque atual de ${formatarQuantidade(novaQuantidade)} un.`)
       aoSalvar()
     } catch {
       setSalvando(false)
@@ -70,22 +70,21 @@ export function MovimentoModal({ tipo, item, aoFechar, aoSalvar }: MovimentoModa
         <p>
           <strong>{item.nomeProduto}</strong>
           <span className="block text-sm text-texto-suave">
-            Código {formatarCodigo(item.produtoId)}, quantidade atual: {item.quantidade} un.
+            Código {formatarCodigo(item.produtoId)}, quantidade atual: {formatarQuantidade(item.quantidade)} un.
           </span>
         </p>
         <Campo
           rotulo={entrada ? 'Quantidade a adicionar' : 'Nova quantidade'}
           required
-          type="number"
-          min={minimo}
-          step={1}
+          type="text"
+          inputMode="decimal"
           value={texto}
           onChange={(evento) => setTexto(evento.target.value)}
           erro={
             tentou && !valida
               ? entrada
-                ? 'Informe um número inteiro maior que zero.'
-                : 'Informe um número inteiro, zero ou maior.'
+                ? 'Informe uma quantidade maior que zero.'
+                : 'Informe uma quantidade, zero ou maior.'
               : undefined
           }
         />

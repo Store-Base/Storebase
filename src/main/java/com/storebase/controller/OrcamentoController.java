@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.ItemOrcamento;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/orcamentos")
@@ -86,7 +88,7 @@ public class OrcamentoController {
             for (Map<String, Object> itemJson : itensJson) {
                 Produto p = new Produto();
                 p.setId(((Number) itemJson.get("produtoId")).intValue());
-                int qtd = ((Number) itemJson.get("quantidade")).intValue();
+                BigDecimal qtd = Objects.requireNonNullElse(Quantidade.ler(itemJson.get("quantidade")), Quantidade.ZERO);
                 BigDecimal preco = Dinheiro.ler(itemJson.get("precoUnitario"));
                 if (preco == null) {
                     throw new IllegalArgumentException("Informe o preço de cada item.");

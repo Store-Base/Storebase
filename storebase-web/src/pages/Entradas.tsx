@@ -1,3 +1,4 @@
+import { formatarQuantidade } from '../utils/quantidade'
 import { Eye, FileUp, PackagePlus, Pencil, Tags, Undo2 } from 'lucide-react'
 import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -188,7 +189,7 @@ const COLUNAS_ITEM: Coluna<EntradaNota['itens'][number]>[] = [
     numerica: true,
     celula: ({ quantidade, unidade, quantidadeNota, fator }) =>
       unidade && fator
-        ? `${quantidade} (${quantidadeNota?.toLocaleString('pt-BR')} ${unidade} de ${fator.toLocaleString('pt-BR')})`
+        ? `${formatarQuantidade(quantidade)} (${quantidadeNota?.toLocaleString('pt-BR')} ${unidade} de ${fator.toLocaleString('pt-BR')})`
         : quantidade,
   },
   {

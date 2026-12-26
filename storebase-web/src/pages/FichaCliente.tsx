@@ -44,6 +44,7 @@ import {
 import { SITUACOES_ORDEM } from '../utils/ordem'
 import { textoPagamento } from '../utils/pagamento'
 import { numeroWhatsApp } from '../utils/whatsapp'
+import { formatarQuantidade } from '../utils/quantidade'
 
 const CLASSE_LINK = 'font-medium underline'
 
@@ -169,7 +170,7 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
     { titulo: 'Data', celula: (linha) => formatarData(linha.data) },
     {
       titulo: 'Itens',
-      celula: (linha) => linha.itens.map((item) => `${item.quantidade}x ${item.nomeProduto}`).join(', '),
+      celula: (linha) => linha.itens.map((item) => `${formatarQuantidade(item.quantidade)}x ${item.nomeProduto}`).join(', '),
     },
     { titulo: 'Pagamento', celula: (linha) => textoPagamento(linha, nomeForma) },
     {

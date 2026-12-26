@@ -68,8 +68,8 @@ class AvisoEstoqueServiceTest extends ApiTestBase {
         Produto produto = new Produto();
         produto.setNome(nome);
         produto.setCodigo("REF-" + nome);
-        produto.setQuantidadeEstoque(quantidade);
-        produto.setEstoqueMinimo(minimo);
+        produto.setQuantidadeEstoque(java.math.BigDecimal.valueOf(quantidade));
+        produto.setEstoqueMinimo(java.math.BigDecimal.valueOf(minimo));
         return produto;
     }
 

@@ -45,12 +45,12 @@ class CancelamentoVendaTest extends ApiTestBase {
         venda.setValorTotal(dec("100"));
         venda.setCreditoUsado(dec("40"));
         venda.setFormaPagamento("DINHEIRO");
-        Produto produto = new Produto("Mouse", "MS-001", dec("50"), dec("0"), null, 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("50"), dec("0"), null, java.math.BigDecimal.valueOf(5));
         produto.setId(1);
-        venda.getItens().add(new ItemVenda(produto, 2));
+        venda.getItens().add(new ItemVenda(produto, java.math.BigDecimal.valueOf(2)));
         when(vendaRepository.buscarPorId(30)).thenReturn(Optional.of(venda));
         when(creditoRepository.somar(7, dec("40"), false)).thenReturn(1);
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
     }
 
     private ResultActions cancelar(String cargo, String corpo) throws Exception {
@@ -66,7 +66,7 @@ class CancelamentoVendaTest extends ApiTestBase {
         ordem.verify(devolucaoRepository).travarVenda(30);
         ordem.verify(vendaRepository).buscarPorId(30);
         ordem.verify(vendaRepository).cancelar(30, 1, "cliente desistiu");
-        verify(produtoRepository).movimentarEstoque(1, 2, OrigemEstoque.cancelamento(30, "cliente desistiu"));
+        verify(produtoRepository).movimentarEstoque(1, java.math.BigDecimal.valueOf(2), OrigemEstoque.cancelamento(30, "cliente desistiu"));
         verify(creditoRepository).registrar(7, Tipo.CANCELAMENTO, dec("40"), 30, null, 1, null);
     }
 
@@ -79,15 +79,15 @@ class CancelamentoVendaTest extends ApiTestBase {
 
     @Test
     void recusaVendaComDevolucaoOuJaCancelada() throws Exception {
-        venda.getItens().get(0).setQuantidadeDevolvida(1);
+        venda.getItens().get(0).setQuantidadeDevolvida(java.math.BigDecimal.valueOf(1));
         cancelar("ADMINISTRADOR", "{\"motivo\":\"x\"}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("devolução")));
-        venda.getItens().get(0).setQuantidadeDevolvida(0);
+        venda.getItens().get(0).setQuantidadeDevolvida(java.math.BigDecimal.valueOf(0));
         venda.setCanceladaEm(LocalDateTime.now());
         cancelar("ADMINISTRADOR", "{\"motivo\":\"x\"}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("já foi cancelado")));
         verify(vendaRepository, never()).cancelar(anyInt(), anyInt(), any());
-        verify(produtoRepository, never()).movimentarEstoque(anyInt(), anyInt(), any());
+        verify(produtoRepository, never()).movimentarEstoque(anyInt(), any(), any());
     }
 
     @Test

@@ -6,6 +6,7 @@ import type { MovimentacaoProduto, Periodo } from '../../types'
 import { formatarCodigo, textoPeriodo } from '../../utils/formatadores'
 import { type Coluna, Indicadores, ResultadoConsulta, TabelaPaginada, Vazio } from '../ui'
 import { BotoesRelatorio } from './BotoesRelatorio'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 const COMO_LER =
   'O saldo inicial mais as entradas menos as saídas dá o saldo final. O histórico começa no dia em que a loja passou a usar esta versão, com a quantidade que cada produto tinha.'
@@ -50,7 +51,7 @@ export function RelatorioMovimentacao({ periodo }: { periodo: Periodo }) {
       {(produtos) => {
         if (produtos.length === 0) return <Vazio titulo="Nenhum produto no período" />
         const somar = (campo: 'saldoInicial' | 'entradas' | 'saidas' | 'saldoFinal') =>
-          String(produtos.reduce((soma, produto) => soma + produto[campo], 0))
+          formatarQuantidade(produtos.reduce((soma, produto) => soma + produto[campo], 0))
         const indicadores = [
           { nome: 'Saldo inicial', valor: somar('saldoInicial'), detalhe: 'unidades' },
           { nome: 'Entradas', valor: somar('entradas'), detalhe: 'unidades' },
@@ -82,10 +83,10 @@ export function RelatorioMovimentacao({ periodo }: { periodo: Periodo }) {
                         formatarCodigo(produto.produtoId),
                         produto.produto,
                         produto.categoria ?? '',
-                        String(produto.saldoInicial),
-                        String(produto.entradas),
-                        String(produto.saidas),
-                        String(produto.saldoFinal),
+                        formatarQuantidade(produto.saldoInicial),
+                        formatarQuantidade(produto.entradas),
+                        formatarQuantidade(produto.saidas),
+                        formatarQuantidade(produto.saldoFinal),
                       ]),
                       total: ['Total', '', '', ...indicadores.map(({ valor }) => valor)],
                     },

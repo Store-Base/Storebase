@@ -7,6 +7,7 @@ import { atualizarKit, cadastrarKit, type Kit } from '../../services/kits'
 import { formatarMoeda } from '../../utils/formatadores'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, BotaoIcone, Campo, Modal, Selecao } from '../ui'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 interface FormularioKitProps {
   kit: Kit | null
@@ -22,13 +23,13 @@ export function FormularioKit({ kit, aoFechar, aoSalvar }: FormularioKitProps) {
   const [categoria, setCategoria] = useState(kit?.produto.categoria ?? '')
   const [codigoBarras, setCodigoBarras] = useState(kit?.produto.codigoBarras ?? '')
   const [itens, setItens] = useState(
-    kit?.componentes.map((item) => ({ ...item, quantidade: String(item.quantidade) })) ?? [],
+    kit?.componentes.map((item) => ({ ...item, quantidade: formatarQuantidade(item.quantidade) })) ?? [],
   )
   const [salvando, setSalvando] = useState(false)
   const { dados: categorias } = useConsulta(listarCategorias)
 
   const somar = (campo: 'custo' | 'precoVenda') =>
-    itens.reduce((total, item) => total + item[campo] * (Number(item.quantidade) || 0), 0)
+    itens.reduce((total, item) => total + item[campo] * (lerQuantidade(item.quantidade) || 0), 0)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -44,7 +45,7 @@ export function FormularioKit({ kit, aoFechar, aoSalvar }: FormularioKitProps) {
       codigoBarras: codigoBarras.trim(),
       componentes: itens.map(({ produtoId, quantidade }) => ({
         produtoId,
-        quantidade: Number(quantidade),
+        quantidade: lerQuantidade(quantidade),
       })),
     }
     setSalvando(true)
@@ -119,7 +120,7 @@ export function FormularioKit({ kit, aoFechar, aoSalvar }: FormularioKitProps) {
                 atuais.some((item) => item.produtoId === produto.id)
                   ? atuais.map((item) =>
                       item.produtoId === produto.id
-                        ? { ...item, quantidade: String(Number(item.quantidade) + 1) }
+                        ? { ...item, quantidade: formatarQuantidade((lerQuantidade(item.quantidade) || 0) + 1) }
                         : item,
                     )
                   : [
@@ -141,9 +142,7 @@ export function FormularioKit({ kit, aoFechar, aoSalvar }: FormularioKitProps) {
             {itens.map((item) => (
               <li key={item.produtoId} className="flex items-center gap-3 text-sm">
                 <input
-                  type="number"
-                  min={1}
-                  step={1}
+                  type="text" inputMode="decimal"
                   aria-label={`Quantidade: ${item.nome}`}
                   className="w-20 rounded-md border border-borda-campo bg-superficie px-2 py-1 text-right"
                   value={item.quantidade}
@@ -158,7 +157,7 @@ export function FormularioKit({ kit, aoFechar, aoSalvar }: FormularioKitProps) {
                   }
                 />
                 <span className="flex-1">
-                  {item.nome} <span className="text-texto-suave">({item.estoque} em estoque)</span>
+                  {item.nome} <span className="text-texto-suave">({formatarQuantidade(item.estoque)} em estoque)</span>
                 </span>
                 <BotaoIcone
                   icone={Trash2}

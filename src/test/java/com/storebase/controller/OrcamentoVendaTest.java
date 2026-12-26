@@ -39,10 +39,10 @@ class OrcamentoVendaTest extends ApiTestBase {
 
     @BeforeEach
     void produtoComPrecoAlteradoDepoisDoOrcamento() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("150"), dec("55"), "Periféricos", 50);
+        Produto produto = new Produto("Mouse", "MS-001", dec("150"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(50));
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
     }
 
     /** Orcamento 5 gravado hoje, com um item. */
@@ -57,7 +57,7 @@ class OrcamentoVendaTest extends ApiTestBase {
         orcamento.setFormaPagamento("PIX");
         orcamento.setParcelas(1);
         orcamento.setTaxaJuros(dec("0.0"));
-        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(5, produto, quantidade, dec(preco)))));
+        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(5, produto, java.math.BigDecimal.valueOf(quantidade), dec(preco)))));
         when(orcamentoRepository.buscarPorId(5)).thenReturn(Optional.of(orcamento));
         return orcamento;
     }

@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.1.0] - 2026-12-26
+
+Venda em fração, a primeira parte da v5.1. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M180 e M181). As colunas de quantidade passam de inteiro para decimal com 3 casas, e o que já estava gravado fica igual.
+
+### Adicionado
+- Cada produto diz se vende em fração e com quantas casas (até 3). Todos começam como só inteiro.
+- Quantidade com vírgula no pedido de venda, PDV, orçamento, estoque, entrada, devolução, compra, produção, inventário,
+  kit, transferência e ordem de serviço.
+- Planilha de importação com estoque quebrado cria o produto já vendendo em fração.
+
+### Observações
+- A quantidade de serviços (mão de obra) continua inteira.
+- Quem usa a API recebe quantidades que podem ter casas decimais.
+
 ## [v5.0.5] - 2026-12-26
 
 Painéis e dados públicos, a quinta parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

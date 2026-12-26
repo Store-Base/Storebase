@@ -1,6 +1,7 @@
 package com.storebase.repository;
 
 import com.storebase.model.VendaRepetida;
+import com.storebase.util.Quantidade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -37,7 +38,7 @@ public class VendaRepetidaRepository {
     private List<VendaRepetida.Item> itens(int id) {
         return jdbcTemplate.query("SELECT i.produto_id, p.nome, i.quantidade FROM item_venda_repetida i "
                         + "JOIN produto p ON p.id = i.produto_id WHERE i.repeticao_id = ? ORDER BY p.nome",
-                (rs, rowNum) -> new VendaRepetida.Item(rs.getInt(1), rs.getString(2), rs.getInt(3)), id);
+                (rs, rowNum) -> new VendaRepetida.Item(rs.getInt(1), rs.getString(2), Quantidade.ler(rs, 3)), id);
     }
 
     public int inserir(VendaRepetida r, int funcionarioId) {

@@ -1,5 +1,7 @@
 package com.storebase.service;
 
+import com.storebase.util.Qtd;
+import com.storebase.util.Quantidade;
 import com.storebase.model.Produto;
 import com.storebase.repository.KitRepository;
 import com.storebase.repository.ProdutoRepository;
@@ -12,6 +14,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -30,7 +33,7 @@ public class KitService {
     @Autowired
     private ProdutoService produtoService;
 
-    public record Item(Integer produtoId, Integer quantidade) {
+    public record Item(Integer produtoId, @Qtd BigDecimal quantidade) {
     }
 
     public record Pedido(String nome, String codigo, BigDecimal precoVenda, String categoria, String codigoBarras,
@@ -48,12 +51,12 @@ public class KitService {
     @Transactional
     public int cadastrar(Pedido pedido) {
         validarNome(pedido);
-        List<int[]> componentes = new ArrayList<>();
+        List<Map.Entry<Integer, BigDecimal>> componentes = new ArrayList<>();
         BigDecimal custo = conferir(pedido.componentes(), componentes);
         Produto kit = new Produto(pedido.nome().trim(), pedido.codigo(), pedido.precoVenda(), custo,
-                pedido.categoria(), 0);
+                pedido.categoria(), Quantidade.ZERO);
         kit.setCodigoBarras(pedido.codigoBarras());
-        kit.setEstoqueMinimo(0);
+        kit.setEstoqueMinimo(Quantidade.ZERO);
         kit.setKit(true);
         produtoService.cadastrar(kit);
         kitRepository.substituirComponentes(kit.getId(), componentes);
@@ -67,7 +70,7 @@ public class KitService {
         if (!kit.isKit()) {
             throw new IllegalArgumentException(kit.getNome() + " não é um kit.");
         }
-        List<int[]> componentes = new ArrayList<>();
+        List<Map.Entry<Integer, BigDecimal>> componentes = new ArrayList<>();
         BigDecimal custo = conferir(pedido.componentes(), componentes);
         kit.setNome(pedido.nome().trim());
         kit.setCodigo(pedido.codigo());
@@ -91,15 +94,15 @@ public class KitService {
     }
 
     /** Enche a lista com {produto, quantidade} e devolve o custo do kit. */
-    private BigDecimal conferir(List<Item> itens, List<int[]> componentes) {
+    private BigDecimal conferir(List<Item> itens, List<Map.Entry<Integer, BigDecimal>> componentes) {
         if (itens == null || itens.isEmpty()) {
             throw new IllegalArgumentException("Adicione ao menos um produto ao kit.");
         }
         Set<Integer> vistos = new HashSet<>();
         BigDecimal custo = Dinheiro.ZERO;
-        int unidades = 0;
+        BigDecimal unidades = Quantidade.ZERO;
         for (Item item : itens) {
-            if (item.produtoId() == null || item.quantidade() == null || item.quantidade() <= 0) {
+            if (item.produtoId() == null || item.quantidade() == null || item.quantidade().signum() <= 0) {
                 throw new IllegalArgumentException("Informe o produto e uma quantidade maior que zero em cada item.");
             }
             if (!vistos.add(item.produtoId())) {
@@ -110,11 +113,11 @@ public class KitService {
                 throw new IllegalArgumentException("Um kit não pode ter outro kit dentro.");
             }
             custo = custo.add(Dinheiro.vezes(produto.getCusto(), item.quantidade()));
-            unidades += item.quantidade();
-            componentes.add(new int[]{produto.getId(), item.quantidade()});
+            unidades = unidades.add(item.quantidade());
+            componentes.add(Map.entry(produto.getId(), item.quantidade()));
         }
-        if (unidades < 2) {
-            throw new IllegalArgumentException("O kit precisa de ao menos duas unidades.");
+        if (itens.size() < 2 && unidades.compareTo(Quantidade.de(2)) < 0) {
+            throw new IllegalArgumentException("O kit precisa de ao menos duas unidades ou dois produtos.");
         }
         return custo;
     }

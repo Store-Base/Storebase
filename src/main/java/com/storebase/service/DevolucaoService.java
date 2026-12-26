@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import java.util.function.Function;
 import com.storebase.model.ContaReceber;
 import com.storebase.model.Devolucao;
@@ -155,14 +156,15 @@ public class DevolucaoService {
     private static BigDecimal calcularValor(ItemPedido pedido, List<ItemDisponivel> itens) {
         ItemDisponivel item = itens.stream().filter(outro -> outro.produtoId() == pedido.produtoId()).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Este produto não faz parte do pedido de venda."));
-        int restante = item.quantidade() - item.quantidadeDevolvida();
-        if (pedido.quantidade() <= 0 || pedido.quantidade() > restante) {
+        BigDecimal restante = item.quantidade().subtract(item.quantidadeDevolvida());
+        if (pedido.quantidade() == null || pedido.quantidade().signum() <= 0
+                || pedido.quantidade().compareTo(restante) > 0) {
             throw new IllegalArgumentException("Quantidade inválida para " + item.nome()
-                    + ". Ainda podem ser devolvidos: " + restante + ".");
+                    + ". Ainda podem ser devolvidos: " + Quantidade.formatar(restante) + ".");
         }
         BigDecimal ate = RateioVendaService.parte(item.valorPago(),
-                BigDecimal.valueOf(item.quantidadeDevolvida() + pedido.quantidade()),
-                BigDecimal.valueOf(item.quantidade()));
+                item.quantidadeDevolvida().add(pedido.quantidade()),
+                item.quantidade());
         return Dinheiro.arredondar(ate.subtract(item.valorDevolvido()));
     }
 }

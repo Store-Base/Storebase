@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -43,7 +44,7 @@ public final class Autorizacao {
     }
 
     /** @param descontoUnitario em reais, por unidade */
-    public record Item(int produtoId, int quantidade, BigDecimal descontoUnitario) {
+    public record Item(int produtoId, @Qtd BigDecimal quantidade, BigDecimal descontoUnitario) {
     }
 
     /**

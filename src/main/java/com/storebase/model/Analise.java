@@ -19,15 +19,15 @@ public final class Analise {
      */
     public record VendaDoNumero(int id, LocalDate data, String cliente, String vendedor, BigDecimal subtotal,
                                 BigDecimal desconto, BigDecimal impostos, BigDecimal juros, BigDecimal diferenca,
-                                BigDecimal total, BigDecimal devolvido, int quantidade, BigDecimal valorItens,
+                                BigDecimal total, BigDecimal devolvido, BigDecimal quantidade, BigDecimal valorItens,
                                 BigDecimal valorRateado) {
     }
 
     /** O que se sabe de um produto para prever quando ele acaba. */
-    public record ConsumoProduto(int produtoId, String nome, String codigo, int estoque, int estoqueMinimo,
-                                 BigDecimal custo, int saidas, int diasComSaida, LocalDate inicioHistorico,
+    public record ConsumoProduto(int produtoId, String nome, String codigo, BigDecimal estoque, BigDecimal estoqueMinimo,
+                                 BigDecimal custo, BigDecimal saidas, int diasComSaida, LocalDate inicioHistorico,
                                  Integer fornecedorId, String fornecedor, Integer prazoInformado,
-                                 Integer prazoMedido, int jaPedido) {
+                                 Integer prazoMedido, BigDecimal jaPedido) {
     }
 
     /**
@@ -38,10 +38,10 @@ public final class Analise {
      * @param comprar      sugestao de compra; nulo com poucos dados
      * @param situacao     EM_FALTA, COMPRAR_JA, COMPRAR_EM_BREVE, A_CAMINHO, TRANQUILO ou DADOS_INSUFICIENTES
      */
-    public record Previsao(int produtoId, String nome, String codigo, int estoque, int estoqueMinimo,
-                           BigDecimal custo, int saidas, int diasObservados, int diasComSaida, BigDecimal porDia,
+    public record Previsao(int produtoId, String nome, String codigo, BigDecimal estoque, BigDecimal estoqueMinimo,
+                           BigDecimal custo, BigDecimal saidas, int diasObservados, int diasComSaida, BigDecimal porDia,
                            Integer diasRestantes, LocalDate acabaEm, Integer fornecedorId, String fornecedor,
-                           int prazo, String origemPrazo, int jaPedido, Integer comprar, String situacao) {
+                           int prazo, String origemPrazo, BigDecimal jaPedido, BigDecimal comprar, String situacao) {
     }
 
     public record PrazoFornecedor(Integer dias) {
@@ -80,7 +80,7 @@ public final class Analise {
     public record Destaque(String nome, BigDecimal quantidade, BigDecimal total, BigDecimal anterior) {
     }
 
-    public record Resumo(BigDecimal total, int quantidade, BigDecimal ticketMedio, int clientes, int unidades) {
+    public record Resumo(BigDecimal total, int quantidade, BigDecimal ticketMedio, int clientes, BigDecimal unidades) {
     }
 
     /** @param ate ultimo dia contado; o ano anterior vai ate o mesmo dia */

@@ -21,6 +21,7 @@ import {
   Selecao,
   Tabela,
 } from '../ui'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 interface FormularioDevolucaoProps {
   disponivel: VendaDisponivel
@@ -53,12 +54,12 @@ export function FormularioDevolucao({
   const restante = (item: ItemDisponivel) => item.quantidade - item.quantidadeDevolvida
   const escolhidos = itens.map((item) => ({
     item,
-    quantidade: Number(quantidades[item.produtoId] ?? 0),
+    quantidade: lerQuantidade(quantidades[item.produtoId] || 0),
   }))
   const erroDe = ({ item, quantidade }: (typeof escolhidos)[number]) =>
-    Number.isInteger(quantidade) && quantidade >= 0 && quantidade <= restante(item)
+    quantidade >= 0 && quantidade <= restante(item)
       ? undefined
-      : `De 0 a ${restante(item)}.`
+      : `De 0 a ${formatarQuantidade(restante(item))}.`
   const temErro = escolhidos.some(erroDe)
   const nenhum = escolhidos.every(({ quantidade }) => quantidade === 0)
   const valores = temErro
@@ -114,10 +115,10 @@ export function FormularioDevolucao({
       numerica: true,
       celula: ({ item }) => (
         <>
-          {item.quantidade}
+          {formatarQuantidade(item.quantidade)}
           {item.quantidadeDevolvida > 0 && (
             <span className="block text-xs text-texto-suave">
-              {item.quantidadeDevolvida} já devolvidos
+              {formatarQuantidade(item.quantidadeDevolvida)} já devolvidos
             </span>
           )}
         </>
@@ -138,11 +139,8 @@ export function FormularioDevolucao({
             <Campo
               rotulo="Quantidade"
               aria-label={`Quantidade a devolver: ${linha.item.nome}`}
-              type="number"
-              min={0}
-              max={restante(linha.item)}
-              step={1}
-              inputMode="numeric"
+              type="text"
+              inputMode="decimal"
               value={quantidades[linha.item.produtoId] ?? ''}
               placeholder="0"
               erro={erroDe(linha)}

@@ -5,6 +5,7 @@ import { aprovarVersao, listarVersoes } from '../../services/recursos'
 import type { Orcamento } from '../../types'
 import { formatarCodigo, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { Botao, Carregando, Etiqueta, Modal, Selecao } from '../ui'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 interface Lado {
   total: number
@@ -58,7 +59,7 @@ export function VersoesModal({
   const produtos = [...new Map([...(antiga?.itens ?? []), ...atual.itens].map((i) => [i.produtoId, i.nome]))]
   const escrever = (lado: Lado, id: number) => {
     const item = lado.itens.find((i) => i.produtoId === id)
-    return item ? `${item.quantidade} x ${formatarMoeda(item.preco - item.desconto)}` : '—'
+    return item ? `${formatarQuantidade(item.quantidade)} x ${formatarMoeda(item.preco - item.desconto)}` : '—'
   }
 
   return (

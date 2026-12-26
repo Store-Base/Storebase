@@ -3659,4 +3659,76 @@ class BancoRealTest {
         List<Number> saldos = JsonPath.read(ler("/contas-bancarias"), "$[?(@.id==" + conta + ")].saldo");
         return saldos.get(0).doubleValue();
     }
+
+    @Test
+    @Order(121)
+    void vendaEmFracao() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        // Produto que nasce so inteiro recusa fracao, na entrada e na venda.
+        criar("/produtos", produto("FR-INT", 10, ""));
+        int inteiro = ultimo("produto");
+        chamar(HttpMethod.POST, "/estoque/entrada", "{\"produtoId\":" + inteiro + ",\"quantidade\":0.5}", 400);
+        chamar(HttpMethod.POST, "/vendas", venda(inteiro, "0.5"), 400);
+        assertQuantidade("10", inteiro);
+
+        criar("/produtos", produto("FR-KG", 10, "").replace("}", ",\"casasQuantidade\":3}"));
+        int kg = ultimo("produto");
+        chamar(HttpMethod.POST, "/estoque/entrada", "{\"produtoId\":" + kg + ",\"quantidade\":2.5}", 2);
+        assertQuantidade("12.5", kg);
+        chamar(HttpMethod.POST, "/vendas", venda(kg, "1.2345"), 400);
+
+        // 1,005 x R$ 10,00 = R$ 10,05
+        String resposta = criar("/vendas", venda(kg, "1.005"));
+        int vendida = JsonPath.read(resposta, "$.id");
+        assertQuantidade("11.495", kg);
+        assertEquals(0, new BigDecimal("10.05").compareTo(
+                jdbc.queryForObject("SELECT valor_total FROM pedido WHERE id = ?", BigDecimal.class, vendida)));
+        chamar(HttpMethod.POST, "/devolucoes", "{\"vendaId\":" + vendida + ",\"formaDevolucao\":\"PIX\",\"itens\":"
+                + "[{\"produtoId\":" + kg + ",\"quantidade\":0.505,\"voltaEstoque\":true}]}", 2);
+        assertQuantidade("12", kg);
+        int cancelada = JsonPath.read(criar("/vendas", venda(kg, "0.25")), "$.id");
+        chamar(HttpMethod.POST, "/vendas/" + cancelada + "/cancelar",
+                "{\"motivo\":\"erro\",\"formaDevolucao\":\"PIX\"}", 200);
+        assertQuantidade("12", kg);
+
+        // Kit com meio quilo: 12 kg dao 24 kits, e a venda baixa a fracao.
+        int kit = JsonPath.read(criar("/kits", "{\"nome\":\"Meio quilo\",\"codigo\":\"KIT-FR\",\"precoVenda\":8,"
+                + "\"categoria\":\"Testes\",\"componentes\":[{\"produtoId\":" + kg + ",\"quantidade\":0.5},"
+                + "{\"produtoId\":" + inteiro + ",\"quantidade\":1}]}"), "$.id");
+        assertEquals(10, estoque(kit));
+        criar("/vendas", venda(kit, "3"));
+        assertQuantidade("10.5", kg);
+        assertQuantidade("7", inteiro);
+
+        ler("/relatorios/kardex?produtoId=" + kg + "&" + PERIODO);
+        ler("/relatorios/estoque");
+        ler("/dashboard/stats");
+        ler("/estoque");
+        for (int id : new int[]{kg, inteiro}) {
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM produto p WHERE p.id = ? AND p.quantidade_estoque <> "
+                    + "(SELECT COALESCE(SUM(m.quantidade), 0) FROM movimentacao_estoque m WHERE m.produto_id = p.id)",
+                    Integer.class, id));
+        }
+
+        // Banco antigo, com a coluna inteira: sobe de novo, vira decimal e o valor fica igual.
+        jdbc.execute("ALTER TABLE item_nota_manual ALTER COLUMN quantidade TYPE INTEGER");
+        jdbc.execute("ALTER TABLE estoque_loja ALTER COLUMN quantidade TYPE INTEGER");
+        subirDeNovo();
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = "
+                + "current_schema() AND column_name = 'quantidade' AND data_type = 'integer' "
+                + "AND table_name IN ('item_nota_manual', 'estoque_loja')", Integer.class));
+        assertQuantidade("10.5", kg);
+    }
+
+    private static String venda(int produto, String quantidade) {
+        return "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":" + quantidade + "}]}";
+    }
+
+    private void assertQuantidade(String esperada, int produto) {
+        BigDecimal atual = jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id = ?", BigDecimal.class,
+                produto);
+        assertEquals(0, new BigDecimal(esperada).compareTo(atual), () -> "estoque " + atual);
+    }
 }

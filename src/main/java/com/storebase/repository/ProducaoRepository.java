@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Producao;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +20,7 @@ public class ProducaoRepository {
     private JdbcTemplate jdbcTemplate;
 
     private final RowMapper<Producao.Receita> receita = (rs, n) -> new Producao.Receita(rs.getInt("id"),
-            rs.getInt("produto_id"), rs.getString("produto"), rs.getInt("rendimento"),
+            rs.getInt("produto_id"), rs.getString("produto"), Quantidade.ler(rs, "rendimento"),
             rs.getBigDecimal("perda_percentual"), Dinheiro.ler(rs, "outros_custos"), rs.getString("observacao"),
             itens(rs.getInt("id")));
 
@@ -38,8 +39,8 @@ public class ProducaoRepository {
         return jdbcTemplate.query("SELECT i.produto_id, i.quantidade, p.nome, p.unidade_tributavel, p.custo, "
                 + "p.quantidade_estoque FROM receita_item i JOIN produto p ON p.id = i.produto_id "
                 + "WHERE i.receita_id = ? ORDER BY p.nome", (rs, n) -> new Producao.Ingrediente(rs.getInt("produto_id"),
-                rs.getString("nome"), rs.getString("unidade_tributavel"), rs.getInt("quantidade"),
-                Dinheiro.ler(rs, "custo"), rs.getInt("quantidade_estoque")), receitaId);
+                rs.getString("nome"), rs.getString("unidade_tributavel"), Quantidade.ler(rs, "quantidade"),
+                Dinheiro.ler(rs, "custo"), Quantidade.ler(rs, "quantidade_estoque")), receitaId);
     }
 
     public boolean existeOutra(int produtoId, Integer id) {
@@ -77,14 +78,14 @@ public class ProducaoRepository {
                 + "ORDER BY i.id DESC LIMIT 1", Integer.class, produtoId).stream().findFirst().orElse(null);
     }
 
-    public int inserir(int produtoId, int lotes, int quantidade, BigDecimal materiais, BigDecimal outros,
+    public int inserir(int produtoId, int lotes, BigDecimal quantidade, BigDecimal materiais, BigDecimal outros,
                        BigDecimal unitario, int usuarioId) {
         return jdbcTemplate.queryForObject("INSERT INTO producao (produto_id, lotes, quantidade, custo_materiais, "
                 + "outros_custos, custo_unitario, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
                 Integer.class, produtoId, lotes, quantidade, materiais, outros, unitario, usuarioId);
     }
 
-    public void inserirItem(int producaoId, int produtoId, int quantidade, BigDecimal custo) {
+    public void inserirItem(int producaoId, int produtoId, BigDecimal quantidade, BigDecimal custo) {
         jdbcTemplate.update("INSERT INTO producao_item (producao_id, produto_id, quantidade, custo_unitario) "
                 + "VALUES (?, ?, ?, ?)", producaoId, produtoId, quantidade, custo);
     }
@@ -94,7 +95,7 @@ public class ProducaoRepository {
                 + "JOIN produto p ON p.id = d.produto_id JOIN usuario u ON u.id = d.usuario_id "
                 + "ORDER BY d.id DESC LIMIT 200", (rs, n) -> new Producao.Feita(rs.getInt("id"),
                 rs.getString("produto"), rs.getObject("data", LocalDateTime.class), rs.getInt("lotes"),
-                rs.getInt("quantidade"), Dinheiro.ler(rs, "custo_materiais"), Dinheiro.ler(rs, "outros_custos"),
+                Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "custo_materiais"), Dinheiro.ler(rs, "outros_custos"),
                 Dinheiro.ler(rs, "custo_unitario"), rs.getString("funcionario")));
     }
 }

@@ -3,6 +3,7 @@ import { autoTable, type CellInput, type RowInput, type UserOptions } from 'jspd
 import type { Bloco, ModeloDocumento, Papel, TextosDocumento } from '../../types'
 import { formatarMoeda } from '../formatadores'
 import { fimDaTabela, VERMELHO } from './comum'
+import { formatarQuantidade } from '../quantidade'
 
 export interface ItemDocumento {
   nome: string
@@ -332,8 +333,8 @@ function desenhar(
         body: conteudo.itens.map((item): RowInput => {
           const conta =
             temPreco && item.preco !== undefined
-              ? `${item.quantidade} x ${formatarMoeda(item.preco)}`
-              : `Qtd. ${item.quantidade}`
+              ? `${formatarQuantidade(item.quantidade)} x ${formatarMoeda(item.preco)}`
+              : `Qtd. ${formatarQuantidade(item.quantidade)}`
           const extras = [
             temDesconto && (item.descontoUnitario ?? 0) > 0
               ? `desc. ${formatarMoeda(item.descontoUnitario!)} por un.`
@@ -361,7 +362,7 @@ function desenhar(
       ...(temCodigos
         ? [{ titulo: 'CFOP / CST', valor: (item: ItemDocumento) => item.codigos ?? '' }]
         : []),
-      { titulo: 'Qtd.', numero: true, valor: (item) => String(item.quantidade) },
+      { titulo: 'Qtd.', numero: true, valor: (item) => formatarQuantidade(item.quantidade) },
       ...(temPreco
         ? [{ titulo: 'Preço', numero: true, valor: (item: ItemDocumento) => formatarMoeda(item.preco ?? 0) }]
         : []),

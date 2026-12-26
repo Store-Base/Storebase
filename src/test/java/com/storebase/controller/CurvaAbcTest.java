@@ -23,9 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CurvaAbcTest extends ApiTestBase {
 
     private static ItemVenda item(int produtoId, double preco, int quantidade) {
-        Produto produto = new Produto("Produto " + produtoId, "C-" + produtoId, dec(preco), dec("0"), "Informática", 5);
+        Produto produto = new Produto("Produto " + produtoId, "C-" + produtoId, dec(preco), dec("0"), "Informática", java.math.BigDecimal.valueOf(5));
         produto.setId(produtoId);
-        return new ItemVenda(produto, quantidade);
+        return new ItemVenda(produto, java.math.BigDecimal.valueOf(quantidade));
     }
 
     private static Venda venda(double desconto, ItemVenda... itens) {
@@ -76,9 +76,9 @@ class CurvaAbcTest extends ApiTestBase {
     @Test
     void descontaODescontoEADevolucao() throws Exception {
         ItemVenda devolvido = item(3, 700, 1);
-        devolvido.setQuantidadeDevolvida(1);
+        devolvido.setQuantidadeDevolvida(java.math.BigDecimal.valueOf(1));
         ItemVenda metade = item(1, 100, 2);
-        metade.setQuantidadeDevolvida(1);
+        metade.setQuantidadeDevolvida(java.math.BigDecimal.valueOf(1));
         // O desconto de 10% e dividido pelos itens
         curva(venda(20, metade), venda(0, item(2, 60, 1), devolvido))
                 .andExpect(jsonPath("$.total").value(150.0))

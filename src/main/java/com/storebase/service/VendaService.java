@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
 import com.storebase.model.Autorizacao;
@@ -138,7 +139,7 @@ public class VendaService {
 
         // Busca os produtos reais no banco antes de validar
         for (ItemVenda item : venda.getItens()) {
-            if (item.getQuantidade() <= 0) {
+            if (item.getQuantidade().signum() <= 0) {
                 throw new IllegalArgumentException(
                         "Quantidade deve ser maior que zero para o produto: " + item.getProduto().getId());
             }
@@ -160,11 +161,11 @@ public class VendaService {
             item.setSubtotal(Dinheiro.vezes(preco, item.getQuantidade()));
             item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
 
-            if (produtoDoBanco.getQuantidadeEstoque() < item.getQuantidade()) {
+            if (produtoDoBanco.getQuantidadeEstoque().compareTo(item.getQuantidade()) < 0) {
                 throw new IllegalArgumentException(
                         "Estoque insuficiente para o produto: " + produtoDoBanco.getNome()
-                                + ". Disponivel: " + produtoDoBanco.getQuantidadeEstoque()
-                                + ", solicitado: " + item.getQuantidade());
+                                + ". Disponivel: " + Quantidade.formatar(produtoDoBanco.getQuantidadeEstoque())
+                                + ", solicitado: " + Quantidade.formatar(item.getQuantidade()));
             }
         }
 
@@ -200,7 +201,7 @@ public class VendaService {
         for (ItemVenda item : venda.getItens()) {
             vendaRepository.inserirItem(vendaId, item);
 
-            int linhasAfetadas = produtoRepository.movimentarEstoque(item.getProduto().getId(), -item.getQuantidade(),
+            int linhasAfetadas = produtoRepository.movimentarEstoque(item.getProduto().getId(), item.getQuantidade().negate(),
                     OrigemEstoque.venda(vendaId));
             if (linhasAfetadas == 0) {
                 throw new IllegalArgumentException(
@@ -366,7 +367,7 @@ public class VendaService {
         if (venda.isCancelada()) {
             throw new IllegalArgumentException("Este pedido de venda já foi cancelado.");
         }
-        if (venda.getItens().stream().anyMatch(item -> item.getQuantidadeDevolvida() > 0)) {
+        if (venda.getItens().stream().anyMatch(item -> item.getQuantidadeDevolvida().signum() > 0)) {
             throw new IllegalArgumentException("Este pedido de venda já tem devolução e não pode ser cancelado. "
                     + "Devolva o restante dos itens.");
         }

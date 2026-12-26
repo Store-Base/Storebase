@@ -55,7 +55,7 @@ async function itensDoEndereco(produto: string | null, entrada: string | null): 
   return Promise.all(
     [...unidades].map(async ([id, quantidade]) => ({
       produto: await buscarProduto(id),
-      quantidade: limitar(quantidade),
+      quantidade: limitar(Math.ceil(quantidade)),
     })),
   )
 }
@@ -238,7 +238,7 @@ export default function Etiquetas() {
           {produto.quantidadeEstoque > 0 && (
             <Botao
               variante="discreto"
-              onClick={() => mudarQuantidade(produto.id, produto.quantidadeEstoque)}
+              onClick={() => mudarQuantidade(produto.id, Math.ceil(produto.quantidadeEstoque))}
             >
               Usar o estoque ({produto.quantidadeEstoque})
             </Botao>

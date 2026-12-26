@@ -7,6 +7,7 @@ import { listarRepetidos } from '../services/precos'
 import { inativarProduto } from '../services/produtos'
 import type { Repetido } from '../types/preco'
 import { formatarCodigo, formatarMoeda } from '../utils/formatadores'
+import { formatarQuantidade } from '../utils/quantidade'
 
 export default function ProdutosRepetidos() {
   const [versao, setVersao] = useState(0)
@@ -49,7 +50,7 @@ export default function ProdutosRepetidos() {
                       <span className="text-sm">
                         <span className="tabular-nums text-texto-suave">{formatarCodigo(produto.id)}</span>{' '}
                         <strong>{produto.nome}</strong> · ref. {produto.codigo} · {formatarMoeda(produto.precoVenda)} ·{' '}
-                        {produto.quantidadeEstoque} em estoque
+                        {formatarQuantidade(produto.quantidadeEstoque)} em estoque
                       </span>
                       <span className="flex gap-1">
                         <Link to={`/produtos?editar=${produto.id}`}>
@@ -70,7 +71,7 @@ export default function ProdutosRepetidos() {
       <Confirmacao
         aberto={aInativar !== undefined}
         titulo="Inativar produto"
-        mensagem={`"${aInativar?.nome}" (${aInativar?.codigo}) sai das listas e das vendas novas. O estoque dele (${aInativar?.quantidadeEstoque}) não passa para o outro.`}
+        mensagem={`"${aInativar?.nome}" (${aInativar?.codigo}) sai das listas e das vendas novas. O estoque dele (${formatarQuantidade(aInativar?.quantidadeEstoque ?? 0)}) não passa para o outro.`}
         textoConfirmar="Inativar"
         perigo
         carregando={ocupado}

@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -69,8 +70,12 @@ public class ProdutoService {
         if (produto.getEstoqueMinimo() == null) {
             produto.setEstoqueMinimo(Produto.ESTOQUE_MINIMO_PADRAO);
         }
+        if (produto.getCasasQuantidade() == null) {
+            produto.setCasasQuantidade(Produto.CASAS_QUANTIDADE_PADRAO);
+        }
         validarEstoqueMinimo(produto);
         validarQuantidade(produto.getQuantidadeEstoque());
+        conferirFracao(produto, produto.getQuantidadeEstoque(), produto.getEstoqueMinimo());
         prepararCodigoBarras(produto);
         prepararDadosFiscais(produto, new Produto());
         produto.setMarca(TextoUtil.limitar(produto.getMarca(), TAMANHO_MARCA));
@@ -100,6 +105,9 @@ public class ProdutoService {
             produto.setEstoqueMinimo(existente.getEstoqueMinimo());
         }
         validarEstoqueMinimo(produto);
+        if (produto.getCasasQuantidade() == null) {
+            produto.setCasasQuantidade(existente.getCasasQuantidade());
+        }
         // O mesmo para o codigo de barras. Para apagar, o campo vem vazio.
         if (produto.getCodigoBarras() == null) {
             produto.setCodigoBarras(existente.getCodigoBarras());
@@ -115,10 +123,12 @@ public class ProdutoService {
         if (existente.isKit()) {
             // O custo vem dos componentes, e o kit nao tem estoque nem minimo.
             produto.setCusto(existente.getCusto());
-            produto.setEstoqueMinimo(0);
+            produto.setEstoqueMinimo(Quantidade.ZERO);
             produto.setQuantidadeEstoque(existente.getQuantidadeEstoque());
             produto.setQuantidadeAnterior(null);
         }
+        // Tirar casas so vale se o que esta no estoque continua cabendo.
+        conferirFracao(produto, existente.getQuantidadeEstoque(), produto.getEstoqueMinimo());
         // Inativar e reativar tem rotas proprias; editar nao muda isso.
         produto.setAtivo(existente.isAtivo());
 
@@ -139,15 +149,16 @@ public class ProdutoService {
         }
 
         // So a diferenca digitada entra: a venda feita com a tela aberta continua valendo.
-        int anterior = produto.getQuantidadeAnterior() == null
+        BigDecimal anterior = produto.getQuantidadeAnterior() == null
                 ? existente.getQuantidadeEstoque() : produto.getQuantidadeAnterior();
-        int diferenca = produto.getQuantidadeEstoque() - anterior;
-        if (diferenca != 0) {
+        BigDecimal diferenca = produto.getQuantidadeEstoque().subtract(anterior);
+        if (diferenca.signum() != 0) {
             somarEstoque(produto, diferenca, OrigemEstoque.de(Tipo.EDICAO));
         }
     }
 
-    private void somarEstoque(Produto produto, int quantidade, OrigemEstoque origem) {
+    private void somarEstoque(Produto produto, BigDecimal quantidade, OrigemEstoque origem) {
+        conferirFracao(produto, quantidade);
         if (produtoRepository.movimentarEstoque(produto.getId(), quantidade, origem) == 0) {
             throw new IllegalArgumentException("O estoque de " + produto.getNome()
                     + " ficaria negativo. Atualize a tela e confira a quantidade.");
@@ -186,15 +197,15 @@ public class ProdutoService {
 
     /** Contagem fisica: vale o numero contado. No historico entra a diferenca para o que o sistema tinha. */
     @Transactional
-    public void ajustarEstoque(int produtoId, int quantidade, String motivo) {
+    public void ajustarEstoque(int produtoId, BigDecimal quantidade, String motivo) {
         validarQuantidade(quantidade);
         String texto = TextoUtil.limitar(motivo, TAMANHO_MOTIVO);
         if (texto == null) {
             throw new IllegalArgumentException("Informe o motivo do ajuste.");
         }
         Produto produto = buscarAtivoPorId(produtoId);
-        int diferenca = quantidade - produtoRepository.travarEstoque(produtoId);
-        if (diferenca != 0) {
+        BigDecimal diferenca = quantidade.subtract(produtoRepository.travarEstoque(produtoId));
+        if (diferenca.signum() != 0) {
             somarEstoque(produto, diferenca, OrigemEstoque.de(Tipo.AJUSTE, texto));
         }
     }
@@ -267,19 +278,19 @@ public class ProdutoService {
         if (limite == null) {
             return listarTodos().stream()
                     .filter(p -> !p.isKit() && !p.isForaDeLinha() && p.getSituacaoEstoque() != SituacaoEstoque.OK)
-                    .sorted(Comparator.comparingInt(Produto::getQuantidadeEstoque))
+                    .sorted(Comparator.comparing(Produto::getQuantidadeEstoque))
                     .toList();
         }
         return produtoRepository.listarEstoqueBaixo(limite);
     }
 
-    public void registrarEntrada(int produtoId, int quantidade, String motivo) {
+    public void registrarEntrada(int produtoId, BigDecimal quantidade, String motivo) {
         registrarEntrada(produtoId, quantidade,
                 OrigemEstoque.de(Tipo.ENTRADA, TextoUtil.limitar(motivo, TAMANHO_MOTIVO)));
     }
 
-    public void registrarEntrada(int produtoId, int quantidade, OrigemEstoque origem) {
-        if (quantidade <= 0) {
+    public void registrarEntrada(int produtoId, BigDecimal quantidade, OrigemEstoque origem) {
+        if (quantidade == null || quantidade.signum() <= 0) {
             throw new IllegalArgumentException("Quantidade de entrada deve ser maior que zero.");
         }
         somarEstoque(buscarAtivoPorId(produtoId), quantidade, origem);
@@ -374,14 +385,28 @@ public class ProdutoService {
         return digitos;
     }
 
-    private static void validarQuantidade(int quantidade) {
-        if (quantidade < 0) {
+    /** O kit e o produto sem casas so aceitam inteiro. */
+    private static void conferirFracao(Produto produto, BigDecimal... quantidades) {
+        int casas = produto.getCasasQuantidade() == null ? Produto.CASAS_QUANTIDADE_PADRAO : produto.getCasasQuantidade();
+        if (casas < 0 || casas > Quantidade.CASAS_MAXIMAS) {
+            throw new IllegalArgumentException("As casas da quantidade vão de 0 a " + Quantidade.CASAS_MAXIMAS + ".");
+        }
+        for (BigDecimal quantidade : quantidades) {
+            if (Quantidade.normalizar(quantidade).scale() > casas) {
+                throw new IllegalArgumentException(produto.getNome() + (casas == 0 ? " só aceita quantidade inteira."
+                        : " aceita no máximo " + casas + " casas decimais na quantidade."));
+            }
+        }
+    }
+
+    private static void validarQuantidade(BigDecimal quantidade) {
+        if (quantidade.signum() < 0) {
             throw new IllegalArgumentException("A quantidade em estoque não pode ser negativa.");
         }
     }
 
     private void validarEstoqueMinimo(Produto produto) {
-        if (produto.getEstoqueMinimo() < 0) {
+        if (produto.getEstoqueMinimo().signum() < 0) {
             throw new IllegalArgumentException("Estoque mínimo não pode ser negativo.");
         }
     }

@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.Devolucao;
@@ -69,7 +70,7 @@ public class DevolucaoRepository {
         return jdbcTemplate.query("SELECT i.*, p.nome, p.codigo FROM item_devolucao i "
                 + "JOIN produto p ON i.produto_id = p.id WHERE i.devolucao_id = ? ORDER BY p.nome",
                 (rs, rowNum) -> new Devolucao.Item(rs.getInt("produto_id"), rs.getString("nome"),
-                        rs.getString("codigo"), rs.getInt("quantidade"), Dinheiro.ler(rs, "valor"),
+                        rs.getString("codigo"), Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "valor"),
                         rs.getBoolean("voltou_estoque")), devolucaoId);
     }
 }

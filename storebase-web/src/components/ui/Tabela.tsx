@@ -6,6 +6,7 @@ import { FIXA, LARGURAS, organizar } from '../../utils/layoutLista'
 import { ColunasModal } from './ColunasModal'
 import { Carregando } from './Carregando'
 import { Vazio } from './Vazio'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 export interface Coluna<T> {
   titulo: string
@@ -25,6 +26,12 @@ interface TabelaProps<T> {
   vazio?: ReactNode
   /** A pessoa escolhe colunas, ordem e largura, guardadas pela legenda. */
   ajustavel?: boolean
+}
+
+/** Número solto na célula é quantidade ou contagem: sai com vírgula (1,5). */
+function conteudo<T>(coluna: Coluna<T>, linha: T): ReactNode {
+  const valor = coluna.celula(linha)
+  return typeof valor === 'number' ? formatarQuantidade(valor) : valor
 }
 
 export function Tabela<T>({
@@ -91,7 +98,7 @@ export function Tabela<T>({
                   key={coluna.titulo}
                   className={`px-4 py-2.5 ${coluna.numerica ? 'text-right tabular-nums' : ''}`}
                 >
-                  {coluna.classe ? <div className={coluna.classe}>{coluna.celula(linha)}</div> : coluna.celula(linha)}
+                  {coluna.classe ? <div className={coluna.classe}>{conteudo(coluna, linha)}</div> : conteudo(coluna, linha)}
                 </td>
               ))}
             </tr>

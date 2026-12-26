@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class ImpostosNoTotalTest extends ApiTestBase {
 
-    private final Produto produto = new Produto("Mouse", "REF-1", dec("100"), dec("1"), "Teste", 50);
+    private final Produto produto = new Produto("Mouse", "REF-1", dec("100"), dec("1"), "Teste", BigDecimal.valueOf(50));
     private final Cliente cliente = new Cliente();
 
     @BeforeEach
@@ -55,7 +55,7 @@ class ImpostosNoTotalTest extends ApiTestBase {
         produto.setId(1);
         produto.setNcm("12345678");
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
         cliente.setId(5);
         cliente.setCpf("11222333000181");
         cliente.setUf("PR");
@@ -244,12 +244,12 @@ class ImpostosNoTotalTest extends ApiTestBase {
     void devolucaoIncluiOsImpostosDoItem() throws Exception {
         Venda venda = new Venda();
         venda.setId(9);
-        Produto outro = new Produto("Cabo", "REF-2", dec("100"), dec("1"), "Teste", 50);
+        Produto outro = new Produto("Cabo", "REF-2", dec("100"), dec("1"), "Teste", BigDecimal.valueOf(50));
         outro.setId(2);
-        ItemVenda comImposto = new ItemVenda(produto, 1);
+        ItemVenda comImposto = new ItemVenda(produto, BigDecimal.valueOf(1));
         comImposto.setImpostosSomados(dec("16"));
         venda.getItens().add(comImposto);
-        venda.getItens().add(new ItemVenda(outro, 1));
+        venda.getItens().add(new ItemVenda(outro, BigDecimal.valueOf(1)));
         venda.setImpostosSomados(dec("16"));
         venda.setValorTotal(dec("216"));
         when(vendaRepository.buscarPorId(9)).thenReturn(Optional.of(venda));

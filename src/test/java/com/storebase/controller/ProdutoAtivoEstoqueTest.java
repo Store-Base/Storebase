@@ -27,9 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProdutoAtivoEstoqueTest extends ApiTestBase {
 
     private static Produto produto(int id, int quantidade, int minimo, boolean ativo) {
-        Produto p = new Produto("Mouse", "MS-" + id, dec("89.90"), dec("55"), "Periféricos", quantidade);
+        Produto p = new Produto("Mouse", "MS-" + id, dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(quantidade));
         p.setId(id);
-        p.setEstoqueMinimo(minimo);
+        p.setEstoqueMinimo(java.math.BigDecimal.valueOf(minimo));
         p.setAtivo(ativo);
         return p;
     }

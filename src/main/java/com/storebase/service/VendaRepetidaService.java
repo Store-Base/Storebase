@@ -134,7 +134,7 @@ public class VendaRepetidaService {
         }
         Set<Integer> usados = new HashSet<>();
         for (VendaRepetida.Item item : dados.itens()) {
-            if (item.quantidade() <= 0 || !usados.add(item.produtoId())
+            if (item.quantidade() == null || item.quantidade().signum() <= 0 || !usados.add(item.produtoId())
                     || produtoRepository.buscarPorId(item.produtoId()).isEmpty()) {
                 throw new IllegalArgumentException("Confira os produtos e as quantidades.");
             }

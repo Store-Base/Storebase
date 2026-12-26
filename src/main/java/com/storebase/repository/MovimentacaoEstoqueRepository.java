@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.Kardex;
@@ -27,17 +28,17 @@ public class MovimentacaoEstoqueRepository {
                 + "WHERE m.produto_id = ? AND DATE(m.data) BETWEEN ? AND ? ORDER BY m.id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> new Kardex.Movimento(rs.getLong("id"),
                 rs.getTimestamp("data").toLocalDateTime(), OrigemEstoque.Tipo.valueOf(rs.getString("tipo")),
-                rs.getInt("quantidade"), rs.getInt("saldo"), Dinheiro.ler(rs, "custo_unitario"),
+                Quantidade.ler(rs, "quantidade"), Quantidade.ler(rs, "saldo"), Dinheiro.ler(rs, "custo_unitario"),
                 rs.getObject("pedido_id", Integer.class), rs.getObject("devolucao_id", Integer.class),
                 rs.getObject("entrada_id", Integer.class), rs.getString("documento"), rs.getString("funcionario"),
                 rs.getString("motivo")), produtoId, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 
     /** Estoque no fim do dia anterior. Zero quando o historico ainda nao tinha comecado. */
-    public int buscarSaldoAntes(int produtoId, LocalDate data) {
+    public BigDecimal buscarSaldoAntes(int produtoId, LocalDate data) {
         return jdbcTemplate.queryForList("SELECT saldo FROM movimentacao_estoque WHERE produto_id = ? "
-                + "AND DATE(data) < ? ORDER BY id DESC LIMIT 1", Integer.class, produtoId, Date.valueOf(data))
-                .stream().findFirst().orElse(0);
+                + "AND DATE(data) < ? ORDER BY id DESC LIMIT 1", BigDecimal.class, produtoId, Date.valueOf(data))
+                .stream().findFirst().map(Quantidade::normalizar).orElse(Quantidade.ZERO);
     }
 
     public Optional<LocalDateTime> buscarInicio(int produtoId) {
@@ -57,7 +58,7 @@ public class MovimentacaoEstoqueRepository {
                 + "FROM produto p LEFT JOIN m ON m.produto_id = p.id GROUP BY p.id "
                 + "HAVING (p.ativo AND NOT p.kit) OR COUNT(*) FILTER (WHERE NOT m.antes) > 0 ORDER BY p.nome, p.id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> new Kardex.Resumo(rs.getInt("id"), rs.getString("nome"),
-                rs.getString("codigo"), rs.getString("categoria"), rs.getInt("saldo_inicial"), rs.getInt("entradas"),
-                rs.getInt("saidas"), rs.getInt("saldo_final")), Date.valueOf(dataInicio), Date.valueOf(dataFim));
+                rs.getString("codigo"), rs.getString("categoria"), Quantidade.ler(rs, "saldo_inicial"), Quantidade.ler(rs, "entradas"),
+                Quantidade.ler(rs, "saidas"), Quantidade.ler(rs, "saldo_final")), Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }
 }

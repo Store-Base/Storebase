@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.DevolucaoFornecedor;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +42,7 @@ public class DevolucaoFornecedorRepository {
         return jdbcTemplate.query("SELECT i.*, p.nome, p.codigo FROM item_devolucao_fornecedor i "
                 + "JOIN produto p ON p.id = i.produto_id WHERE i.devolucao_id = ? ORDER BY i.item_entrada_id",
                 (rs, rowNum) -> new DevolucaoFornecedor.Item(rs.getInt("item_entrada_id"), rs.getInt("produto_id"),
-                        rs.getString("nome"), rs.getString("codigo"), rs.getInt("quantidade"),
+                        rs.getString("nome"), rs.getString("codigo"), Quantidade.ler(rs, "quantidade"),
                         Dinheiro.ler(rs, "valor")), devolucaoId);
     }
 
@@ -68,8 +69,8 @@ public class DevolucaoFornecedorRepository {
                 + "LEFT JOIN item_devolucao_fornecedor d ON d.item_entrada_id = i.id WHERE i.entrada_id = ? "
                 + "GROUP BY i.id, p.id ORDER BY i.id", (rs, rowNum) -> new DevolucaoFornecedor.ItemDisponivel(
                 rs.getInt("id"), rs.getInt("produto_id"), rs.getString("nome"), rs.getString("codigo"),
-                rs.getInt("quantidade"), rs.getInt("devolvida"), Dinheiro.ler(rs, "valor_total"),
-                Dinheiro.ler(rs, "devolvido"), rs.getInt("quantidade_estoque")), entradaId);
+                Quantidade.ler(rs, "quantidade"), Quantidade.ler(rs, "devolvida"), Dinheiro.ler(rs, "valor_total"),
+                Dinheiro.ler(rs, "devolvido"), Quantidade.ler(rs, "quantidade_estoque")), entradaId);
     }
 
     public int inserir(int entradaId, int fornecedorId, int usuarioId, BigDecimal total, BigDecimal abatido,
@@ -79,7 +80,7 @@ public class DevolucaoFornecedorRepository {
                 + "RETURNING id", Integer.class, entradaId, fornecedorId, usuarioId, total, abatido, credito, motivo);
     }
 
-    public void inserirItem(int devolucaoId, int itemEntradaId, int produtoId, int quantidade, BigDecimal valor) {
+    public void inserirItem(int devolucaoId, int itemEntradaId, int produtoId, BigDecimal quantidade, BigDecimal valor) {
         jdbcTemplate.update("INSERT INTO item_devolucao_fornecedor (devolucao_id, item_entrada_id, produto_id, "
                 + "quantidade, valor) VALUES (?, ?, ?, ?, ?)", devolucaoId, itemEntradaId, produtoId, quantidade,
                 valor);

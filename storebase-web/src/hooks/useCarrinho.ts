@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Produto } from '../types'
 import { descontoUnitario, type ItemComDesconto } from '../utils/desconto'
 import { somarItens, totalDoItem } from '../utils/pagamento'
+import { arredondarQuantidade } from '../utils/quantidade'
 
 /** O desconto só vale com a loja no modo por item. */
 export interface ItemCarrinho extends ItemComDesconto {
@@ -33,7 +34,7 @@ export function useCarrinho(iniciais: ItemCarrinho[] = []) {
     setItens((atuais) =>
       atuais.some((item) => item.produtoId === id)
         ? atuais.map((item) =>
-            item.produtoId === id ? { ...item, quantidade: item.quantidade + 1 } : item,
+            item.produtoId === id ? { ...item, quantidade: arredondarQuantidade(item.quantidade + 1) } : item,
           )
         : [
             ...atuais,

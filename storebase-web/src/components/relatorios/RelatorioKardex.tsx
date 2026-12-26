@@ -20,11 +20,12 @@ import {
   Vazio,
 } from '../ui'
 import { BotoesRelatorio } from './BotoesRelatorio'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 /** A linha do saldo inicial só abre o histórico: não é uma entrada. */
 const entrada = ({ tipo, quantidade }: MovimentoKardex) =>
-  quantidade > 0 && tipo !== 'INICIAL' ? String(quantidade) : ''
-const saida = ({ quantidade }: MovimentoKardex) => (quantidade < 0 ? String(-quantidade) : '')
+  quantidade > 0 && tipo !== 'INICIAL' ? formatarQuantidade(quantidade) : ''
+const saida = ({ quantidade }: MovimentoKardex) => (quantidade < 0 ? formatarQuantidade(-quantidade) : '')
 
 const COLUNAS: Coluna<MovimentoKardex>[] = [
   { titulo: 'Data', celula: ({ data }) => formatarDataHora(data) },
@@ -74,10 +75,10 @@ function Resultado({ produtoId, periodo }: { produtoId: number; periodo: Periodo
     <ResultadoConsulta consultar={consultar}>
       {(kardex) => {
         const indicadores = [
-          { nome: 'Saldo inicial', valor: String(kardex.saldoInicial) },
-          { nome: 'Entradas', valor: String(kardex.entradas) },
-          { nome: 'Saídas', valor: String(kardex.saidas) },
-          { nome: 'Saldo final', valor: String(kardex.saldoFinal) },
+          { nome: 'Saldo inicial', valor: formatarQuantidade(kardex.saldoInicial) },
+          { nome: 'Entradas', valor: formatarQuantidade(kardex.entradas) },
+          { nome: 'Saídas', valor: formatarQuantidade(kardex.saidas) },
+          { nome: 'Saldo final', valor: formatarQuantidade(kardex.saldoFinal) },
         ]
         return (
           <div className="flex flex-col gap-4">
@@ -113,16 +114,16 @@ function Resultado({ produtoId, periodo }: { produtoId: number; periodo: Periodo
                         formatarMoeda(movimento.custoUnitario),
                         entrada(movimento),
                         saida(movimento),
-                        String(movimento.saldo),
+                        formatarQuantidade(movimento.saldo),
                       ]),
                       total: [
                         'Total',
                         '',
                         '',
                         '',
-                        String(kardex.entradas),
-                        String(kardex.saidas),
-                        String(kardex.saldoFinal),
+                        formatarQuantidade(kardex.entradas),
+                        formatarQuantidade(kardex.saidas),
+                        formatarQuantidade(kardex.saldoFinal),
                       ],
                       vazio: 'Nenhum movimento no período.',
                     },

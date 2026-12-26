@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
+import java.math.BigDecimal;
 import com.storebase.model.Transferencia;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,7 +26,7 @@ public class TransferenciaRepository {
                 observacao);
     }
 
-    public void inserirItem(int transferenciaId, int produtoId, int quantidade) {
+    public void inserirItem(int transferenciaId, int produtoId, BigDecimal quantidade) {
         jdbcTemplate.update("INSERT INTO item_transferencia_empresa (transferencia_id, produto_id, quantidade) "
                 + "VALUES (?, ?, ?)", transferenciaId, produtoId, quantidade);
     }
@@ -43,7 +45,7 @@ public class TransferenciaRepository {
             Transferencia transferencia = porId.get(rs.getInt("transferencia_id"));
             if (transferencia != null) {
                 transferencia.itens().add(new Transferencia.Item(rs.getInt("produto_id"), rs.getString("nome"),
-                        rs.getString("codigo"), rs.getInt("quantidade")));
+                        rs.getString("codigo"), Quantidade.ler(rs, "quantidade")));
             }
         });
         return List.copyOf(porId.values());

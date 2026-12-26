@@ -9,7 +9,7 @@ public record OrcamentoVersao(int numero, LocalDateTime substituidaEm, int valid
                               String formaPagamento, int parcelas, BigDecimal taxaJuros, BigDecimal impostosSomados,
                               BigDecimal valorTotal, List<Item> itens) {
 
-    public record Item(int produtoId, String nome, int quantidade, BigDecimal precoUnitario,
+    public record Item(int produtoId, String nome, BigDecimal quantidade, BigDecimal precoUnitario,
                        BigDecimal descontoUnitario) {
     }
 }

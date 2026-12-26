@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Retirada;
 import com.storebase.model.Venda;
 import com.storebase.repository.DevolucaoRepository;
@@ -70,7 +71,7 @@ public class RetiradaService {
             throw new IllegalArgumentException("Este pedido não está marcado para retirada em partes.");
         }
         List<Retirada.Item> itens = pedido.itens() == null ? List.of()
-                : pedido.itens().stream().filter(item -> item.quantidade() != 0).toList();
+                : pedido.itens().stream().filter(item -> item.quantidade() != null && item.quantidade().signum() != 0).toList();
         if (itens.isEmpty()) {
             throw new IllegalArgumentException("Informe o que o cliente está levando.");
         }
@@ -82,9 +83,9 @@ public class RetiradaService {
             if (saldo == null || !usados.add(item.produtoId())) {
                 throw new IllegalArgumentException("Este produto não faz parte do pedido de venda.");
             }
-            if (item.quantidade() < 0 || item.quantidade() > saldo.pendente()) {
+            if (item.quantidade().signum() < 0 || item.quantidade().compareTo(saldo.pendente()) > 0) {
                 throw new IllegalArgumentException("Quantidade inválida para " + saldo.nome()
-                        + ". Falta retirar: " + saldo.pendente() + ".");
+                        + ". Falta retirar: " + Quantidade.formatar(saldo.pendente()) + ".");
             }
         }
         int id = repository.inserir(vendaId, funcionarioId, TextoUtil.limitar(pedido.retiradoPor(), 120),

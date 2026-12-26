@@ -97,7 +97,7 @@ public class TransferenciaService {
             throw new IllegalArgumentException("Adicione ao menos um produto.");
         }
         if (itens.stream().anyMatch(item -> item.produtoId() == null || item.quantidade() == null
-                || item.quantidade() <= 0)) {
+                || item.quantidade().signum() <= 0)) {
             throw new IllegalArgumentException("Informe o produto e uma quantidade maior que zero em cada item.");
         }
         if (itens.stream().map(Transferencia.ItemPedido::produtoId).distinct().count() != itens.size()) {
@@ -112,7 +112,7 @@ public class TransferenciaService {
         for (Transferencia.ItemPedido item : itens.stream()
                 .sorted(Comparator.comparing(Transferencia.ItemPedido::produtoId)).toList()) {
             Produto produto = semKit(produtoService.buscarAtivoPorId(item.produtoId()));
-            if (produtoRepository.movimentarEstoque(produto.getId(), -item.quantidade(), OrigemEstoque.de(
+            if (produtoRepository.movimentarEstoque(produto.getId(), item.quantidade().negate(), OrigemEstoque.de(
                     OrigemEstoque.Tipo.TRANSFERENCIA, "Enviado para " + destino.nome())) == 0) {
                 throw new IllegalArgumentException("Estoque insuficiente de " + produto.getNome() + ".");
             }
@@ -138,6 +138,13 @@ public class TransferenciaService {
                         + "duas transferências.");
             }
             recebidos.add(produtoId);
+            if (saida.item().quantidade().scale() > 0) {
+                Produto destino = produtoService.buscarPorId(produtoId);
+                if (saida.item().quantidade().scale() > destino.getCasasQuantidade()) {
+                    throw new IllegalArgumentException("Na empresa de destino, " + destino.getNome()
+                            + " não aceita essa fração. Ajuste as casas da quantidade no cadastro de lá.");
+                }
+            }
             produtoRepository.movimentarEstoque(produtoId, saida.item().quantidade(), OrigemEstoque.de(
                     OrigemEstoque.Tipo.TRANSFERENCIA, "Recebido de " + origemNome));
             transferenciaRepository.inserirItem(id, produtoId, saida.item().quantidade());

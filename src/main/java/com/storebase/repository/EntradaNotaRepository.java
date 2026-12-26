@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.EntradaNota;
@@ -62,14 +63,14 @@ public class EntradaNotaRepository {
                 + "AND chave_acesso IS NOT NULL", String.class, entradaId).stream().findFirst();
     }
 
-    public record ImpostosDoItem(int quantidade, EntradaNota.Tributos tributos) {
+    public record ImpostosDoItem(BigDecimal quantidade, EntradaNota.Tributos tributos) {
     }
 
     /** Os impostos que a nota destacou, por item da entrada. */
     public Map<Integer, ImpostosDoItem> impostos(int entradaId) {
         Map<Integer, ImpostosDoItem> mapa = new HashMap<>();
         jdbcTemplate.query("SELECT * FROM item_entrada_nota WHERE entrada_id = ?", rs -> {
-            mapa.put(rs.getInt("id"), new ImpostosDoItem(rs.getInt("quantidade"), new EntradaNota.Tributos(
+            mapa.put(rs.getInt("id"), new ImpostosDoItem(Quantidade.ler(rs, "quantidade"), new EntradaNota.Tributos(
                     rs.getBigDecimal("base_icms"), rs.getBigDecimal("aliq_icms"), rs.getBigDecimal("valor_icms"),
                     rs.getBigDecimal("base_st"), rs.getBigDecimal("valor_st"), rs.getBigDecimal("valor_ipi"))));
         }, entradaId);
@@ -96,7 +97,7 @@ public class EntradaNotaRepository {
                 + "JOIN produto p ON i.produto_id = p.id WHERE i.entrada_id = ? ORDER BY i.id",
                 (rs, rowNum) -> new EntradaNota.Item(rs.getInt("produto_id"), rs.getString("nome"),
                         rs.getString("codigo"), rs.getString("codigo_fornecedor"), rs.getString("descricao"),
-                        rs.getInt("quantidade"), Dinheiro.ler(rs, "valor_total"), rs.getString("unidade"),
+                        Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "valor_total"), rs.getString("unidade"),
                         rs.getBigDecimal("quantidade_nota"), rs.getBigDecimal("fator")), entradaId);
     }
 }

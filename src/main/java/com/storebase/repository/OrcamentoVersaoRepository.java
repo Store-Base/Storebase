@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.ItemOrcamento;
 import com.storebase.model.Orcamento;
 import com.storebase.model.OrcamentoVersao;
@@ -50,7 +51,7 @@ public class OrcamentoVersaoRepository {
         return jdbcTemplate.query("SELECT i.*, p.nome FROM item_orcamento_versao i JOIN produto p "
                         + "ON p.id = i.produto_id WHERE i.orcamento_id = ? AND i.numero = ? ORDER BY p.nome",
                 (rs, rowNum) -> new OrcamentoVersao.Item(rs.getInt("produto_id"), rs.getString("nome"),
-                        rs.getInt("quantidade"), Dinheiro.ler(rs, "preco_unitario"),
+                        Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "preco_unitario"),
                         Dinheiro.ler(rs, "desconto_unitario")), orcamentoId, numero);
     }
 }

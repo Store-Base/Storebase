@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Produto;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.ProdutoRepository;
@@ -94,8 +95,9 @@ public class VariacaoService {
 
     private static Produto copia(Produto origem, String nomeModelo, String tamanho, String cor) {
         Produto novo = new Produto(nome(nomeModelo, cor, tamanho), referencia(origem.getCodigo(), cor, tamanho),
-                origem.getPrecoVenda(), origem.getCusto(), origem.getCategoria(), 0);
+                origem.getPrecoVenda(), origem.getCusto(), origem.getCategoria(), Quantidade.ZERO);
         novo.setMarca(origem.getMarca());
+        novo.setCasasQuantidade(origem.getCasasQuantidade());
         novo.setEstoqueMinimo(origem.getEstoqueMinimo());
         novo.setIcms(origem.getIcms());
         novo.setIpi(origem.getIpi());

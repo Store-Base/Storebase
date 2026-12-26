@@ -45,7 +45,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComPrecoVendaZeroLancaExcecao() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("0"), dec("10"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("0"), dec("10"), "Periféricos", java.math.BigDecimal.valueOf(5));
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
         verify(produtoRepository, never()).salvar(any());
@@ -53,7 +53,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComCodigoVazioLancaExcecao() {
-        Produto produto = new Produto("Mouse", "", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
         verify(produtoRepository, never()).salvar(any());
@@ -61,7 +61,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComCodigoRepetidoLancaExcecao() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.of(new Produto()));
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
@@ -70,7 +70,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarValidoChamaSalvarDoRepositorio() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.empty());
 
         produtoService.cadastrar(produto);
@@ -80,17 +80,17 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarSemEstoqueMinimoUsaOPadrao() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
 
         produtoService.cadastrar(produto);
 
-        assertEquals(10, produto.getEstoqueMinimo());
+        assertEquals(java.math.BigDecimal.valueOf(10), produto.getEstoqueMinimo());
     }
 
     @Test
     void cadastrarComEstoqueMinimoNegativoLancaExcecao() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
-        produto.setEstoqueMinimo(-1);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
+        produto.setEstoqueMinimo(java.math.BigDecimal.valueOf(-1));
 
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
         verify(produtoRepository, never()).salvar(any());
@@ -101,19 +101,19 @@ class ProdutoServiceTest {
         when(produtoRepository.buscarPorCodigo("MS-001")).thenReturn(Optional.of(gravado(false)));
 
         var erro = assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(
-                new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5)));
+                new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5))));
         assertTrue(erro.getMessage().contains("Reative"));
     }
 
     @Test
     void atualizarMantemOMinimoNaoInformadoEASituacaoDoCadastro() {
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado(false)));
-        Produto edicao = new Produto("Mouse novo", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto edicao = new Produto("Mouse novo", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         edicao.setId(1);
 
         produtoService.atualizar(edicao);
 
-        assertEquals(50, edicao.getEstoqueMinimo());
+        assertEquals(java.math.BigDecimal.valueOf(50), edicao.getEstoqueMinimo());
         assertFalse(edicao.isAtivo());
         verify(produtoRepository).atualizar(edicao);
     }
@@ -138,13 +138,13 @@ class ProdutoServiceTest {
     void entradaEmProdutoInativoLancaExcecao() {
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado(false)));
 
-        assertThrows(IllegalArgumentException.class, () -> produtoService.registrarEntrada(1, 5, (String) null));
+        assertThrows(IllegalArgumentException.class, () -> produtoService.registrarEntrada(1, java.math.BigDecimal.valueOf(5), (String) null));
         verify(produtoRepository, never()).atualizar(any());
     }
 
     @Test
     void cadastrarComCodigoDeBarrasRepetidoLancaExcecao() {
-        Produto produto = new Produto("Teclado", "TC-001", dec("249.90"), dec("180"), "Periféricos", 5);
+        Produto produto = new Produto("Teclado", "TC-001", dec("249.90"), dec("180"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produto.setCodigoBarras(" 7891234567895 ");
         when(produtoRepository.buscarPorCodigoBarras("7891234567895")).thenReturn(Optional.of(gravado(true)));
 
@@ -155,7 +155,7 @@ class ProdutoServiceTest {
 
     @Test
     void cadastrarComCodigoDeBarrasVazioGravaNulo() {
-        Produto produto = new Produto("Teclado", "TC-001", dec("249.90"), dec("180"), "Periféricos", 5);
+        Produto produto = new Produto("Teclado", "TC-001", dec("249.90"), dec("180"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produto.setCodigoBarras("  ");
 
         produtoService.cadastrar(produto);
@@ -186,7 +186,7 @@ class ProdutoServiceTest {
     /** CT50. */
     @Test
     void ncmFicaSoComOs8DigitosEOutroTamanhoERecusado() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produto.setNcm("1234.56.78");
         produto.setCest("12.345.67");
         produtoService.cadastrar(produto);
@@ -202,7 +202,7 @@ class ProdutoServiceTest {
 
     @Test
     void dadosFiscaisNaoInformadosUsamOPadraoNoCadastroESaoMantidosNaEdicao() {
-        Produto novo = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto novo = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produtoService.cadastrar(novo);
         assertNull(novo.getNcm());
         assertEquals(0, novo.getOrigem());
@@ -242,7 +242,7 @@ class ProdutoServiceTest {
 
     @Test
     void origemEUnidadeForaDoPadraoSaoRecusadas() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produto.setOrigem(9);
         assertThrows(IllegalArgumentException.class, () -> produtoService.cadastrar(produto));
         produto.setOrigem(8);
@@ -251,30 +251,30 @@ class ProdutoServiceTest {
     }
 
     private static Produto gravado(boolean ativo) {
-        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("89.90"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produto.setId(1);
-        produto.setEstoqueMinimo(50);
+        produto.setEstoqueMinimo(java.math.BigDecimal.valueOf(50));
         produto.setAtivo(ativo);
         return produto;
     }
 
     @Test
     void edicaoSomaSoADiferencaDaQuantidade() {
-        Produto gravado = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 8); // vendeu 2 com a tela aberta
+        Produto gravado = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, java.math.BigDecimal.valueOf(8)); // vendeu 2 com a tela aberta
         gravado.setId(1);
-        gravado.setEstoqueMinimo(1);
+        gravado.setEstoqueMinimo(java.math.BigDecimal.valueOf(1));
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(gravado));
-        when(produtoRepository.movimentarEstoque(eq(1), eq(5), any())).thenReturn(1);
-        Produto edicao = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 15);
+        when(produtoRepository.movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(5)), any())).thenReturn(1);
+        Produto edicao = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, java.math.BigDecimal.valueOf(15));
         edicao.setId(1);
-        edicao.setQuantidadeAnterior(10);
+        edicao.setQuantidadeAnterior(java.math.BigDecimal.valueOf(10));
 
         produtoService.atualizar(edicao);
-        verify(produtoRepository).movimentarEstoque(eq(1), eq(5), any());
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(5)), any());
 
-        edicao.setQuantidadeEstoque(10);
+        edicao.setQuantidadeEstoque(java.math.BigDecimal.valueOf(10));
         produtoService.atualizar(edicao);
-        verify(produtoRepository, never()).movimentarEstoque(eq(1), eq(0), any());
+        verify(produtoRepository, never()).movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(0)), any());
     }
 
     @Test

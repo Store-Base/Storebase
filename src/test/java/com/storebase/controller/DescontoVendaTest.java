@@ -44,12 +44,12 @@ class DescontoVendaTest extends ApiTestBase {
     @BeforeEach
     void mouseComLimite() {
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(mouse()));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
         when(categoriaRepository.buscarLimites()).thenReturn(Map.of("Periféricos", new BigDecimal("10")));
     }
 
     private static Produto mouse() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), "Periféricos", 50);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), "Periféricos", BigDecimal.valueOf(50));
         produto.setId(1);
         return produto;
     }
@@ -67,7 +67,7 @@ class DescontoVendaTest extends ApiTestBase {
 
     /** Orcamento 5: 3 mouses com R$ 10 de desconto em cada um. */
     private Orcamento gravado() {
-        ItemOrcamento item = new ItemOrcamento(5, mouse(), 3, dec("100"));
+        ItemOrcamento item = new ItemOrcamento(5, mouse(), BigDecimal.valueOf(3), dec("100"));
         item.setDescontoUnitario(dec("10"));
         Orcamento orcamento = new Orcamento(2, 1, "Maria", "N/A");
         orcamento.setId(5);
@@ -143,7 +143,7 @@ class DescontoVendaTest extends ApiTestBase {
     @Test
     void removerOItemTiraODescontoDele() throws Exception {
         Orcamento orcamento = gravado();
-        ItemOrcamento cabo = new ItemOrcamento(5, new Produto("Cabo", "CB-1", dec("20"), dec("5"), null, 9), 1, dec("20"));
+        ItemOrcamento cabo = new ItemOrcamento(5, new Produto("Cabo", "CB-1", dec("20"), dec("5"), null, BigDecimal.valueOf(9)), BigDecimal.valueOf(1), dec("20"));
         cabo.getProduto().setId(2);
         Orcamento depois = new Orcamento(2, 1, "Maria", "N/A");
         depois.setId(5);

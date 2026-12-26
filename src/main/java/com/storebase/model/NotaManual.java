@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -10,7 +11,7 @@ public final class NotaManual {
     private NotaManual() {
     }
 
-    public record Item(Integer produtoId, int quantidade, BigDecimal precoUnitario) {
+    public record Item(Integer produtoId, @Qtd BigDecimal quantidade, BigDecimal precoUnitario) {
     }
 
     /**

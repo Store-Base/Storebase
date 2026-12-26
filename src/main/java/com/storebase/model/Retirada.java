@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -9,10 +11,10 @@ public final class Retirada {
     private Retirada() {}
 
     /** @param pendente o que ainda esta reservado na loja */
-    public record Saldo(int produtoId, String nome, int vendida, int devolvida, int retirada, int pendente) {
+    public record Saldo(int produtoId, String nome, BigDecimal vendida, BigDecimal devolvida, BigDecimal retirada, BigDecimal pendente) {
     }
 
-    public record Item(int produtoId, String nome, int quantidade) {
+    public record Item(int produtoId, String nome, @Qtd BigDecimal quantidade) {
     }
 
     public record Registro(int id, LocalDateTime data, String funcionario, String retiradoPor, String observacao,
@@ -23,7 +25,7 @@ public final class Retirada {
     public record Situacao(int vendaId, boolean marcada, List<Saldo> itens, List<Registro> retiradas) {
     }
 
-    public record Aberta(int vendaId, String cliente, LocalDateTime data, int vendida, int pendente) {
+    public record Aberta(int vendaId, String cliente, LocalDateTime data, BigDecimal vendida, BigDecimal pendente) {
     }
 
     public record Pedido(String retiradoPor, String observacao, List<Item> itens) {

@@ -9,10 +9,10 @@ public class ItemVenda {
     /** Quando entrou no carrinho: o preco por horario e o daquele momento. Nao e gravado. */
     @com.fasterxml.jackson.annotation.JsonIgnore
     private java.time.LocalDateTime incluidoEm;
-    private int quantidade;
+    private BigDecimal quantidade = BigDecimal.ZERO;
     private BigDecimal subtotal = Dinheiro.ZERO;
     private BigDecimal descontoUnitario = Dinheiro.ZERO;
-    private int quantidadeDevolvida;
+    private BigDecimal quantidadeDevolvida = BigDecimal.ZERO;
     private BigDecimal valorDevolvido = Dinheiro.ZERO;
     private String cfop;
     private String cst;
@@ -23,7 +23,7 @@ public class ItemVenda {
 
     public ItemVenda() {}
 
-    public ItemVenda(Produto produto, int quantidade) {
+    public ItemVenda(Produto produto, BigDecimal quantidade) {
         this.produto = produto;
         this.quantidade = quantidade;
         this.subtotal = Dinheiro.vezes(produto.getPrecoVenda(), quantidade);
@@ -36,8 +36,8 @@ public class ItemVenda {
     public Produto getProduto() { return produto; }
     public void setProduto(Produto produto) { this.produto = produto; }
 
-    public int getQuantidade() { return quantidade; }
-    public void setQuantidade(int quantidade) { this.quantidade = quantidade; }
+    public BigDecimal getQuantidade() { return quantidade; }
+    public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
 
     /** Preco vezes quantidade, sem tirar o desconto do item. */
     public BigDecimal getSubtotal() { return subtotal; }
@@ -47,8 +47,8 @@ public class ItemVenda {
     public BigDecimal getDescontoUnitario() { return descontoUnitario; }
     public void setDescontoUnitario(BigDecimal descontoUnitario) { this.descontoUnitario = Dinheiro.aceitar(descontoUnitario); }
 
-    public int getQuantidadeDevolvida() { return quantidadeDevolvida; }
-    public void setQuantidadeDevolvida(int quantidadeDevolvida) { this.quantidadeDevolvida = quantidadeDevolvida; }
+    public BigDecimal getQuantidadeDevolvida() { return quantidadeDevolvida; }
+    public void setQuantidadeDevolvida(BigDecimal quantidadeDevolvida) { this.quantidadeDevolvida = quantidadeDevolvida; }
 
     public BigDecimal getValorDevolvido() { return valorDevolvido; }
     public void setValorDevolvido(BigDecimal valorDevolvido) { this.valorDevolvido = Dinheiro.aceitar(valorDevolvido); }
@@ -69,7 +69,7 @@ public class ItemVenda {
     public String getNomeProduto() { return produto != null ? produto.getNome() : null; }
 
     public BigDecimal getPrecoUnitario() {
-        return quantidade != 0 ? Dinheiro.dividir(subtotal, quantidade) : Dinheiro.ZERO;
+        return quantidade.signum() != 0 ? Dinheiro.dividir(subtotal, quantidade) : Dinheiro.ZERO;
     }
 
     @Override

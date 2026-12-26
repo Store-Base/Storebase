@@ -1,5 +1,8 @@
 package com.storebase.service;
 
+import com.storebase.util.Qtd;
+import com.storebase.util.Quantidade;
+import java.math.BigDecimal;
 import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Produto;
 import com.storebase.repository.InventarioRepository;
@@ -35,7 +38,7 @@ public class InventarioService {
     public record Abertura(String categoria, String observacao) {
     }
 
-    public record Contagem(Integer produtoId, Integer quantidade, boolean somar) {
+    public record Contagem(Integer produtoId, @Qtd BigDecimal quantidade, boolean somar) {
     }
 
     public record Detalhe(Inventario inventario, List<InventarioRepository.Item> itens,
@@ -65,8 +68,9 @@ public class InventarioService {
     @Transactional
     public void contar(int id, Contagem contagem) {
         Inventario inventario = buscarAberto(id);
-        if (contagem.produtoId() == null || contagem.quantidade() == null || contagem.quantidade() < 0
-                || contagem.quantidade() > 1_000_000 || (contagem.somar() && contagem.quantidade() == 0)) {
+        if (contagem.produtoId() == null || contagem.quantidade() == null || contagem.quantidade().signum() < 0
+                || contagem.quantidade().compareTo(Quantidade.de(1_000_000)) > 0
+                || (contagem.somar() && contagem.quantidade().signum() == 0)) {
             throw new IllegalArgumentException("Informe o produto e a quantidade contada.");
         }
         Produto produto = produtoService.buscarAtivoPorId(contagem.produtoId());
@@ -100,8 +104,8 @@ public class InventarioService {
         // Sempre na ordem do id, como na transferencia, para duas operacoes nao travarem uma a outra.
         for (InventarioRepository.Item item : itens.stream()
                 .sorted(java.util.Comparator.comparingInt(InventarioRepository.Item::produtoId)).toList()) {
-            int diferenca = item.contado() - item.sistema();
-            if (diferenca == 0) {
+            BigDecimal diferenca = item.contado().subtract(item.sistema());
+            if (diferenca.signum() == 0) {
                 continue;
             }
             if (produtoRepository.movimentarEstoque(item.produtoId(), diferenca,

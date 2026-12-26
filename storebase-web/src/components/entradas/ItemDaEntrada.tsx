@@ -56,10 +56,7 @@ export function ItemDaEntrada({ item, erros, categorias, fornecedor, aoMudar, ao
       <div className="grid items-start gap-3 sm:grid-cols-3">
         <Campo
           rotulo="Unidades que entram"
-          type="number"
-          min={1}
-          step={1}
-          inputMode="numeric"
+          inputMode="decimal"
           required
           value={item.quantidade}
           erro={erros.quantidade}

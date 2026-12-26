@@ -50,7 +50,7 @@ class TributosVendaTest extends ApiTestBase {
         when(configuracaoTributariaRepository.inicioCobranca()).thenReturn(Optional.of(LocalDate.now().plusDays(1)));
         produto(1, 50, "12345678");
         produto(2, 100, null);
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
         Cliente cliente = new Cliente();
         cliente.setId(5);
         cliente.setUf("SP");
@@ -107,7 +107,7 @@ class TributosVendaTest extends ApiTestBase {
         orcamento.setFormaPagamento("PIX");
         orcamento.setParcelas(1);
         orcamento.setTaxaJuros(dec("0.0"));
-        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(3, produto, 1, dec("200")))));
+        orcamento.setItens(new ArrayList<>(List.of(new ItemOrcamento(3, produto, BigDecimal.valueOf(1), dec("200")))));
         when(orcamentoRepository.buscarPorId(3)).thenReturn(Optional.of(orcamento));
 
         mvc.perform(post("/orcamentos/3/converter?entrega=true").header(AUTHORIZATION, token("VENDEDOR")))
@@ -176,7 +176,7 @@ class TributosVendaTest extends ApiTestBase {
     }
 
     private void produto(int id, double preco, String ncm) {
-        Produto produto = new Produto("Produto " + id, "REF-" + id, dec(preco), dec("1"), "Teste", 10);
+        Produto produto = new Produto("Produto " + id, "REF-" + id, dec(preco), dec("1"), "Teste", BigDecimal.valueOf(10));
         produto.setId(id);
         produto.setNcm(ncm);
         when(produtoRepository.buscarPorId(id)).thenReturn(Optional.of(produto));

@@ -46,7 +46,7 @@ class DescontoServiceTest {
     }
 
     private static Item item(String categoria, int quantidade, double preco, double desconto) {
-        return new Item("Produto de " + categoria, categoria, quantidade, dec(preco), dec(desconto));
+        return new Item("Produto de " + categoria, categoria, BigDecimal.valueOf(quantidade), dec(preco), dec(desconto));
     }
 
     private String erro(double desconto, Item... itens) {

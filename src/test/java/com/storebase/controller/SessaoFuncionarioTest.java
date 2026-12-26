@@ -153,10 +153,10 @@ class SessaoFuncionarioTest extends ApiTestBase {
 
     @Test
     void vendaEOrcamentoSaemNoNomeDeQuemEntrou() throws Exception {
-        Produto mouse = new Produto("Mouse", "M-1", dec("10"), dec("5"), "", 9);
+        Produto mouse = new Produto("Mouse", "M-1", dec("10"), dec("5"), "", java.math.BigDecimal.valueOf(9));
         mouse.setId(3);
         when(produtoRepository.buscarPorId(3)).thenReturn(Optional.of(mouse));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
 
         mvc.perform(post("/vendas").header(AUTHORIZATION, token(ana)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"funcionarioId\":99,\"formaPagamento\":\"PIX\","

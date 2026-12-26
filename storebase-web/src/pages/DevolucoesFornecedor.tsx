@@ -34,6 +34,7 @@ import {
   formatarDataHora,
   formatarMoeda,
 } from '../utils/formatadores'
+import { formatarQuantidade, lerQuantidade } from '../utils/quantidade'
 
 /** O passo fica no endereço: ?nova escolhe a entrada, e ?entrada=12 abre a devolução dela. */
 export function DevolucoesFornecedor() {
@@ -178,12 +179,12 @@ function ItensADevolver({
   const [salvando, setSalvando] = useState(false)
 
   const escolhidos = disponivel.itens.map((item) => {
-    const quantidade = Number(quantidades[item.itemEntradaId] ?? 0)
+    const quantidade = lerQuantidade(quantidades[item.itemEntradaId] || 0)
     return { item, quantidade }
   })
   const invalido = escolhidos.some(
     ({ item, quantidade }) =>
-      !Number.isInteger(quantidade) || quantidade < 0 || quantidade > restante(item),
+      !(quantidade >= 0) || quantidade > restante(item),
   )
   const pedidos = escolhidos.filter(({ quantidade }) => quantidade > 0)
   // Estimativa: o servidor é quem calcula o valor, pelo custo da entrada.
@@ -227,10 +228,10 @@ function ItensADevolver({
       numerica: true,
       celula: ({ item }) => (
         <>
-          {item.quantidade}
+          {formatarQuantidade(item.quantidade)}
           {item.quantidadeDevolvida > 0 && (
             <span className="block text-xs text-texto-suave">
-              {item.quantidadeDevolvida} já devolvidos
+              {formatarQuantidade(item.quantidadeDevolvida)} já devolvidos
             </span>
           )}
         </>
@@ -247,13 +248,10 @@ function ItensADevolver({
             <Campo
               rotulo="Quantidade"
               aria-label={`Quantidade a devolver: ${item.nome}`}
-              type="number"
-              min={0}
-              max={restante(item)}
-              step={1}
+              type="text" inputMode="decimal"
               placeholder="0"
               value={quantidades[item.itemEntradaId] ?? ''}
-              erro={quantidade > restante(item) ? `No máximo ${restante(item)}.` : undefined}
+              erro={quantidade > restante(item) ? `No máximo ${formatarQuantidade(restante(item))}.` : undefined}
               onChange={(evento) =>
                 setQuantidades({ ...quantidades, [item.itemEntradaId]: evento.target.value })
               }
