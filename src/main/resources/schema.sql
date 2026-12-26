@@ -2186,3 +2186,175 @@ ALTER TABLE configuracao_atendimento ADD COLUMN IF NOT EXISTS mensagem_cobranca 
     DEFAULT 'Olá, {cliente}! Lembrando da conta {numero}, no valor de {total}, com vencimento em {vencimento}. {empresa}';
 ALTER TABLE configuracao_atendimento ADD COLUMN IF NOT EXISTS mensagem_pedido VARCHAR(1000) NOT NULL
     DEFAULT 'Olá, {fornecedor}! Segue o pedido de compra {numero}, no valor de {total}. {empresa}';
+
+-- M150 feature/central-de-avisos: o que precisa de atencao, para quem e por qual canal. O aviso de uma situacao some
+-- quando ela acaba; os de acontecimento ficam.
+CREATE TABLE IF NOT EXISTS central_aviso (
+    tipo VARCHAR(30) PRIMARY KEY,
+    ligado BOOLEAN NOT NULL DEFAULT TRUE,
+    telegram BOOLEAN NOT NULL DEFAULT FALSE,
+    email BOOLEAN NOT NULL DEFAULT FALSE,
+    hora INT NOT NULL DEFAULT 8 CHECK (hora BETWEEN 0 AND 23),
+    destinatarios VARCHAR(500) NOT NULL DEFAULT '',
+    emails VARCHAR(500) NOT NULL DEFAULT '',
+    enviado_em DATE
+);
+CREATE TABLE IF NOT EXISTS aviso (
+    id SERIAL PRIMARY KEY,
+    tipo VARCHAR(30) NOT NULL,
+    chave VARCHAR(80) NOT NULL,
+    titulo VARCHAR(200) NOT NULL,
+    texto VARCHAR(500),
+    caminho VARCHAR(80) NOT NULL,
+    tela VARCHAR(40),
+    usuarios VARCHAR(500) NOT NULL DEFAULT '',
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    enviado BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE (tipo, chave)
+);
+CREATE TABLE IF NOT EXISTS aviso_leitura (
+    aviso_id INT NOT NULL REFERENCES aviso(id) ON DELETE CASCADE,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    PRIMARY KEY (aviso_id, usuario_id)
+);
+
+-- M151 feature/automacoes: regras se/entao. So avisam, criam tarefa ou preparam pedido de compra. O registro de cada
+-- vez que uma regra agiu fica na execucao; ativa enquanto a situacao continua, para nao repetir.
+CREATE TABLE IF NOT EXISTS automacao (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    evento VARCHAR(30) NOT NULL,
+    acao VARCHAR(20) NOT NULL CHECK (acao IN ('AVISAR', 'TAREFA', 'PEDIDO_COMPRA')),
+    dias INT NOT NULL DEFAULT 0 CHECK (dias BETWEEN 0 AND 730),
+    valor NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (valor >= 0),
+    categoria VARCHAR(100),
+    responsavel_id INT REFERENCES usuario(id),
+    ligada BOOLEAN NOT NULL DEFAULT FALSE,
+    ligada_em TIMESTAMP,
+    criada_por INT NOT NULL REFERENCES usuario(id)
+);
+CREATE TABLE IF NOT EXISTS automacao_execucao (
+    id SERIAL PRIMARY KEY,
+    automacao_id INT NOT NULL REFERENCES automacao(id) ON DELETE CASCADE,
+    chave VARCHAR(80) NOT NULL,
+    descricao VARCHAR(300) NOT NULL,
+    resultado VARCHAR(300) NOT NULL,
+    sucesso BOOLEAN NOT NULL,
+    quando TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    ativa BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_automacao_execucao ON automacao_execucao (automacao_id, chave) WHERE ativa;
+
+-- M152 feature/tarefas-repetidas: a tarefa nasce na Agenda e no Quadro, alguns dias antes. gerada_ate e o ultimo dia
+-- ja criado.
+CREATE TABLE IF NOT EXISTS tarefa_repetida (
+    id SERIAL PRIMARY KEY,
+    titulo VARCHAR(120) NOT NULL,
+    descricao VARCHAR(1000),
+    responsavel_id INT NOT NULL REFERENCES usuario(id),
+    periodo VARCHAR(10) NOT NULL CHECK (periodo IN ('DIARIA', 'SEMANAL', 'MENSAL', 'ANUAL')),
+    inicio DATE NOT NULL,
+    fim DATE,
+    hora TIME,
+    antecedencia INT NOT NULL DEFAULT 0 CHECK (antecedencia BETWEEN 0 AND 60),
+    dia_util BOOLEAN NOT NULL DEFAULT FALSE,
+    ligada BOOLEAN NOT NULL DEFAULT TRUE,
+    gerada_ate DATE,
+    criada_por INT NOT NULL REFERENCES usuario(id)
+);
+
+-- M153 feature/relatorio-agendado: relatorios gravados sozinhos numa pasta do computador, e o pacote do contador
+-- depois do fechamento do mes.
+CREATE TABLE IF NOT EXISTS relatorio_agendado (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    relatorio VARCHAR(30) NOT NULL,
+    formato VARCHAR(10) NOT NULL CHECK (formato IN ('PDF', 'PLANILHA')),
+    pasta VARCHAR(500) NOT NULL,
+    frequencia VARCHAR(10) NOT NULL CHECK (frequencia IN ('DIARIO', 'SEMANAL', 'MENSAL')),
+    dia INT NOT NULL DEFAULT 1,
+    hora INT NOT NULL DEFAULT 8 CHECK (hora BETWEEN 0 AND 23),
+    nomes BOOLEAN NOT NULL DEFAULT FALSE,
+    ligado BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    ultimo_envio DATE,
+    ultimo_arquivo VARCHAR(600),
+    ultimo_erro VARCHAR(500)
+);
+CREATE TABLE IF NOT EXISTS configuracao_pasta_contador (
+    id INT PRIMARY KEY,
+    ligado BOOLEAN NOT NULL,
+    pasta VARCHAR(500) NOT NULL,
+    dia INT NOT NULL CHECK (dia BETWEEN 1 AND 28),
+    nomes BOOLEAN NOT NULL,
+    xml BOOLEAN NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    ultimo_mes VARCHAR(7),
+    ultimo_arquivo VARCHAR(600),
+    ultimo_erro VARCHAR(500)
+);
+
+-- M154 feature/contas-de-consumo: agua, luz, telefone e afins, com o consumo de cada mes. A leitura aponta a conta a
+-- pagar dela, e o valor nao e lancado duas vezes.
+CREATE TABLE IF NOT EXISTS consumo_conta (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    unidade VARCHAR(10) NOT NULL DEFAULT '',
+    limite_valor NUMERIC(12,2) CHECK (limite_valor > 0),
+    limite_consumo NUMERIC(12,3) CHECK (limite_consumo > 0),
+    ativa BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE IF NOT EXISTS consumo_leitura (
+    id SERIAL PRIMARY KEY,
+    consumo_id INT NOT NULL REFERENCES consumo_conta(id),
+    competencia DATE NOT NULL,
+    valor NUMERIC(12,2) NOT NULL CHECK (valor >= 0),
+    consumo NUMERIC(12,3) CHECK (consumo >= 0),
+    conta_pagar_id INT UNIQUE REFERENCES conta_pagar(id),
+    observacao VARCHAR(200),
+    UNIQUE (consumo_id, competencia)
+);
+
+-- M155 feature/marcos-do-negocio: metas de historia da empresa. Avisa uma vez e fica no historico.
+CREATE TABLE IF NOT EXISTS marco (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    tipo VARCHAR(30) NOT NULL CHECK (tipo IN ('VENDAS_VALOR', 'VENDAS_QUANTIDADE', 'CLIENTES', 'DATA')),
+    alvo NUMERIC(14,2),
+    data DATE,
+    atingido_em DATE
+);
+
+-- M156 feature/datas-comerciais: datas do comercio, com o que preparar. regra diz como achar o dia de cada ano.
+CREATE TABLE IF NOT EXISTS data_comercial (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    regra VARCHAR(20) NOT NULL CHECK (regra IN ('FIXA', 'MAES', 'PAIS', 'PASCOA', 'BLACK_FRIDAY')),
+    dia INT,
+    mes INT,
+    antecedencia INT NOT NULL DEFAULT 30 CHECK (antecedencia BETWEEN 0 AND 180),
+    janela INT NOT NULL DEFAULT 15 CHECK (janela BETWEEN 1 AND 90),
+    checklist VARCHAR(1000) NOT NULL DEFAULT '',
+    ligada BOOLEAN NOT NULL DEFAULT TRUE,
+    responsavel_id INT REFERENCES usuario(id),
+    UNIQUE (nome)
+);
+CREATE TABLE IF NOT EXISTS data_comercial_preparo (
+    data_id INT NOT NULL REFERENCES data_comercial(id) ON DELETE CASCADE,
+    ano INT NOT NULL,
+    tarefa_id INT REFERENCES tarefa(id) ON DELETE SET NULL,
+    PRIMARY KEY (data_id, ano)
+);
+-- As prontas nascem desligadas: cada empresa escolhe as que interessam.
+INSERT INTO data_comercial (nome, regra, dia, mes, checklist, ligada)
+SELECT v.nome, v.regra, v.dia, v.mes, v.checklist, FALSE FROM (VALUES
+    ('Dia do Consumidor', 'FIXA', 15, 3, 'Escolher as ofertas' || chr(10) || 'Divulgar'),
+    ('Páscoa', 'PASCOA', NULL::int, NULL::int, 'Comprar os produtos' || chr(10) || 'Montar a vitrine' || chr(10) || 'Divulgar'),
+    ('Dia das Mães', 'MAES', NULL, NULL, 'Comprar os produtos' || chr(10) || 'Montar a vitrine' || chr(10) || 'Divulgar'),
+    ('Dia dos Namorados', 'FIXA', 12, 6, 'Comprar os produtos' || chr(10) || 'Montar a vitrine' || chr(10) || 'Divulgar'),
+    ('Dia dos Pais', 'PAIS', NULL, NULL, 'Comprar os produtos' || chr(10) || 'Montar a vitrine' || chr(10) || 'Divulgar'),
+    ('Dia das Crianças', 'FIXA', 12, 10, 'Comprar os produtos' || chr(10) || 'Montar a vitrine' || chr(10) || 'Divulgar'),
+    ('Black Friday', 'BLACK_FRIDAY', NULL, NULL, 'Definir os descontos' || chr(10) || 'Conferir o estoque' || chr(10) || 'Divulgar'),
+    ('Natal', 'FIXA', 25, 12, 'Comprar os produtos' || chr(10) || 'Montar a vitrine' || chr(10) || 'Divulgar')
+) AS v(nome, regra, dia, mes, checklist)
+WHERE NOT EXISTS (SELECT 1 FROM data_comercial);

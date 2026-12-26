@@ -1,6 +1,8 @@
 package com.storebase.controller;
 
+import com.storebase.model.Agendados.PastaContador;
 import com.storebase.security.Acesso;
+import com.storebase.service.AgendadosService;
 import com.storebase.service.ContatoService;
 import com.storebase.service.PacoteContadorService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,6 +29,9 @@ public class ExportacaoController {
 
     @Autowired
     private PacoteContadorService pacote;
+
+    @Autowired
+    private AgendadosService agendados;
 
     @GetMapping("/contatos/cliente/{id}")
     @PreAuthorize(Acesso.CLIENTES)
@@ -56,6 +62,19 @@ public class ExportacaoController {
     public ResponseEntity<byte[]> pacote(@RequestBody PacoteContadorService.Pedido pedido, Authentication usuario) {
         return arquivo(pacote.montar(pedido, Integer.parseInt(usuario.getName())), "application/zip",
                 "contador.zip");
+    }
+
+    @GetMapping("/pacote-contador/pasta")
+    @PreAuthorize(Acesso.PACOTE_CONTADOR)
+    public PastaContador pasta() {
+        return agendados.pastaContador();
+    }
+
+    /** Quem grava no disco e o servidor: escolher a pasta e so do administrador. */
+    @PutMapping("/pacote-contador/pasta")
+    @PreAuthorize(Acesso.ADMINISTRADOR)
+    public void salvarPasta(@RequestBody PastaContador pasta) {
+        agendados.salvarPastaContador(pasta);
     }
 
     private static ResponseEntity<byte[]> vcard(String texto) {

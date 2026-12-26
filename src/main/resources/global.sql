@@ -225,3 +225,10 @@ CREATE TABLE IF NOT EXISTS preferencia_usuario (
     usuario_id INT PRIMARY KEY REFERENCES usuario(id),
     conteudo VARCHAR(1000) NOT NULL
 );
+
+-- M157 feature/resumo-do-dia: quem desligou o resumo da primeira entrada, e o ultimo dia em que foi visto.
+CREATE TABLE IF NOT EXISTS resumo_dia (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id),
+    desligado BOOLEAN NOT NULL DEFAULT FALSE,
+    visto DATE
+);

@@ -144,6 +144,19 @@ public class AvisoEstoqueService {
         avisoRepository.registrarEnvio(agora.toLocalDate());
     }
 
+    /** Um aviso da central. Sem servidor de e-mail ou com falha, so fica no registro do servidor. */
+    public void enviarAviso(String destinatarios, String assunto, String texto) {
+        List<String> enderecos = separar(destinatarios);
+        if (!servidorConfigurado() || enderecos.isEmpty()) {
+            return;
+        }
+        try {
+            enviar(enderecos, assunto, texto);
+        } catch (MailException e) {
+            log.warn("Falha ao enviar o aviso por e-mail: {}", e.getMessage());
+        }
+    }
+
     private boolean servidorConfigurado() {
         return !servidor.isBlank() && carteiro.getIfAvailable() != null;
     }

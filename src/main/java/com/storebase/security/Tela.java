@@ -96,6 +96,11 @@ public enum Tela {
     API(null),
     PLANILHAS(null),
     COBRANCAS_STRIPE(null),
+    AVISOS(null),
+    AUTOMACOES(null),
+    CONTAS_CONSUMO(null),
+    MARCOS(null),
+    DATAS_COMERCIAIS(null),
     LIXEIRA(null);
 
     private final String cargoSugerido;

@@ -32,7 +32,9 @@ public class ExportarEmpresaService {
             "configuracao_telegram", "chave_api", "acesso_api", "integracao_notion", "tarefa_notion",
             "tarefa_google", "configuracao_stripe", "planilha_google", "configuracao_nfce", "autorizador",
             "autorizacao", "configuracao_autorizacao", "ncm", "feriado_nacional", "banco", "preferencia_usuario",
-            "recente");
+            "recente",
+            "resumo_dia", "aviso", "aviso_leitura", "automacao_execucao", "configuracao_pasta_contador",
+            "relatorio_agendado", "data_comercial_preparo");
 
     static {
         String[] tabelas = {
@@ -62,7 +64,9 @@ public class ExportarEmpresaService {
                 "operadora_cartao", "taxa_cartao", "venda_cartao", "recebivel_cartao", "imagem_bandeira",
                 "cartao_empresa", "compra_cartao", "parcela_cartao", "boleto", "configuracao_boleto", "remessa_cnab",
                 "configuracao_equilibrio", "grupo_centro", "centro_custo", "rateio_centro", "prazo_fornecedor",
-                "parametro_fiscal", "faixa_simples", "novidade_fiscal", "tabela_preco_uf", "tabela_preco_uf_item"};
+                "parametro_fiscal", "faixa_simples", "novidade_fiscal", "tabela_preco_uf", "tabela_preco_uf_item",
+                "central_aviso", "automacao", "tarefa_repetida", "consumo_conta", "consumo_leitura", "marco",
+                "data_comercial"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
