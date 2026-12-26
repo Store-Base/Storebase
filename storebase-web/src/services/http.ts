@@ -62,7 +62,32 @@ http.interceptors.request.use((config) => {
   return config
 })
 
-http.interceptors.response.use(undefined, (erro: unknown) => {
+/** O servidor avisa no cabeçalho quando o que se acabou de fazer pode ser desfeito. */
+function oferecerDesfazer(id: string) {
+  toast('Dá para desfazer por 10 minutos.', {
+    id: 'desfazer',
+    duration: 12000,
+    action: {
+      label: 'Desfazer',
+      onClick: () => {
+        http.post(`/desfazer/${id}`).then(
+          () => {
+            toast.success('Desfeito. Atualizando a tela...')
+            setTimeout(() => window.location.reload(), 900)
+          },
+          () => {},
+        )
+      },
+    },
+  })
+}
+
+http.interceptors.response.use((resposta) => {
+  const desfazer: unknown = resposta.headers['x-desfazer']
+  // Depois do aviso de sucesso da tela, para o botão ficar por cima dele.
+  if (typeof desfazer === 'string' && desfazer) setTimeout(() => oferecerDesfazer(desfazer), 150)
+  return resposta
+}, (erro: unknown) => {
   if (axios.isCancel(erro) || !axios.isAxiosError<Partial<ErroApi>>(erro)) {
     return Promise.reject(erro)
   }

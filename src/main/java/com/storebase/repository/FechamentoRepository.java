@@ -57,7 +57,7 @@ public class FechamentoRepository {
     }
 
     private static final String LINHAS = """
-            SELECT 'V' || id, 'Venda ' || lpad(id::text, 6, '0'), valor_total,
+            SELECT 'V' || id, 'Pedido de venda ' || lpad(id::text, 6, '0'), valor_total,
                    CASE WHEN cancelada_em IS NULL THEN 'Ativa' ELSE 'Cancelada' END, plano_conta_id::text,
                    data::date AS dia FROM pedido
             UNION ALL

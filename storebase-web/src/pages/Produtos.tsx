@@ -1,3 +1,5 @@
+import { BotaoHistorico } from '../components/historico/BotaoHistorico'
+import { useRecente } from '../hooks/useRecente'
 import { History, Package, Pencil, Plus, Power, RotateCcw, Shapes, Tag } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -42,6 +44,7 @@ export function Produtos() {
   const buscaPedida = useParametro('busca')
   /** Produto em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Produto | 'novo'>()
+  useRecente('PRODUTO', typeof formulario === 'object' ? formulario.id : null)
   const [historico, setHistorico] = useState<Produto>()
   const [variacoes, setVariacoes] = useState<Produto>()
   const [aConfirmar, setAConfirmar] = useState<Produto>()
@@ -138,6 +141,7 @@ export function Produtos() {
             alvo={produto.nome}
             onClick={() => setHistorico(produto)}
           />
+          <BotaoHistorico tipo="PRODUTO" id={produto.id} nome={produto.nome} icone />
           {produto.ativo && (
             <BotaoIcone
               icone={Pencil}

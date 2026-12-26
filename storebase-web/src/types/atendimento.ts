@@ -29,6 +29,8 @@ export interface ConfiguracaoAtendimento {
   mensagemOrcamento: string
   mensagemVenda: string
   mensagemOrdem: string
+  mensagemCobranca: string
+  mensagemPedido: string
 }
 
 /** O trecho do endereço de /envios. */

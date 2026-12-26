@@ -6,7 +6,8 @@ import { useAtalhos } from '../../hooks/useAtalhos'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useConsulta } from '../../hooks/useConsulta'
 import { buscarGeral } from '../../services/atendimento'
-import type { Achado, TipoAchado } from '../../types'
+import { listarRecentes } from '../../services/recentes'
+import type { Achado, Recente, TipoAchado, TipoRegistro } from '../../types'
 import { combinaComBusca } from '../../utils/busca'
 import { formatarCodigo } from '../../utils/formatadores'
 import { Campo, Modal } from '../ui'
@@ -23,6 +24,17 @@ const GRUPOS: Record<TipoAchado, { titulo: string; destino: (achado: Achado) => 
   VENDA: { titulo: 'Vendas', destino: ({ id }) => `/vendas?abrir=${id}` },
   ORCAMENTO: { titulo: 'Orçamentos', destino: ({ id }) => `/orcamentos?busca=${formatarCodigo(id)}` },
   ORDEM: { titulo: 'Ordens de serviço', destino: ({ id }) => `/ordens-servico?abrir=${id}` },
+}
+
+/** Para onde leva cada um dos abertos por último. O produto abre direto no cadastro. */
+const RECENTES: Record<TipoRegistro, { nome: string; destino: (recente: Recente) => string }> = {
+  PRODUTO: { nome: 'Produto', destino: ({ id }) => `/produtos?editar=${id}` },
+  CLIENTE: { nome: 'Cliente', destino: ({ id }) => `/clientes/ficha?cliente=${id}` },
+  FORNECEDOR: { nome: 'Fornecedor', destino: ({ titulo }) => `/fornecedores?busca=${encodeURIComponent(titulo)}` },
+  VENDA: { nome: 'Pedido de venda', destino: ({ id }) => `/vendas?abrir=${id}` },
+  ORCAMENTO: { nome: 'Orçamento', destino: ({ id }) => `/orcamentos?busca=${formatarCodigo(id)}` },
+  ORDEM: { nome: 'Ordem de serviço', destino: ({ id }) => `/ordens-servico?abrir=${id}` },
+  PEDIDO_COMPRA: { nome: 'Pedido de compra', destino: ({ id }) => `/pedidos-compra?abrir=${id}` },
 }
 
 const ITEM = 'w-full rounded-md px-3 py-2 text-left text-sm hover:bg-realce'
@@ -72,6 +84,7 @@ function Janela({ aoFechar }: { aoFechar: () => void }) {
   )
   const { dados, carregando } = useConsulta(consultar)
   const achados = termo === procurado ? (dados ?? []) : []
+  const recentes = useConsulta(listarRecentes).dados ?? []
   const caminhos = termo ? telas.filter((tela) => !tela.oculta && combinaComBusca(termo, -1, [tela.titulo])) : []
 
   function ir(destino: string) {
@@ -90,6 +103,22 @@ function Janela({ aoFechar }: { aoFechar: () => void }) {
         onChange={(evento) => setTexto(evento.target.value)}
       />
       <div className="mt-3 flex max-h-[55dvh] flex-col gap-3 overflow-y-auto">
+        {!termo && recentes.length > 0 && (
+          <section aria-label="Abertos por último">
+            <h3 className="text-xs font-semibold text-texto-suave uppercase">Abertos por último</h3>
+            <ul>
+              {recentes.map((recente) => (
+                <li key={`${recente.tipo}-${recente.id}`}>
+                  <button type="button" className={ITEM} onClick={() => ir(RECENTES[recente.tipo].destino(recente))}>
+                    <span className="text-texto-suave">{RECENTES[recente.tipo].nome}</span>{' '}
+                    <span className="font-medium">{recente.titulo}</span>
+                    {recente.detalhe && <span className="text-texto-suave"> · {recente.detalhe}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {Object.entries(GRUPOS).map(([tipo, { titulo, destino }]) => {
           const doTipo = achados.filter((achado) => achado.tipo === tipo)
           if (doTipo.length === 0) return null

@@ -6,6 +6,7 @@ import { listarFuncionarios } from '../services/funcionarios'
 import { ConfiguracaoFeriados } from '../components/configuracoes/ConfiguracaoFeriados'
 import { ConfiguracaoIntegracoes } from '../components/configuracoes/ConfiguracaoIntegracoes'
 import { ConfiguracaoTelegram } from '../components/configuracoes/ConfiguracaoTelegram'
+import { HistoricoConfiguracoes } from '../components/configuracoes/HistoricoConfiguracoes'
 import { ConfiguracaoAparencia } from '../components/configuracoes/ConfiguracaoAparencia'
 import { ConfiguracaoBackup } from '../components/configuracoes/ConfiguracaoBackup'
 import { ConfiguracaoPreferencias } from '../components/configuracoes/ConfiguracaoPreferencias'
@@ -113,7 +114,7 @@ const BLOCOS: Bloco[] = [
     id: 'aparencia',
     aba: 'geral',
     titulo: 'Cor e logo desta empresa',
-    campos: ['Cor do menu e dos botões', 'Logo no alto do menu'],
+    campos: ['Tema de cores', 'Cor do menu e dos botões', 'Logo no alto do menu'],
     conteudo: () => (
       <ResultadoConsulta consultar={buscarAparencia}>
         {(inicial) => <ConfiguracaoAparencia inicial={inicial} />}
@@ -211,7 +212,7 @@ const BLOCOS: Bloco[] = [
     id: 'mensagens',
     aba: 'clientes',
     titulo: 'Mensagens ao cliente',
-    campos: ['Mensagem do orçamento', 'Mensagem do comprovante', 'Mensagem da ordem de serviço', 'WhatsApp'],
+    campos: ['Mensagem do orçamento', 'Mensagem do comprovante', 'Mensagem da ordem de serviço', 'Mensagem de cobrança', 'Mensagem do pedido de compra', 'WhatsApp', 'E-mail'],
     conteudo: () => (
       <ResultadoConsulta consultar={buscarAtendimento}>
         {({ configuracao }) => <ConfiguracaoAtendimento inicial={configuracao} parte="mensagens" />}
@@ -398,10 +399,17 @@ const BLOCOS: Bloco[] = [
     ),
   },
   {
+    id: 'historico',
+    aba: 'sistema',
+    titulo: 'Histórico das configurações',
+    campos: ['Quem mudou', 'Antes e depois', 'Voltar configuração', 'Desfazer'],
+    conteudo: () => <HistoricoConfiguracoes />,
+  },
+  {
     id: 'preferencias',
     aba: 'preferencias',
     titulo: 'Minhas preferências',
-    campos: ['Tema', 'Tamanho das letras', 'Alto contraste', 'Letra grande', 'Modo escuro'],
+    campos: ['Claro ou escuro', 'Cores', 'Tamanho das letras', 'Alto contraste', 'Letra grande', 'Modo escuro', 'Leitura fácil', 'Botões e linhas mais espaçados', 'Calculadora'],
     conteudo: () => (
       <MinhasPreferencias />
     ),

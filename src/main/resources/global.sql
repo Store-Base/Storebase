@@ -219,3 +219,9 @@ CREATE TABLE IF NOT EXISTS banco (
     nome VARCHAR(120) NOT NULL,
     nome_completo VARCHAR(200)
 );
+
+-- M131 feature/preferencias-por-pessoa: tema, leitura facil e calculadora seguem o login de cada um.
+CREATE TABLE IF NOT EXISTS preferencia_usuario (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id),
+    conteudo VARCHAR(1000) NOT NULL
+);

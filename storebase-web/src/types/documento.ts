@@ -13,6 +13,10 @@ export interface TextosDocumento {
   titulo: string
   mensagem: string
   rodape: string
+  /** Ordem das partes só deste documento; sem ela, a geral. */
+  blocos?: Bloco[] | null
+  /** O que não sai só neste documento; sem ela, o geral. */
+  ocultos?: string[] | null
 }
 
 /** Como o comprovante e o orçamento saem no papel. Um por empresa. */
@@ -32,6 +36,8 @@ export interface ModeloDocumento {
   ocultos: string[]
   comprovante: TextosDocumento
   orcamento: TextosDocumento
+  /** Ordem de serviço. Ausente nos modelos gravados antes dela. */
+  ordem?: TextosDocumento | null
 }
 
 export interface SituacaoModelo {

@@ -1,3 +1,6 @@
+import { BotaoHistorico } from '../components/historico/BotaoHistorico'
+import { useRecente } from '../hooks/useRecente'
+import { registrarRecente } from '../services/recentes'
 import {
   FileText,
   Pencil,
@@ -85,6 +88,7 @@ export function Orcamentos() {
   const [aPerder, setAPerder] = useState<Orcamento>()
   const [aEnviar, setAEnviar] = useState<Orcamento>()
   const [aImprimir, setAImprimir] = useState<Orcamento>()
+  useRecente('ORCAMENTO', aImprimir?.id ?? aEnviar?.id)
   const [ocupado, setOcupado] = useState(false)
   const { dados, carregando, falhou, recarregar } = useConsulta(buscarTodos)
 
@@ -96,6 +100,7 @@ export function Orcamentos() {
   const { linhas, pagina, totalPaginas } = paginar(encontrados, paginaPedida)
 
   async function abrirFormulario(id?: number) {
+    if (id) registrarRecente('ORCAMENTO', id).catch(() => {})
     try {
       const [orcamento, regras] = await Promise.all([
         id === undefined ? null : buscarOrcamento(id),
@@ -254,6 +259,7 @@ export function Orcamentos() {
                 onClick={() => void abrirConversao(orcamento)}
               />
             )}
+            <BotaoHistorico tipo="ORCAMENTO" id={orcamento.id} nome={alvo} icone />
             <BotaoIcone
               icone={Pencil}
               dica="Editar"

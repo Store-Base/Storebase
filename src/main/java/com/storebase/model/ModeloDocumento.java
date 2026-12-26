@@ -16,10 +16,18 @@ import java.util.List;
 public record ModeloDocumento(String nome, String dados, String logo, String posicaoLogo, Integer alturaLogo,
                               String corPrincipal, String corTexto, String fonte, String letra, String papel,
                               String estiloTabela, List<String> blocos, List<String> ocultos, Textos comprovante,
-                              Textos orcamento) {
+                              Textos orcamento, Textos ordem) {
 
-    /** @param titulo vazio, "Comprovante do pedido de venda" ou "Orçamento"; o numero sai sempre depois */
-    public record Textos(String titulo, String mensagem, String rodape) {
+    /**
+     * @param titulo  vazio, "Comprovante do pedido de venda", "Orçamento" ou "Ordem de serviço"; o numero sai sempre depois
+     * @param blocos  ordem so deste documento; nula, a geral
+     * @param ocultos o que nao sai so neste documento; nulo, o geral
+     */
+    public record Textos(String titulo, String mensagem, String rodape, List<String> blocos, List<String> ocultos) {
+
+        public Textos(String titulo, String mensagem, String rodape) {
+            this(titulo, mensagem, rodape, null, null);
+        }
     }
 
     public static final List<String> BLOCOS =
@@ -33,7 +41,7 @@ public record ModeloDocumento(String nome, String dados, String logo, String pos
     /** O documento como saia antes de haver personalizacao. */
     public static final ModeloDocumento PADRAO = new ModeloDocumento("", "", null, "ESQUERDA", 16, "#1e3a5f",
             "#56606b", "helvetica", "NORMAL", "A4", "LISTRADA", BLOCOS, List.of("ASSINATURA"),
-            new Textos("", "", ""), new Textos("", "", ""));
+            new Textos("", "", ""), new Textos("", "", ""), new Textos("", "", ""));
 
     /** @param padrao para o botao de restaurar; nomeEmpresa vale quando o modelo nao tem nome */
     public record Situacao(ModeloDocumento modelo, ModeloDocumento padrao, String nomeEmpresa) {
@@ -41,6 +49,6 @@ public record ModeloDocumento(String nome, String dados, String logo, String pos
 
     public ModeloDocumento comLogo(String imagem) {
         return new ModeloDocumento(nome, dados, imagem, posicaoLogo, alturaLogo, corPrincipal, corTexto, fonte, letra,
-                papel, estiloTabela, blocos, ocultos, comprovante, orcamento);
+                papel, estiloTabela, blocos, ocultos, comprovante, orcamento, ordem);
     }
 }

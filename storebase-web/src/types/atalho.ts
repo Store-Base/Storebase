@@ -1,6 +1,7 @@
 export type AcaoAtalho =
   | 'CONSULTA_PRECO'
   | 'BUSCA_GERAL'
+  | 'CALCULADORA'
   | 'VENDA_FINALIZAR'
   | 'VENDA_ESPERA'
   | 'PDV_BUSCAR'

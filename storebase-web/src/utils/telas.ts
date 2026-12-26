@@ -99,7 +99,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     titulo: 'Administração',
     telas: [
       ['METAS', 'Metas de venda'],
-      ['PERSONALIZACAO', 'Personalizar comprovante e orçamento'],
+      ['PERSONALIZACAO', 'Personalizar comprovante, orçamento e ordem'],
       ['MATRIZ_TRIBUTARIA', 'Matriz tributária'],
       ['EMPRESAS', 'Empresas'],
       ['CONFIGURACOES', 'Configurações'],

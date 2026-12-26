@@ -4,6 +4,7 @@ import type { AcaoAtalho } from '../types'
 export const ACOES_ATALHO: { acao: AcaoAtalho; nome: string; padrao: string; onde: string }[] = [
   { acao: 'CONSULTA_PRECO', nome: 'Consultar preço', padrao: 'F4', onde: 'Qualquer tela' },
   { acao: 'BUSCA_GERAL', nome: 'Buscar em tudo', padrao: 'Ctrl+K', onde: 'Qualquer tela' },
+  { acao: 'CALCULADORA', nome: 'Abrir a calculadora', padrao: 'Alt+K', onde: 'Qualquer tela' },
   { acao: 'VENDA_FINALIZAR', nome: 'Finalizar pedido de venda', padrao: 'F2', onde: 'Novo pedido de venda e PDV' },
   { acao: 'VENDA_ESPERA', nome: 'Deixar pedido de venda em espera', padrao: 'F8', onde: 'Novo pedido de venda e PDV' },
   { acao: 'PDV_BUSCAR', nome: 'Buscar produto', padrao: 'F3', onde: 'PDV' },

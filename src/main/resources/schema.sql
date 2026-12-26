@@ -2169,6 +2169,24 @@ CREATE TABLE IF NOT EXISTS curva_produto (
     calculado_em DATE NOT NULL
 );
 
+-- M132 feature/temas: a paleta da empresa. Nula: a padrao.
+ALTER TABLE configuracao_aparencia ADD COLUMN IF NOT EXISTS tema VARCHAR(20);
+
+-- M133 feature/abertos-por-ultimo: os ultimos cadastros e documentos que cada pessoa abriu nesta empresa.
+CREATE TABLE IF NOT EXISTS recente (
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    tipo VARCHAR(20) NOT NULL,
+    registro_id INT NOT NULL,
+    quando TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (usuario_id, tipo, registro_id)
+);
+
+-- M134 feature/abrir-no-email: os modelos da cobranca e do pedido ao fornecedor.
+ALTER TABLE configuracao_atendimento ADD COLUMN IF NOT EXISTS mensagem_cobranca VARCHAR(1000) NOT NULL
+    DEFAULT 'Olá, {cliente}! Lembrando da conta {numero}, no valor de {total}, com vencimento em {vencimento}. {empresa}';
+ALTER TABLE configuracao_atendimento ADD COLUMN IF NOT EXISTS mensagem_pedido VARCHAR(1000) NOT NULL
+    DEFAULT 'Olá, {fornecedor}! Segue o pedido de compra {numero}, no valor de {total}. {empresa}';
+
 -- M140 feature/tabela-de-servicos: o que a loja presta, com preco, o codigo do servico na lista da LC 116 e o ISS.
 CREATE TABLE IF NOT EXISTS servico (
     id SERIAL PRIMARY KEY,

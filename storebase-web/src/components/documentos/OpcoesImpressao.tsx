@@ -17,8 +17,8 @@ interface OpcoesImpressaoProps {
   arquivo: string
   /** Chamada só na hora de gerar, porque as bibliotecas de PDF são grandes. */
   conteudo: Parameters<typeof import('../../utils/pdf/montar').montarDocumento>[0]
-  /** Comprovante e orçamento podem ser personalizados daqui, com este documento na prévia. */
-  personalizar?: 'comprovante' | 'orcamento'
+  /** Comprovante, orçamento e ordem podem ser personalizados daqui, com este documento na prévia. */
+  personalizar?: 'comprovante' | 'orcamento' | 'ordem'
   /** Põe o foco no botão Imprimir, para quem vende usar só o teclado. */
   focar?: boolean
 }

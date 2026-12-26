@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Baixa;
 import com.storebase.model.Cliente;
 import com.storebase.model.ContaReceber;
@@ -40,6 +41,9 @@ public class OrdemServicoService {
 
     @Autowired
     private ServicoRepository servicoRepository;
+
+    @Autowired
+    private AuditoriaService auditoria;
 
     @Autowired
     private BloqueioService bloqueioService;
@@ -88,6 +92,7 @@ public class OrdemServicoService {
         int id = ordemRepository.inserir(ordem, funcionarioId);
         ordem.servicos().forEach(item -> ordemRepository.inserirServico(id, item));
         gravarPecas(id, ordem.itens(), Map.of());
+        auditoria.registrarCadastro(Entidade.ORDEM_SERVICO, id);
         ordemRepository.anotar(id, funcionarioId, "Ordem aberta");
         return id;
     }
@@ -99,6 +104,7 @@ public class OrdemServicoService {
         OrdemServico.Entrada ordem = preparar(entrada, atual);
         Map<Integer, BigDecimal> combinados = new HashMap<>();
         atual.itens().forEach(peca -> combinados.put(peca.produtoId(), peca.precoUnitario()));
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORDEM_SERVICO, id);
         ordemRepository.atualizar(id, ordem);
         ordemRepository.removerPecas(id);
         gravarPecas(id, ordem.itens(), combinados);
@@ -110,6 +116,7 @@ public class OrdemServicoService {
             ordemRepository.responder(id, OrdemServico.Aprovacao.PENDENTE, null);
             ordemRepository.anotar(id, funcionarioId, "O valor mudou: o orçamento voltou a aguardar aprovação");
         }
+        auditoria.registrar(antes);
     }
 
     /** Anota se o cliente aprovou o orcamento e quem respondeu. */
@@ -140,7 +147,9 @@ public class OrdemServicoService {
         }
         ordemRepository.travar(id);
         if (buscarAberta(id).status() != status) {
+            AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORDEM_SERVICO, id);
             ordemRepository.mudarStatus(id, status, funcionarioId);
+            auditoria.registrar(antes);
             ordemRepository.anotar(id, funcionarioId, "Situação: " + NOMES.get(status));
         }
     }

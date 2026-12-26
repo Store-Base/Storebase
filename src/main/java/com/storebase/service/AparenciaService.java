@@ -33,7 +33,8 @@ public class AparenciaService {
         if (aparencia == null) {
             throw new IllegalArgumentException("Informe a cor ou o logo.");
         }
-        Aparencia nova = new Aparencia(conferirCor(aparencia.cor()), ImagemUtil.conferirLogo(aparencia.logo()));
+        Aparencia nova = new Aparencia(conferirCor(aparencia.cor()), ImagemUtil.conferirLogo(aparencia.logo()),
+                Paletas.conferir(aparencia.tema()));
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONFIGURACAO_APARENCIA, 1);
         repository.salvar(nova);
         auditoria.registrar(antes);

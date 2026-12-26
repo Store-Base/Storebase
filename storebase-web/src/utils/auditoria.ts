@@ -64,6 +64,10 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   GRUPO_CLIENTE: 'Grupo de clientes',
   CONFIGURACAO_RELACIONAMENTO: 'Aniversários e perfil de compra',
   LIBERACAO: 'Liberação',
+  CONFIGURACAO_ATENDIMENTO: 'Alertas e mensagens',
+  CONFIGURACAO_SENHA: 'Regras da senha do gerente',
+  ORDEM_SERVICO: 'Ordem de serviço',
+  PEDIDO_COMPRA: 'Pedido de compra',
   ACESSO: 'Abertura de dados sensíveis',
 }
 
@@ -314,6 +318,23 @@ const NOME_CAMPO: Record<string, string> = {
   vezes_risco: 'Vezes o ritmo para ficar em risco',
   vezes_perdido: 'Vezes o ritmo para ser perdido',
   usuario_id: 'Funcionário',
+  // Uso diário (v5.0.2)
+  tema: 'Tema de cores',
+  alerta_receber: 'Alerta de contas a receber',
+  alerta_pagar: 'Alerta de contas a pagar',
+  alerta_estoque: 'Alerta de estoque',
+  alerta_orcamentos: 'Alerta de orçamentos',
+  alerta_ordens: 'Alerta de ordens de serviço',
+  dias_contas: 'Antecedência das contas (dias)',
+  dias_orcamentos: 'Antecedência dos orçamentos (dias)',
+  mensagem_orcamento: 'Mensagem do orçamento',
+  mensagem_venda: 'Mensagem do comprovante',
+  mensagem_ordem: 'Mensagem da ordem de serviço',
+  mensagem_cobranca: 'Mensagem de cobrança',
+  mensagem_pedido: 'Mensagem do pedido de compra',
+  cancelar_venda: 'Cancelar pedido de venda pede senha',
+  cancelar_item: 'Retirar item pede senha',
+  descartar_venda: 'Descartar pedido de venda pede senha',
 }
 
 const EM_REAIS = [

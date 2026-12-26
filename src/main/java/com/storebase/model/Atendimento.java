@@ -15,12 +15,15 @@ public final class Atendimento {
     public record Configuracao(boolean alertaReceber, boolean alertaPagar, boolean alertaEstoque,
                                boolean alertaOrcamentos, boolean alertaOrdens, Integer diasContas,
                                Integer diasOrcamentos, String mensagemOrcamento, String mensagemVenda,
-                               String mensagemOrdem) {
+                               String mensagemOrdem, String mensagemCobranca, String mensagemPedido) {
 
         public static final Configuracao PADRAO = new Configuracao(true, true, true, true, true, 7, 3,
                 "Olá, {cliente}! Segue o orçamento {numero}, no valor de {total}. {empresa}",
                 "Olá, {cliente}! Segue o comprovante da compra {numero}, no valor de {total}. {empresa}",
-                "Olá, {cliente}! Segue a ordem de serviço {numero}, no valor de {total}. {empresa}");
+                "Olá, {cliente}! Segue a ordem de serviço {numero}, no valor de {total}. {empresa}",
+                "Olá, {cliente}! Lembrando da conta {numero}, no valor de {total}, com vencimento em {vencimento}. "
+                        + "{empresa}",
+                "Olá, {fornecedor}! Segue o pedido de compra {numero}, no valor de {total}. {empresa}");
     }
 
     /** @param valor nulo quando o alerta nao e de dinheiro */

@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.0.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.0.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -498,7 +498,20 @@ administrador trocar a senha de alguém, as mensagens anteriores deixam de apare
 - **Não fechou** (em Orçamentos): guarda o motivo e uma observação. Os motivos se editam em Configurações, e o relatório **Vendas perdidas** soma por motivo.
 - **Pagamento parcial**: na baixa, informe um valor menor que o saldo. Com várias contas marcadas, o valor quita primeiro as que vencem antes.
 - **Linha do tempo** (no detalhe da venda): orçamento, ordem de serviço, contas, pagamentos, devoluções, nota e cancelamento. Orçamento convertido antes da versão 3.9 não aparece, porque a ligação não era guardada.
-- **Letras e contraste** (botão no alto): três tamanhos de letra e alto contraste, guardados em cada navegador.
+- **Letras e contraste** (botão no alto): tamanho de letra e alto contraste, que seguem o login (veja Uso diário).
+
+### Uso diário: preferências, temas e atalhos
+
+- **Minhas preferências** (em Configurações, aberto a todos): cores, tamanho das letras (até "Enorme"), botões e linhas mais espaçados, menos animação e links sublinhados. Segue o login em qualquer computador.
+- **Temas**: a empresa escolhe uma paleta ou uma cor, e cada pessoa pode usar outra. O contraste das paletas é conferido por `storebase-web/scripts/conferir-contraste.mjs`.
+- **Calculadora** (Alt+K): flutuante, dá para arrastar, e "Usar no campo" leva o resultado para o campo de onde veio.
+- **Tela dividida** (só no computador): uma segunda tela ao lado da atual. O menu vira o botão do topo enquanto está aberta.
+- **Abertos por último**: os registros que cada pessoa abriu aparecem na busca geral.
+- **Linha do tempo**: orçamento, ordem de serviço, pedido de compra, produto, cliente, fornecedor e venda, com quem fez cada passo. O que foi feito antes desta versão pode aparecer sem o nome ou faltar.
+- **Desfazer**: exclusões e alterações simples têm o botão por 10 minutos. Venda finalizada, nota e caixa fechado não.
+- **Histórico das configurações** (Configurações > Sistema): antes e depois, com volta mediante motivo. Senhas e chaves aparecem só como "alterada", e vendas já feitas não mudam.
+- **Abrir no meu e-mail**: orçamento, venda, cobrança e pedido de compra abrem no programa de e-mail do computador. O PDF é baixado para anexar à mão.
+- **Comprovantes montáveis**: em "Personalizar", arraste os blocos do comprovante, do orçamento e da ordem de serviço. DANFE e cupom da NFC-e não mudam.
 
 ### Clientes: ficha e análise do cadastro
 
@@ -916,6 +929,9 @@ devolve `403`.
 - `GET /relatorios/vendas-perdidas?dataInicio=&dataFim=`
 - `GET /chat/conversas`, `GET/POST /chat/conversas/{funcionarioId}`, `POST /chat/conversas/{funcionarioId}/lidas?ate=`, `GET /chat/nao-lidas`
 - `GET /vendas/{id}/linha-do-tempo`
+- `GET /historico/{tipo}/{id}`, `GET/POST /recentes`
+- `GET/PUT /preferencias`
+- `POST /desfazer/{id}`, `GET /historico-configuracoes`, `POST /historico-configuracoes/{id}/voltar`
 
 ### Ficha, análise de clientes, localização, aparência e backup
 

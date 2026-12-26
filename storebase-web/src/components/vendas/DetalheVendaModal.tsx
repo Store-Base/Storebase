@@ -1,3 +1,4 @@
+import { useRecente } from '../../hooks/useRecente'
 import { Ban, History, Send, Tags, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -95,6 +96,7 @@ export function DetalheVendaModal({
   const [enviando, setEnviando] = useState(false)
   const [classificando, setClassificando] = useState(false)
   const [verHistoria, setVerHistoria] = useState(false)
+  useRecente('VENDA', id)
 
   return (
     <Modal
