@@ -139,6 +139,10 @@ public class SimulacaoTributosService {
      * O que o regime deixa somar ao total. No Simples, o IPI, o IBS e a CBS vao na guia unica; acima do
      * sublimite, so o IBS sai dela. O MEI paga valor fixo e nao cobra nenhum.
      */
+    Set<Tributo> somaHoje(Emitente emitente) {
+        return definirSoma(emitente, !LocalDate.now().isBefore(inicioCobranca()));
+    }
+
     private static Set<Tributo> definirSoma(Emitente emitente, boolean reformaCobrada) {
         int crt = emitente.crt();
         if (crt == RegimeTributario.CRT_MEI) {

@@ -2678,3 +2678,57 @@ ALTER TABLE pedido ADD COLUMN IF NOT EXISTS endereco_id INT REFERENCES cliente_e
 ALTER TABLE credito_fornecedor ADD COLUMN IF NOT EXISTS tipo VARCHAR(20);
 ALTER TABLE credito_fornecedor ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50);
 ALTER TABLE movimento_credito ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50);
+
+-- M200 feature/beneficios-fiscais: isencoes, reducoes e outros beneficios, com a base legal e a validade. Servem para
+-- consultar e auditar: nenhum imposto do pedido de venda muda por causa deles.
+CREATE TABLE IF NOT EXISTS beneficio_fiscal (
+    id BIGSERIAL PRIMARY KEY,
+    codigo VARCHAR(10) NOT NULL DEFAULT '',
+    descricao VARCHAR(150) NOT NULL,
+    tipo VARCHAR(20) NOT NULL,
+    uf CHAR(2) NOT NULL,
+    ncm VARCHAR(8) NOT NULL DEFAULT '',
+    percentual NUMERIC(7,4) NOT NULL DEFAULT 0,
+    base_legal VARCHAR(200) NOT NULL,
+    inicio DATE NOT NULL,
+    fim DATE
+);
+
+-- M201 feature/difal-das-compras: o diferencial de aliquota das compras para uso, consumo ou ativo, por item da
+-- entrada. A apuracao pode somar valor_difal e valor_fcp pela data_entrada da nota.
+CREATE TABLE IF NOT EXISTS difal_compra (
+    item_entrada_id INT PRIMARY KEY REFERENCES item_entrada_nota(id) ON DELETE CASCADE,
+    entrada_id INT NOT NULL REFERENCES entrada_nota(id) ON DELETE CASCADE,
+    finalidade VARCHAR(12) NOT NULL CHECK (finalidade IN ('USO_CONSUMO', 'ATIVO')),
+    metodo VARCHAR(10) NOT NULL CHECK (metodo IN ('BASE_DUPLA', 'BASE_UNICA')),
+    uf_origem CHAR(2) NOT NULL,
+    uf_destino CHAR(2) NOT NULL,
+    base_origem NUMERIC(14,2) NOT NULL,
+    aliq_inter NUMERIC(7,4) NOT NULL,
+    valor_icms_origem NUMERIC(14,2) NOT NULL,
+    base_destino NUMERIC(14,2) NOT NULL,
+    aliq_interna NUMERIC(7,4) NOT NULL,
+    aliq_fcp NUMERIC(7,4) NOT NULL DEFAULT 0,
+    valor_difal NUMERIC(14,2) NOT NULL,
+    valor_fcp NUMERIC(14,2) NOT NULL DEFAULT 0,
+    conta_pagar_id INT REFERENCES conta_pagar(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS ix_difal_compra_entrada ON difal_compra (entrada_id);
+
+-- M202 feature/importacao-fiscal: o que cada planilha de tabela fiscal mudou, para poder desfazer. antes e nulo
+-- quando a linha criou o registro.
+CREATE TABLE IF NOT EXISTS importacao_fiscal (
+    id SERIAL PRIMARY KEY,
+    tipo VARCHAR(10) NOT NULL,
+    usuario_id INT REFERENCES usuario(id),
+    data TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    linhas INT NOT NULL,
+    desfeita_em TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS importacao_fiscal_item (
+    id BIGSERIAL PRIMARY KEY,
+    importacao_id INT NOT NULL REFERENCES importacao_fiscal(id) ON DELETE CASCADE,
+    chave VARCHAR(60) NOT NULL,
+    antes TEXT,
+    depois TEXT
+);

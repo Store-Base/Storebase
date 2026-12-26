@@ -451,6 +451,36 @@ export const TELAS: Tela[] = [
     grupo: FISCAL,
   },
   {
+    caminho: '/fiscal/consulta',
+    titulo: 'Consulta tributária',
+    codigo: 'CONSULTA_TRIBUTARIA',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/beneficios',
+    titulo: 'Benefícios fiscais',
+    codigo: 'BENEFICIOS_FISCAIS',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/auditoria',
+    titulo: 'Auditoria fiscal',
+    codigo: 'AUDITORIA_FISCAL',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/importar',
+    titulo: 'Importar tabelas fiscais',
+    codigo: 'IMPORTACAO_FISCAL',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/difal-compras',
+    titulo: 'DIFAL das compras',
+    codigo: 'DIFAL_COMPRAS',
+    grupo: FISCAL,
+  },
+  {
     caminho: '/estoque',
     titulo: 'Estoque',
     codigo: 'ESTOQUE',

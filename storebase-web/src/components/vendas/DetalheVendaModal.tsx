@@ -1,5 +1,5 @@
 import { useRecente } from '../../hooks/useRecente'
-import { Ban, History, PackageCheck, Repeat, Send, Tags, Truck, Undo2 } from 'lucide-react'
+import { Ban, Calculator, History, PackageCheck, Repeat, Send, Tags, Truck, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAcesso } from '../../hooks/useAcesso'
@@ -14,6 +14,8 @@ import { textoCodigos } from '../../utils/fiscal'
 import { formatarCodigo, formatarData, formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { resumoDaVenda, textoPagamento, totalDoItem } from '../../utils/pagamento'
 import { conteudoDaVenda } from '../../utils/pdf/comprovante'
+import { explicarVenda } from '../../services/impostos'
+import { ExplicarImpostosModal } from '../impostos/ExplicarImpostosModal'
 import { AlterarTipoModal } from '../plano/AlterarTipoModal'
 import { OpcoesImpressao } from '../documentos/OpcoesImpressao'
 import { EnviarModal } from '../envio/EnviarModal'
@@ -102,6 +104,8 @@ export function DetalheVendaModal({
   const [classificando, setClassificando] = useState(false)
   const [verHistoria, setVerHistoria] = useState(false)
   const [retirando, setRetirando] = useState(false)
+  const [explicando, setExplicando] = useState(false)
+  const explicar = useCallback(() => explicarVenda(id), [id])
   useRecente('VENDA', id)
 
   return (
@@ -243,6 +247,11 @@ export function DetalheVendaModal({
               <h3 className="font-semibold">Tributos gravados no pedido de venda</h3>
               <TabelaTributos itens={tributos.itens} />
               <TotaisTributos itens={tributos.itens} />
+              {!somenteConsulta && (pode('/vendas') || pode('/pdv')) && (
+                <Botao variante="secundario" className="self-start" onClick={() => setExplicando(true)}>
+                  <Calculator aria-hidden className="size-4" /> Explicar o imposto
+                </Botao>
+              )}
               <p className="text-sm text-texto-suave">
                 {tributos.itens.length < venda.itens.length &&
                   'Item sem regra na matriz no dia do pedido de venda não aparece aqui. '}
@@ -265,6 +274,9 @@ export function DetalheVendaModal({
           }
           aoFechar={() => setEnviando(false)}
         />
+      )}
+      {explicando && (
+        <ExplicarImpostosModal consultar={explicar} aoFechar={() => setExplicando(false)} />
       )}
       {retirando && <RetiradaModal vendaId={id} aoFechar={() => setRetirando(false)} />}
       {classificando && (

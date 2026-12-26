@@ -77,6 +77,9 @@ class BancoRealTest {
     private static final ServicosDeFora FORA = new ServicosDeFora();
 
     @Autowired
+    private com.storebase.repository.ImpostoRepository impostoRepository;
+
+    @Autowired
     private MockMvc mvc;
     @Autowired
     private JdbcTemplate jdbc;
@@ -3751,7 +3754,7 @@ class BancoRealTest {
         ler("/relatorios/vendas?" + PERIODO);
 
         // Endereco extra: entra no pedido e so vale para o proprio cliente.
-        String endereco = "{\"nome\":\"Obra\",\"logradouro\":\"Rua B\",\"numero\":\"9\",\"cidade\":\"Curitiba\"}";
+        String endereco = "{\"nome\":\"Obra\",\"logradouro\":\"Rua B\",\"numero\":\"9\",\"cidade\":\"Curitiba\",\"uf\":\"PR\",\"codigoIbge\":\"4106902\"}";
         chamar(HttpMethod.POST, "/clientes/" + cliente + "/enderecos", "{\"logradouro\":\"sem nome\"}", 400);
         int extra = JsonPath.read(criar("/clientes/" + cliente + "/enderecos", endereco), "$.id");
         chamar(HttpMethod.PUT, "/clientes/" + cliente + "/enderecos/" + extra, endereco.replace("Rua B", "Rua C"), 200);
@@ -3762,6 +3765,8 @@ class BancoRealTest {
                 + ",\"entrega\":true,\"enderecoId\":" + extra + ",\"itens\":[{\"produtoId\":" + produto
                 + ",\"quantidade\":1}]}"), "$.id");
         assertEquals(extra, (int) JsonPath.read(ler("/vendas/" + noExtra), "$.enderecoId"));
+        // A explicacao do imposto usa o destino do endereco do pedido.
+        assertEquals("PR", impostoRepository.venda(noExtra).orElseThrow().ufCliente());
         chamar(HttpMethod.POST, "/vendas/" + noExtra + "/cancelar",
                 "{\"motivo\":\"teste\",\"formaDevolucao\":\"PIX\"}", 200);
 
