@@ -60,6 +60,15 @@ class VendaServiceTest {
 
     @Mock
     private MaquininhaService maquininhaService;
+    @Mock
+    private IndicacaoService indicacaoService;
+
+    @Mock
+    private VendaRepetidaService repetidaService;
+
+    @Mock
+    private RetiradaService retiradaService;
+
     @InjectMocks
     private VendaService vendaService;
 

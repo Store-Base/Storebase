@@ -2455,3 +2455,120 @@ SELECT v.nome, v.regra, v.dia, v.mes, v.checklist, FALSE FROM (VALUES
     ('Natal', 'FIXA', 25, 12, 'Comprar os produtos' || chr(10) || 'Montar a vitrine' || chr(10) || 'Divulgar')
 ) AS v(nome, regra, dia, mes, checklist)
 WHERE NOT EXISTS (SELECT 1 FROM data_comercial);
+
+-- M160 feature/recursos-de-venda: as funcoes de venda que cada empresa liga se quiser. Todas nascem desligadas, e
+-- desligar so esconde.
+CREATE TABLE IF NOT EXISTS configuracao_recursos_venda (
+    id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    tela_cliente BOOLEAN NOT NULL DEFAULT FALSE,
+    mensagem_tela_cliente VARCHAR(160) NOT NULL DEFAULT 'Obrigado pela preferencia!',
+    foto_tela_cliente BOOLEAN NOT NULL DEFAULT TRUE,
+    venda_repetida BOOLEAN NOT NULL DEFAULT FALSE,
+    versoes_orcamento BOOLEAN NOT NULL DEFAULT FALSE,
+    indicacao BOOLEAN NOT NULL DEFAULT FALSE,
+    indicacao_valor DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (indicacao_valor >= 0),
+    indicacao_compra_minima DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (indicacao_compra_minima >= 0),
+    leve_junto BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- M161 feature/versoes-do-orcamento: cada mudanca guarda o que o orcamento era antes. As linhas dos itens apontam
+-- para o orcamento, e nao para a versao, para a Lixeira devolver as duas em qualquer ordem.
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS versao INT NOT NULL DEFAULT 1;
+ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS versao_aprovada INT;
+CREATE TABLE IF NOT EXISTS orcamento_versao (
+    orcamento_id INT NOT NULL REFERENCES orcamento(id) ON DELETE CASCADE,
+    numero INT NOT NULL,
+    substituida_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    validade_dias INT NOT NULL,
+    desconto DECIMAL(10,2) NOT NULL,
+    forma_pagamento VARCHAR(50) NOT NULL,
+    parcelas INT NOT NULL,
+    taxa_juros DECIMAL(10,2) NOT NULL,
+    impostos_somados DECIMAL(12,2) NOT NULL,
+    valor_total DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (orcamento_id, numero)
+);
+CREATE TABLE IF NOT EXISTS item_orcamento_versao (
+    orcamento_id INT NOT NULL REFERENCES orcamento(id) ON DELETE CASCADE,
+    numero INT NOT NULL,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL,
+    preco_unitario DECIMAL(10,2) NOT NULL,
+    desconto_unitario DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (orcamento_id, numero, produto_id)
+);
+
+-- M162 feature/venda-que-se-repete: o que um cliente compra de tempos em tempos. Nada e vendido sozinho: na data, a
+-- venda abre preenchida com o preco de hoje e so vale quando alguem confirma.
+CREATE TABLE IF NOT EXISTS venda_repetida (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    nome VARCHAR(120) NOT NULL,
+    unidade VARCHAR(10) NOT NULL CHECK (unidade IN ('DIAS', 'SEMANAS', 'MESES')),
+    intervalo INT NOT NULL CHECK (intervalo BETWEEN 1 AND 365),
+    proxima_data DATE NOT NULL,
+    -- O dia do mes escolhido, para o dia 31 voltar a ser 31 depois de fevereiro.
+    dia_base INT NOT NULL CHECK (dia_base BETWEEN 1 AND 31),
+    forma_pagamento VARCHAR(50),
+    observacoes VARCHAR(500),
+    ativa BOOLEAN NOT NULL DEFAULT TRUE,
+    ultima_venda_id INT REFERENCES pedido(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS item_venda_repetida (
+    repeticao_id INT NOT NULL REFERENCES venda_repetida(id) ON DELETE CASCADE,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (repeticao_id, produto_id)
+);
+
+-- M163 feature/indicacao-de-clientes: quem trouxe o cliente novo ganha credito quando a compra dele e paga.
+CREATE TABLE IF NOT EXISTS indicacao (
+    id SERIAL PRIMARY KEY,
+    indicador_id INT NOT NULL REFERENCES cliente(id),
+    indicado_id INT NOT NULL UNIQUE REFERENCES cliente(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    pedido_id INT REFERENCES pedido(id),
+    valor DECIMAL(12,2),
+    creditada_em TIMESTAMP,
+    -- A compra minima que valia quando o credito saiu: subir o minimo depois nao desfaz o que ja foi dado.
+    compra_minima DECIMAL(12,2),
+    -- O que o estorno nao conseguiu tirar porque o credito ja tinha sido gasto.
+    nao_estornado DECIMAL(12,2) NOT NULL DEFAULT 0,
+    CHECK (indicador_id <> indicado_id)
+);
+
+-- M164 feature/leve-junto: sugestoes fixas. As das vendas sao calculadas na hora.
+CREATE TABLE IF NOT EXISTS leve_junto (
+    produto_id INT NOT NULL REFERENCES produto(id),
+    sugerido_id INT NOT NULL REFERENCES produto(id),
+    PRIMARY KEY (produto_id, sugerido_id),
+    CHECK (produto_id <> sugerido_id)
+);
+
+-- M165 feature/retirada-aos-poucos: a venda cujos itens o cliente leva em partes. O estoque ja saiu na venda, e o
+-- que falta retirar fica reservado. A reserva antes da venda pode aproveitar estas tabelas.
+CREATE TABLE IF NOT EXISTS retirada_pedido (
+    pedido_id INT PRIMARY KEY REFERENCES pedido(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS retirada (
+    id SERIAL PRIMARY KEY,
+    pedido_id INT NOT NULL REFERENCES retirada_pedido(pedido_id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    retirado_por VARCHAR(120),
+    observacao VARCHAR(255),
+    estornada_em TIMESTAMP,
+    estornada_por INT REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_retirada_pedido ON retirada (pedido_id);
+CREATE TABLE IF NOT EXISTS item_retirada (
+    retirada_id INT NOT NULL REFERENCES retirada(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (retirada_id, produto_id)
+);

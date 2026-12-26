@@ -45,7 +45,8 @@ public class DesfazerService {
             Entidade.CONFIGURACAO_ATENDIMENTO, Entidade.CONFIGURACAO_AGENDA, Entidade.CONFIGURACAO_FERIADOS,
             Entidade.FORMA_PAGAMENTO, Entidade.CONFIGURACAO_VENDA, Entidade.CONFIGURACAO_LOCALIZACAO,
             Entidade.CONFIGURACAO_AVISO, Entidade.CONFIGURACAO_ENTRADA, Entidade.CONFIGURACAO_PLANO, Entidade.LOJA,
-            Entidade.CONFIGURACAO_TRIBUTARIA, Entidade.CONFIGURACAO_NFE, Entidade.CONFIGURACAO_NFCE);
+            Entidade.CONFIGURACAO_TRIBUTARIA, Entidade.CONFIGURACAO_RECURSOS_VENDA,
+            Entidade.CONFIGURACAO_NFE, Entidade.CONFIGURACAO_NFCE);
 
     @Autowired
     private AuditoriaRepository repository;

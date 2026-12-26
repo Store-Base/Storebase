@@ -8,7 +8,7 @@ public final class LinhaDoTempo {
 
     private LinhaDoTempo() {}
 
-    public enum Tipo { ORCAMENTO, ORDEM, VENDA, CONTA, FATURA, PAGAMENTO, ESTORNO, DEVOLUCAO, NOTA, CANCELAMENTO,
+    public enum Tipo { ORCAMENTO, ORDEM, VENDA, CONTA, FATURA, PAGAMENTO, ESTORNO, DEVOLUCAO, RETIRADA, NOTA, CANCELAMENTO,
                        PENDENTE, CADASTRO, ALTERACAO, EXCLUSAO, ENVIO }
 
     /**

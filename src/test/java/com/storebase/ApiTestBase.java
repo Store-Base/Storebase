@@ -2,6 +2,13 @@ package com.storebase;
 
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.Funcionario;
+import com.storebase.repository.RecursosVendaRepository;
+import com.storebase.repository.IndicacaoRepository;
+import com.storebase.repository.LeveJuntoRepository;
+import com.storebase.repository.OrcamentoVersaoRepository;
+import com.storebase.repository.VendaRepetidaRepository;
+import com.storebase.repository.RetiradaRepository;
+import com.storebase.repository.EtiquetaEnvioRepository;
 import com.storebase.repository.ExportacaoEmpresaRepository;
 import com.storebase.repository.LayoutListaRepository;
 import com.storebase.repository.MontadorRepository;
@@ -93,6 +100,13 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @MockitoBean protected RecursosVendaRepository recursosVendaRepository;
+    @MockitoBean protected IndicacaoRepository indicacaoRepository;
+    @MockitoBean protected LeveJuntoRepository leveJuntoRepository;
+    @MockitoBean protected OrcamentoVersaoRepository orcamentoVersaoRepository;
+    @MockitoBean protected VendaRepetidaRepository vendaRepetidaRepository;
+    @MockitoBean protected RetiradaRepository retiradaRepository;
+    @MockitoBean protected EtiquetaEnvioRepository etiquetaEnvioRepository;
     @MockitoBean
     protected com.storebase.repository.CentralAvisoRepository centralAvisoRepository;
     @MockitoBean

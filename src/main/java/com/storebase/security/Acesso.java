@@ -39,6 +39,12 @@ public final class Acesso {
     /** Emitir a nota de uma venda: na propria venda ou importando-a nas telas de nota. */
     public static final String EMITIR_DA_VENDA = "hasAnyAuthority('TELA_VENDAS','TELA_PDV','TELA_NOTAS_FISCAIS')";
     public static final String VENDAS_ESPERA = VENDER + " and hasAuthority('TELA_VENDAS_ESPERA')";
+    public static final String SEGUNDA_TELA = "hasAuthority('TELA_SEGUNDA_TELA')";
+    public static final String VENDAS_REPETIDAS = "hasAuthority('TELA_VENDAS_REPETIDAS')";
+    public static final String RETIRADAS = "hasAuthority('TELA_RETIRADAS')";
+    public static final String ETIQUETAS_ENVIO = "hasAuthority('TELA_ETIQUETAS_ENVIO')";
+    public static final String INDICACOES = "hasAuthority('TELA_INDICACOES')";
+    public static final String LEVE_JUNTO = "hasAuthority('TELA_LEVE_JUNTO')";
     public static final String ATALHOS = "hasAuthority('TELA_ATALHOS')";
     public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";
     public static final String DEVOLUCOES = "hasAuthority('TELA_DEVOLUCOES')";

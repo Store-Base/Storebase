@@ -48,6 +48,9 @@ public class ContaReceberService {
     private PlanoContaService planoService;
 
     @Autowired
+    private IndicacaoService indicacaoService;
+
+    @Autowired
     private FeriadoRepository feriados;
 
     public List<ContaReceber> listar() {
@@ -148,6 +151,7 @@ public class ContaReceberService {
         caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, forma,
                 baixa.valor().add(baixa.juros()).subtract(baixa.desconto()), funcionarioId,
                 conta.cliente() + ": " + conta.descricao(), contaBancariaId);
+        indicacaoService.reavaliar(conta.vendaId(), funcionarioId);
     }
 
     /** Desfaz uma baixa lancada por engano: a conta volta a dever e o caixa devolve o valor. */

@@ -43,6 +43,8 @@ public class ExportarEmpresaService {
                 "historico_preco_produto", "produto_ficha", "preco_horario", "curva_produto", "configuracao_curva",
                 "fornecedor", "pedido", "item_pedido", "item_pedido_imposto",
                 "item_pedido_componente", "pagamento_venda", "venda_espera", "envio", "orcamento", "item_orcamento",
+                "orcamento_versao", "item_orcamento_versao", "configuracao_recursos_venda", "venda_repetida",
+                "item_venda_repetida", "indicacao", "leve_junto", "retirada_pedido", "retirada", "item_retirada",
                 "motivo_perda", "devolucao", "item_devolucao", "ordem_servico", "item_ordem_servico",
                 "servico", "servico_ordem", "historico_ordem", "nfse", "nota_manual", "item_nota_manual",
                 "pedido_compra", "item_pedido_compra", "entrada_nota", "item_entrada_nota", "devolucao_fornecedor",

@@ -26,6 +26,8 @@ public class Orcamento {
     // Estimativa do dia em que o orcamento foi gravado: a venda convertida calcula de novo.
     private BigDecimal impostosSomados = Dinheiro.ZERO;
     private List<ItemOrcamento> itens;
+    private int versao = 1;
+    private Integer versaoAprovada; // nula enquanto o cliente nao aprovou o que esta valendo
     // So quando marcado como nao fechado. Entram pelas rotas de venda perdida.
     private String motivoPerda;
     private String observacaoPerda;
@@ -99,6 +101,11 @@ public class Orcamento {
 
     public BigDecimal getImpostosSomados() { return impostosSomados; }
     public void setImpostosSomados(BigDecimal impostosSomados) { this.impostosSomados = Dinheiro.aceitar(impostosSomados); }
+
+    public int getVersao() { return versao; }
+    public void setVersao(int versao) { this.versao = versao; }
+    public Integer getVersaoAprovada() { return versaoAprovada; }
+    public void setVersaoAprovada(Integer versaoAprovada) { this.versaoAprovada = versaoAprovada; }
 
     public String getMotivoPerda() { return motivoPerda; }
     public String getObservacaoPerda() { return observacaoPerda; }

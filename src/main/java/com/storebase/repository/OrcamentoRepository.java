@@ -43,6 +43,8 @@ public class OrcamentoRepository {
         o.setFormaPagamento(rs.getString("forma_pagamento"));
         o.setParcelas(rs.getInt("parcelas"));
         o.setTaxaJuros(Dinheiro.ler(rs, "taxa_juros"));
+        o.setVersao(rs.getInt("versao"));
+        o.setVersaoAprovada(rs.getObject("versao_aprovada", Integer.class));
         Timestamp ts = rs.getTimestamp("data");
         if (ts != null) o.setData(ts.toLocalDateTime().toLocalDate().toString());
         Timestamp perda = rs.getTimestamp("perdido_em");

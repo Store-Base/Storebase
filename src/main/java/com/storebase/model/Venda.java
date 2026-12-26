@@ -13,6 +13,12 @@ public class Venda {
     /** Tipo do plano de contas escolhido na tela; nulo, o automatico. So na entrada. */
     private Integer planoContaId;
 
+    /** A venda que se repete de onde este pedido saiu, e a data que a tela mostrava. So na entrada. */
+    private Integer repeticaoId;
+    private LocalDate repeticaoData;
+    /** O cliente vai levar depois, em partes. So na entrada. */
+    private boolean retiradaPosterior;
+
     private int id;
     private Cliente cliente;
     private Funcionario funcionario;
@@ -179,4 +185,14 @@ public class Venda {
     public void setCartoes(List<Cartao.Escolha> cartoes) {
         this.cartoes = cartoes;
     }
+
+    public Integer getRepeticaoId() { return repeticaoId; }
+    public LocalDate getRepeticaoData() { return repeticaoData; }
+    public void setRepeticao(Integer id, LocalDate data) {
+        this.repeticaoId = id;
+        this.repeticaoData = data;
+    }
+
+    public boolean isRetiradaPosterior() { return retiradaPosterior; }
+    public void setRetiradaPosterior(boolean retiradaPosterior) { this.retiradaPosterior = retiradaPosterior; }
 }

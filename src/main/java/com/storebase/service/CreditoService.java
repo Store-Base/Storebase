@@ -81,6 +81,27 @@ public class CreditoService {
         creditoRepository.registrar(clienteId, Tipo.CANCELAMENTO, valor, vendaId, null, funcionarioId, null);
     }
 
+    /** Premio de quem indicou um cliente. O limite do cliente nao impede, para nao travar o recebimento. */
+    public void indicacao(int clienteId, BigDecimal valor, int vendaId, int funcionarioId, String observacao) {
+        somar(clienteId, valor, false);
+        creditoRepository.registrar(clienteId, Tipo.INDICACAO, valor, vendaId, null, funcionarioId,
+                TextoUtil.limitar(observacao, 255));
+    }
+
+    /** @return o que deu para tirar: o credito ja gasto nao fica negativo */
+    public BigDecimal retirarIndicacao(int clienteId, BigDecimal valor, int vendaId, int funcionarioId,
+                                       String observacao) {
+        BigDecimal saldo = clienteService.buscarPorId(clienteId).getSaldoCredito();
+        BigDecimal retirado = valor.min(saldo);
+        if (retirado.signum() <= 0) {
+            return Dinheiro.ZERO;
+        }
+        baixar(clienteId, retirado);
+        creditoRepository.registrar(clienteId, Tipo.INDICACAO, retirado.negate(), vendaId, null, funcionarioId,
+                TextoUtil.limitar(observacao, 255));
+        return retirado;
+    }
+
     private void somar(int clienteId, BigDecimal valor, boolean conferirLimite) {
         if (creditoRepository.somar(clienteId, valor, conferirLimite) == 0) {
             Cliente cliente = clienteService.buscarPorId(clienteId);

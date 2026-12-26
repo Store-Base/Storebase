@@ -80,6 +80,15 @@ public class VendaService {
     @Autowired
     private BloqueioService bloqueioService;
 
+    @Autowired
+    private IndicacaoService indicacaoService;
+
+    @Autowired
+    private VendaRepetidaService repetidaService;
+
+    @Autowired
+    private RetiradaService retiradaService;
+
     /**
      * Venda comum: vale o preco cadastrado, e nao o que vier na requisicao.
      *
@@ -211,6 +220,16 @@ public class VendaService {
         faturar(venda);
         maquininhaService.gravarEscolhas(vendaId, venda.getCartoes());
         caixaService.registrarVenda(venda);
+        if (venda.getRepeticaoId() != null) {
+            repetidaService.registrada(venda.getRepeticaoId(), venda.getRepeticaoData(), vendaId,
+                    venda.getCliente() == null ? null : venda.getCliente().getId());
+        }
+        if (venda.isRetiradaPosterior()) {
+            retiradaService.marcar(vendaId, venda.getFuncionario().getId());
+        }
+        if (venda.getCliente() != null) {
+            indicacaoService.reavaliar(vendaId, venda.getFuncionario().getId());
+        }
     }
 
     /**
@@ -368,6 +387,7 @@ public class VendaService {
         // A NFC-e simulada acompanha a venda.
         eventoFiscalService.cancelarDaVenda(id, motivo, funcionarioId);
         nfceRepository.cancelarDaVenda(id);
+        indicacaoService.reavaliar(id, funcionarioId);
         return buscarPorId(id);
     }
 

@@ -30,6 +30,7 @@ public class JuncaoClienteRepository {
         TABELAS.put("venda_espera", "vendas_nao_finalizadas");
         TABELAS.put("nfse", "notas_de_servico");
         TABELAS.put("nota_manual", "notas_manuais");
+        TABELAS.put("venda_repetida", "vendas_que_se_repetem");
     }
 
     /** As colunas de cada parte. O documento tem tratamento proprio, porque e unico no banco. */
@@ -117,6 +118,16 @@ public class JuncaoClienteRepository {
         jdbcTemplate.update("UPDATE cliente c SET saldo_credito = c.saldo_credito + o.saldo_credito FROM cliente o "
                 + "WHERE c.id = ? AND o.id = ?", manter, remover);
         jdbcTemplate.update("UPDATE cliente SET saldo_credito = 0 WHERE id = ?", remover);
+    }
+
+    /** Cada cliente tem uma indicacao so: fica a do mantido, e ninguem indica a si mesmo. */
+    public void juntarIndicacoes(int manter, int remover) {
+        jdbcTemplate.update("DELETE FROM indicacao WHERE (indicador_id = ? AND indicado_id = ?) "
+                + "OR (indicador_id = ? AND indicado_id = ?)", manter, remover, remover, manter);
+        jdbcTemplate.update("DELETE FROM indicacao WHERE indicado_id = ? AND EXISTS "
+                + "(SELECT 1 FROM indicacao WHERE indicado_id = ?)", remover, manter);
+        jdbcTemplate.update("UPDATE indicacao SET indicado_id = ? WHERE indicado_id = ?", manter, remover);
+        jdbcTemplate.update("UPDATE indicacao SET indicador_id = ? WHERE indicador_id = ?", manter, remover);
     }
 
     /** @return quantos registros passaram de um cliente para o outro, por tipo, so os tipos que tinham algum */

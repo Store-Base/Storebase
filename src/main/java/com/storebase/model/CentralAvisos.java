@@ -18,6 +18,7 @@ public final class CentralAvisos {
         ESTOQUE("Estoque baixo", "/estoque", List.of(Tela.ESTOQUE, Tela.PRODUTOS)),
         ORCAMENTO("Orçamentos perto de vencer", "/orcamentos", List.of(Tela.ORCAMENTOS)),
         ORDEM_SERVICO("Ordens de serviço", "/ordens-servico", List.of(Tela.ORDENS_SERVICO)),
+        VENDA_REPETIDA("Vendas que se repetem", "/vendas/repetidas", List.of(Tela.VENDAS_REPETIDAS)),
         CONSUMO("Contas de consumo acima do limite", "/consumo", List.of(Tela.CONTAS_CONSUMO)),
         MARCO("Marcos do negócio", "/marcos", List.of(Tela.MARCOS)),
         DATA_COMERCIAL("Datas comerciais", "/datas-comerciais", List.of(Tela.DATAS_COMERCIAIS)),

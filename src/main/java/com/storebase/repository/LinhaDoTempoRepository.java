@@ -61,6 +61,12 @@ public class LinhaDoTempoRepository {
                     + "d.motivo AS detalhe, u.nome AS quem, (SELECT SUM(i.valor) FROM item_devolucao i "
                     + "WHERE i.devolucao_id = d.id) AS valor FROM devolucao d JOIN usuario u ON u.id = d.usuario_id "
                     + "WHERE d.pedido_id = ?"),
+            new Fonte(Tipo.RETIRADA, "SELECT r.data, TRUE AS tem_hora, "
+                    + "CASE WHEN r.estornada_em IS NULL THEN 'Retirada de itens' ELSE 'Retirada estornada' END "
+                    + "AS titulo, concat_ws(', ', (SELECT string_agg(i.quantidade || 'x ' || p.nome, ', ') "
+                    + "FROM item_retirada i JOIN produto p ON p.id = i.produto_id WHERE i.retirada_id = r.id), "
+                    + "'com ' || r.retirado_por) AS detalhe, u.nome AS quem, NULL::numeric AS valor FROM retirada r "
+                    + "JOIN usuario u ON u.id = r.usuario_id WHERE r.pedido_id = ?"),
             new Fonte(Tipo.NOTA, "SELECT n.emitida_em AS data, TRUE AS tem_hora, "
                     + "'NFC-e simulada ' || n.numero || ' emitida' AS titulo, NULL AS detalhe, u.nome AS quem, "
                     + "NULL::numeric AS valor FROM nfce n JOIN usuario u ON u.id = n.funcionario_id "
