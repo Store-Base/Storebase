@@ -34,7 +34,7 @@ public class ExportarEmpresaService {
             "autorizacao", "configuracao_autorizacao", "ncm", "feriado_nacional", "banco", "preferencia_usuario",
             "recente",
             "resumo_dia", "aviso", "aviso_leitura", "automacao_execucao", "configuracao_pasta_contador",
-            "relatorio_agendado", "data_comercial_preparo", "dado_publico");
+            "relatorio_agendado", "data_comercial_preparo", "dado_publico", "importacao_fiscal", "importacao_fiscal_item");
 
     static {
         String[] tabelas = {
@@ -69,7 +69,7 @@ public class ExportarEmpresaService {
                 "configuracao_equilibrio", "grupo_centro", "centro_custo", "rateio_centro", "prazo_fornecedor",
                 "parametro_fiscal", "faixa_simples", "novidade_fiscal", "tabela_preco_uf", "tabela_preco_uf_item",
                 "central_aviso", "automacao", "tarefa_repetida", "consumo_conta", "consumo_leitura", "marco",
-                "data_comercial"};
+                "data_comercial", "beneficio_fiscal", "difal_compra"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);

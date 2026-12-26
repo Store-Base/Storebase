@@ -1,6 +1,7 @@
-import { Eye, FileText } from 'lucide-react'
+import { Calculator, Eye, FileText } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
+import { ExplicarImpostosModal } from '../components/impostos/ExplicarImpostosModal'
 import { AcoesDaNota } from '../components/notas/AcoesDaNota'
 import {
   Abas,
@@ -29,6 +30,7 @@ import {
   listarSeries,
   resumoDifal,
 } from '../services/notas'
+import { explicarNota } from '../services/impostos'
 import type { FiltroNotas, Inutilizacao, ResumoDifal, ResumoNota, SerieNotas } from '../types'
 import { formatarData, formatarDataHora, formatarMoeda } from '../utils/formatadores'
 
@@ -71,6 +73,7 @@ function mesAtual() {
 export function Notas({ origem }: { origem?: 'NFE' | 'NFCE' }) {
   const [filtro, setFiltro] = useState<FiltroNotas>(() => ({ ...mesAtual(), origem }))
   const [detalhe, setDetalhe] = useState<ResumoNota>()
+  const [explicando, setExplicando] = useState(false)
   const consultar = useCallback(() => listarNotas(filtro), [filtro])
   const { dados, carregando, falhou, recarregar } = useConsulta(consultar)
 
@@ -213,6 +216,14 @@ export function Notas({ origem }: { origem?: 'NFE' | 'NFCE' }) {
                 recarregar()
               }}
             />
+            {detalhe.temXml && (
+              <Botao variante="secundario" className="self-start" onClick={() => setExplicando(true)}>
+                <Calculator aria-hidden className="size-4" /> Explicar o imposto
+              </Botao>
+            )}
+            {explicando && (
+              <Explicacao nota={detalhe} aoFechar={() => setExplicando(false)} />
+            )}
             {detalhe.origem === 'NFCE' && detalhe.vendaId && (
               <p className="text-texto-suave">
                 O cupom é impresso no detalhe do pedido de venda {detalhe.vendaId}.
@@ -223,6 +234,11 @@ export function Notas({ origem }: { origem?: 'NFE' | 'NFCE' }) {
       )}
     </Cartao>
   )
+}
+
+function Explicacao({ nota, aoFechar }: { nota: ResumoNota; aoFechar: () => void }) {
+  const consultar = useCallback(() => explicarNota(nota.origem, nota.id), [nota.origem, nota.id])
+  return <ExplicarImpostosModal consultar={consultar} aoFechar={aoFechar} />
 }
 
 /** O que as NF-e do período destacaram para cada UF de destino. Sem nada, não aparece. */

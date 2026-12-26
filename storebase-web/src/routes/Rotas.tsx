@@ -102,6 +102,11 @@ const SimuladorRegime = lazy(() => import('../pages/SimuladorRegime'))
 const SimuladorReforma = lazy(() => import('../pages/SimuladorReforma'))
 const PrecoUf = lazy(() => import('../pages/PrecoUf'))
 const NovidadesFiscais = lazy(() => import('../pages/NovidadesFiscais'))
+const ConsultaTributaria = lazy(() => import('../pages/ConsultaTributaria'))
+const BeneficiosFiscais = lazy(() => import('../pages/BeneficiosFiscais'))
+const AuditoriaFiscal = lazy(() => import('../pages/AuditoriaFiscal'))
+const ImportarFiscal = lazy(() => import('../pages/ImportarFiscal'))
+const DifalCompras = lazy(() => import('../pages/DifalCompras'))
 const CalendarioFinanceiro = lazy(() => import('../pages/CalendarioFinanceiro'))
 const NotaFornecedores = lazy(() => import('../pages/NotaFornecedores'))
 const VendasPerdidas = lazy(() => import('../pages/VendasPerdidas'))
@@ -151,6 +156,11 @@ const PAGINAS: Record<string, ComponentType> = {
   '/fiscal/simulador-reforma': SimuladorReforma,
   '/fiscal/preco-uf': PrecoUf,
   '/fiscal/novidades': NovidadesFiscais,
+  '/fiscal/consulta': ConsultaTributaria,
+  '/fiscal/beneficios': BeneficiosFiscais,
+  '/fiscal/auditoria': AuditoriaFiscal,
+  '/fiscal/importar': ImportarFiscal,
+  '/fiscal/difal-compras': DifalCompras,
   '/calendario-financeiro': CalendarioFinanceiro,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,

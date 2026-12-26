@@ -1,5 +1,5 @@
 import { formatarQuantidade } from '../utils/quantidade'
-import { Eye, FileUp, PackagePlus, Pencil, Tags, Undo2 } from 'lucide-react'
+import { Calculator, Eye, FileUp, PackagePlus, Pencil, Tags, Undo2 } from 'lucide-react'
 import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { FormularioEntrada } from '../components/entradas/FormularioEntrada'
@@ -15,6 +15,7 @@ import {
   TabelaPaginada,
   Vazio,
 } from '../components/ui'
+import { DifalCompraModal } from '../components/impostos/DifalCompraModal'
 import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { lerXmlNota, listarEntradas } from '../services/entradas'
@@ -203,6 +204,7 @@ const COLUNAS_ITEM: Coluna<EntradaNota['itens'][number]>[] = [
 function DetalheEntrada({ entrada, aoFechar }: { entrada: EntradaNota; aoFechar: () => void }) {
   const { pode } = useAcesso()
   const navegar = useNavigate()
+  const [difal, setDifal] = useState(false)
   return (
     <Modal
       aberto
@@ -211,6 +213,11 @@ function DetalheEntrada({ entrada, aoFechar }: { entrada: EntradaNota; aoFechar:
       aoFechar={aoFechar}
       rodape={
         <>
+          {pode('/fiscal/difal-compras') && (
+            <Botao variante="secundario" onClick={() => setDifal(true)}>
+              <Calculator aria-hidden className="size-4" /> DIFAL
+            </Botao>
+          )}
           {pode('/devolucoes-fornecedor') && (
             <Botao
               variante="secundario"
@@ -252,6 +259,7 @@ function DetalheEntrada({ entrada, aoFechar }: { entrada: EntradaNota; aoFechar:
         linhas={entrada.itens.map((item, i) => ({ ...item, linha: i }))}
         chave={(item) => (item as typeof item & { linha: number }).linha}
       />
+      {difal && <DifalCompraModal id={entrada.id} aoFechar={() => setDifal(false)} />}
     </Modal>
   )
 }
