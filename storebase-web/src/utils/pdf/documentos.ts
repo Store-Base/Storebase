@@ -51,12 +51,12 @@ export function conteudoDoOrcamento(
   }
 }
 
-/** A ordem e a devolução usam o cabeçalho e o papel do modelo, sem os textos do comprovante. */
-export function conteudoDaOrdem(ordem: OrdemServico): Conteudo {
+/** A ordem tem textos e partes próprios; a devolução usa só o cabeçalho e o papel do modelo. */
+export function conteudoDaOrdem(ordem: OrdemServico, textos?: TextosDocumento | null): Conteudo {
   return {
     titulo: 'Ordem de serviço',
     numero: formatarCodigo(ordem.id),
-    textos: SEM_TEXTOS,
+    textos: textos ?? SEM_TEXTOS,
     dados: [
       { nome: 'Aberta em', valor: formatarDataHora(ordem.abertaEm) },
       { nome: 'Cliente', valor: ordem.cliente },

@@ -13,6 +13,9 @@
         document.documentElement.classList.add('dark')
       }
       document.documentElement.dataset.letra = localStorage.getItem('storebase.letra') || 'normal'
+      document.documentElement.dataset.folga = localStorage.getItem('storebase.folga') || 'normal'
+      document.documentElement.dataset.animacao = localStorage.getItem('storebase.animacao') || 'normal'
+      document.documentElement.dataset.links = localStorage.getItem('storebase.links') || 'normal'
       if (localStorage.getItem('storebase.contraste') === 'alto') {
         document.documentElement.classList.add('contraste')
       }

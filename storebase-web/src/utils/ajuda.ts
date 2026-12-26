@@ -505,6 +505,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'As abas no topo separam os assuntos: geral, vendas, clientes, estoque, financeiro, fiscal, integrações e sistema.',
       'Procure pelo nome, como "desconto", para ir direto à aba e ao campo.',
       'A aba Minhas preferências é de cada pessoa. As outras pedem o acesso a Configurações.',
+      'Na aba Sistema, o histórico mostra o antes e o depois de cada mudança e permite voltar, com o motivo.',
     ],
     campos: [
       ['DIFAL', 'Diferença entre o ICMS do estado de destino e o interestadual, na venda para consumidor final de outro estado.'],

@@ -27,19 +27,22 @@ public class AtendimentoRepository {
                         rs.getBoolean("alerta_estoque"), rs.getBoolean("alerta_orcamentos"),
                         rs.getBoolean("alerta_ordens"), rs.getInt("dias_contas"), rs.getInt("dias_orcamentos"),
                         rs.getString("mensagem_orcamento"), rs.getString("mensagem_venda"),
-                        rs.getString("mensagem_ordem"))).stream().findFirst();
+                        rs.getString("mensagem_ordem"), rs.getString("mensagem_cobranca"),
+                        rs.getString("mensagem_pedido"))).stream().findFirst();
     }
 
     public void salvarConfiguracao(Atendimento.Configuracao c) {
-        jdbcTemplate.update("INSERT INTO configuracao_atendimento VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        jdbcTemplate.update("INSERT INTO configuracao_atendimento VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                         + "ON CONFLICT (id) DO UPDATE SET alerta_receber = EXCLUDED.alerta_receber, "
                         + "alerta_pagar = EXCLUDED.alerta_pagar, alerta_estoque = EXCLUDED.alerta_estoque, "
                         + "alerta_orcamentos = EXCLUDED.alerta_orcamentos, alerta_ordens = EXCLUDED.alerta_ordens, "
                         + "dias_contas = EXCLUDED.dias_contas, dias_orcamentos = EXCLUDED.dias_orcamentos, "
                         + "mensagem_orcamento = EXCLUDED.mensagem_orcamento, "
-                        + "mensagem_venda = EXCLUDED.mensagem_venda, mensagem_ordem = EXCLUDED.mensagem_ordem",
+                        + "mensagem_venda = EXCLUDED.mensagem_venda, mensagem_ordem = EXCLUDED.mensagem_ordem, "
+                        + "mensagem_cobranca = EXCLUDED.mensagem_cobranca, mensagem_pedido = EXCLUDED.mensagem_pedido",
                 c.alertaReceber(), c.alertaPagar(), c.alertaEstoque(), c.alertaOrcamentos(), c.alertaOrdens(),
-                c.diasContas(), c.diasOrcamentos(), c.mensagemOrcamento(), c.mensagemVenda(), c.mensagemOrdem());
+                c.diasContas(), c.diasOrcamentos(), c.mensagemOrcamento(), c.mensagemVenda(), c.mensagemOrdem(),
+                c.mensagemCobranca(), c.mensagemPedido());
     }
 
     // ---- alertas ----

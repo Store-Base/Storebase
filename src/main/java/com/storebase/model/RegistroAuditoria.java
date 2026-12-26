@@ -78,6 +78,10 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         EXCECAO_INADIMPLENCIA("excecao_inadimplencia", "cliente_id::text",
                 "'Exceção de inadimplência: ' || (SELECT c.nome FROM cliente c WHERE c.id = cliente_id)"),
         PERFIL_ACESSO("perfil_acesso", "id::text", "nome"),
+        CONFIGURACAO_ATENDIMENTO("configuracao_atendimento", "id::text", "'Alertas e mensagens'"),
+        CONFIGURACAO_SENHA("configuracao_autorizacao", "id::text", "'Senha do gerente'"),
+        ORDEM_SERVICO("ordem_servico", "id::text", "'Ordem de serviço ' || lpad(id::text, 6, '0')"),
+        PEDIDO_COMPRA("pedido_compra", "id::text", "'Pedido de compra ' || lpad(id::text, 6, '0')"),
         // Gravados direto, sem fotografia.
         FECHAMENTO(null, null, null),
         PRODUCAO(null, null, null),
@@ -115,7 +119,8 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                     || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
                     || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP || this == CONFIGURACAO_INTEGRACOES
                     || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS || this == CONFIGURACAO_ENTRADA
-                    || this == CONFIGURACAO_BLOQUEIO;
+                    || this == CONFIGURACAO_BLOQUEIO || this == CONFIGURACAO_ATENDIMENTO
+                    || this == CONFIGURACAO_SENHA;
         }
     }
 

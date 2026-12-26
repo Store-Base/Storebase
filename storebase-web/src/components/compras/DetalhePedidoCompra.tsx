@@ -1,4 +1,12 @@
-import type { PedidoCompra } from '../../types'
+import { Send } from 'lucide-react'
+import { useState } from 'react'
+import { useAuth } from '../../hooks/useAuth'
+import { useRecente } from '../../hooks/useRecente'
+import { buscarEmitente } from '../../services/emitente'
+import { http } from '../../services/http'
+import { BotaoHistorico } from '../historico/BotaoHistorico'
+import { MensagemModal } from '../envio/MensagemModal'
+import type { Fornecedor, PedidoCompra } from '../../types'
 import { NOME_STATUS_PEDIDO } from '../../utils/compras'
 import { formatarDocumento } from '../../utils/documento'
 import {
@@ -6,6 +14,7 @@ import {
   formatarData,
   formatarDataHora,
   formatarMoeda,
+  soNumeros,
 } from '../../utils/formatadores'
 import type { RelatorioPdf } from '../../utils/pdf/relatorio'
 import { BotoesRelatorio } from '../relatorios/BotoesRelatorio'
@@ -73,16 +82,51 @@ export function DetalhePedidoCompra({
   aoFechar: () => void
 }) {
   const codigo = formatarCodigo(pedido.id)
+  const { sessao } = useAuth()
+  const [enviando, setEnviando] = useState(false)
+  useRecente('PEDIDO_COMPRA', pedido.id)
+
+  async function contato() {
+    const fornecedores = await http
+      .get<Fornecedor[]>('/fornecedores', { erroNaTela: true })
+      .then((resposta) => resposta.data)
+      .catch(() => [])
+    const fornecedor = fornecedores.find(({ id }) => id === pedido.fornecedorId)
+    const digitos = soNumeros(fornecedor?.telefone ?? '')
+    return {
+      nome: pedido.fornecedor,
+      email: fornecedor?.email ?? '',
+      whatsapp: digitos.length >= 10 && digitos.length <= 11 ? `55${digitos}` : digitos,
+    }
+  }
+
+  async function gerar() {
+    const [emitente, { gerarRelatorio }] = await Promise.all([
+      buscarEmitente(),
+      import('../../utils/pdf/relatorio'),
+    ])
+    return gerarRelatorio(paraImprimir(pedido), { emitente, emissor: sessao?.nome ?? '' })
+  }
+
   return (
+    <>
     <Modal
       aberto
       largura="grande"
       titulo={`Pedido de compra ${codigo}`}
       aoFechar={aoFechar}
       rodape={
-        <Botao variante="secundario" onClick={aoFechar}>
-          Fechar
-        </Botao>
+        <>
+          <BotaoHistorico tipo="PEDIDO_COMPRA" id={pedido.id} nome={`pedido ${codigo}`} />
+          {pedido.status === 'ABERTO' && (
+            <Botao variante="secundario" onClick={() => setEnviando(true)}>
+              <Send aria-hidden className="size-4" /> Enviar ao fornecedor
+            </Botao>
+          )}
+          <Botao variante="secundario" onClick={aoFechar}>
+            Fechar
+          </Botao>
+        </>
       }
     >
       <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -114,5 +158,19 @@ export function DetalhePedidoCompra({
         <BotoesRelatorio arquivo={`pedido-compra-${codigo}`} montar={() => paraImprimir(pedido)} />
       </div>
     </Modal>
+    {enviando && (
+      <MensagemModal
+        titulo={`Enviar o pedido ${codigo}`}
+        assunto={`Pedido de compra ${codigo}`}
+        modelo="mensagemPedido"
+        valores={{ numero: codigo, total: formatarMoeda(pedido.valorTotal) }}
+        chaveNome="fornecedor"
+        arquivo={`pedido-compra-${codigo}`}
+        contato={contato}
+        gerar={gerar}
+        aoFechar={() => setEnviando(false)}
+      />
+    )}
+    </>
   )
 }

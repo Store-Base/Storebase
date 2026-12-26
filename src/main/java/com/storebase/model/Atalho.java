@@ -12,6 +12,7 @@ public record Atalho(Acao acao, String tecla, String padrao) {
     public enum Acao {
         CONSULTA_PRECO("F4"),
         BUSCA_GERAL("Ctrl+K"),
+        CALCULADORA("Alt+K"),
         VENDA_FINALIZAR("F2"),
         VENDA_ESPERA("F8"),
         PDV_BUSCAR("F3"),

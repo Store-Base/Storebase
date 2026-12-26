@@ -36,6 +36,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -3116,6 +3117,119 @@ class BancoRealTest {
         chamar(HttpMethod.POST, "/precos/aplicar/" + regua, "{\"preco\":1}", 403);
         chamar(HttpMethod.PUT, "/produtos/" + regua + "/horarios", "[]", 403);
         subirDeNovo();
+    }
+
+    @Test
+    @Order(107)
+    void usoDiarioDaVersao501() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        // Preferencias: nada gravado, depois gravadas e lidas.
+        chamar(HttpMethod.GET, "/preferencias", null, 204);
+        String preferencias = "{\"tema\":\"escuro\",\"paleta\":\"roxo\",\"letra\":\"enorme\",\"contraste\":false,"
+                + "\"folga\":\"ampla\",\"semAnimacao\":true,\"sublinharLinks\":true,\"calculadora\":true}";
+        chamar(HttpMethod.PUT, "/preferencias", preferencias, 2);
+        chamar(HttpMethod.PUT, "/preferencias", preferencias, 2);
+        assertEquals("roxo", JsonPath.read(ler("/preferencias"), "$.paleta"));
+        chamar(HttpMethod.PUT, "/preferencias", preferencias.replace("roxo", "arco-iris"), 400);
+        chamar(HttpMethod.PUT, "/aparencia", "{\"cor\":null,\"logo\":null,\"tema\":\"vinho\"}", 2);
+        assertEquals("vinho", JsonPath.read(ler("/aparencia"), "$.tema"));
+
+        // Configuracao de alertas e mensagens entra no historico e volta, com motivo.
+        String mensagens = "{\"alertaReceber\":true,\"alertaPagar\":true,\"alertaEstoque\":true,\"alertaOrcamentos\":true,"
+                + "\"alertaOrdens\":true,\"diasContas\":7,\"diasOrcamentos\":3,\"mensagemOrcamento\":\"a\","
+                + "\"mensagemVenda\":\"b\",\"mensagemOrdem\":\"c\"}";
+        alterar("/atendimento/configuracao", mensagens);
+        alterar("/atendimento/configuracao", mensagens.replace("\"diasContas\":7", "\"diasContas\":12"));
+        String historico = ler("/historico-configuracoes");
+        int mudanca = JsonPath.<List<Integer>>read(historico,
+                "$[?(@.configuracao=='Alertas e mensagens' && @.podeVoltar==true)].id").get(0);
+        chamar(HttpMethod.POST, "/historico-configuracoes/" + mudanca + "/voltar", "{\"motivo\":\" \"}", 400);
+        chamar(HttpMethod.POST, "/historico-configuracoes/" + mudanca + "/voltar", "{\"motivo\":\"Engano\"}", 204);
+        assertEquals(Integer.valueOf(7), JsonPath.<Integer>read(ler("/atendimento/configuracao"),
+                "$.configuracao.diasContas"));
+        // Ja voltou: nao volta de novo.
+        chamar(HttpMethod.POST, "/historico-configuracoes/" + mudanca + "/voltar", "{\"motivo\":\"De novo\"}", 400);
+        alterar("/autorizacoes/configuracao", ler("/autorizacoes/configuracao").replace("\"desconto\":false",
+                "\"desconto\":true"));
+        alterar("/autorizacoes/configuracao", ler("/autorizacoes/configuracao").replace("\"desconto\":true",
+                "\"desconto\":false"));
+
+        // Desfazer a mudanca de um produto: o preco volta e entra no historico de precos.
+        int produto = Integer.parseInt(JsonPath.read(criar("/produtos", produto("U502", 100, "")), "$.id").toString());
+        String aviso = desfazivel(HttpMethod.PUT, "/produtos/" + produto, produto("U502", 130, ""));
+        chamar(HttpMethod.POST, "/desfazer/" + aviso, null, 204);
+        assertEquals(100.0, JsonPath.<Number>read(ler("/produtos/" + produto), "$.precoDoDia").doubleValue());
+        assertEquals(130.0, jdbc.queryForObject("SELECT preco_anterior FROM historico_preco_produto "
+                + "WHERE produto_id = ? ORDER BY id DESC LIMIT 1", Double.class, produto));
+        chamar(HttpMethod.POST, "/desfazer/" + aviso, null, 400);
+
+        // Desfazer uma exclusao.
+        criar("/categorias", "{\"nome\":\"Some e volta\"}");
+        int categoria = ultimo("categoria");
+        chamar(HttpMethod.POST, "/desfazer/" + desfazivel(HttpMethod.DELETE, "/categorias/" + categoria, null), null,
+                204);
+        assertTrue(ler("/categorias").contains("Some e volta"));
+
+        // Linha do tempo de cada tipo, e abertos por ultimo.
+        int cliente = jdbc.queryForObject("SELECT MIN(id) FROM cliente", Integer.class);
+        int orcamento = JsonPath.read(criar("/orcamentos", orcamento(cliente, produto, 1)), "$.id");
+        criar("/orcamentos/" + orcamento + "/converter", null);
+        criar("/ordens-servico", "{\"clienteId\":" + cliente + ",\"equipamento\":\"Impressora\",\"defeito\":\"Papel\","
+                + "\"valorServico\":10,\"itens\":[]}");
+        int ordem = ultimo("ordem_servico");
+        chamar(HttpMethod.PATCH, "/ordens-servico/" + ordem + "/status?status=PRONTA", null, 2);
+        int fornecedor = jdbc.queryForObject("SELECT MIN(id) FROM fornecedor", Integer.class);
+        criar("/pedidos-compra", "{\"fornecedorId\":" + fornecedor + ",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":3,\"custoUnitario\":40}]}");
+        int pedido = ultimo("pedido_compra");
+        chamar(HttpMethod.POST, "/pedidos-compra/" + pedido + "/cancelar", null, 2);
+        int venda = ultimo("pedido");
+        Map<String, Integer> abertos = new LinkedHashMap<>();
+        abertos.put("PRODUTO", produto);
+        abertos.put("CLIENTE", cliente);
+        abertos.put("FORNECEDOR", fornecedor);
+        abertos.put("VENDA", venda);
+        abertos.put("ORCAMENTO", orcamento);
+        abertos.put("ORDEM", ordem);
+        abertos.put("PEDIDO_COMPRA", pedido);
+        for (var aberto : abertos.entrySet()) {
+            chamar(HttpMethod.POST, "/recentes",
+                    "{\"tipo\":\"" + aberto.getKey() + "\",\"id\":" + aberto.getValue() + "}", 204);
+            if (!aberto.getKey().equals("VENDA")) {
+                ler("/historico/" + aberto.getKey() + "/" + aberto.getValue());
+            }
+        }
+        assertEquals(7, JsonPath.<List<Object>>read(ler("/recentes"), "$").size());
+        assertEquals("PEDIDO_COMPRA", JsonPath.read(ler("/recentes"), "$[0].tipo"));
+        assertTrue(ler("/historico/ORCAMENTO/" + orcamento).contains("Virou a venda"));
+        assertTrue(ler("/historico/ORDEM/" + ordem).contains("Pronta para entregar"));
+        assertTrue(ler("/historico/PEDIDO_COMPRA/" + pedido).contains("Pedido cancelado"));
+        assertTrue(ler("/historico/PRODUTO/" + produto).contains("preco venda"));
+
+        // O vendedor nao ve o que as telas dele nao permitem, nem desfaz o que e dos outros.
+        criar("/funcionarios", "{\"nome\":\"Vendedor 502\",\"cargo\":\"VENDEDOR\",\"login\":\"vendedor502\","
+                + "\"senha\":\"senha-do-vendedor\"}");
+        String minha = desfazivel(HttpMethod.PUT, "/produtos/" + produto, produto("U502", 111, ""));
+        token = JsonPath.read(entrar("vendedor502", "senha-do-vendedor"), "$.token");
+        chamar(HttpMethod.POST, "/desfazer/" + minha, null, 400);
+        chamar(HttpMethod.GET, "/historico/PEDIDO_COMPRA/" + pedido, null, 403);
+        chamar(HttpMethod.GET, "/historico-configuracoes", null, 403);
+        chamar(HttpMethod.GET, "/preferencias", null, 204);
+        ler("/recentes");
+        subirDeNovo();
+    }
+
+    /** Faz a chamada e devolve o id que o cabecalho oferece para desfazer. */
+    private String desfazivel(HttpMethod metodo, String rota, String corpo) throws Exception {
+        var chamada = request(metodo, rota).header(AUTHORIZATION, "Bearer " + token);
+        if (corpo != null) chamada.contentType(MediaType.APPLICATION_JSON).content(corpo);
+        var resposta = mvc.perform(chamada).andReturn().getResponse();
+        assertEquals(2, resposta.getStatus() / 100, () -> texto(resposta));
+        String id = resposta.getHeader("X-Desfazer");
+        assertTrue(id != null && !id.isEmpty(), "sem o cabecalho de desfazer em " + rota);
+        return id;
     }
 
     private static double somar(String json, String caminho) {

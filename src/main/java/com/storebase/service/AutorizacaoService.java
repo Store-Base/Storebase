@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import com.storebase.model.Autorizacao;
+import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Autorizacao.Acao;
 import com.storebase.model.Funcionario;
 import com.storebase.repository.AutorizacaoRepository;
@@ -24,6 +25,9 @@ import java.util.stream.Collectors;
 public class AutorizacaoService {
 
     @Autowired
+    private AuditoriaService auditoria;
+
+    @Autowired
     private AutorizacaoRepository autorizacaoRepository;
 
     @Autowired
@@ -40,6 +44,7 @@ public class AutorizacaoService {
     @Transactional
     public void salvarConfiguracao(Autorizacao.Configuracao nova) {
         Autorizacao.Configuracao atual = buscarConfiguracao();
+        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.CONFIGURACAO_SENHA, 1);
         autorizacaoRepository.salvar(new Autorizacao.Configuracao(
                 nova.desconto() == null ? atual.desconto() : nova.desconto(),
                 nova.cancelarVenda() == null ? atual.cancelarVenda() : nova.cancelarVenda(),
@@ -47,6 +52,7 @@ public class AutorizacaoService {
                 nova.descartarVenda() == null ? atual.descartarVenda() : nova.descartarVenda(),
                 nova.autorizadores() == null ? atual.autorizadores()
                         : nova.autorizadores().stream().distinct().toList()));
+        auditoria.registrar(antes);
     }
 
     public Autorizacao.Dada autorizar(Autorizacao.Pedido pedido, int solicitanteId) {

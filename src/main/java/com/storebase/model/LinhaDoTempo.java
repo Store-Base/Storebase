@@ -3,13 +3,13 @@ package com.storebase.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Um passo da historia de uma venda. */
+/** Um passo da historia de um registro. */
 public final class LinhaDoTempo {
 
     private LinhaDoTempo() {}
 
     public enum Tipo { ORCAMENTO, ORDEM, VENDA, CONTA, FATURA, PAGAMENTO, ESTORNO, DEVOLUCAO, NOTA, CANCELAMENTO,
-                       PENDENTE }
+                       PENDENTE, CADASTRO, ALTERACAO, EXCLUSAO, ENVIO }
 
     /**
      * @param temHora falso quando o sistema so guarda o dia

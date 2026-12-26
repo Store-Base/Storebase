@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import { autoTable, type CellInput, type RowInput, type UserOptions } from 'jspdf-autotable'
-import type { Bloco, ModeloDocumento, Papel } from '../../types'
+import type { Bloco, ModeloDocumento, Papel, TextosDocumento } from '../../types'
 import { formatarMoeda } from '../formatadores'
 import { fimDaTabela, VERMELHO } from './comum'
 
@@ -21,7 +21,7 @@ export interface Conteudo {
   /** Sem título próprio no modelo, é este. */
   titulo: string
   numero: string
-  textos: { titulo: string; mensagem: string; rodape: string }
+  textos: TextosDocumento
   /** Sai em destaque e não se esconde, como "VENDA CANCELADA". */
   alerta?: string
   /** Com chave, o dado pode ser escondido pelo modelo. */
@@ -114,7 +114,9 @@ function desenhar(
   // Na bobina, a impressora térmica só tem preto.
   const principal = bobina ? '#000000' : modelo.corPrincipal
   const suave = bobina ? '#000000' : modelo.corTexto
-  const oculto = (chave: string) => modelo.ocultos.includes(chave)
+  // Cada documento pode ter a própria ordem e os próprios campos.
+  const ocultos = conteudo.textos.ocultos ?? modelo.ocultos
+  const oculto = (chave: string) => ocultos.includes(chave)
   let y = margem
 
   /** Quebra o texto na largura útil e passa de página quando precisa. */
@@ -391,7 +393,7 @@ function desenhar(
     })
   }
 
-  for (const bloco of modelo.blocos) {
+  for (const bloco of conteudo.textos.blocos ?? modelo.blocos) {
     // Itens e totais saem sempre.
     if (bloco === 'DADOS' && oculto('DADOS')) continue
     partes[bloco]()

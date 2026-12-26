@@ -69,7 +69,8 @@ public class ModeloDocumentoService {
                 umDe(m.letra(), "tamanho da letra", "PEQUENA", "NORMAL", "GRANDE"),
                 umDe(m.papel(), "papel", "A4", "A5", "BOBINA_80", "BOBINA_58"),
                 umDe(m.estiloTabela(), "estilo da tabela", "LISTRADA", "GRADE", "SIMPLES"),
-                ordem(m.blocos()), ocultos(m.ocultos()), textos(m.comprovante()), textos(m.orcamento()));
+                ordem(m.blocos()), ocultos(m.ocultos()), textos(m.comprovante()), textos(m.orcamento()),
+                textos(m.ordem()));
     }
 
     private static Textos textos(Textos textos) {
@@ -77,7 +78,9 @@ public class ModeloDocumentoService {
             return new Textos("", "", "");
         }
         return new Textos(texto(textos.titulo(), 60, "O título"), texto(textos.mensagem(), 500, "A mensagem"),
-                texto(textos.rodape(), 200, "O rodapé"));
+                texto(textos.rodape(), 200, "O rodapé"),
+                textos.blocos() == null ? null : ordem(textos.blocos()),
+                textos.ocultos() == null ? null : ocultos(textos.ocultos()));
     }
 
     private static String texto(String texto, int maximo, String qual) {

@@ -31,7 +31,8 @@ public class ExportarEmpresaService {
             "teste_restauracao", "configuracao_google", "conta_google", "configuracao_integracoes",
             "configuracao_telegram", "chave_api", "acesso_api", "integracao_notion", "tarefa_notion",
             "tarefa_google", "configuracao_stripe", "planilha_google", "configuracao_nfce", "autorizador",
-            "autorizacao", "configuracao_autorizacao", "ncm", "feriado_nacional", "banco");
+            "autorizacao", "configuracao_autorizacao", "ncm", "feriado_nacional", "banco", "preferencia_usuario",
+            "recente");
 
     static {
         String[] tabelas = {

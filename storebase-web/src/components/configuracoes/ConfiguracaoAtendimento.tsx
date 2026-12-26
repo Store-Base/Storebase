@@ -17,6 +17,8 @@ const MENSAGENS = [
   ['mensagemOrcamento', 'Mensagem do orçamento'],
   ['mensagemVenda', 'Mensagem do comprovante'],
   ['mensagemOrdem', 'Mensagem da ordem de serviço'],
+  ['mensagemCobranca', 'Mensagem de cobrança'],
+  ['mensagemPedido', 'Mensagem do pedido de compra'],
 ] as const
 
 /** Os alertas ficam na aba Geral, e as mensagens, na aba Clientes. As duas gravam o mesmo registro. */
@@ -87,7 +89,7 @@ export function ConfiguracaoAtendimento({
         <>
           <p className="text-sm text-texto-suave">
             Nas mensagens, {'{cliente}'}, {'{numero}'}, {'{total}'} e {'{empresa}'} são trocados pelos dados
-            do documento.
+            do documento. A cobrança aceita também {'{vencimento}'}, e o pedido usa {'{fornecedor}'}.
           </p>
           {MENSAGENS.map(([campo, rotulo]) => (
             <AreaTexto

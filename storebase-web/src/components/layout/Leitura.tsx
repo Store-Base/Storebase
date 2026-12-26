@@ -1,20 +1,12 @@
 import { ALargeSmall } from 'lucide-react'
 import { useState } from 'react'
-import { useTema } from '../../hooks/useTema'
-import type { TamanhoLetra } from '../../utils/leitura'
-import { CaixaMarcar, Modal, Selecao } from '../ui'
+import { LeituraFacil } from '../configuracoes/MinhasPreferencias'
+import { Modal } from '../ui'
 
-const TAMANHOS: { valor: TamanhoLetra; texto: string }[] = [
-  { valor: 'normal', texto: 'Normal' },
-  { valor: 'grande', texto: 'Grande' },
-  { valor: 'maior', texto: 'Muito grande' },
-]
-
-/** Letras maiores e alto contraste, para quem enxerga menos. */
+/** Atalho para a leitura fácil, sem sair da tela em que se está. */
 export function Leitura() {
-  const { leitura, mudarLeitura } = useTema()
   const [aberta, setAberta] = useState(false)
-  const rotulo = 'Letras e contraste'
+  const rotulo = 'Leitura fácil'
 
   return (
     <>
@@ -29,24 +21,8 @@ export function Leitura() {
       </button>
       {aberta && (
         <Modal aberto titulo={rotulo} aoFechar={() => setAberta(false)} largura="pequena">
-          <div className="flex flex-col gap-4">
-            <Selecao
-              rotulo="Tamanho das letras"
-              opcoes={TAMANHOS}
-              value={leitura.letra}
-              onChange={(evento) =>
-                mudarLeitura({ ...leitura, letra: evento.target.value as TamanhoLetra })
-              }
-            />
-            <CaixaMarcar
-              rotulo="Alto contraste"
-              checked={leitura.contraste}
-              onChange={(evento) =>
-                mudarLeitura({ ...leitura, contraste: evento.target.checked })
-              }
-            />
-            <p className="text-sm text-texto-suave">Vale para este navegador neste computador.</p>
-          </div>
+          <LeituraFacil />
+          <p className="mt-4 text-sm text-texto-suave">Segue o seu login em qualquer computador.</p>
         </Modal>
       )}
     </>

@@ -1,3 +1,5 @@
+import { BotaoHistorico } from '../components/historico/BotaoHistorico'
+import { useRecente } from '../hooks/useRecente'
 import { HandCoins, Pencil, Plus, Printer, Send, Wrench, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -48,6 +50,8 @@ export function OrdensServico() {
   const [aCancelar, setACancelar] = useState<OrdemServico>()
   const [aEnviar, setAEnviar] = useState<OrdemServico>()
   const [aImprimir, setAImprimir] = useState<OrdemServico>()
+  const emUso = typeof formulario === 'object' ? formulario : (aImprimir ?? aEnviar ?? aEntregar)
+  useRecente('ORDEM', emUso?.id)
   const [ocupado, setOcupado] = useState(false)
 
   async function mudar(ordem: OrdemServico, status: StatusOrdem) {
@@ -131,6 +135,7 @@ export function OrdensServico() {
                 )}
               </>
             )}
+            <BotaoHistorico tipo="ORDEM" id={ordem.id} nome={alvo} icone />
             <BotaoIcone
               icone={Printer}
               dica="Imprimir"
@@ -227,7 +232,8 @@ export function OrdensServico() {
           <OpcoesImpressao
             documento="ordem"
             arquivo={`ordem-de-servico-${formatarCodigo(aImprimir.id)}`}
-            conteudo={() => conteudoDaOrdem(aImprimir)}
+            personalizar="ordem"
+            conteudo={(modelo) => conteudoDaOrdem(aImprimir, modelo.ordem)}
           />
         </Modal>
       )}
@@ -238,7 +244,9 @@ export function OrdensServico() {
           clienteId={aEnviar.clienteId}
           total={aEnviar.total}
           gerar={async () =>
-            (await import('../utils/pdf/montar')).montarDocumento(() => conteudoDaOrdem(aEnviar))
+            (await import('../utils/pdf/montar')).montarDocumento((modelo) =>
+              conteudoDaOrdem(aEnviar, modelo.ordem),
+            )
           }
           aoFechar={() => setAEnviar(undefined)}
         />

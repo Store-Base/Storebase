@@ -9,7 +9,11 @@ import { LocalProvider } from '../../contexts/LocalProvider'
 import { RegimeCaixaProvider } from '../../contexts/RegimeCaixaProvider'
 import { TELAS } from '../../routes/telas'
 import { Cabecalho } from './Cabecalho'
+import { Calculadora } from './Calculadora'
+import { SincronizarPreferencias } from './SincronizarPreferencias'
+import { dividida, NOME_DO_PAINEL } from './telaDividida'
 import { MenuLateral } from './MenuLateral'
+import { PainelDividido } from './PainelDividido'
 
 const ID_MENU = 'menu-lateral'
 
@@ -20,7 +24,11 @@ export function Provedores({ children }: { children: ReactNode }) {
       <AparenciaProvider>
         <RegimeCaixaProvider>
           <AtalhosProvider>
-            <FormasPagamentoProvider>{children}</FormasPagamentoProvider>
+            <FormasPagamentoProvider>
+              <SincronizarPreferencias />
+              {children}
+              <Calculadora />
+            </FormasPagamentoProvider>
           </AtalhosProvider>
         </RegimeCaixaProvider>
       </AparenciaProvider>
@@ -31,6 +39,7 @@ export function Provedores({ children }: { children: ReactNode }) {
 export function Layout() {
   const { pathname } = useLocation()
   const [menuAberto, setMenuAberto] = useState(false)
+  const telaDividida = dividida.useLigado()
   const refBotaoMenu = useRef<HTMLButtonElement>(null)
   const titulo = TELAS.find((tela) => tela.caminho === pathname)?.titulo ?? 'Página não encontrada'
 
@@ -45,6 +54,22 @@ export function Layout() {
     return () => document.removeEventListener('keydown', aoTeclar)
   }, [menuAberto])
 
+  // Dentro da tela dividida, só o conteúdo: menu e cabeçalho são os de fora.
+  if (window.name === NOME_DO_PAINEL) {
+    return (
+      <Provedores>
+        <FavoritosProvider>
+          <LayoutListasProvider>
+            <title>{`${titulo} | StoreBase`}</title>
+            <main id="conteudo" tabIndex={-1} className="p-3 outline-none">
+              <Outlet />
+            </main>
+          </LayoutListasProvider>
+        </FavoritosProvider>
+      </Provedores>
+    )
+  }
+
   return (
     <Provedores>
       <FavoritosProvider>
@@ -58,12 +83,12 @@ export function Layout() {
           Ir para o conteúdo
         </a>
 
-        <MenuLateral id={ID_MENU} aberto={menuAberto} aoNavegar={() => setMenuAberto(false)} />
+        <MenuLateral id={ID_MENU} aberto={menuAberto} recolhido={telaDividida} aoNavegar={() => setMenuAberto(false)} />
         {menuAberto && (
           <div
             aria-hidden
             onClick={() => setMenuAberto(false)}
-            className="fixed inset-0 z-15 bg-black/50 lg:hidden"
+            className={`fixed inset-0 z-15 bg-black/50 ${telaDividida ? '' : 'lg:hidden'}`}
           />
         )}
 
@@ -72,6 +97,7 @@ export function Layout() {
             titulo={titulo}
             idMenu={ID_MENU}
             menuAberto={menuAberto}
+            menuRecolhido={telaDividida}
             aoAlternarMenu={() => setMenuAberto((aberto) => !aberto)}
             refBotaoMenu={refBotaoMenu}
           />
@@ -79,6 +105,7 @@ export function Layout() {
             <Outlet />
           </main>
         </div>
+        <PainelDividido />
       </div>
       </LayoutListasProvider>
       </FavoritosProvider>
