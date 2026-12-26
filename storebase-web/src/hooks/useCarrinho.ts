@@ -65,9 +65,21 @@ export function useCarrinho(iniciais: ItemCarrinho[] = []) {
     )
   }
 
+  /** O desconto de um combo, por unidade, em reais. */
+  function aplicarDescontos(linhas: { produtoId: number; descontoUnitario: number }[]) {
+    setItens((atuais) =>
+      atuais.map((item) => {
+        const linha = linhas.find((l) => l.produtoId === item.produtoId)
+        return linha
+          ? { ...item, desconto: String(linha.descontoUnitario), descontoEmPercentual: false }
+          : item
+      }),
+    )
+  }
+
   function remover(produtoId: number) {
     setItens((atuais) => atuais.filter((item) => item.produtoId !== produtoId))
   }
 
-  return { itens, subtotal: somarItens(itens), adicionar, mudarItem, remover }
+  return { itens, subtotal: somarItens(itens), adicionar, mudarItem, remover, aplicarDescontos }
 }

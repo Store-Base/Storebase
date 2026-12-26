@@ -1,5 +1,5 @@
 import { useRecente } from '../../hooks/useRecente'
-import { Ban, History, Send, Tags, Undo2 } from 'lucide-react'
+import { Ban, History, PackageCheck, Repeat, Send, Tags, Truck, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAcesso } from '../../hooks/useAcesso'
@@ -21,6 +21,7 @@ import { CancelarVendaModal } from './CancelarVendaModal'
 import { LinhaDoTempo } from './LinhaDoTempo'
 import { NotasDaVenda } from '../notas/NotasDaVenda'
 import { CartaoDaVenda } from './CartaoDaVenda'
+import { RetiradaModal } from './RetiradaModal'
 import { ResumoPagamento } from './ResumoPagamento'
 import { TabelaTributos, TotaisTributos } from './TabelaTributos'
 
@@ -96,6 +97,7 @@ export function DetalheVendaModal({
   const [enviando, setEnviando] = useState(false)
   const [classificando, setClassificando] = useState(false)
   const [verHistoria, setVerHistoria] = useState(false)
+  const [retirando, setRetirando] = useState(false)
   useRecente('VENDA', id)
 
   return (
@@ -127,6 +129,21 @@ export function DetalheVendaModal({
                 <Undo2 aria-hidden className="size-4" /> Devolver itens
               </Botao>
             )}
+          {!somenteConsulta && venda && !venda.cancelada && pode('/vendas/retiradas') && (
+            <Botao variante="secundario" onClick={() => setRetirando(true)}>
+              <PackageCheck aria-hidden className="size-4" /> Retirada
+            </Botao>
+          )}
+          {!somenteConsulta && venda?.cliente && !venda.cancelada && pode('/vendas/repetidas') && (
+            <Botao variante="secundario" onClick={() => navegar(`/vendas/repetidas?venda=${id}`)}>
+              <Repeat aria-hidden className="size-4" /> Repetir
+            </Botao>
+          )}
+          {!somenteConsulta && venda?.cliente && !venda.cancelada && pode('/vendas/etiquetas-envio') && (
+            <Botao variante="secundario" onClick={() => navegar(`/vendas/etiquetas-envio?venda=${id}`)}>
+              <Truck aria-hidden className="size-4" /> Etiqueta de envio
+            </Botao>
+          )}
           {!somenteConsulta && venda && !venda.cancelada && pode('/vendas') && (
             <Botao variante="secundario" onClick={() => setClassificando(true)}>
               <Tags aria-hidden className="size-4" /> Tipo
@@ -238,6 +255,7 @@ export function DetalheVendaModal({
           aoFechar={() => setEnviando(false)}
         />
       )}
+      {retirando && <RetiradaModal vendaId={id} aoFechar={() => setRetirando(false)} />}
       {classificando && (
         <AlterarTipoModal
           alvo="vendas"

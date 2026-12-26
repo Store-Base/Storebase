@@ -1,4 +1,9 @@
+import { useState } from 'react'
+import { useAcesso } from '../../hooks/useAcesso'
 import { useAtalhos } from '../../hooks/useAtalhos'
+import { abrirTelaCliente } from '../../hooks/useTelaCliente'
+import { JanelaCombo } from './JanelaCombo'
+import { SugestoesLeveJunto } from './SugestoesLeveJunto'
 import { type OpcoesVenda, useVenda } from '../../hooks/useVenda'
 import { AvisoCaixaFechado } from '../caixa/AvisoCaixaFechado'
 import { CampoCliente } from '../clientes/CampoCliente'
@@ -18,6 +23,8 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
   const { regras, aoGuardar } = opcoes
   const venda = useVenda(opcoes)
   const { tecla } = useAtalhos()
+  const { pode } = useAcesso()
+  const [combinando, setCombinando] = useState(false)
   const {
     itens,
     adicionar,
@@ -52,6 +59,11 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
     <div className="grid items-start gap-4 xl:grid-cols-[1fr_24rem]">
       <div className="flex min-w-0 flex-col gap-4">
         {regras.caixaFechado && <AvisoCaixaFechado />}
+        {pode('/tela-cliente') && (
+          <Botao variante="secundario" className="self-end" onClick={abrirTelaCliente}>
+            Tela do cliente
+          </Botao>
+        )}
         <Cartao>
           <BuscaProduto
             autoFocus
@@ -67,10 +79,27 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
             aoMudar={mudarItem}
             aoRemover={remover}
           />
-          <p role="status" className="mt-4 text-right text-sm text-texto-suave">
-            {unidades} {unidades === 1 ? 'unidade' : 'unidades'} no carrinho
-          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <Botao variante="secundario" disabled={itens.length === 0} onClick={() => setCombinando(true)}>
+              Combo na hora
+            </Botao>
+            <p role="status" className="text-sm text-texto-suave">
+              {unidades} {unidades === 1 ? 'unidade' : 'unidades'} no carrinho
+            </p>
+          </div>
         </Cartao>
+        <SugestoesLeveJunto produtos={itens.map((i) => i.produtoId)} aoAdicionar={adicionar} />
+        {combinando && (
+          <JanelaCombo
+            itens={itens}
+            porItem={desconto.porItem}
+            aoFechar={() => setCombinando(false)}
+            aoAplicar={(combo) => {
+              venda.aplicarCombo(combo)
+              setCombinando(false)
+            }}
+          />
+        )}
         <ImpostosDaVenda impostos={tributos} itens={itens} aoMudar={mudarItem} />
       </div>
 
@@ -94,6 +123,14 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
             checked={entrega}
             onChange={(evento) => setEntrega(evento.target.checked)}
           />
+          {pode('/vendas/retiradas') && (
+            <CaixaMarcar
+              rotulo="Cliente vai retirar depois (aos poucos)"
+              dica="O estoque sai agora e o que falta levar fica em Vendas, Retiradas."
+              checked={venda.retiradaPosterior}
+              onChange={(evento) => venda.setRetiradaPosterior(evento.target.checked)}
+            />
+          )}
           <CamposPagamento
             desconto={desconto}
             pagamento={pagamento}

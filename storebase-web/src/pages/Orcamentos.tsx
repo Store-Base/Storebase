@@ -1,7 +1,7 @@
 import { BotaoHistorico } from '../components/historico/BotaoHistorico'
 import { useRecente } from '../hooks/useRecente'
 import { registrarRecente } from '../services/recentes'
-import {
+import { GitCompare,
   FileText,
   Pencil,
   Plus,
@@ -19,6 +19,8 @@ import { EnviarModal } from '../components/envio/EnviarModal'
 import { ConverterOrcamento, type OpcoesConversao } from '../components/orcamentos/ConverterOrcamento'
 import { FormularioOrcamento } from '../components/orcamentos/FormularioOrcamento'
 import { NaoFechouModal } from '../components/orcamentos/NaoFechouModal'
+import { VersoesModal } from '../components/orcamentos/VersoesModal'
+import { useRegimeCaixa } from '../hooks/useRegimeCaixa'
 import {
   Botao,
   BotaoIcone,
@@ -86,6 +88,8 @@ export function Orcamentos() {
   const [saldoCredito, setSaldoCredito] = useState(0)
   const [aExcluir, setAExcluir] = useState<Orcamento>()
   const [aPerder, setAPerder] = useState<Orcamento>()
+  const [comparando, setComparando] = useState<Orcamento>()
+  const versoes = useRegimeCaixa().recursos?.versoesOrcamento ?? false
   const [aEnviar, setAEnviar] = useState<Orcamento>()
   const [aImprimir, setAImprimir] = useState<Orcamento>()
   useRecente('ORCAMENTO', aImprimir?.id ?? aEnviar?.id)
@@ -259,6 +263,14 @@ export function Orcamentos() {
                 onClick={() => void abrirConversao(orcamento)}
               />
             )}
+            {versoes && (
+              <BotaoIcone
+                icone={GitCompare}
+                dica={`Versões (vale a ${orcamento.versao})`}
+                alvo={alvo}
+                onClick={() => setComparando(orcamento)}
+              />
+            )}
             <BotaoHistorico tipo="ORCAMENTO" id={orcamento.id} nome={alvo} icone />
             <BotaoIcone
               icone={Pencil}
@@ -366,6 +378,17 @@ export function Orcamentos() {
           aoFechar={() => setAPerder(undefined)}
           aoMarcar={() => {
             setAPerder(undefined)
+            recarregar()
+          }}
+        />
+      )}
+      {comparando && (
+        <VersoesModal
+          orcamento={comparando}
+          nomeForma={nomeForma}
+          aoFechar={() => setComparando(undefined)}
+          aoAprovar={() => {
+            setComparando(undefined)
             recarregar()
           }}
         />

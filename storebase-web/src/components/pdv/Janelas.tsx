@@ -1,3 +1,4 @@
+import { useAcesso } from '../../hooks/useAcesso'
 import type { ReactNode } from 'react'
 import { type FormEvent, useId, useState } from 'react'
 import type { ItemCarrinho } from '../../hooks/useCarrinho'
@@ -136,6 +137,7 @@ export function JanelaCliente({
   podeGuardar: boolean
   aoFechar: () => void
 }) {
+  const { pode } = useAcesso()
   return (
     <Modal
       aberto
@@ -151,6 +153,13 @@ export function JanelaCliente({
           checked={venda.entrega}
           onChange={(evento) => venda.setEntrega(evento.target.checked)}
         />
+        {pode('/vendas/retiradas') && (
+          <CaixaMarcar
+            rotulo="Cliente vai retirar depois (aos poucos)"
+            checked={venda.retiradaPosterior}
+            onChange={(evento) => venda.setRetiradaPosterior(evento.target.checked)}
+          />
+        )}
         <AreaTexto
           rotulo="Observações"
           rows={2}

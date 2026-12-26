@@ -84,6 +84,11 @@ export interface ListaVendas {
 export interface VendaEntrada {
   /** A venda não finalizada que está sendo concluída: sai da lista junto. */
   esperaId?: number
+  /** A venda que se repete de onde o pedido saiu, e a data que a tela mostrava. */
+  repeticaoId?: number
+  repeticaoData?: string
+  /** O cliente vai levar depois, em partes. */
+  retiradaPosterior?: boolean
   /** Sem cliente, a venda é avulsa. */
   clienteId?: number | null
   formaPagamento: string

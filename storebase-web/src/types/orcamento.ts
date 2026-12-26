@@ -44,6 +44,9 @@ export interface Orcamento {
   motivoPerda: string | null
   observacaoPerda: string | null
   perdidoEm: string | null
+  versao: number
+  /** A versão que o cliente aprovou; nula enquanto ninguém aprovou. */
+  versaoAprovada: number | null
 }
 
 export interface OrcamentoEntrada {

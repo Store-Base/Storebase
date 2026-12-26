@@ -390,6 +390,42 @@ export const AJUDA: Record<string, AjudaTela> = {
       ['CFOP e CST do pedido de venda', 'Trocam os códigos só neste pedido de venda, sem mudar o cadastro. Em "Automático", o sistema escolhe.'],
     ],
   },
+  '/vendas/repetidas': {
+    finalidade: 'Cuidar do que o cliente compra de tempos em tempos.',
+    passos: [
+      'Escolha o cliente, os produtos, o intervalo e a próxima data.',
+      'No dia, use "Gerar pedido": ele abre preenchido e só vale depois de confirmado. "Pular" passa a data.',
+    ],
+  },
+  '/vendas/retiradas': {
+    finalidade: 'Acompanhar a mercadoria paga que o cliente leva aos poucos.',
+    passos: [
+      'Marque "Cliente vai retirar depois" no pedido de venda, ou use "Retirada" na ficha dele.',
+      'A cada ida à loja, registre o que saiu e imprima o comprovante.',
+    ],
+  },
+  '/vendas/etiquetas-envio': {
+    finalidade: 'Imprimir etiquetas com o destinatário e o remetente.',
+    passos: ['Marque os pedidos ou clientes, escolha 10x15 ou A4 e a quantidade de volumes.'],
+  },
+  '/clientes/indicacoes': {
+    finalidade: 'Premiar quem traz cliente novo.',
+    passos: [
+      'Registre quem indicou antes da primeira compra do indicado.',
+      'O crédito sai quando a compra fica paga e atinge o mínimo de Configurações.',
+    ],
+  },
+  '/produtos/leve-junto': {
+    finalidade: 'Escolher o que sugerir junto de cada produto.',
+    passos: ['Ligue um produto ao outro. Sem par escolhido, a sugestão vem das vendas anteriores.'],
+  },
+  '/tela-cliente': {
+    finalidade: 'Mostrar o pedido ao cliente no segundo monitor.',
+    passos: [
+      'Abra pelo botão "Tela do cliente", arraste a janela para o outro monitor e pressione F11.',
+      'Ela acompanha o pedido aberto no mesmo computador e navegador.',
+    ],
+  },
   '/pdv': {
     finalidade: 'Vender rápido no balcão.',
     passos: [

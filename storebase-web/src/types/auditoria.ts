@@ -73,6 +73,8 @@ export type EntidadeAuditoria =
   | 'CONSUMO_LEITURA'
   | 'MARCO'
   | 'DATA_COMERCIAL'
+  | 'CONFIGURACAO_RECURSOS_VENDA'
+  | 'VENDA_REPETIDA'
   | 'LIBERACAO'
   | 'ACESSO'
 

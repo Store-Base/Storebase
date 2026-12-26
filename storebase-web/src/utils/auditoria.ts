@@ -77,6 +77,8 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONSUMO_LEITURA: 'Mês de consumo',
   MARCO: 'Marco do negócio',
   DATA_COMERCIAL: 'Data comercial',
+  CONFIGURACAO_RECURSOS_VENDA: 'Recursos de venda',
+  VENDA_REPETIDA: 'Venda que se repete',
   ACESSO: 'Abertura de dados sensíveis',
 }
 
@@ -281,6 +283,7 @@ const NOME_CAMPO: Record<string, string> = {
   lancamentos_de_credito: 'Lançamentos de crédito movidos',
   ordens_de_servico: 'Ordens de serviço movidas',
   vendas_nao_finalizadas: 'Vendas não finalizadas movidas',
+  vendas_que_se_repetem: 'Vendas que se repetem movidas',
   tarefas_da_agenda: 'Tarefas da agenda movidas',
   corredor: 'Corredor',
   prateleira: 'Prateleira',

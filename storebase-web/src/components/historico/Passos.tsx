@@ -5,6 +5,7 @@ import {
   FileText,
   type LucideIcon,
   Mail,
+  PackageCheck,
   Pencil,
   Plus,
   Receipt,
@@ -35,6 +36,7 @@ const ICONES: Record<EventoVenda['tipo'], LucideIcon> = {
   ALTERACAO: Pencil,
   EXCLUSAO: Trash2,
   ENVIO: Mail,
+  RETIRADA: PackageCheck,
 }
 
 /** Os passos de uma linha do tempo, com quem fez cada um. */

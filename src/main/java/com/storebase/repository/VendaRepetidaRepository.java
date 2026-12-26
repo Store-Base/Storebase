@@ -22,8 +22,7 @@ public class VendaRepetidaRepository {
     private final RowMapper<VendaRepetida> mapper = (rs, rowNum) -> new VendaRepetida(rs.getInt("id"),
             rs.getInt("cliente_id"), rs.getString("cliente"), rs.getString("nome"),
             VendaRepetida.Unidade.valueOf(rs.getString("unidade")), rs.getInt("intervalo"),
-            rs.getDate("proxima_data").toLocalDate(), rs.getInt("dia_base"), rs.getString("forma_pagamento"),
-            rs.getString("observacoes"), rs.getBoolean("ativa"),
+            rs.getDate("proxima_data").toLocalDate(), rs.getInt("dia_base"), rs.getString("observacoes"), rs.getBoolean("ativa"),
             rs.getObject("ultima_venda_id", Integer.class), itens(rs.getInt("id")));
 
     /** Primeiro as ativas, da mais atrasada para a mais distante. */
@@ -43,19 +42,19 @@ public class VendaRepetidaRepository {
 
     public int inserir(VendaRepetida r, int funcionarioId) {
         int id = jdbcTemplate.queryForObject("INSERT INTO venda_repetida (cliente_id, nome, unidade, intervalo, "
-                        + "proxima_data, dia_base, forma_pagamento, observacoes, usuario_id) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class, r.clienteId(), r.nome(),
-                r.unidade().name(), r.intervalo(), r.proximaData(), r.diaBase(), r.formaPagamento(),
-                r.observacoes(), funcionarioId);
+                        + "proxima_data, dia_base, observacoes, usuario_id) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class, r.clienteId(), r.nome(),
+                r.unidade().name(), r.intervalo(), r.proximaData(), r.diaBase(), r.observacoes(),
+                funcionarioId);
         inserirItens(id, r.itens());
         return id;
     }
 
     public void atualizar(int id, VendaRepetida r) {
         jdbcTemplate.update("UPDATE venda_repetida SET cliente_id = ?, nome = ?, unidade = ?, intervalo = ?, "
-                        + "proxima_data = ?, dia_base = ?, forma_pagamento = ?, observacoes = ?, ativa = ? "
+                        + "proxima_data = ?, dia_base = ?, observacoes = ?, ativa = ? "
                         + "WHERE id = ?", r.clienteId(), r.nome(), r.unidade().name(), r.intervalo(),
-                r.proximaData(), r.diaBase(), r.formaPagamento(), r.observacoes(), r.ativa(), id);
+                r.proximaData(), r.diaBase(), r.observacoes(), r.ativa(), id);
         jdbcTemplate.update("DELETE FROM item_venda_repetida WHERE repeticao_id = ?", id);
         inserirItens(id, r.itens());
     }

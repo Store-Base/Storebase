@@ -142,7 +142,7 @@ public class VendaRepetidaService {
         // Sem mexer na data, o dia escolhido antes continua: 31 nao vira 28 so porque passou por fevereiro.
         int diaBase = atual != null && data.equals(atual.proximaData()) ? atual.diaBase() : data.getDayOfMonth();
         return new VendaRepetida(atual == null ? 0 : atual.id(), dados.clienteId(), null, nome, dados.unidade(),
-                dados.intervalo(), data, diaBase, TextoUtil.limitar(dados.formaPagamento(), 50),
+                dados.intervalo(), data, diaBase,
                 TextoUtil.limitar(dados.observacoes(), 500), atual == null || dados.ativa(),
                 atual == null ? null : atual.ultimaVendaId(), dados.itens());
     }

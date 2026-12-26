@@ -9,7 +9,7 @@ import java.util.List;
  * @param diaBase o dia do mes escolhido, usado quando a repeticao e em meses
  */
 public record VendaRepetida(int id, int clienteId, String clienteNome, String nome, Unidade unidade, int intervalo,
-                            LocalDate proximaData, int diaBase, String formaPagamento, String observacoes,
+                            LocalDate proximaData, int diaBase, String observacoes,
                             boolean ativa, Integer ultimaVendaId, List<Item> itens) {
 
     public enum Unidade { DIAS, SEMANAS, MESES }

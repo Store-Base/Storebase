@@ -2509,7 +2509,6 @@ CREATE TABLE IF NOT EXISTS venda_repetida (
     proxima_data DATE NOT NULL,
     -- O dia do mes escolhido, para o dia 31 voltar a ser 31 depois de fevereiro.
     dia_base INT NOT NULL CHECK (dia_base BETWEEN 1 AND 31),
-    forma_pagamento VARCHAR(50),
     observacoes VARCHAR(500),
     ativa BOOLEAN NOT NULL DEFAULT TRUE,
     ultima_venda_id INT REFERENCES pedido(id),

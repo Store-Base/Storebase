@@ -175,6 +175,8 @@ public class ContaReceberService {
         caixaService.registrarBaixa(Caixa.Tipo.RECEBIMENTO, baixa.formaPagamento(), baixa.dinheiro().negate(),
                 funcionarioId, "Estorno: " + conta.cliente() + ", " + conta.descricao(),
                 bancoRepository.contaDaBaixa(baixaId));
+        // A compra voltou a dever: o credito de quem indicou sai.
+        indicacaoService.reavaliar(conta.vendaId(), funcionarioId);
     }
 
     /** So o debito lancado a mao e sem nada recebido. */

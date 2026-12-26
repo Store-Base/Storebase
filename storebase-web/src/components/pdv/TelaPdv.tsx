@@ -7,6 +7,10 @@ import { AparenciaContext } from '../../contexts/AparenciaContext'
 import { useAtalho } from '../../hooks/useAtalho'
 import { useAtalhos } from '../../hooks/useAtalhos'
 import { useAuth } from '../../hooks/useAuth'
+import { useAcesso } from '../../hooks/useAcesso'
+import { abrirTelaCliente } from '../../hooks/useTelaCliente'
+import { JanelaCombo } from '../vendas/JanelaCombo'
+import { SugestoesLeveJunto } from '../vendas/SugestoesLeveJunto'
 import { type ItemCarrinho, passaDoEstoque, totalNoCarrinho } from '../../hooks/useCarrinho'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useLocal } from '../../hooks/useLocal'
@@ -34,7 +38,7 @@ import {
 } from './Janelas'
 import { CobrancaNoPdv } from './CobrancaNoPdv'
 
-type Janela = 'quantidade' | 'desconto' | 'cliente' | 'pagamento' | 'retomar' | 'cancelar' | 'sair'
+type Janela = 'quantidade' | 'desconto' | 'cliente' | 'pagamento' | 'retomar' | 'cancelar' | 'sair' | 'combo'
 
 interface TelaPdvProps {
   regras: RegrasVenda
@@ -86,6 +90,7 @@ export function TelaPdv({
   const empresa = empresas.find(({ id }) => id === empresaId)?.nome
   const { logo } = use(AparenciaContext)
   const navegar = useNavigate()
+  const { pode } = useAcesso()
 
   function fechar() {
     setJanela(undefined)
@@ -191,6 +196,14 @@ export function TelaPdv({
         )}
         <AvisoChat semLink />
         <ConsultaPreco grande />
+        {pode('/tela-cliente') && (
+          <Botao variante="discreto" onClick={abrirTelaCliente}>
+            Tela do cliente
+          </Botao>
+        )}
+        <Botao variante="discreto" disabled={itens.length === 0} onClick={() => setJanela('combo')}>
+          Combo na hora
+        </Botao>
         <Leitura />
         <Botao
           variante="discreto"
@@ -227,6 +240,7 @@ export function TelaPdv({
               focarBusca()
             }}
           />
+          <SugestoesLeveJunto produtos={itens.map((i) => i.produtoId)} aoAdicionar={adicionar} />
         </section>
 
         <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-lg border border-borda bg-superficie p-4">
@@ -291,6 +305,17 @@ export function TelaPdv({
         </aside>
       </main>
 
+      {janela === 'combo' && (
+        <JanelaCombo
+          itens={itens}
+          porItem={venda.desconto.porItem}
+          aoFechar={fechar}
+          aoAplicar={(combo) => {
+            venda.aplicarCombo(combo)
+            fechar()
+          }}
+        />
+      )}
       {janela === 'quantidade' && item && (
         <JanelaQuantidade
           item={item}
