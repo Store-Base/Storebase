@@ -34,6 +34,9 @@ public class DevolucaoService {
     private IndicacaoService indicacaoService;
 
     @Autowired
+    private PaineisService paineisService;
+
+    @Autowired
     private DevolucaoRepository devolucaoRepository;
 
     @Autowired
@@ -126,6 +129,7 @@ public class DevolucaoService {
         int id = devolucaoRepository.inserir(pedido.vendaId(), clienteId, funcionarioId, dinheiro, credito, abatido,
                 motivo);
         planoService.classificarDevolucao(id, pedido.planoContaId());
+        paineisService.classificar(id, pedido.motivoId());
         if (abatido.signum() > 0) {
             contaReceberService.abater(contaReceberService.listarDaVenda(pedido.vendaId()), abatido);
         }

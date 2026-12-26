@@ -1,5 +1,6 @@
 import { type ComponentProps, type FormEvent, useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { useIntegracoes } from '../../hooks/useIntegracoes'
 import { useNomesLocalizacao } from '../../hooks/useNomesLocalizacao'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarCategorias } from '../../services/categorias'
@@ -7,10 +8,12 @@ import { listarCodigosFiscais } from '../../services/tributos'
 import { atualizarProduto, cadastrarProduto, salvarFotoProduto } from '../../services/produtos'
 import { listarConversoes, salvarConversoes } from '../../services/v45'
 import type { Produto, Promocao } from '../../types'
+import type { Livro } from '../../types/paineis'
 import { dataIso } from '../../utils/datas'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
 import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatadores'
 import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
+import { BuscaIsbn } from './BuscaIsbn'
 import { BuscaNcm } from './BuscaNcm'
 import { CodigosDoProduto } from './CodigosDoProduto'
 import { type Extras, FichaEPrecos } from './FichaEPrecos'
@@ -156,6 +159,28 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
       () => {},
     )
   }, [produto])
+  const integracoes = useIntegracoes()
+
+  /** O livro entra nos campos do cadastro, que ainda podem ser ajustados antes de salvar. */
+  function usarLivro(livro: Livro) {
+    const nome = [livro.titulo, livro.autores.join(', ')].filter(Boolean).join(' - ')
+    setValores((atuais) => ({
+      ...atuais,
+      nome: nome.slice(0, 255),
+      marca: livro.editora?.slice(0, 100) ?? atuais.marca,
+      codigoBarras: livro.isbn,
+    }))
+    if (livro.sinopse) {
+      setExtras(
+        (atuais) =>
+          atuais && {
+            ...atuais,
+            ficha: { ...atuais.ficha, descricao: atuais.ficha.descricao || livro.sinopse!.slice(0, 2000) },
+          },
+      )
+    }
+  }
+
   const ncmAtual = soNumeros(produto?.ncm ?? '')
   const promocaoAtual = produto?.promocao ?? null
   const temPromocao = Boolean(
@@ -327,6 +352,11 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                       if (evento.key === 'Enter') evento.preventDefault()
                     },
                   })}
+                  {integracoes?.isbn && (
+                    <div className="empty:hidden sm:col-span-2">
+                      <BuscaIsbn codigo={valores.codigoBarras} aoUsar={usarLivro} />
+                    </div>
+                  )}
                   <FotoDoProduto produtoId={produto?.id} nova={foto} aoMudar={setFoto} />
                   {campo('marca', 'Marca', { maxLength: 100 })}
                   <div>

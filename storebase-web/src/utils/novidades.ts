@@ -7,6 +7,20 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.0.5',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/painel-tv', texto: 'Painel de TV: os números da loja numa tela cheia, atualizando sozinho.' },
+      { caminho: '/clientes/mapa', texto: 'Mapa de clientes por bairro e no mapa do Brasil, sem dados de ninguém.' },
+      { caminho: '/devolucoes/motivos', texto: 'Motivos de devolução, com totais por produto e fornecedor.' },
+      { caminho: '/clientes/lucro', texto: 'Lucro por cliente, com aviso quando falta o custo.' },
+      { caminho: '/produtos', texto: 'Busca de livro pelo ISBN no cadastro do produto.' },
+      { caminho: '/clientes', texto: 'Aviso quando o DDD do telefone não é do estado do endereço.' },
+      { caminho: '/expectativas', texto: 'Expectativas da economia, pelo Banco Central.' },
+      { caminho: '/despesas-fixas', texto: 'Reajuste pelo IPCA, INPC, IGP-M ou percentual seu.' },
+    ],
+  },
+  {
     versao: '5.0.4',
     data: '2026-12-26',
     itens: [

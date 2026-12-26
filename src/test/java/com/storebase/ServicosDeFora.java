@@ -94,6 +94,24 @@ class ServicosDeFora {
             resposta = List.of(Map.of("codigo", "8471.30.12", "descricao", "Computadores portateis"),
                     Map.of("codigo", "9608.10.00", "descricao", "Canetas esferograficas"),
                     Map.of("codigo", "96.08", "descricao", "Capitulo que nao conta"));
+        } else if (caminho.startsWith("/api/isbn/v1/")) {
+            resposta = Map.of("title", "Dom Casmurro", "authors", List.of("Machado de Assis"), "publisher",
+                    "Editora Teste", "year", 1899, "page_count", 256, "synopsis", "Bentinho e Capitu.");
+        } else if (caminho.startsWith("/api/ddd/v1/")) {
+            resposta = Map.of("state", ultimo.equals("11") ? "SP" : "PR", "cities", List.of());
+        } else if (caminho.equals("/api/v3/malhas/paises/BR")) {
+            resposta = Map.of("type", "FeatureCollection", "features", java.util.stream.IntStream.range(0, 27)
+                    .mapToObj(i -> Map.of("type", "Feature", "properties", Map.of("codarea", "41"), "geometry",
+                            Map.of("type", "Polygon", "coordinates", List.of(List.of(List.of(-50, -23),
+                                    List.of(-49, -23), List.of(-49, -24), List.of(-50, -23)))))).toList());
+        } else if (caminho.startsWith("/dados/serie/bcdata.sgs.")) {
+            resposta = java.util.stream.IntStream.rangeClosed(1, 12)
+                    .mapToObj(mes -> Map.of("data", "01/%02d/2025".formatted(mes), "valor", "1.00")).toList();
+        } else if (caminho.startsWith("/olinda/")) {
+            int ano = java.time.LocalDate.now().getYear();
+            resposta = Map.of("value", List.of(Map.of("Indicador", "IPCA", "Data",
+                    java.time.LocalDate.now().minusDays(5).toString(), "DataReferencia", String.valueOf(ano),
+                    "Mediana", 4.5, "numeroRespondentes", 100)));
         } else if (caminho.startsWith("/api/cnpj/v1/")) {
             resposta = Map.of("razao_social", "ACME LTDA", "nome_fantasia", "Acme", "descricao_situacao_cadastral",
                     "ATIVA", "cep", "86300000", "descricao_tipo_de_logradouro", "RUA", "logradouro", "DAS FLORES",

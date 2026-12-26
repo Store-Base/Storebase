@@ -2,6 +2,27 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.0.5] - 2026-12-26
+
+Painéis e dados públicos, a quinta parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M170 a M172).
+
+As consultas a serviços de fora são gratuitas, não pedem conta nem chave e têm chave própria em Configurações,
+Integrações, ligada por padrão. Nenhum dado de cliente é enviado.
+
+### Adicionado
+- Painel de TV, com escolha dos quadros, opção de esconder os valores e tela cheia.
+- Mapa de clientes somado por bairro, sem dados pessoais, e mapa do Brasil por estado (malha do IBGE, guardada no
+  computador).
+- Motivos de devolução editáveis, com totais por motivo, produto e fornecedor. As antigas ficam como "Não informado".
+- Lucro por cliente, com aviso quando falta o custo.
+- Busca de livro pelo ISBN no cadastro do produto (BrasilAPI), só preenchendo depois de conferir.
+- Aviso quando o DDD do telefone não é do estado do endereço (BrasilAPI). Só o DDD é enviado.
+- Expectativas da economia, do boletim Focus do Banco Central, com data e fonte.
+- Reajuste de despesa fixa pelo IPCA, INPC, IGP-M ou percentual próprio, só depois de confirmar.
+- Telas novas no acesso por funcionário: Painel de TV, Mapa de clientes, Motivos de devolução, Lucro por cliente e
+  Expectativas da economia.
+
 ## [v5.0.4] - 2026-12-26
 
 Vendas, a quarta parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M160 a M165).

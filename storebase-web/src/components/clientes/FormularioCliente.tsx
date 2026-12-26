@@ -17,6 +17,7 @@ import {
   OPCOES_REGIME,
 } from '../../utils/fiscal'
 import { formatarCep, formatarCodigo, formatarTelefone, soNumeros } from '../../utils/formatadores'
+import { AvisoDdd } from './AvisoDdd'
 import { BotaoCnpj } from '../integracoes/BotaoCnpj'
 import { Abas, AreaTexto, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 
@@ -277,6 +278,9 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
                       type: 'tel',
                       placeholder: '(43) 99999-0000',
                     })}
+                  </div>
+                  <div className="empty:hidden sm:col-span-6">
+                    <AvisoDdd telefones={[valores.telefone, valores.celular]} uf={valores.uf} />
                   </div>
 
                   <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-6">

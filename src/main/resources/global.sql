@@ -232,3 +232,17 @@ CREATE TABLE IF NOT EXISTS resumo_dia (
     desligado BOOLEAN NOT NULL DEFAULT FALSE,
     visto DATE
 );
+
+-- M170 feature/dados-publicos: as chaves das consultas publicas. Todas gratis e sem conta.
+ALTER TABLE configuracao_integracoes ADD COLUMN IF NOT EXISTS isbn BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE configuracao_integracoes ADD COLUMN IF NOT EXISTS ddd BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE configuracao_integracoes ADD COLUMN IF NOT EXISTS mapa_brasil BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE configuracao_integracoes ADD COLUMN IF NOT EXISTS expectativas BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE configuracao_integracoes ADD COLUMN IF NOT EXISTS indices BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- M171 feature/ultima-consulta: a ultima resposta de cada consulta publica, para funcionar sem internet.
+CREATE TABLE IF NOT EXISTS dado_publico (
+    chave VARCHAR(40) PRIMARY KEY,
+    conteudo TEXT NOT NULL,
+    consultado_em TIMESTAMP NOT NULL
+);

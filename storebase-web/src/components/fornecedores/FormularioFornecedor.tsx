@@ -6,6 +6,7 @@ import type { Fornecedor } from '../../types'
 import type { EmpresaCnpj } from '../../types/integracoes'
 import { documentoValido, formatarDocumento } from '../../utils/documento'
 import { formatarCep, formatarCodigo, formatarTelefone } from '../../utils/formatadores'
+import { AvisoDdd } from '../clientes/AvisoDdd'
 import { BotaoCnpj } from '../integracoes/BotaoCnpj'
 import { AreaTexto, Botao, CaixaMarcar, Campo, Modal } from '../ui'
 
@@ -131,6 +132,9 @@ export function FormularioFornecedor({
         </div>
         {campo('contato', 'Pessoa de contato', undefined, { maxLength: 80 })}
         {campo('telefone', 'Telefone', formatarTelefone, { type: 'tel' })}
+        <div className="empty:hidden sm:col-span-2">
+          <AvisoDdd telefones={[valores.telefone]} uf={valores.uf} />
+        </div>
         {campo('email', 'E-mail', undefined, { type: 'email', maxLength: 120 })}
         <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-2">
           Endereço, usado na NF-e de devolução

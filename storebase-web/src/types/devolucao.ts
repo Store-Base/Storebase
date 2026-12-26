@@ -52,6 +52,8 @@ export interface DevolucaoEntrada {
   clienteId: number | null
   gerarCredito: boolean
   motivo: string | null
+  /** Da lista de Motivos de devolução. */
+  motivoId: number | null
   /** O tipo no plano de contas; sem ele, o automático. */
   planoContaId?: number | null
   /** Como o dinheiro voltou, para o caixa aberto. Sem ela, vale a forma da venda. */

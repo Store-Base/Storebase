@@ -98,6 +98,9 @@ class BancoRealTest {
         propriedades.add("storebase.google.token-url", FORA::endereco);
         propriedades.add("storebase.google.api-url", FORA::endereco);
         propriedades.add("storebase.brasilapi.url", FORA::endereco);
+        propriedades.add("storebase.ibge.url", FORA::endereco);
+        propriedades.add("storebase.bcb.url", FORA::endereco);
+        propriedades.add("storebase.bcb-olinda.url", FORA::endereco);
         propriedades.add("storebase.telegram.url", FORA::endereco);
         propriedades.add("storebase.stripe.url", FORA::endereco);
         propriedades.add("storebase.google.planilhas-url", FORA::endereco);
@@ -3589,6 +3592,53 @@ class BancoRealTest {
         assertEquals(3, JsonPath.<Integer>read(atual, "$.versaoAprovada"));
 
         chamar(HttpMethod.DELETE, "/vendas-repetidas/" + id, null, 204);
+        subirDeNovo();
+    }
+
+    @Test
+    @Order(120)
+    void paineisEDadosPublicosDaVersao505() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        alterar("/integracoes", "{\"cep\":true,\"cnpj\":true,\"mapas\":true,\"contatos\":true,\"feriados\":true,"
+                + "\"isbn\":true,\"ddd\":true,\"mapaBrasil\":true,\"expectativas\":true,\"indices\":true}");
+        criar("/produtos", produto("PN-1", 50, ""));
+        int item = ultimo("produto");
+        jdbc.update("UPDATE produto SET quantidade_estoque = 10, custo = 20 WHERE id = ?", item);
+        criar("/clientes", "{\"nome\":\"Cliente do Mapa\",\"cpf\":\"74185296517\",\"email\":\"m@teste.com\"}");
+        int cliente = ultimo("cliente");
+        jdbc.update("UPDATE cliente SET uf = 'PR', cidade = 'Londrina', bairro = 'Centro' WHERE id = ?", cliente);
+        int venda = JsonPath.read(criar("/vendas", "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"PIX\","
+                + "\"itens\":[{\"produtoId\":" + item + ",\"quantidade\":2}]}"), "$.id");
+        String periodo = "?dataInicio=" + HOJE + "&dataFim=" + HOJE;
+
+        String mapa = ler("/mapa-clientes" + periodo);
+        assertTrue(mapa.contains("Londrina") && !mapa.contains("Cliente do Mapa"), mapa);
+        assertTrue(ler("/lucro-clientes" + periodo).contains("Cliente do Mapa"));
+        assertTrue(JsonPath.<Integer>read(ler("/painel-tv"), "$.vendasHoje") > 0);
+
+        int motivo = JsonPath.read(ler("/motivos-devolucao"), "$[0].id");
+        chamar(HttpMethod.POST, "/motivos-devolucao", "{\"nome\":\"Motivo novo\"}", 200);
+        chamar(HttpMethod.POST, "/motivos-devolucao", "{\"nome\":\"motivo NOVO\"}", 400);
+        criar("/devolucoes", "{\"vendaId\":" + venda + ",\"motivoId\":" + motivo
+                + ",\"itens\":[{\"produtoId\":" + item + ",\"quantidade\":1}]}");
+        String relatorio = ler("/motivos-devolucao/relatorio" + periodo);
+        assertTrue(relatorio.contains("PN-1") || relatorio.contains("Produto"), relatorio);
+        assertEquals(1, contar("devolucao WHERE motivo_id = " + motivo));
+
+        assertEquals("Dom Casmurro", JsonPath.read(ler("/consultas/isbn/978-85-359-0277-8"), "$.titulo"));
+        chamar(HttpMethod.GET, "/consultas/isbn/9788535902770", null, 400);
+        assertEquals("PR", JsonPath.read(ler("/consultas/ddd/43"), "$.uf"));
+        ler("/consultas/ddd/43");
+        assertTrue(ler("/mapa-clientes/malha").contains("FeatureCollection"));
+        ler("/mapa-clientes/malha");
+        assertEquals("IPCA", JsonPath.read(ler("/expectativas"), "$.itens[0].indicador"));
+        ler("/expectativas");
+        ler("/expectativas?agora=true");
+        assertEquals(12.68, JsonPath.<Number>read(ler("/indices/IPCA"), "$.acumulado").doubleValue(), 0.001);
+        ler("/indices/IPCA");
+        ler("/indices/IGPM");
+        chamar(HttpMethod.GET, "/indices/OUTRO", null, 400);
         subirDeNovo();
     }
 

@@ -105,6 +105,11 @@ const NovidadesFiscais = lazy(() => import('../pages/NovidadesFiscais'))
 const CalendarioFinanceiro = lazy(() => import('../pages/CalendarioFinanceiro'))
 const NotaFornecedores = lazy(() => import('../pages/NotaFornecedores'))
 const VendasPerdidas = lazy(() => import('../pages/VendasPerdidas'))
+const PainelTv = lazy(() => import('../pages/PainelTv'))
+const MapaClientes = lazy(() => import('../pages/MapaClientes'))
+const LucroClientes = lazy(() => import('../pages/LucroClientes'))
+const MotivosDevolucao = lazy(() => import('../pages/MotivosDevolucao'))
+const Expectativas = lazy(() => import('../pages/Expectativas'))
 // Em pacote à parte, por causa da biblioteca de arrastar.
 const Quadro = lazy(() => import('../pages/Quadro'))
 // Em pacote à parte, por causa da biblioteca de código de barras.
@@ -129,6 +134,11 @@ const PAGINAS: Record<string, ComponentType> = {
   '/inventario': Inventario,
   '/clientes': Clientes,
   '/clientes/ficha': FichaCliente,
+  '/clientes/mapa': MapaClientes,
+  '/clientes/lucro': LucroClientes,
+  '/devolucoes/motivos': MotivosDevolucao,
+  '/painel-tv': PainelTv,
+  '/expectativas': Expectativas,
   '/clientes/analise': AnaliseClientes,
   '/clientes/relacionamento': Relacionamento,
   '/clientes/grupos': GruposClientes,

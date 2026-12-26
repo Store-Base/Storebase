@@ -1,7 +1,8 @@
-import { CalendarClock, Pencil, Plus, Split } from 'lucide-react'
+import { CalendarClock, Pencil, Percent, Plus, Split } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { RatearModal } from '../components/centros/RatearModal'
+import { ReajusteIndice } from '../components/plano/ReajusteIndice'
 import { SelecaoTipo } from '../components/plano/SelecaoTipo'
 import {
   Botao,
@@ -29,6 +30,7 @@ export function DespesasFixas() {
   const { dados: plano } = useConsulta(listarPlano)
   const [formulario, setFormulario] = useState<DespesaFixa | 'nova'>()
   const [aRatear, setARatear] = useState<DespesaFixa>()
+  const [aReajustar, setAReajustar] = useState<DespesaFixa>()
   const { pode } = useAcesso()
   const rateia = pode('/centros-custo')
   const tipo = (id: number) => {
@@ -62,6 +64,12 @@ export function DespesasFixas() {
             dica="Editar"
             alvo={despesa.descricao}
             onClick={() => setFormulario(despesa)}
+          />
+          <BotaoIcone
+            icone={Percent}
+            dica="Reajustar pelo índice"
+            alvo={despesa.descricao}
+            onClick={() => setAReajustar(despesa)}
           />
           {rateia && (
             <BotaoIcone
@@ -101,6 +109,16 @@ export function DespesasFixas() {
           />
         }
       />
+      {aReajustar && (
+        <ReajusteIndice
+          despesa={aReajustar}
+          aoFechar={() => setAReajustar(undefined)}
+          aoSalvar={() => {
+            setAReajustar(undefined)
+            recarregar()
+          }}
+        />
+      )}
       {aRatear && (
         <RatearModal
           origem="FIXA"
