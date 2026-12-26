@@ -27,7 +27,8 @@ public class DreRepository {
             + "CROSS JOIN configuracao_plano c ";
 
     private static final String TIPO_RECEBER = "COALESCE(r.plano_conta_id, CASE WHEN EXISTS (SELECT 1 FROM "
-            + "ordem_servico o WHERE o.conta_receber_id = r.id) THEN c.servico ELSE c.conta_receber END)";
+            + "ordem_servico o WHERE o.conta_receber_id = r.id) OR EXISTS (SELECT 1 FROM nfse s "
+            + "WHERE s.conta_receber_id = r.id) THEN c.servico ELSE c.conta_receber END)";
 
     private static final String TIPO_PAGAR = "COALESCE(g.plano_conta_id, "
             + "CASE WHEN g.entrada_id IS NOT NULL THEN c.compra_mercadoria ELSE c.conta_pagar END)";

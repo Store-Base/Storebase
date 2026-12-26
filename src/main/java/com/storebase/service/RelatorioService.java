@@ -1,5 +1,9 @@
 package com.storebase.service;
 
+import java.util.stream.Stream;
+import java.util.Objects;
+import com.storebase.util.Dinheiro;
+import com.storebase.model.RelatorioServicos;
 import java.math.BigDecimal;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
@@ -70,5 +74,18 @@ public class RelatorioService {
 
     private static LocalDate fimOuTudo(LocalDate data) {
         return data != null ? data : LocalDate.of(9999, 12, 31);
+    }
+
+    public RelatorioServicos gerarServicos(LocalDate inicio, LocalDate fim) {
+        List<RelatorioServicos.Linha> linhas = relatorioRepository.listarServicos(inicio, fim);
+        return new RelatorioServicos(linhas,
+                somar(linhas.stream().filter(RelatorioServicos.Linha::receita).map(RelatorioServicos.Linha::valor)),
+                somar(linhas.stream().filter(l -> l.notas() != null).map(RelatorioServicos.Linha::iss)),
+                somar(linhas.stream().filter(l -> l.notas() == null).map(RelatorioServicos.Linha::iss)),
+                (int) linhas.stream().filter(l -> l.iss() == null).count());
+    }
+
+    private static BigDecimal somar(Stream<BigDecimal> valores) {
+        return valores.filter(Objects::nonNull).reduce(Dinheiro.ZERO, BigDecimal::add);
     }
 }

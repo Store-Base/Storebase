@@ -3183,6 +3183,12 @@ class BancoRealTest {
         assertTrue(ler("/nfse/pendentes").contains("Notebook das Notas"));
         ler("/nfse?inicio=" + HOJE + "&fim=" + HOJE);
 
+        // Mao de obra no relatorio e no DRE, uma vez so: a ordem sem nota mostra o ISS previsto.
+        String relatorio = "/relatorios/servicos?dataInicio=" + HOJE + "&dataFim=" + HOJE;
+        String antesDaNota = ler(relatorio);
+        assertEquals(1, JsonPath.<List<Object>>read(antesDaNota, "$.linhas[?(@.ordemId==" + id + ")]").size());
+        assertEquals(List.of(4.8), JsonPath.read(antesDaNota, "$.linhas[?(@.ordemId==" + id + ")].iss"));
+
         // Nota manual: baixa o estoque e gera a conta; o cancelamento desfaz os dois.
         for (int modelo : new int[]{55, 65}) {
             int antes = estoque(peca);
@@ -3211,6 +3217,10 @@ class BancoRealTest {
         String avulsa = chamar(HttpMethod.POST, "/nfse/manual", "{\"clienteId\":" + cliente + ",\"gerarConta\":true,"
                 + "\"servicos\":[{\"descricao\":\"Visita\",\"quantidade\":1,\"precoUnitario\":100}]}", 201);
         assertNotNull(JsonPath.read(avulsa, "$[0].contaReceberId"));
+        assertEquals(100.0, JsonPath.<Number>read(ler(relatorio), "$.receita").doubleValue()
+                - JsonPath.<Number>read(antesDaNota, "$.receita").doubleValue());
+        assertTrue(ler("/dre?de=" + HOJE.toString().substring(0, 7) + "&ate=" + HOJE.toString().substring(0, 7))
+                .contains("linhas"));
         // So a peca deste teste: outros testes mexem no estoque direto no banco.
         assertEquals(total(peca), jdbc.queryForObject("SELECT SUM(quantidade) FROM movimentacao_estoque "
                 + "WHERE produto_id = ?", Integer.class, peca));
