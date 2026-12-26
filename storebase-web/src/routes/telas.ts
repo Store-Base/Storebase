@@ -86,6 +86,13 @@ export const TELAS: Tela[] = [
     nomeNoGrupo: 'Repetidos',
   },
   {
+    caminho: '/servicos',
+    titulo: 'Serviços',
+    codigo: 'SERVICOS',
+    grupo: PRODUTOS,
+    nomeNoGrupo: 'Serviços',
+  },
+  {
     caminho: '/categorias',
     titulo: 'Categorias',
     codigo: 'CATEGORIAS',
@@ -192,7 +199,7 @@ export const TELAS: Tela[] = [
     titulo: 'Vendas',
     codigo: 'VENDAS',
     grupo: VENDAS,
-    nomeNoGrupo: 'Venda',
+    nomeNoGrupo: 'Pedido de venda',
   },
   {
     caminho: '/vendas/nao-finalizadas',
@@ -204,15 +211,34 @@ export const TELAS: Tela[] = [
   },
   {
     caminho: '/devolucoes',
-    titulo: 'Devolução de venda',
+    titulo: 'Devolução de pedido de venda',
     codigo: 'DEVOLUCOES',
+    grupo: VENDAS,
+  },
+  {
+    caminho: '/notas/nfe',
+    titulo: 'NF-e',
+    codigo: 'NOTAS_FISCAIS',
+    grupo: VENDAS,
+  },
+  {
+    caminho: '/notas/nfce',
+    titulo: 'NFC-e',
+    codigo: 'NOTAS_FISCAIS',
+    grupo: VENDAS,
+  },
+  {
+    caminho: '/notas/nfse',
+    titulo: 'NFS-e',
+    codigo: 'NFSE',
     grupo: VENDAS,
   },
   {
     caminho: '/notas',
     titulo: 'Central de notas',
     codigo: 'NOTAS_FISCAIS',
-    icone: ReceiptText,
+    grupo: VENDAS,
+    nomeNoGrupo: 'Todas as notas',
   },
   {
     caminho: '/vendas/nova',
@@ -413,6 +439,13 @@ export const TELAS: Tela[] = [
     codigo: 'RELATORIO_VENDAS',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Vendas',
+  },
+  {
+    caminho: '/relatorios/servicos',
+    titulo: 'Relatório de serviços',
+    codigo: 'RELATORIO_VENDAS',
+    grupo: RELATORIOS,
+    nomeNoGrupo: 'Serviços',
   },
   {
     caminho: '/relatorios/faturamento',

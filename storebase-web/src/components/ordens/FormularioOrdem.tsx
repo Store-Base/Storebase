@@ -7,6 +7,10 @@ import type { OrdemServico, Produto } from '../../types'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
+import { LinhasDeServico } from '../notas/LinhasDeServico'
+import { itemDe, linhaDe, type LinhaServico, linhasValidas, totalDosServicos } from '../../utils/linhaServico'
+import { PRIORIDADES } from '../../utils/ordem'
+import type { Prioridade } from '../../types'
 import { AreaTexto, Botao, BotaoIcone, Campo, Modal, Selecao } from '../ui'
 
 interface FormularioOrdemProps {
@@ -37,7 +41,14 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
     tecnicoId: String(ordem?.tecnicoId ?? ''),
     previsao: ordem?.previsao ?? '',
     valorServico: ordem ? String(ordem.valorServico) : '',
+    marcaModelo: ordem?.detalhes.marcaModelo ?? '',
+    numeroSerie: ordem?.detalhes.numeroSerie ?? '',
+    acessorios: ordem?.detalhes.acessorios ?? '',
+    prioridade: ordem?.detalhes.prioridade ?? 'NORMAL',
+    garantiaDias: String(ordem?.detalhes.garantiaDias ?? ''),
+    laudo: ordem?.detalhes.laudo ?? '',
   })
+  const [servicos, setServicos] = useState<LinhaServico[]>(ordem?.servicos.map(linhaDe) ?? [])
   const [pecas, setPecas] = useState<Linha[]>(
     ordem?.itens.map((peca) => ({ ...peca, quantidade: String(peca.quantidade) })) ?? [],
   )
@@ -50,7 +61,8 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
       setCampos((atuais) => ({ ...atuais, [nome]: evento.target.value })),
   })
 
-  const valor = Number(campos.valorServico || 0)
+  // Com serviços na lista, a mão de obra é a soma deles.
+  const valor = servicos.length ? totalDosServicos(servicos) : Number(campos.valorServico || 0)
   const total =
     valor + pecas.reduce((soma, peca) => soma + peca.precoUnitario * Number(peca.quantidade || 0), 0)
   const erros = {
@@ -61,6 +73,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
     pecas: pecas.every((peca) => Number.isInteger(Number(peca.quantidade)) && Number(peca.quantidade) > 0)
       ? undefined
       : 'A quantidade de cada peça deve ser um número inteiro maior que zero.',
+    servicos: linhasValidas(servicos) ? undefined : 'Cada serviço precisa de descrição, quantidade e preço.',
   }
   const visiveis: Partial<typeof erros> = tentou ? erros : {}
 
@@ -94,6 +107,9 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
       tecnicoId: campos.tecnicoId ? Number(campos.tecnicoId) : null,
       previsao: campos.previsao || null,
       valorServico: valor,
+      prioridade: campos.prioridade as Prioridade,
+      garantiaDias: campos.garantiaDias ? Number(campos.garantiaDias) : null,
+      servicos: servicos.map(itemDe),
       itens: pecas.map(({ produtoId, quantidade }) => ({ produtoId, quantidade: Number(quantidade) })),
     }
     setSalvando(true)
@@ -140,6 +156,16 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
           erro={visiveis.equipamento}
           {...campo('equipamento')}
         />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Campo rotulo="Marca e modelo" maxLength={120} {...campo('marcaModelo')} />
+          <Campo rotulo="Número de série" maxLength={60} {...campo('numeroSerie')} />
+          <Selecao
+            rotulo="Prioridade"
+            opcoes={Object.entries(PRIORIDADES).map(([valor, texto]) => ({ valor, texto }))}
+            {...campo('prioridade')}
+          />
+        </div>
+        <Campo rotulo="Acessórios entregues junto" maxLength={300} {...campo('acessorios')} />
         <AreaTexto
           rotulo="Defeito ou pedido do cliente"
           required
@@ -147,6 +173,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
           erro={visiveis.defeito}
           {...campo('defeito')}
         />
+        <AreaTexto rotulo="Laudo técnico" maxLength={1000} {...campo('laudo')} />
         <AreaTexto rotulo="Serviço executado" maxLength={1000} {...campo('servico')} />
         <div className="grid gap-4 sm:grid-cols-3">
           <Selecao
@@ -164,8 +191,12 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
             inputMode="decimal"
             erro={visiveis.valorServico}
             {...campo('valorServico')}
+            disabled={servicos.length > 0}
+            value={servicos.length ? valor.toFixed(2) : campos.valorServico}
           />
+          <Campo rotulo="Garantia (dias)" type="number" min={0} step={1} {...campo('garantiaDias')} />
         </div>
+        <LinhasDeServico linhas={servicos} aoMudar={setServicos} erro={visiveis.servicos} />
         <BuscaProduto rotulo="Adicionar peça" erro={visiveis.pecas} aoEscolher={adicionar} />
         {pecas.length > 0 && (
           <ul aria-label="Peças" className="flex flex-col gap-2">

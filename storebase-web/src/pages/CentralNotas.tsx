@@ -33,7 +33,8 @@ import type { FiltroNotas, Inutilizacao, ResumoDifal, ResumoNota, SerieNotas } f
 import { formatarData, formatarDataHora, formatarMoeda } from '../utils/formatadores'
 
 const TIPOS: Record<ResumoNota['tipo'], string> = {
-  VENDA: 'Venda',
+  VENDA: 'Pedido de venda',
+  MANUAL: 'Manual',
   DEVOLUCAO_CLIENTE: 'Devolução de cliente',
   DEVOLUCAO_FORNECEDOR: 'Devolução a fornecedor',
   ENTRADA: 'Entrada',
@@ -66,8 +67,9 @@ function mesAtual() {
   }
 }
 
-function Notas() {
-  const [filtro, setFiltro] = useState<FiltroNotas>(mesAtual)
+/** @param origem fixa a lista em NF-e ou NFC-e, nas telas de cada uma */
+export function Notas({ origem }: { origem?: 'NFE' | 'NFCE' }) {
+  const [filtro, setFiltro] = useState<FiltroNotas>(() => ({ ...mesAtual(), origem }))
   const [detalhe, setDetalhe] = useState<ResumoNota>()
   const consultar = useCallback(() => listarNotas(filtro), [filtro])
   const { dados, carregando, falhou, recarregar } = useConsulta(consultar)
@@ -111,7 +113,7 @@ function Notas() {
 
   return (
     <Cartao>
-      <DifalDoPeriodo inicio={filtro.inicio ?? ''} fim={filtro.fim ?? ''} atualizado={dados} />
+      {origem !== 'NFCE' && <DifalDoPeriodo inicio={filtro.inicio ?? ''} fim={filtro.fim ?? ''} atualizado={dados} />}
       <div className="mb-4 flex flex-wrap items-end gap-4">
         <DatasPeriodo
           periodo={{ dataInicio: filtro.inicio ?? '', dataFim: filtro.fim ?? '' }}
@@ -119,15 +121,17 @@ function Notas() {
             setFiltro({ ...filtro, inicio: dataInicio, fim: dataFim })
           }
         />
-        <Selecao
-          rotulo="Nota"
-          textoVazio="Todas"
-          opcoes={Object.entries(ORIGENS).map(([valor, texto]) => ({ valor, texto }))}
-          value={filtro.origem ?? ''}
-          onChange={(evento) =>
-            setFiltro({ ...filtro, origem: evento.target.value as FiltroNotas['origem'] })
-          }
-        />
+        {!origem && (
+          <Selecao
+            rotulo="Nota"
+            textoVazio="Todas"
+            opcoes={Object.entries(ORIGENS).map(([valor, texto]) => ({ valor, texto }))}
+            value={filtro.origem ?? ''}
+            onChange={(evento) =>
+              setFiltro({ ...filtro, origem: evento.target.value as FiltroNotas['origem'] })
+            }
+          />
+        )}
         <Selecao
           rotulo="Situação"
           textoVazio="Todas"
@@ -153,7 +157,7 @@ function Notas() {
       <TabelaPaginada
         ajustavel
         key={JSON.stringify(filtro)}
-        legenda="Notas"
+        legenda={origem ? `Notas ${ORIGENS[origem]}` : 'Notas'}
         colunas={colunas}
         linhas={dados ?? []}
         chave={({ origem, id }) => `${origem}-${id}`}

@@ -216,7 +216,7 @@ public class NfeRepository {
                 + "CAST(n.serie AS VARCHAR) AS serie, n.chave, n.parceiro, n.valor, n.emitida_em AS data, "
                 + "n.cancelada_em IS NOT NULL AS cancelada, TRUE AS tem_xml, n.venda_id, (SELECT COUNT(*) FROM "
                 + "evento_fiscal e WHERE e.chave = n.chave AND e.tipo = 'CORRECAO') AS correcoes FROM nfe n "
-                + "UNION ALL SELECT 'NFCE', f.id, 'VENDA', 65, CAST(f.numero AS VARCHAR), CAST(f.serie AS VARCHAR), "
+                + "UNION ALL SELECT 'NFCE', f.id, CASE WHEN f.venda_id IS NULL THEN 'MANUAL' ELSE 'VENDA' END, 65, CAST(f.numero AS VARCHAR), CAST(f.serie AS VARCHAR), "
                 + "f.chave, c.nome, COALESCE(p.valor_total, m.valor), f.emitida_em, f.cancelada_em IS NOT NULL, TRUE, "
                 + "f.venda_id, 0 FROM nfce f LEFT JOIN pedido p ON p.id = f.venda_id "
                 + "LEFT JOIN nota_manual m ON m.chave = f.chave "

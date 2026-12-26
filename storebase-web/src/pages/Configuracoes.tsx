@@ -20,6 +20,7 @@ import { ConfiguracaoPlano } from '../components/configuracoes/ConfiguracaoPlano
 import { ConfiguracaoNfce } from '../components/configuracoes/ConfiguracaoNfce'
 import { ConfiguracaoDifal } from '../components/configuracoes/ConfiguracaoDifal'
 import { ConfiguracaoNfe } from '../components/configuracoes/ConfiguracaoNfe'
+import { ConfiguracaoNfse } from '../components/configuracoes/ConfiguracaoNfse'
 import { ConfiguracaoNcm } from '../components/configuracoes/ConfiguracaoNcm'
 import { ConfiguracaoRegimeCaixa } from '../components/configuracoes/ConfiguracaoRegimeCaixa'
 import { ConfiguracaoSenhaGerente } from '../components/configuracoes/ConfiguracaoSenhaGerente'
@@ -45,6 +46,7 @@ import { buscarEmitente } from '../services/emitente'
 import { buscarAutomaticos } from '../services/plano'
 import { buscarConfiguracaoNfce } from '../services/nfce'
 import { buscarConfiguracaoNfe, listarAliquotasUf, situacaoNcm } from '../services/notas'
+import { buscarConfiguracaoNfse } from '../services/nfse'
 import { buscarConfiguracaoTributaria } from '../services/tributos'
 
 // Loja ainda não cadastrada é uma resposta, e não uma falha da consulta.
@@ -312,6 +314,17 @@ const BLOCOS: Bloco[] = [
     conteudo: () => (
       <ResultadoConsulta consultar={buscarConfiguracaoNfe}>
         {(configuracao) => <ConfiguracaoNfe inicial={configuracao} />}
+      </ResultadoConsulta>
+    ),
+  },
+  {
+    id: 'nfse',
+    aba: 'fiscal',
+    titulo: 'NFS-e (simulada)',
+    campos: ['Emitir NFS-e simulada', 'Inscrição municipal', 'Código de serviço padrão', 'Alíquota padrão do ISS'],
+    conteudo: () => (
+      <ResultadoConsulta consultar={buscarConfiguracaoNfse}>
+        {(configuracao) => <ConfiguracaoNfse inicial={configuracao} />}
       </ResultadoConsulta>
     ),
   },

@@ -29,7 +29,7 @@ export function NfceDaVenda({
   aoMudar?: () => void
 }) {
   const { pode } = useAcesso()
-  const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv')
+  const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv') || pode('/notas')
   const consultar = useCallback(
     () =>
       Promise.all([

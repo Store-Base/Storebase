@@ -9,6 +9,7 @@ import { RelatorioHorarios } from '../components/relatorios/RelatorioHorarios'
 import { RelatorioKardex } from '../components/relatorios/RelatorioKardex'
 import { RelatorioMovimentacao } from '../components/relatorios/RelatorioMovimentacao'
 import { RelatorioRetrospectiva } from '../components/relatorios/RelatorioRetrospectiva'
+import { RelatorioServicos } from '../components/relatorios/RelatorioServicos'
 import {
   RelatorioEstoqueAtual,
   RelatorioMaisVendidos,
@@ -139,6 +140,8 @@ export default function Relatorios() {
             escolhas={{ busca, comItens, aoBuscar: setBusca, aoDetalhar: setComItens }}
           />
         ))
+      case '/relatorios/servicos':
+        return noPeriodo((valor) => <RelatorioServicos periodo={valor} />)
       case '/relatorios/faturamento':
         return erroAno ? <Vazio titulo={erroAno} /> : <RelatorioFaturamentoAno ano={ano} />
       case '/relatorios/retrospectiva':

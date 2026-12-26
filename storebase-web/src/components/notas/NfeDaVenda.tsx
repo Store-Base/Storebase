@@ -24,7 +24,7 @@ interface Props {
 /** A NF-e simulada dentro do detalhe da venda. Com ela desligada e sem nota, não aparece. */
 export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }: Props) {
   const { pode } = useAcesso()
-  const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv')
+  const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv') || pode('/notas')
   const consultar = useCallback(
     () =>
       Promise.all([
