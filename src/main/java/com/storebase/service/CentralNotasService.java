@@ -37,6 +37,19 @@ public class CentralNotasService {
                 .toList();
     }
 
+    /** As vendas que podem virar nota do modelo pedido. A NFC-e, mesmo cancelada, nao se emite de novo. */
+    public List<NotaFiscal.VendaSemNota> vendasSemNota(int modelo, String busca) {
+        if (modelo != 55 && modelo != 65) {
+            throw new IllegalArgumentException("Escolha NF-e ou NFC-e.");
+        }
+        String texto = normalizar(busca);
+        return repository.vendasSemNota(modelo).stream()
+                .filter(v -> texto.isEmpty() || normalizar(v.cliente()).contains(texto)
+                        || String.format("%06d", v.id()).contains(texto))
+                .limit(200)
+                .toList();
+    }
+
     /** @param origem NFCE, NFE ou RECEBIDA */
     public String xml(String origem, int id) {
         return (switch (origem) {

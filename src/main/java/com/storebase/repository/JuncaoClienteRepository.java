@@ -28,6 +28,8 @@ public class JuncaoClienteRepository {
         TABELAS.put("movimento_credito", "lancamentos_de_credito");
         TABELAS.put("ordem_servico", "ordens_de_servico");
         TABELAS.put("venda_espera", "vendas_nao_finalizadas");
+        TABELAS.put("nfse", "notas_de_servico");
+        TABELAS.put("nota_manual", "notas_manuais");
     }
 
     /** As colunas de cada parte. O documento tem tratamento proprio, porque e unico no banco. */

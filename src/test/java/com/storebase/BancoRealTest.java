@@ -3118,6 +3118,105 @@ class BancoRealTest {
         subirDeNovo();
     }
 
+    @Test
+    @Order(107)
+    void notasDaOrdemDeServicoENotasManuais() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int peca = Integer.parseInt(JsonPath.read(criar("/produtos", produto("NT-1", 50, "")), "$.id").toString());
+        criar("/clientes", "{\"nome\":\"Cliente das Notas\",\"cpf\":\"11444777000161\",\"email\":\"notas@teste.com\",\"logradouro\":\"Rua A\","
+                + "\"numero\":\"1\",\"bairro\":\"Centro\",\"cidade\":\"Sao Paulo\",\"uf\":\"SP\","
+                + "\"codigoIbge\":\"3550308\",\"cep\":\"01001000\"}");
+        int cliente = ultimo("cliente");
+        jdbc.update("UPDATE configuracao_nfe SET ativa = TRUE");
+        jdbc.update("UPDATE configuracao_nfce SET ativa = TRUE");
+
+        // Tabela de servicos.
+        chamar(HttpMethod.POST, "/servicos", "{\"nome\":\"Formatar\",\"preco\":80,\"codigo\":\"abc\"}", 400);
+        chamar(HttpMethod.POST, "/servicos", "{\"nome\":\"Formatar\",\"preco\":80,\"aliquotaIss\":6}", 400);
+        int servico = JsonPath.read(criar("/servicos",
+                "{\"nome\":\"Formatar\",\"preco\":80,\"codigo\":\"1401\",\"aliquotaIss\":2}"), "$.id");
+        assertTrue(ler("/servicos").contains("\"codigo\":\"14.01\""));
+
+        // Ordem com dois servicos, aprovacao e historico.
+        String ordem = "{\"clienteId\":" + cliente + ",\"equipamento\":\"Notebook das Notas\",\"defeito\":\"Lento\","
+                + "\"prioridade\":\"ALTA\",\"garantiaDias\":90,\"numeroSerie\":\"SN1\",\"itens\":[{\"produtoId\":"
+                + peca + ",\"quantidade\":1}],\"servicos\":[{\"servicoId\":" + servico + ",\"descricao\":"
+                + "\"Formatar\",\"quantidade\":2,\"precoUnitario\":80,\"codigo\":\"14.01\",\"aliquotaIss\":2}]}";
+        criar("/ordens-servico", ordem);
+        int id = ultimo("ordem_servico");
+        assertEquals(210.0, JsonPath.<Double>read(ler("/ordens-servico/" + id), "$.total"));
+        chamar(HttpMethod.POST, "/ordens-servico/" + id + "/aprovacao", "{\"aprovado\":true,\"por\":\"Ana\"}", 204);
+        alterar("/ordens-servico/" + id, ordem.replace("\"quantidade\":2", "\"quantidade\":3"));
+        assertEquals("PENDENTE", JsonPath.read(ler("/ordens-servico/" + id), "$.detalhes.aprovacao"));
+        chamar(HttpMethod.POST, "/ordens-servico/" + id + "/nfse", null, 400); // desligada
+        chamar(HttpMethod.PUT, "/nfse/configuracao",
+                "{\"ativa\":true,\"serie\":1,\"proximoNumero\":1,\"codigoPadrao\":\"14.01\",\"aliquotaPadrao\":2}", 204);
+        chamar(HttpMethod.POST, "/ordens-servico/" + id + "/nfse", null, 400); // nao entregue
+        String entregue = chamar(HttpMethod.POST, "/ordens-servico/" + id + "/entrega",
+                "{\"formaPagamento\":\"PIX\",\"maoDeObraRecebida\":true}", 200);
+        int venda = JsonPath.read(entregue, "$.pedidoId");
+
+        // As duas notas: NF-e das pecas e NFS-e do servico.
+        assertTrue(ler("/nfse/pendentes").contains("Notebook das Notas"));
+        String nfse = chamar(HttpMethod.POST, "/ordens-servico/" + id + "/nfse", null, 201);
+        assertEquals(240.0, JsonPath.<Number>read(nfse, "$[0].valor").doubleValue());
+        assertEquals(4.8, JsonPath.<Number>read(nfse, "$[0].valorIss").doubleValue());
+        assertEquals(50, JsonPath.<String>read(nfse, "$[0].chave").length());
+        chamar(HttpMethod.POST, "/ordens-servico/" + id + "/nfse", null, 400);
+        assertFalse(ler("/nfse/pendentes").contains("Notebook das Notas"));
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/nfce", null, 201);
+
+        // Trocar a NFC-e pela NF-e: cancela uma e emite a outra; a venda nao volta a lista sem nota.
+        String troca = "{\"modelo\":55,\"justificativa\":\"Cliente pediu a nota completa\"}";
+        chamar(HttpMethod.POST, "/notas/vendas/" + venda + "/trocar", troca, 204);
+        assertNotNull(JsonPath.read(ler("/vendas/" + venda + "/nfe"), "$.chave"));
+        assertTrue(JsonPath.<List<Object>>read(ler("/notas/vendas-sem-nota?modelo=55"),
+                "$[?(@.id==" + venda + ")]").isEmpty());
+        chamar(HttpMethod.POST, "/notas/vendas/" + venda + "/trocar", troca, 400);
+        ler("/ordens-servico/" + id + "/historico");
+
+        // NFS-e: cancelar libera a ordem de novo.
+        int nota = JsonPath.read(nfse, "$[0].id");
+        chamar(HttpMethod.POST, "/nfse/" + nota + "/cancelar", "{\"texto\":\"curta\"}", 400);
+        chamar(HttpMethod.POST, "/nfse/" + nota + "/cancelar", "{\"texto\":\"Valor lancado errado na ordem\"}", 204);
+        assertTrue(ler("/nfse/pendentes").contains("Notebook das Notas"));
+        ler("/nfse?inicio=" + HOJE + "&fim=" + HOJE);
+
+        // Nota manual: baixa o estoque e gera a conta; o cancelamento desfaz os dois.
+        for (int modelo : new int[]{55, 65}) {
+            int antes = estoque(peca);
+            int vendas = contar("pedido");
+            String manual = chamar(HttpMethod.POST, "/notas/manual", "{\"modelo\":" + modelo + ",\"clienteId\":"
+                    + cliente + ",\"formaPagamento\":\"PIX\",\"baixarEstoque\":true,\"gerarConta\":true,"
+                    + "\"itens\":[{\"produtoId\":" + peca + ",\"quantidade\":2,\"precoUnitario\":40}]}", 201);
+            assertEquals(antes - 2, estoque(peca));
+            assertEquals(vendas, contar("pedido"));
+            int conta = ultimo("conta_receber");
+            assertTrue(ler("/notas").contains(JsonPath.<String>read(manual, "$.chave")));
+            chamar(HttpMethod.POST, "/notas/" + JsonPath.<String>read(manual, "$.chave") + "/cancelar",
+                    "{\"texto\":\"Nota emitida por engano\"}", 204);
+            assertEquals(antes, estoque(peca));
+            assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM conta_receber WHERE id = ? "
+                    + "AND cancelada_em IS NOT NULL", Integer.class, conta));
+        }
+        // Sem as duas marcas, so o documento.
+        int antes = estoque(peca);
+        int contas = contar("conta_receber");
+        chamar(HttpMethod.POST, "/notas/manual", "{\"modelo\":65,\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":"
+                + peca + ",\"quantidade\":1}]}", 201);
+        assertEquals(antes, estoque(peca));
+        assertEquals(contas, contar("conta_receber"));
+
+        String avulsa = chamar(HttpMethod.POST, "/nfse/manual", "{\"clienteId\":" + cliente + ",\"gerarConta\":true,"
+                + "\"servicos\":[{\"descricao\":\"Visita\",\"quantidade\":1,\"precoUnitario\":100}]}", 201);
+        assertNotNull(JsonPath.read(avulsa, "$[0].contaReceberId"));
+        // So a peca deste teste: outros testes mexem no estoque direto no banco.
+        assertEquals(total(peca), jdbc.queryForObject("SELECT SUM(quantidade) FROM movimentacao_estoque "
+                + "WHERE produto_id = ?", Integer.class, peca));
+        subirDeNovo();
+    }
+
     private static double somar(String json, String caminho) {
         return Math.round(JsonPath.<List<Number>>read(json, caminho).stream().mapToDouble(Number::doubleValue).sum()
                 * 100) / 100.0;

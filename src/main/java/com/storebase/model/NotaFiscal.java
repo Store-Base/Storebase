@@ -60,6 +60,10 @@ public record NotaFiscal(int id, String tipo, Integer vendaId, Integer devolucao
     public record Serie(int modelo, int serie, int ultimoNumero, List<Faixa> faltando) {
     }
 
+    /** Uma venda que ainda pode virar nota, para importar na tela de NF-e ou de NFC-e. */
+    public record VendaSemNota(int id, LocalDateTime data, Integer clienteId, String cliente, BigDecimal valor) {
+    }
+
     public record Faixa(int inicio, int fim) {
     }
 }

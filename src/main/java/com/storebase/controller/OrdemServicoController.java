@@ -36,6 +36,18 @@ public class OrdemServicoController {
         return ordemService.buscar(id);
     }
 
+    @GetMapping("/{id}/historico")
+    public List<OrdemServico.Historico> historico(@PathVariable int id) {
+        return ordemService.historico(id);
+    }
+
+    @PostMapping("/{id}/aprovacao")
+    public ResponseEntity<Void> responder(@PathVariable int id, @RequestBody OrdemServico.Resposta resposta,
+                                          Authentication usuario) {
+        ordemService.responder(id, resposta, Integer.parseInt(usuario.getName()));
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping
     public ResponseEntity<Map<String, Integer>> abrir(@RequestBody OrdemServico.Entrada ordem, Authentication usuario) {
         return ResponseEntity.status(201)
@@ -43,8 +55,9 @@ public class OrdemServicoController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Void> atualizar(@PathVariable int id, @RequestBody OrdemServico.Entrada ordem) {
-        ordemService.atualizar(id, ordem);
+    public ResponseEntity<Void> atualizar(@PathVariable int id, @RequestBody OrdemServico.Entrada ordem,
+                                          Authentication usuario) {
+        ordemService.atualizar(id, ordem, Integer.parseInt(usuario.getName()));
         return ResponseEntity.noContent().build();
     }
 

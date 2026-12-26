@@ -36,10 +36,14 @@ public final class Acesso {
     public static final String VENDAS = "hasAuthority('TELA_VENDAS')";
     /** Registrar venda: pela Nova Venda ou pelo PDV. */
     public static final String VENDER = "hasAnyAuthority('TELA_VENDAS','TELA_PDV')";
+    /** Emitir a nota de uma venda: na propria venda ou importando-a nas telas de nota. */
+    public static final String EMITIR_DA_VENDA = "hasAnyAuthority('TELA_VENDAS','TELA_PDV','TELA_NOTAS_FISCAIS')";
     public static final String VENDAS_ESPERA = VENDER + " and hasAuthority('TELA_VENDAS_ESPERA')";
     public static final String ATALHOS = "hasAuthority('TELA_ATALHOS')";
     public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";
     public static final String DEVOLUCOES = "hasAuthority('TELA_DEVOLUCOES')";
+    public static final String SERVICOS = "hasAuthority('TELA_SERVICOS')";
+    public static final String NFSE = "hasAuthority('TELA_NFSE')";
     public static final String CAIXA = "hasAuthority('TELA_CAIXA')";
     public static final String NOTAS_FISCAIS = "hasAuthority('TELA_NOTAS_FISCAIS')";
     public static final String DEVOLUCAO_FORNECEDOR = "hasAuthority('TELA_DEVOLUCAO_FORNECEDOR')";

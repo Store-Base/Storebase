@@ -9,6 +9,7 @@ import com.storebase.model.Emitente;
 import com.storebase.model.Fornecedor;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.NotaFiscal;
+import com.storebase.model.NotaManual;
 import com.storebase.model.NotaFiscal.Pendencia;
 import com.storebase.model.Produto;
 import com.storebase.model.RegistroAuditoria.Entidade;
@@ -163,7 +164,8 @@ public class NfeService {
         }
         Emitente emitente = emitente();
         boolean retirada = pedido != null && pedido.retirada();
-        ItensDaVenda itens = itensDaVenda(venda, cliente, emitente, retirada, Boolean.TRUE.equals(config.difal()));
+        ItensDaVenda itens = itensDaVenda(venda, tributos(vendaId), cliente, emitente, retirada,
+                Boolean.TRUE.equals(config.difal()));
         DadosNota.Operacao operacao = new DadosNota.Operacao("55", "VENDA DE MERCADORIA", true, 1, null,
                 itens.interestadual(), !itens.contribuinte(), "Venda " + numeroDaVenda(vendaId) + ".");
         return emitir(config, emitente, operacao, destinatario(cliente), itens.linhas(), transporte(pedido),
@@ -171,13 +173,33 @@ public class NfeService {
                 funcionarioId);
     }
 
+    /** A NF-e preenchida a mao, sem venda gravada. */
+    NotaManual.Emitida emitirManual(Venda venda, Cliente cliente, Map<Integer, SimulacaoTributos.Item> tributos,
+                                    NotaFiscal.Emissao pedido, int funcionarioId) {
+        NotaFiscal.Configuracao config = ativa();
+        List<String> faltando = faltando(cliente);
+        if (!faltando.isEmpty()) {
+            throw new IllegalArgumentException("Complete o cadastro do cliente " + cliente.getNome() + ": "
+                    + String.join(", ", faltando) + ".");
+        }
+        Emitente emitente = emitente();
+        ItensDaVenda itens = itensDaVenda(venda, tributos, cliente, emitente,
+                pedido != null && pedido.retirada(), Boolean.TRUE.equals(config.difal()));
+        DadosNota.Operacao operacao = new DadosNota.Operacao("55", "VENDA DE MERCADORIA", true, 1, null,
+                itens.interestadual(), !itens.contribuinte(), "Nota preenchida manualmente.");
+        NotaFiscal nota = emitir(config, emitente, operacao, destinatario(cliente), itens.linhas(),
+                transporte(pedido), nfceService.pagamentos(venda), itens.avisos(), "MANUAL", null, null, null,
+                cliente.getNome(), funcionarioId);
+        return new NotaManual.Emitida(nota.chave(), nota.numero(), nota.valor());
+    }
+
     private record ItensDaVenda(boolean interestadual, boolean contribuinte, List<DadosNota.Linha> linhas,
                                 List<String> avisos) {
     }
 
     /** Os itens da NF-e da venda, ja com a aliquota interestadual e o DIFAL quando o destino pede. */
-    private ItensDaVenda itensDaVenda(Venda venda, Cliente cliente, Emitente emitente, boolean retirada,
-                                      boolean calcularDifal) {
+    private ItensDaVenda itensDaVenda(Venda venda, Map<Integer, SimulacaoTributos.Item> tributos, Cliente cliente,
+                                      Emitente emitente, boolean retirada, boolean calcularDifal) {
         int indicador = destinatario(cliente).indicadorIe();
         boolean contribuinte = indicador != 9;
         boolean outroEstado = !cliente.getUf().equalsIgnoreCase(emitente.uf());
@@ -207,7 +229,6 @@ public class NfeService {
         List<Produto> produtos = produtos(venda);
         List<BigDecimal> liquidos = rateio.dividirDesconto(venda);
         List<BigDecimal> pagos = rateio.valoresPagos(venda);
-        Map<Integer, SimulacaoTributos.Item> tributos = tributos(venda.getId());
         List<Difal.Aliquota> regras = interestadual && !simples && !contribuinte && calcularDifal
                 ? difalService.listar() : List.of();
         List<DadosNota.Linha> linhas = new ArrayList<>();
@@ -498,7 +519,7 @@ public class NfeService {
 
     /** O que a venda para outro estado vai destacar, antes de a nota existir. */
     private void revisarDestino(Venda venda, Cliente cliente, boolean retirada, List<Pendencia> lista) {
-        ItensDaVenda itens = itensDaVenda(venda, cliente, emitente(), retirada,
+        ItensDaVenda itens = itensDaVenda(venda, tributos(venda.getId()), cliente, emitente(), retirada,
                 Boolean.TRUE.equals(repository.buscarConfiguracao().difal()));
         itens.avisos().forEach(aviso -> lista.add(new Pendencia(false, aviso, null)));
         List<DadosNota.Destino> destinos = itens.linhas().stream()

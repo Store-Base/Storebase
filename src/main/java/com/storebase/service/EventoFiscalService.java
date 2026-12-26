@@ -30,6 +30,8 @@ public class EventoFiscalService {
     private EventosSimulados eventos;
     @Autowired
     private EmitenteService emitenteService;
+    @Autowired
+    private EstornoNotaManualService estornoNotaManual;
 
     /** Cancela a NF-e ou a NFC-e da chave. */
     @Transactional
@@ -68,6 +70,7 @@ public class EventoFiscalService {
         repository.inserirEvento(chave, "CANCELAMENTO", 1, justificativa, evento.protocolo(), evento.xml(),
                 usuarioId);
         repository.cancelar(chave);
+        estornoNotaManual.desfazer(chave);
     }
 
     @Transactional

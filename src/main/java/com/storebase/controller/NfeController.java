@@ -77,7 +77,7 @@ public class NfeController {
     }
 
     @GetMapping("/vendas/{id}/nota-revisao")
-    @PreAuthorize(Acesso.VENDER)
+    @PreAuthorize(Acesso.EMITIR_DA_VENDA)
     public List<NotaFiscal.Pendencia> revisar(@PathVariable int id, @RequestParam(defaultValue = "65") int modelo,
                                               @RequestParam(required = false) Integer clienteId,
                                               @RequestParam(defaultValue = "false") boolean retirada) {
@@ -85,7 +85,7 @@ public class NfeController {
     }
 
     @PostMapping("/vendas/{id}/nfe")
-    @PreAuthorize(Acesso.VENDER)
+    @PreAuthorize(Acesso.EMITIR_DA_VENDA)
     public ResponseEntity<NotaFiscal> emitir(@PathVariable int id,
                                              @RequestBody(required = false) NotaFiscal.Emissao emissao,
                                              Authentication usuario) {

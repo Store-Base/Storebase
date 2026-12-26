@@ -2,9 +2,12 @@ package com.storebase.controller;
 
 import com.storebase.model.Danfe;
 import com.storebase.model.NotaFiscal;
+import com.storebase.model.NotaManual;
 import com.storebase.security.Acesso;
 import com.storebase.service.CentralNotasService;
 import com.storebase.service.EventoFiscalService;
+import com.storebase.service.NotaManualService;
+import com.storebase.service.TrocaNotaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -28,6 +32,10 @@ public class CentralNotasController {
     private CentralNotasService centralService;
     @Autowired
     private EventoFiscalService eventoService;
+    @Autowired
+    private NotaManualService notaManualService;
+    @Autowired
+    private TrocaNotaService trocaService;
 
     public record Texto(String texto) {
     }
@@ -35,6 +43,25 @@ public class CentralNotasController {
     @GetMapping
     public List<NotaFiscal.Resumo> listar(CentralNotasService.Filtro filtro) {
         return centralService.listar(filtro);
+    }
+
+    @GetMapping("/vendas-sem-nota")
+    public List<NotaFiscal.VendaSemNota> vendasSemNota(@RequestParam int modelo,
+                                                       @RequestParam(required = false) String busca) {
+        return centralService.vendasSemNota(modelo, busca);
+    }
+
+    @PostMapping("/manual")
+    public ResponseEntity<NotaManual.Emitida> manual(@RequestBody NotaManual.Produtos pedido, Authentication usuario) {
+        return ResponseEntity.status(201)
+                .body(notaManualService.emitir(pedido, Integer.parseInt(usuario.getName())));
+    }
+
+    @PostMapping("/vendas/{id}/trocar")
+    public ResponseEntity<Void> trocar(@PathVariable int id, @RequestBody TrocaNotaService.Troca pedido,
+                                       Authentication usuario) {
+        trocaService.trocar(id, pedido, Integer.parseInt(usuario.getName()));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{origem}/{id}/xml")
