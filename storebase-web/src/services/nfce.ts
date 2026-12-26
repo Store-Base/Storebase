@@ -14,8 +14,9 @@ export async function buscarNfce(vendaId: number): Promise<Nfce | null> {
   return (await http.get<Nfce>(`/vendas/${vendaId}/nfce`)).data || null
 }
 
-export async function emitirNfce(vendaId: number): Promise<Nfce> {
-  return (await http.post<Nfce>(`/vendas/${vendaId}/nfce`)).data
+/** @param semAviso quem chama mostra o erro na própria tela */
+export async function emitirNfce(vendaId: number, semAviso = false): Promise<Nfce> {
+  return (await http.post<Nfce>(`/vendas/${vendaId}/nfce`, undefined, { erroNaTela: semAviso })).data
 }
 
 export async function baixarXmlNfce(vendaId: number): Promise<Blob> {

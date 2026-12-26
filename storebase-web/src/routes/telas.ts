@@ -734,6 +734,13 @@ export const TELAS: Tela[] = [
     codigo: 'ATALHOS',
     grupo: UTILITARIOS,
   },
+  // Sem código próprio: cada aba segue a tela de onde vêm os documentos.
+  {
+    caminho: '/impressao-lote',
+    titulo: 'Impressão em lote',
+    exigeUma: ['VENDAS', 'ORDENS_SERVICO', 'NOTAS_FISCAIS'],
+    grupo: UTILITARIOS,
+  },
   {
     caminho: '/saude',
     titulo: 'Saúde do sistema',

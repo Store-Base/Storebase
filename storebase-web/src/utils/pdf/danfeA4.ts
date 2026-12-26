@@ -21,8 +21,9 @@ const numero = (valor: number) =>
  * O DANFE da NF-e em folha A4, simplificado e marcado como sem valor fiscal. Não traz o código de
  * barras da chave: a nota não existe na SEFAZ para ser consultada.
  */
-export function gerarDanfeA4(danfe: Danfe, cancelada = false): jsPDF {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+export function gerarDanfeA4(danfe: Danfe, cancelada = false, junto?: jsPDF): jsPDF {
+  // Na impressão em lote, desenha na página atual do documento que já existe.
+  const doc = junto ?? new jsPDF({ unit: 'mm', format: 'a4' })
   const largura = doc.internal.pageSize.getWidth()
   const util = largura - 2 * MARGEM
   let y = MARGEM

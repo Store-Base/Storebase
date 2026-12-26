@@ -199,3 +199,6 @@ export const PERFIS_PRONTOS: { nome: string; telas: CodigoTela[] }[] = [
     ],
   },
 ]
+
+export const nomeDaTela = (codigo: CodigoTela): string =>
+  GRUPOS_TELAS.flatMap(({ telas }) => telas).find(([outro]) => outro === codigo)?.[1] ?? codigo

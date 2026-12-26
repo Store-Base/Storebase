@@ -1,6 +1,7 @@
-import { Pencil, Plus, Trash2, UserCheck } from 'lucide-react'
+import { Clock, Pencil, Plus, Trash2, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { AcessosTemporariosModal } from '../components/funcionarios/AcessosTemporariosModal'
 import { FormularioFuncionario } from '../components/funcionarios/FormularioFuncionario'
 import {
   Botao,
@@ -30,6 +31,7 @@ export function Funcionarios() {
   const [formulario, setFormulario] = useState<Funcionario | 'novo'>()
   const [aExcluir, setAExcluir] = useState<Funcionario>()
   const [ocupado, setOcupado] = useState(false)
+  const [emprestando, setEmprestando] = useState(false)
   const { dados, carregando, falhou, recarregar } = useConsulta(listarFuncionarios)
 
   const encontrados = (dados ?? []).filter((funcionario) =>
@@ -115,6 +117,9 @@ export function Funcionarios() {
             }}
           />
         </div>
+        <Botao variante="secundario" onClick={() => setEmprestando(true)}>
+          <Clock aria-hidden className="size-4" /> Acesso temporário
+        </Botao>
         <Botao onClick={() => setFormulario('novo')}>
           <Plus aria-hidden className="size-4" /> Novo funcionário
         </Botao>
@@ -151,6 +156,7 @@ export function Funcionarios() {
         />
       )}
 
+      {emprestando && <AcessosTemporariosModal funcionarios={dados ?? []} aoFechar={() => setEmprestando(false)} />}
       {formulario && (
         <FormularioFuncionario
           funcionario={formulario === 'novo' ? null : formulario}

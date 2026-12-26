@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
+import { useAcessosTemporarios } from '../hooks/useAcessosTemporarios'
 import { definirAoExpirarSessao } from '../services/http'
 import type { Sessao } from '../types'
 import { apagarSessao, CHAVE_SESSAO, gravarSessao, lerSessao } from '../utils/sessao'
@@ -28,5 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessao(null)
   }
 
-  return <AuthContext value={{ sessao, entrar, sair }}>{children}</AuthContext>
+  const comEmprestadas = useAcessosTemporarios(sessao)
+
+  return <AuthContext value={{ sessao: comEmprestadas, entrar, sair }}>{children}</AuthContext>
 }

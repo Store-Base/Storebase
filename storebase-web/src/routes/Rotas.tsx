@@ -47,6 +47,7 @@ import { Empresas } from '../pages/Empresas'
 import { Entradas } from '../pages/Entradas'
 import { Estoque } from '../pages/Estoque'
 import { Faturas } from '../pages/Faturas'
+import { ImpressaoEmLote } from '../pages/ImpressaoEmLote'
 import { Fornecedores } from '../pages/Fornecedores'
 import { Inventario } from '../pages/Inventario'
 import { Kits } from '../pages/Kits'
@@ -177,6 +178,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/debitos': Debitos,
   '/pagar': ContasPagar,
   '/faturas': Faturas,
+  '/impressao-lote': ImpressaoEmLote,
   '/despesas-fixas': DespesasFixas,
   '/contas-bancarias': ContasBancarias,
   '/conciliacao': Conciliacao,

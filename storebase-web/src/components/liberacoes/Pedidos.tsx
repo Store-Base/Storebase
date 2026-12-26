@@ -46,7 +46,11 @@ export function Pedidos() {
     setSalvando(pedido.id)
     try {
       await decidirLiberacao(pedido.id, aprovar, texto)
-      toast.success(aprovar ? 'Aprovado. Quem pediu já pode repetir a ação.' : 'Pedido negado.')
+      const aprovado =
+        pedido.tipo === 'APROVACAO_CONTA'
+          ? 'Aprovado. A conta já pode ser paga.'
+          : 'Aprovado. Quem pediu já pode repetir a ação.'
+      toast.success(aprovar ? aprovado : 'Pedido negado.')
       setNegando(undefined)
       recarregar()
     } catch {
