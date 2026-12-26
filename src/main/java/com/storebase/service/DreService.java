@@ -75,7 +75,7 @@ public class DreService {
                 }
             }
             calculadas.add(valores);
-            linhas.add(linha(formula.nome(), null, null, 0, false, valores));
+            linhas.add(linha(formula.nome(), null, null, 0, false, valores, formula.termos()));
         }
         return new Dre(meses.stream().map(YearMonth::toString).toList(), arvore, linhas, compras);
     }
@@ -118,15 +118,15 @@ public class DreService {
         totais.put(conta.id(), valores);
         boolean temValor = dentroTemValor || Arrays.stream(valores).anyMatch(valor -> valor.signum() != 0);
         if (conta.ativo() || temValor) {
-            arvore.add(posicao, linha(conta.nome(), conta.id(), conta.codigo(), nivel, conta.grupo(), valores));
+            arvore.add(posicao, linha(conta.nome(), conta.id(), conta.codigo(), nivel, conta.grupo(), valores, null));
         }
         return valores;
     }
 
     private static LinhaDre linha(String nome, Integer contaId, Integer codigo, int nivel, boolean grupo,
-                                  BigDecimal[] valores) {
+                                  BigDecimal[] valores, List<Termo> termos) {
         return new LinhaDre(nome, contaId, codigo, nivel, grupo, Arrays.asList(valores),
-                Arrays.stream(valores).reduce(Dinheiro.ZERO, BigDecimal::add));
+                Arrays.stream(valores).reduce(Dinheiro.ZERO, BigDecimal::add), termos);
     }
 
     private static List<YearMonth> meses(String de, String ate) {

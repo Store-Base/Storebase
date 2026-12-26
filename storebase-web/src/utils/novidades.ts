@@ -7,6 +7,18 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '4.9',
+    data: '2026-12-25',
+    itens: [
+      { caminho: '/dre', texto: 'Explicar o número: clique num total sublinhado do Dashboard, dos relatórios ou do DRE e veja de onde ele veio, até a venda.' },
+      { caminho: '/previsao-falta', texto: 'Previsão de falta: quando cada produto acaba, quanto comprar e o pedido de compra.' },
+      { caminho: '/relatorios/horarios', texto: 'Mapa de horários: em que dias e horas se vende mais.' },
+      { caminho: '/calendario-financeiro', texto: 'Calendário financeiro: entradas, saídas e saldo previsto por dia.' },
+      { caminho: '/notas-fornecedor', texto: 'Nota dos fornecedores por atraso, preço e devolução.' },
+      { caminho: '/relatorios/retrospectiva', texto: 'Retrospectiva do ano, comparada com o anterior, com PDF.' },
+    ],
+  },
+  {
     versao: '4.8',
     data: '2026-12-25',
     itens: [

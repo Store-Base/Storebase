@@ -1930,3 +1930,9 @@ INSERT INTO grupo_centro (nome)
 SELECT v.nome FROM (VALUES ('Veículos'), ('Obras'), ('Setores')) AS v (nome)
 WHERE NOT EXISTS (SELECT 1 FROM configuracao_equilibrio) AND NOT EXISTS (SELECT 1 FROM grupo_centro);
 INSERT INTO configuracao_equilibrio (id) VALUES (1) ON CONFLICT DO NOTHING;
+
+-- M124 feature/previsao-de-falta: em quantos dias cada fornecedor costuma entregar, quando a loja informa.
+CREATE TABLE IF NOT EXISTS prazo_fornecedor (
+    fornecedor_id INT PRIMARY KEY REFERENCES fornecedor(id) ON DELETE CASCADE,
+    dias INT NOT NULL CHECK (dias BETWEEN 0 AND 365)
+);

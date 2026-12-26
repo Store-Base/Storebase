@@ -7,6 +7,7 @@ import { buscarVendasPeriodo } from '../../services/dashboard'
 import type { Periodo, VendaResumo, VendasPeriodo } from '../../types'
 import { erroPeriodo, evolucaoDasVendas, ultimosDias } from '../../utils/datas'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
+import { ExplicacaoModal, type Numero } from '../analise/ExplicacaoModal'
 import { GraficoValores } from '../graficos/GraficoValores'
 import {
   Cartao,
@@ -93,6 +94,9 @@ function Valores({
   vendas: VendasPeriodo
 }) {
   const { passo, pontos } = evolucaoDasVendas(vendas.porDia, periodo)
+  const [numero, setNumero] = useState<Numero>()
+  const explicar = (titulo: string, medida: Numero['medida']) => () =>
+    setNumero({ titulo, medida, origem: 'DASHBOARD', periodo })
   const descricao = pontos.map(({ nome, valor }) => `${nome}: ${formatarMoeda(valor)}`).join('; ')
   return (
     <>
@@ -102,9 +106,20 @@ function Valores({
             nome: 'Faturamento',
             valor: formatarMoeda(vendas.total),
             detalhe: 'com impostos e juros, sem o devolvido',
+            aoClicar: explicar('Faturamento do período', 'liquido'),
           },
-          { nome: 'Vendas', valor: vendas.quantidade, detalhe: 'sem as canceladas' },
-          { nome: 'Ticket médio', valor: formatarMoeda(vendas.ticketMedio), detalhe: 'por venda' },
+          {
+            nome: 'Vendas',
+            valor: vendas.quantidade,
+            detalhe: 'sem as canceladas',
+            aoClicar: explicar('Vendas do período', 'quantidade'),
+          },
+          {
+            nome: 'Ticket médio',
+            valor: formatarMoeda(vendas.ticketMedio),
+            detalhe: 'por venda',
+            aoClicar: explicar('Ticket médio do período', 'ticket'),
+          },
         ]}
       />
       {vendas.quantidade === 0 ? (
@@ -116,6 +131,7 @@ function Valores({
           series={[{ nome: 'Vendas', valores: pontos.map(({ valor }) => valor), cor: 'azul' }]}
         />
       )}
+      {numero && <ExplicacaoModal numero={numero} aoFechar={() => setNumero(undefined)} />}
     </>
   )
 }

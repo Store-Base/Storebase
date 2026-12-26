@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.9] - 2026-12-25
+
+Análises. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M124). Os simuladores de regime e da
+reforma, o preço por estado e as novidades fiscais ficam para a segunda parte.
+
+### Adicionado
+- Explicar o número: os totais sublinhados do Dashboard, dos relatórios e do DRE mostram a conta, os filtros e a lista
+  até a venda, conforme o acesso.
+- Previsão de falta pelo ritmo de venda, com prazo do fornecedor, pedidos em aberto, "dados insuficientes" e geração
+  do pedido de compra.
+- Mapa de horários, por valor ou número de vendas.
+- Calendário financeiro com entradas, saídas e saldo previsto por dia.
+- Nota dos fornecedores por pontualidade, preço e devolução, com a conta aberta.
+- Retrospectiva do ano, comparada com o anterior, com PDF e planilha.
+- Telas novas no acesso por funcionário: Previsão de falta, Nota dos fornecedores, Calendário financeiro, Mapa de
+  horários e Retrospectiva do ano.
+
 ## [v4.8] - 2026-12-25
 
 Cobrança e resultado. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M121 a M123).

@@ -80,6 +80,9 @@ const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
 const Comparativo = lazy(() => import('../pages/Comparativo'))
 const Dre = lazy(() => import('../pages/Dre'))
+const PrevisaoFalta = lazy(() => import('../pages/PrevisaoFalta'))
+const CalendarioFinanceiro = lazy(() => import('../pages/CalendarioFinanceiro'))
+const NotaFornecedores = lazy(() => import('../pages/NotaFornecedores'))
 const VendasPerdidas = lazy(() => import('../pages/VendasPerdidas'))
 // Em pacote à parte, por causa da biblioteca de arrastar.
 const Quadro = lazy(() => import('../pages/Quadro'))
@@ -108,6 +111,9 @@ const PAGINAS: Record<string, ComponentType> = {
   '/relatorios/montador': Montador,
   '/exportar-dados': ExportarDados,
   '/fornecedores': Fornecedores,
+  '/notas-fornecedor': NotaFornecedores,
+  '/previsao-falta': PrevisaoFalta,
+  '/calendario-financeiro': CalendarioFinanceiro,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,
   '/ordens-servico': OrdensServico,
@@ -147,6 +153,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/relatorios/produtos': Relatorios,
   '/relatorios/mais-vendidos': Relatorios,
   '/relatorios/curva-abc': Relatorios,
+  '/relatorios/horarios': Relatorios,
+  '/relatorios/retrospectiva': Relatorios,
   '/relatorios/caixa': Relatorios,
   '/relatorios/comparativo': Comparativo,
   '/relatorios/vendas-perdidas': VendasPerdidas,

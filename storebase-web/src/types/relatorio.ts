@@ -112,6 +112,7 @@ export interface FaturamentoMes {
 }
 
 export interface ProdutoVendidoPeriodo {
+  produtoId: number
   produto: string
   quantidadeVendida: number
 }

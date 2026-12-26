@@ -47,7 +47,7 @@ public final class PlanoContas {
 
     /** @param valores um por mes, na ordem de {@link Dre#meses} */
     public record LinhaDre(String nome, Integer contaId, Integer codigo, int nivel, boolean grupo,
-                           List<BigDecimal> valores, BigDecimal total) {
+                           List<BigDecimal> valores, BigDecimal total, List<Termo> termos) {
     }
 
     /**

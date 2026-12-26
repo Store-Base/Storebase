@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import {
   relatorioEstoque,
   relatorioMaisVendidos,
@@ -14,6 +14,8 @@ import type {
 import { dataIso } from '../../utils/datas'
 import { NOME_SITUACAO } from '../../utils/estoque'
 import { formatarCodigo, formatarData, formatarMoeda, textoPeriodo } from '../../utils/formatadores'
+import { ExplicacaoModal, type Numero } from '../analise/ExplicacaoModal'
+import { ValorClicavel } from '../analise/ValorClicavel'
 import { EtiquetaSituacao } from '../estoque/EtiquetaSituacao'
 import { GraficoRanking } from '../graficos/GraficoRanking'
 import { Cartao, type Coluna, Indicadores, ResultadoConsulta, Tabela, Vazio } from '../ui'
@@ -103,6 +105,31 @@ const COLUNAS_PRODUTO: Coluna<ProdutoVendidoPeriodo & { posicao: number }>[] = [
 ]
 
 export function RelatorioProdutosPeriodo({ periodo }: { periodo: Periodo }) {
+  const [numero, setNumero] = useState<Numero>()
+  const colunas: Coluna<ProdutoVendidoPeriodo & { posicao: number }>[] = COLUNAS_PRODUTO.map((coluna) =>
+    coluna.titulo === 'Quantidade vendida'
+      ? {
+          ...coluna,
+          celula: ({ produtoId, produto, quantidadeVendida }) => (
+            <ValorClicavel
+              rotulo={`Ver de onde veio a quantidade de ${produto}: ${quantidadeVendida}`}
+              onClick={() =>
+                setNumero({
+                  titulo: `Vendas de ${produto}`,
+                  medida: 'rateado',
+                  origem: 'PRODUTOS',
+                  periodo,
+                  filtro: { produtoId },
+                  filtros: [`produto ${produto}`],
+                })
+              }
+            >
+              {quantidadeVendida}
+            </ValorClicavel>
+          ),
+        }
+      : coluna,
+  )
   const consultar = useCallback(() => relatorioProdutos(periodo), [periodo])
   return (
     <ResultadoConsulta consultar={consultar}>
@@ -145,11 +172,11 @@ export function RelatorioProdutosPeriodo({ periodo }: { periodo: Periodo }) {
             </div>
             <Tabela
               legenda="Produtos vendidos no período"
-              colunas={COLUNAS_PRODUTO}
-              // A API não devolve o id, e dois produtos podem ter o mesmo nome.
+              colunas={colunas}
               linhas={produtos.map((produto, posicao) => ({ ...produto, posicao }))}
               chave={({ posicao }) => posicao}
             />
+            {numero && <ExplicacaoModal numero={numero} aoFechar={() => setNumero(undefined)} />}
           </div>
         )
       }
@@ -173,6 +200,31 @@ const COLUNAS_RANKING: Coluna<ProdutoMaisVendido>[] = [
 ]
 
 export function RelatorioMaisVendidos({ periodo }: { periodo: Periodo }) {
+  const [numero, setNumero] = useState<Numero>()
+  const colunas: Coluna<ProdutoMaisVendido>[] = COLUNAS_RANKING.map((coluna) =>
+    coluna.titulo === 'Valor dos itens'
+      ? {
+          ...coluna,
+          celula: ({ produtoId, nome, totalFaturado }) => (
+            <ValorClicavel
+              rotulo={`Ver de onde veio o valor de ${nome}: ${formatarMoeda(totalFaturado)}`}
+              onClick={() =>
+                setNumero({
+                  titulo: `Vendas de ${nome}`,
+                  medida: 'itens',
+                  origem: 'MAIS_VENDIDOS',
+                  periodo,
+                  filtro: { produtoId },
+                  filtros: [`produto ${nome}`],
+                })
+              }
+            >
+              {formatarMoeda(totalFaturado)}
+            </ValorClicavel>
+          ),
+        }
+      : coluna,
+  )
   const consultar = useCallback(() => relatorioMaisVendidos(periodo), [periodo])
   return (
     <ResultadoConsulta consultar={consultar}>
@@ -222,10 +274,11 @@ export function RelatorioMaisVendidos({ periodo }: { periodo: Periodo }) {
             </Cartao>
             <Tabela
               legenda="Produtos mais vendidos"
-              colunas={COLUNAS_RANKING}
+              colunas={colunas}
               linhas={produtos}
               chave={({ produtoId }) => produtoId}
             />
+            {numero && <ExplicacaoModal numero={numero} aoFechar={() => setNumero(undefined)} />}
             <p className="text-sm text-texto-suave">{SEM_DESCONTO}</p>
           </div>
         )

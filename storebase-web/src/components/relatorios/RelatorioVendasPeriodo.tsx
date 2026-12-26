@@ -23,6 +23,8 @@ import {
 } from '../../utils/formatadores'
 import { textoPagamento } from '../../utils/pagamento'
 import type { RelatorioPdf } from '../../utils/pdf/relatorio'
+import { ExplicacaoModal, type Numero } from '../analise/ExplicacaoModal'
+import { ValorClicavel } from '../analise/ValorClicavel'
 import { GraficoValores } from '../graficos/GraficoValores'
 import {
   BotaoIcone,
@@ -40,6 +42,18 @@ import { DetalheVendaModal } from '../vendas/DetalheVendaModal'
 import { BotoesRelatorio } from './BotoesRelatorio'
 
 const SEM_CLIENTE = 'Venda avulsa'
+
+/** Os números do alto que saem de uma lista de vendas, pelo nome. */
+const MEDIDA_DO_INDICADOR: Record<string, Numero['medida']> = {
+  Faturamento: 'liquido',
+  Vendas: 'quantidade',
+  'Ticket médio': 'ticket',
+  Descontos: 'desconto',
+  'Juros recebidos': 'juros',
+  'Diferença nos totais': 'diferenca',
+  'Impostos somados': 'impostos',
+  Devolvido: 'devolvido',
+}
 
 /** O que a pessoa escolhe dentro do relatório, guardado também nos favoritos. */
 export interface EscolhasDeVendas {
@@ -170,6 +184,22 @@ function Conteudo({
 }) {
   const { nomeForma } = useFormasPagamento()
   const [detalhe, setDetalhe] = useState<number>()
+  const [numero, setNumero] = useState<Numero>()
+  const explicar = (titulo: string, medida: Numero['medida'], filtro?: Numero['filtro'], filtros?: string[]) =>
+    setNumero({ titulo, medida, filtro, filtros, origem: 'VENDAS', periodo })
+  const clicavel = (rotulo: string, total: number, abrir: () => void) => (
+    <ValorClicavel rotulo={`Ver de onde veio ${rotulo}: ${formatarMoeda(total)}`} onClick={abrir}>
+      {formatarMoeda(total)}
+    </ValorClicavel>
+  )
+  /** A coluna Total das listas por grupo abre as vendas do grupo. */
+  function comTotalClicavel<T extends { total: number }>(colunas: Coluna<T>[], abrir: (linha: T) => () => void, nome: (linha: T) => string) {
+    return colunas.map((coluna) =>
+      coluna.titulo === 'Total'
+        ? { ...coluna, celula: (linha: T) => clicavel(nome(linha), linha.total, abrir(linha)) }
+        : coluna,
+    )
+  }
   const { passo, pontos } = evolucaoDasVendas(dados.porDia, periodo)
 
   const encontradas = dados.vendas.filter((venda) =>
@@ -240,7 +270,12 @@ function Conteudo({
           montar={() => montarPdf(dados, periodo, comItens, nomeForma)}
         />
       </div>
-      <Indicadores itens={indicadoresDe(dados)} />
+      <Indicadores
+        itens={indicadoresDe(dados).map((item) => {
+          const medida = MEDIDA_DO_INDICADOR[item.nome]
+          return medida ? { ...item, aoClicar: () => explicar(item.nome, medida) } : item
+        })}
+      />
       <Cartao titulo={`Faturamento por ${passo}`}>
         <GraficoValores
           descricao={`Faturamento por ${passo}. ${pontos
@@ -254,7 +289,11 @@ function Conteudo({
         <Cartao titulo="Por forma de pagamento" className="min-w-0">
           <Tabela
             legenda="Vendas por forma de pagamento"
-            colunas={colunasGrupo('Forma', dados.totalGeral)}
+            colunas={comTotalClicavel(
+              colunasGrupo('Forma', dados.totalGeral),
+              ({ chave, nome }) => () => explicar(`Vendas em ${nome}`, 'forma', { forma: chave }, [`forma de pagamento ${nome}`]),
+              ({ nome }) => nome,
+            )}
             linhas={dados.pagamentos}
             chave={({ chave }) => chave}
           />
@@ -262,7 +301,12 @@ function Conteudo({
         <Cartao titulo="Por vendedor" className="min-w-0">
           <Tabela
             legenda="Vendas por vendedor"
-            colunas={colunasGrupo('Vendedor', dados.totalGeral)}
+            colunas={comTotalClicavel(
+              colunasGrupo('Vendedor', dados.totalGeral),
+              ({ chave, nome }) => () =>
+                explicar(`Vendas de ${nome}`, 'liquido', { vendedorId: Number(chave) }, [`vendedor ${nome}`]),
+              ({ nome }) => nome,
+            )}
             linhas={dados.vendedores}
             chave={({ chave }) => chave}
           />
@@ -271,7 +315,11 @@ function Conteudo({
       <Cartao titulo="Clientes que mais compraram">
         <TabelaPaginada
           legenda="Clientes que mais compraram"
-          colunas={COLUNAS_CLIENTE}
+          colunas={comTotalClicavel(
+            COLUNAS_CLIENTE,
+            ({ nome, documento }) => () => explicar(`Compras de ${nome}`, 'liquido', { documento }, [`cliente ${nome}`]),
+            ({ nome }) => nome,
+          )}
           linhas={comPosicao(dados.clientes)}
           chave={({ id }) => id}
           vazio={<Vazio titulo="Só houve venda avulsa no período" />}
@@ -280,7 +328,11 @@ function Conteudo({
       <Cartao titulo="Produtos que mais venderam">
         <TabelaPaginada
           legenda="Produtos que mais venderam"
-          colunas={COLUNAS_PRODUTO}
+          colunas={comTotalClicavel(
+            COLUNAS_PRODUTO,
+            ({ id, nome }) => () => explicar(`Vendas de ${nome}`, 'rateado', { produtoId: id }, [`produto ${nome}`]),
+            ({ nome }) => nome,
+          )}
           linhas={comPosicao(dados.produtos)}
           chave={({ id }) => id}
         />
@@ -308,6 +360,7 @@ function Conteudo({
       {detalhe !== undefined && (
         <DetalheVendaModal id={detalhe} aoFechar={() => setDetalhe(undefined)} />
       )}
+      {numero && <ExplicacaoModal numero={numero} aoFechar={() => setNumero(undefined)} />}
     </div>
   )
 }

@@ -78,6 +78,11 @@ public final class Acesso {
     public static final String PERSONALIZACAO = "hasAuthority('TELA_PERSONALIZACAO')";
 
     public static final String RELATORIO_VENDAS_PERDIDAS = "hasAuthority('TELA_RELATORIO_VENDAS_PERDIDAS')";
+    public static final String PREVISAO_FALTA = "hasAuthority('TELA_PREVISAO_FALTA')";
+    public static final String NOTA_FORNECEDORES = "hasAuthority('TELA_NOTA_FORNECEDORES')";
+    public static final String CALENDARIO_FINANCEIRO = "hasAuthority('TELA_CALENDARIO_FINANCEIRO')";
+    public static final String RELATORIO_HORARIOS = "hasAuthority('TELA_RELATORIO_HORARIOS')";
+    public static final String RELATORIO_RETROSPECTIVA = "hasAuthority('TELA_RELATORIO_RETROSPECTIVA')";
     public static final String CHAT = "hasAuthority('TELA_CHAT')";
     public static final String AGENDA = "hasAuthority('TELA_AGENDA')";
     public static final String LIBERACOES = "hasAuthority('TELA_LIBERACOES')";

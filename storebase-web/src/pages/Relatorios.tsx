@@ -5,8 +5,10 @@ import { Favoritos } from '../components/relatorios/Favoritos'
 import { OutraEmpresa } from '../components/relatorios/OutraEmpresa'
 import { RelatorioCaixaPeriodo } from '../components/relatorios/RelatorioCaixaPeriodo'
 import { RelatorioCurvaAbc } from '../components/relatorios/RelatorioCurvaAbc'
+import { RelatorioHorarios } from '../components/relatorios/RelatorioHorarios'
 import { RelatorioKardex } from '../components/relatorios/RelatorioKardex'
 import { RelatorioMovimentacao } from '../components/relatorios/RelatorioMovimentacao'
+import { RelatorioRetrospectiva } from '../components/relatorios/RelatorioRetrospectiva'
 import {
   RelatorioEstoqueAtual,
   RelatorioMaisVendidos,
@@ -65,6 +67,8 @@ export default function Relatorios() {
   const erroDatas = erroPeriodo(periodo)
 
   const ano = Number(textoAno)
+  /** Os relatórios de um ano inteiro pedem o ano, e não as datas. */
+  const porAno = pathname === '/relatorios/faturamento' || pathname === '/relatorios/retrospectiva'
   const erroAno =
     Number.isInteger(ano) && ano >= PRIMEIRO_ANO && ano <= ULTIMO_ANO
       ? undefined
@@ -107,7 +111,7 @@ export default function Relatorios() {
 
   function filtrosAtuais(fixo: boolean): FiltrosFavorito {
     const escolhidos: FiltrosFavorito = { empresaId: outra?.empresaId ?? empresaId }
-    if (pathname === '/relatorios/faturamento') {
+    if (porAno) {
       if (fixo) escolhidos.ano = ano
       else escolhidos.anosAtras = hoje.getFullYear() - ano
     } else if (pathname !== '/relatorios/estoque') {
@@ -137,6 +141,10 @@ export default function Relatorios() {
         ))
       case '/relatorios/faturamento':
         return erroAno ? <Vazio titulo={erroAno} /> : <RelatorioFaturamentoAno ano={ano} />
+      case '/relatorios/retrospectiva':
+        return erroAno ? <Vazio titulo={erroAno} /> : <RelatorioRetrospectiva ano={ano} />
+      case '/relatorios/horarios':
+        return noPeriodo((valor) => <RelatorioHorarios periodo={valor} />)
       case '/relatorios/clientes':
         return noPeriodo((valor) => <RelatorioClientesPeriodo periodo={valor} />)
       case '/relatorios/estoque':
@@ -168,7 +176,7 @@ export default function Relatorios() {
               onChange={(evento) => mudarEmpresa(Number(evento.target.value))}
             />
           )}
-          {pathname === '/relatorios/faturamento' ? (
+          {porAno ? (
             <Campo
               rotulo="Ano"
               type="number"
@@ -213,7 +221,7 @@ export default function Relatorios() {
             <Favoritos
               filtros={filtrosAtuais}
               perguntarSeAcompanha={
-                pathname === '/relatorios/faturamento' ||
+                porAno ||
                 (pathname !== '/relatorios/estoque' && recorte !== 'FIXO')
               }
             />

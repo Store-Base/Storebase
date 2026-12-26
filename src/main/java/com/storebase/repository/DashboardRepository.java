@@ -60,6 +60,16 @@ public class DashboardRepository {
         return stats;
     }
 
+    /** De onde vem o valor em estoque: quantidade vezes custo de cada produto. */
+    public List<Map<String, Object>> getValorDoEstoque() {
+        return jdbcTemplate.query("SELECT nome, codigo, estoque_disponivel, custo FROM " + EstoqueSql.produtos()
+                        + " WHERE ativo = true AND NOT kit AND estoque_disponivel <> 0 "
+                        + "ORDER BY estoque_disponivel * custo DESC, nome",
+                (rs, rowNum) -> Map.<String, Object>of("nome", rs.getString("nome"), "codigo", rs.getString("codigo"),
+                        "quantidade", rs.getInt("estoque_disponivel"), "custo", Dinheiro.ler(rs, "custo"),
+                        "total", Dinheiro.vezes(Dinheiro.ler(rs, "custo"), rs.getInt("estoque_disponivel"))));
+    }
+
     /** @param funcionarioId nulo para as vendas de todos */
     public List<VendasPeriodo.Dia> getVendasPorDia(LocalDate inicio, LocalDate fim, Integer funcionarioId) {
         return jdbcTemplate.query("SELECT DATE(data) AS dia, COUNT(*) AS quantidade, "

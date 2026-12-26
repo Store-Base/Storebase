@@ -72,7 +72,7 @@ public class RelatorioVendasService {
         return agruparProdutos(relatorioService.listarVendasPorPeriodo(dataInicio, dataFim));
     }
 
-    private static Linha montarLinha(Venda venda) {
+    static Linha montarLinha(Venda venda) {
         BigDecimal subtotal = Dinheiro.somar(venda.getItens(), ItemVenda::getSubtotal);
         BigDecimal alemDosItens = Dinheiro.arredondar(venda.getValorTotal()
                 .subtract(subtotal.subtract(venda.getDesconto()).add(venda.getImpostosSomados())));
@@ -112,19 +112,26 @@ public class RelatorioVendasService {
 
         Map<String, Grupo> grupos = new LinkedHashMap<>();
         for (Venda venda : vendas) {
-            BigDecimal noCredito = venda.getCreditoUsado().min(venda.getValorLiquido());
-            if (venda.getCreditoUsado().signum() > 0) {
-                somarPagamento(grupos, nomes, credito.codigo(), noCredito);
-            }
-            if (!venda.getPagamentos().isEmpty()) {
-                dividirEntreFormas(venda, venda.getValorLiquido().subtract(noCredito))
-                        .forEach(parte -> somarPagamento(grupos, nomes, parte.formaPagamento(), parte.valor()));
-            } else if (venda.getCreditoUsado().compareTo(venda.getValorTotal()) < 0 || venda.getCreditoUsado().signum() == 0) {
-                somarPagamento(grupos, nomes, Objects.requireNonNullElse(venda.getFormaPagamento(), SEM_FORMA),
-                        venda.getValorLiquido().subtract(noCredito));
-            }
+            partesPorForma(venda).forEach(parte -> somarPagamento(grupos, nomes, parte.formaPagamento(), parte.valor()));
         }
         return grupos.values().stream().sorted(PELO_TOTAL).toList();
+    }
+
+    /** Quanto do liquido da venda entrou em cada forma de pagamento. */
+    static List<Venda.Pagamento> partesPorForma(Venda venda) {
+        String credito = FormaPagamento.CREDITO_DO_CLIENTE.codigo();
+        List<Venda.Pagamento> partes = new ArrayList<>();
+        BigDecimal noCredito = venda.getCreditoUsado().min(venda.getValorLiquido());
+        if (venda.getCreditoUsado().signum() > 0) {
+            partes.add(new Venda.Pagamento(credito, noCredito));
+        }
+        if (!venda.getPagamentos().isEmpty()) {
+            partes.addAll(dividirEntreFormas(venda, venda.getValorLiquido().subtract(noCredito)));
+        } else if (venda.getCreditoUsado().compareTo(venda.getValorTotal()) < 0 || venda.getCreditoUsado().signum() == 0) {
+            partes.add(new Venda.Pagamento(Objects.requireNonNullElse(venda.getFormaPagamento(), SEM_FORMA),
+                    venda.getValorLiquido().subtract(noCredito)));
+        }
+        return partes;
     }
 
     /** Na venda com devolucao, cada forma fica com a mesma proporcao; a ultima leva o que sobrar dos centavos. */

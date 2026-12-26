@@ -211,7 +211,7 @@ public class RelatorioRepository {
     }
 
     public List<Map<String, Object>> listarProdutosPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
-        String sql = "SELECT p.nome AS produto, SUM(ip.quantidade - ip.quantidade_devolvida) AS quantidade_vendida " +
+        String sql = "SELECT p.id AS produto_id, p.nome AS produto, SUM(ip.quantidade - ip.quantidade_devolvida) AS quantidade_vendida " +
                      "FROM item_pedido ip " +
                      "JOIN produto p ON ip.produto_id = p.id " +
                      "JOIN pedido v ON ip.pedido_id = v.id " +
@@ -221,6 +221,7 @@ public class RelatorioRepository {
                      "ORDER BY quantidade_vendida DESC";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             Map<String, Object> item = new LinkedHashMap<>();
+            item.put("produtoId", rs.getInt("produto_id"));
             item.put("produto", rs.getString("produto"));
             item.put("quantidadeVendida", rs.getInt("quantidade_vendida"));
             return item;

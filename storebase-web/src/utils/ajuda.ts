@@ -11,6 +11,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Resume o dia. O cartão de alertas mostra contas vencendo, estoque baixo, orçamentos perto de vencer e ordens de serviço, só das telas que você pode abrir.',
       'Clique em um alerta para ir à tela que o resolve. Os prazos e os alertas ligados ficam em Configurações.',
+      'Os valores sublinhados mostram de onde vieram: a conta, os filtros e a lista até a venda.',
     ],
   },
   '/produtos': {
@@ -24,6 +25,43 @@ export const AJUDA: Record<string, AjudaTela> = {
       ['CST ou CSOSN', 'Situação do ICMS do item: tributado, isento, com redução ou com substituição tributária. Simples Nacional usa CSOSN; o regime normal usa CST.'],
       ['NCM', 'Classificação da mercadoria, com 8 dígitos. Os impostos dependem dela.'],
       ['Estoque mínimo', 'Abaixo dele o produto aparece nos alertas.'],
+    ],
+  },
+  '/previsao-falta': {
+    finalidade: 'Saber quando cada produto acaba e quanto comprar.',
+    passos: [
+      'O ritmo é a média do que saiu por venda e produção no período escolhido. Com saídas em menos de 3 dias ou menos de 14 dias de histórico, aparece "dados insuficientes".',
+      'O prazo de entrega é o que você informar no botão "Ver" do produto; sem ele, a média dos pedidos já recebidos do fornecedor; sem os dois, o prazo padrão.',
+      'Marque os produtos e gere os pedidos de compra, um por fornecedor. Vem o fornecedor da última compra, que dá para trocar na lista. É preciso ter acesso a Pedidos de compra.',
+    ],
+  },
+  '/calendario-financeiro': {
+    finalidade: 'Ver o que entra e o que sai em cada dia e como fica o saldo.',
+    passos: [
+      'Entram contas a receber, recebimentos de cartão, contas a pagar, faturas abertas do cartão da empresa e despesas fixas dos próximos meses.',
+      'O saldo previsto parte das contas bancárias ativas e conta só o que ainda não foi pago nem recebido. O vencido aparece à parte e o dinheiro do caixa não entra.',
+      'Clique em um dia para abrir as contas dele.',
+    ],
+  },
+  '/notas-fornecedor': {
+    finalidade: 'Comparar os fornecedores por atraso, preço e devolução.',
+    passos: [
+      'Escolha o período. O botão "Ver" mostra os pedidos, os preços e as devoluções que formam a nota.',
+      'A pontualidade só existe para quem usa pedidos de compra com data de previsão.',
+    ],
+  },
+  '/relatorios/horarios': {
+    finalidade: 'Ver em que dias e horas se vende mais.',
+    passos: [
+      'Escolha o período e a empresa, e pinte por valor ou por número de vendas.',
+      'Clique num quadrado para ver as vendas daquele dia e hora.',
+    ],
+  },
+  '/relatorios/retrospectiva': {
+    finalidade: 'Resumir o ano e comparar com o anterior.',
+    passos: [
+      'Escolha o ano e a empresa. No ano em andamento, a comparação vai até o mesmo dia do ano anterior.',
+      'Os botões no alto baixam o PDF e a planilha.',
     ],
   },
   '/categorias': {
@@ -483,10 +521,13 @@ export const AJUDA: Record<string, AjudaTela> = {
 /** Os relatórios funcionam do mesmo jeito. */
 export const AJUDA_RELATORIOS: AjudaTela = {
   finalidade: 'Conferir os números do período.',
-  passos: ['Escolha o período e os filtros. Os botões no alto baixam o PDF e a planilha.'],
+  passos: [
+    'Escolha o período e os filtros. Os botões no alto baixam o PDF e a planilha.',
+    'Os totais sublinhados mostram de onde vieram: a conta, os filtros e a lista até a venda.',
+  ],
 }
 
 /** A ajuda de uma tela; os relatórios dividem a mesma. */
 export function ajudaDaTela(caminho: string): AjudaTela | undefined {
-  return caminho.startsWith('/relatorios/') ? AJUDA_RELATORIOS : AJUDA[caminho]
+  return AJUDA[caminho] ?? (caminho.startsWith('/relatorios/') ? AJUDA_RELATORIOS : undefined)
 }
