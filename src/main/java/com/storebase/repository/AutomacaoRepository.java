@@ -115,7 +115,7 @@ public class AutomacaoRepository {
                     + "AND o.previsao <= ? ORDER BY o.id", hoje.minusDays(Math.max(1, r.dias())));
             case ANIVERSARIO -> aniversarios(hoje.plusDays(r.dias()));
             // So o que foi vendido depois de ligada; ainda desligada (no teste), os ultimos 30 dias.
-            case VENDA_GRANDE -> achados("SELECT p.id, p.id::text AS chave, 'Venda ' || lpad(p.id::text, 6, '0') "
+            case VENDA_GRANDE -> achados("SELECT p.id, p.id::text AS chave, 'Pedido de venda ' || lpad(p.id::text, 6, '0') "
                     + "|| ' de ' || k.nome || ', R$ ' || replace(p.valor_total::text, '.', ',') AS descricao "
                     + "FROM pedido p JOIN cliente k ON k.id = p.cliente_id WHERE p.cancelada_em IS NULL "
                     + "AND p.data >= ? AND p.valor_total >= ? ORDER BY p.id",

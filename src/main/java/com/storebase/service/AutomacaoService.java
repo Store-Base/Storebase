@@ -60,7 +60,7 @@ public class AutomacaoService {
             new Modelo("Retomar orçamento parado", Evento.ORCAMENTO_PARADO, Acao.TAREFA, 3, BigDecimal.ZERO),
             new Modelo("Avisar de ordem de serviço atrasada", Evento.OS_ATRASADA, Acao.AVISAR, 1, BigDecimal.ZERO),
             new Modelo("Parabenizar o cliente", Evento.ANIVERSARIO, Acao.TAREFA, 1, BigDecimal.ZERO),
-            new Modelo("Agradecer uma venda grande", Evento.VENDA_GRANDE, Acao.TAREFA, 0, new BigDecimal("1000")));
+            new Modelo("Agradecer um pedido de venda grande", Evento.VENDA_GRANDE, Acao.TAREFA, 0, new BigDecimal("1000")));
 
     @Autowired
     private AutomacaoRepository repository;

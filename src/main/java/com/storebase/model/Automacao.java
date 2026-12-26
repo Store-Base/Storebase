@@ -24,12 +24,12 @@ public final class Automacao {
                 "Só a partir de (R$)"),
         CONTA_RECEBER_ATRASADA("Uma conta a receber está atrasada", Tela.CONTAS_RECEBER, "Atrasada há pelo menos (dias)",
                 "Só a partir de (R$)"),
-        ORCAMENTO_PARADO("Um orçamento está parado", Tela.ORCAMENTOS, "Sem virar venda há (dias)",
+        ORCAMENTO_PARADO("Um orçamento está parado", Tela.ORCAMENTOS, "Sem virar pedido de venda há (dias)",
                 "Só a partir de (R$)"),
         OS_ATRASADA("Uma ordem de serviço passou da previsão", Tela.ORDENS_SERVICO, "Atrasada há pelo menos (dias)",
                 null),
         ANIVERSARIO("Um cliente faz aniversário", Tela.CLIENTES, "Quantos dias antes", null),
-        VENDA_GRANDE("Uma venda grande é registrada", Tela.VENDAS, null, "A partir de (R$)");
+        VENDA_GRANDE("Um pedido de venda grande é registrado", Tela.VENDAS, null, "A partir de (R$)");
 
         private final String titulo;
         private final Tela tela;
