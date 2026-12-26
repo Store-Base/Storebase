@@ -19,7 +19,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Cadastra e edita os produtos, com preço, promoção, estoque mínimo e dados fiscais.',
       'As variações de tamanho e cor saem do botão da própria linha. Produto inativo sai das buscas, mas continua nas vendas antigas.',
-      'A coluna Curva mostra a classe pelo faturamento e pelo lucro. Em "Ajustar curva" mudam o período e o desenho da etiqueta.',
+      'A etiqueta ao lado do nome mostra a classe pelo faturamento e pelo lucro. Em "Ajustar curva" mudam o período e o desenho da etiqueta.',
       'Na aba "Ficha e horários" do cadastro ficam fora de linha, preço por horário e a ficha técnica em PDF.',
     ],
     campos: [

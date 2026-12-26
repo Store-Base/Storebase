@@ -153,7 +153,7 @@ export function RelatorioCurvaAbc({ periodo }: { periodo: Periodo }) {
             {semGiro.length > 0 && (
               <section aria-label="Produtos sem giro">
                 <h3 className="mb-2 font-semibold">
-                  D, sem giro: {contarProdutos(semGiro.length)} sem venda no período
+                  Sem venda no período: {contarProdutos(semGiro.length)} (D, sem giro, ou Novo)
                 </h3>
                 <Tabela
                   legenda="Produtos sem giro"

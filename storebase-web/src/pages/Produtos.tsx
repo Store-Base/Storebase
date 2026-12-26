@@ -105,6 +105,11 @@ export function Produtos() {
       titulo: 'Nome',
       celula: (produto) => (
         <>
+          {classeDe.has(produto.id) && (
+            <span className="float-right ml-2">
+              <TagCurva classe={classeDe.get(produto.id)!} cruzada={classes!.configuracao.cruzada} />
+            </span>
+          )}
           <span className="block min-w-36 font-medium">{produto.nome}</span>
           <span className="block text-xs text-texto-suave">Ref. {produto.codigo}</span>
           {produto.kit && <span className="block text-xs text-texto-suave">Kit</span>}
@@ -116,13 +121,6 @@ export function Produtos() {
       ),
     },
     { titulo: 'Categoria', celula: (produto) => produto.categoria },
-    {
-      titulo: 'Curva',
-      celula: (produto) => {
-        const classe = classeDe.get(produto.id)
-        return classe && <TagCurva classe={classe} cruzada={classes!.configuracao.cruzada} />
-      },
-    },
     { titulo: 'Preço', numerica: true, celula: (produto) => <PrecoDoProduto produto={produto} /> },
     { titulo: 'Custo', numerica: true, celula: (produto) => formatarMoeda(produto.custo) },
     { titulo: 'Estoque', numerica: true, celula: (produto) => produto.quantidadeEstoque },
