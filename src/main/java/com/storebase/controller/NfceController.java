@@ -58,6 +58,6 @@ public class NfceController {
                         .header(HttpHeaders.CONTENT_DISPOSITION,
                                 "attachment; filename=\"" + nfce.chave() + "-procNFe.xml\"")
                         .body(nfce.xml()))
-                .orElseThrow(() -> new IllegalArgumentException("Esta venda não tem NFC-e."));
+                .orElseThrow(() -> new IllegalArgumentException("Este pedido de venda não tem NFC-e."));
     }
 }

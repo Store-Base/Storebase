@@ -340,7 +340,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                       }
                       dica={
                         typeof limite === 'number'
-                          ? `Desconto de até ${limite.toLocaleString('pt-BR')}% na venda.`
+                          ? `Desconto de até ${limite.toLocaleString('pt-BR')}% no pedido de venda.`
                           : 'Para cadastrar outra, abra Produtos, Categoria no menu.'
                       }
                     />
@@ -464,10 +464,10 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     />
                   </div>
                   <h3 className="border-t border-borda pt-4 font-semibold sm:col-span-2">
-                    Na venda
+                    No pedido de venda
                   </h3>
                   <p className="text-sm text-texto-suave sm:col-span-2">
-                    A venda sugere estes códigos, e dá para trocar em cada item sem mudar o cadastro.
+                    O pedido de venda sugere estes códigos, e dá para trocar em cada item sem mudar o cadastro.
                     {codigos?.disponivel === false &&
                       ' Para escolher numa lista, cadastre o regime da loja em Configurações.'}
                   </p>

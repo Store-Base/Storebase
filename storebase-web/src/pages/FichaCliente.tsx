@@ -48,7 +48,7 @@ const CLASSE_LINK = 'font-medium underline'
 /** O status do orçamento como está no banco. */
 const SITUACAO_ORCAMENTO: Record<string, { tom: TomEtiqueta; texto: string }> = {
   aberto: { tom: 'info', texto: 'Aberto' },
-  convertido: { tom: 'sucesso', texto: 'Convertido em venda' },
+  convertido: { tom: 'sucesso', texto: 'Convertido em pedido de venda' },
   perdido: { tom: 'neutro', texto: 'Não fechou' },
 }
 
@@ -153,7 +153,7 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
 
   const colunasCompras: Coluna<Venda>[] = [
     {
-      titulo: 'Venda',
+      titulo: 'Pedido de venda',
       celula: (linha) =>
         pode('/vendas') ? (
           <button type="button" className={CLASSE_LINK} onClick={() => setVenda(linha.id)}>
@@ -240,7 +240,7 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
                 to={`/vendas/nova?cliente=${cliente.id}`}
                 className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primaria px-4 py-2 text-sm font-medium text-white hover:bg-primaria-forte"
               >
-                <ShoppingCart aria-hidden className="size-4" /> Nova venda
+                <ShoppingCart aria-hidden className="size-4" /> Novo pedido de venda
               </Link>
             )}
             {pode('/receber') && !!abertas?.length && (

@@ -38,7 +38,7 @@ public class CaixaController {
         return Collections.singletonMap("caixa", caixaService.buscarAberto().orElse(null));
     }
 
-    @Operation(summary = "So diz se ha caixa aberto, para o aviso na venda e a escolha de como o dinheiro volta")
+    @Operation(summary = "So diz se ha caixa aberto, para o aviso no pedido de venda e a escolha de como o dinheiro volta")
     @GetMapping("/caixa/situacao")
     @PreAuthorize(Acesso.TODOS)
     public Map<String, Boolean> buscarSituacao() {

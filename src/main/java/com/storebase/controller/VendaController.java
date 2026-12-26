@@ -83,7 +83,7 @@ public class VendaController {
         return ResponseEntity.ok(vendaService.buscarPorId(id));
     }
 
-    @Operation(summary = "Tributos gravados no momento da venda",
+    @Operation(summary = "Tributos gravados no momento do pedido de venda",
             description = "Traz so os itens que tinham regra vigente. Sem nenhum, itens vem vazio e totais, nulo.")
     @GetMapping("/{id}/tributos")
     @PreAuthorize(Acesso.LER_VENDA)
@@ -177,7 +177,7 @@ public class VendaController {
     public record Cancelamento(String motivo, String formaDevolucao, Integer autorizacaoId) {
     }
 
-    @Operation(summary = "Cancela a venda, devolve os itens ao estoque e o credito usado ao cliente")
+    @Operation(summary = "Cancela o pedido de venda, devolve os itens ao estoque e o credito usado ao cliente")
     @PostMapping("/{id}/cancelar")
     public Venda cancelar(@PathVariable int id, @RequestBody Cancelamento cancelamento, Authentication usuario) {
         return vendaService.cancelar(id, cancelamento.motivo(), cancelamento.formaDevolucao(),

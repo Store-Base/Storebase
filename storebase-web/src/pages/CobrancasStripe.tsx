@@ -109,7 +109,7 @@ export function CobrancasStripe() {
       celula: ({ descricao, vendaId, aviso }) => (
         <>
           {descricao}
-          {vendaId !== null && <span className="block text-texto-suave">Venda {formatarCodigo(vendaId)}</span>}
+          {vendaId !== null && <span className="block text-texto-suave">Pedido de venda {formatarCodigo(vendaId)}</span>}
           {aviso && <span className="block text-erro-texto">{aviso}</span>}
         </>
       ),

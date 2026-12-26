@@ -126,7 +126,7 @@ public class StripeService {
 
     /** Cobranca avulsa, como a do PDV, antes de a venda ser registrada. */
     public Cobranca cobrarValor(BigDecimal valor, int funcionarioId) {
-        return criar("Venda no StoreBase", Dinheiro.arredondar(valor), null, funcionarioId);
+        return criar("Pedido de venda no StoreBase", Dinheiro.arredondar(valor), null, funcionarioId);
     }
 
     private Cobranca criar(String descricao, BigDecimal valor, Integer contaId, int funcionarioId) {

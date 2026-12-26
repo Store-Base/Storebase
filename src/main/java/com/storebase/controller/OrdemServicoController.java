@@ -69,7 +69,7 @@ public class OrdemServicoController {
     }
 
     @Operation(summary = "Entrega a ordem e cobra o cliente",
-            description = "As pecas viram uma venda e a mao de obra, uma conta a receber.")
+            description = "As pecas viram um pedido de venda e a mao de obra, uma conta a receber.")
     @PostMapping("/{id}/entrega")
     @PreAuthorize(Acesso.ENTREGAR_ORDEM)
     public OrdemServico entregar(@PathVariable int id, @RequestBody OrdemServico.Entrega entrega,

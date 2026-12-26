@@ -38,7 +38,7 @@ export function useDivisao(
     if (pagamentos.some((p) => p.valor <= 0)) erro = 'Informe o valor de cada forma.'
     else if (new Set(pagamentos.map((p) => p.formaPagamento)).size !== pagamentos.length)
       erro = 'A mesma forma aparece duas vezes.'
-    else if (falta !== 0) erro = 'A soma das formas não fecha o valor da venda.'
+    else if (falta !== 0) erro = 'A soma das formas não fecha o valor do pedido de venda.'
   }
   const erroRecebido =
     valorRecebido !== undefined && valorRecebido < emDinheiro

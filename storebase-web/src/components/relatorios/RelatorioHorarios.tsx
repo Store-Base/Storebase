@@ -15,7 +15,7 @@ export function RelatorioHorarios({ periodo }: { periodo: Periodo }) {
     <ResultadoConsulta consultar={consultar}>
       {(horarios) =>
         horarios.length === 0 ? (
-          <Vazio titulo="Nenhuma venda no período" />
+          <Vazio titulo="Nenhum pedido de venda no período" />
         ) : (
           <Mapa horarios={horarios} periodo={periodo} />
         )
@@ -131,7 +131,7 @@ function Mapa({ horarios, periodo }: { horarios: Horario[]; periodo: Periodo }) 
           </table>
         </div>
         <p className="mt-3 text-sm text-texto-suave">
-          Quanto mais escuro, mais forte. Vale a hora em que a venda foi registrada. Clique num quadrado para ver as
+          Quanto mais escuro, mais forte. Vale a hora em que o pedido de venda foi registrado. Clique num quadrado para ver as
           vendas.
         </p>
       </Cartao>

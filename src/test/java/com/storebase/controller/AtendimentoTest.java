@@ -61,7 +61,7 @@ class AtendimentoTest extends ApiTestBase {
         ArgumentCaptor<MimeMessage> carta = ArgumentCaptor.forClass(MimeMessage.class);
         verify(carteiro).send(carta.capture());
         assertEquals("cliente@teste.com", carta.getValue().getAllRecipients()[0].toString());
-        assertEquals("Comprovante da venda 000007", carta.getValue().getSubject());
+        assertEquals("Comprovante do pedido de venda 000007", carta.getValue().getSubject());
         MimeMultipart partes = (MimeMultipart) carta.getValue().getContent();
         assertEquals("comprovante-000007.pdf", partes.getBodyPart(partes.getCount() - 1).getFileName());
     }

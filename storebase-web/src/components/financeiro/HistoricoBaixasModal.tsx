@@ -55,7 +55,7 @@ export function HistoricoBaixasModal({
         baixa.estornada ? (
           <Etiqueta>Estornada</Etiqueta>
         ) : baixa.automatica ? (
-          <Etiqueta>Da venda</Etiqueta>
+          <Etiqueta>Do pedido de venda</Etiqueta>
         ) : (
           <BotaoIcone
             icone={Undo2}

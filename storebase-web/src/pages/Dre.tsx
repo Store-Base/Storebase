@@ -374,13 +374,13 @@ function Lancamentos({
             { titulo: 'Lançamento', celula: (l) => l.descricao },
             { titulo: 'Valor', numerica: true, celula: (l) => formatarMoeda(l.valor) },
             {
-              titulo: 'Venda',
+              titulo: 'Pedido de venda',
               celula: (l) =>
                 l.origem === 'VENDA' && abreVenda ? (
                   <BotaoIcone
                     icone={Eye}
-                    dica="Ver a venda"
-                    alvo={`venda ${formatarCodigo(l.documentoId)}`}
+                    dica="Ver o pedido de venda"
+                    alvo={`pedido de venda ${formatarCodigo(l.documentoId)}`}
                     onClick={() => setVenda(l.documentoId)}
                   />
                 ) : null,

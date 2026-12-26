@@ -24,7 +24,7 @@ export function RelatorioRetrospectiva({ ano }: { ano: number }) {
     <ResultadoConsulta consultar={consultar}>
       {(dados) =>
         dados.atual.quantidade === 0 && dados.anterior.quantidade === 0 ? (
-          <Vazio titulo={`Nenhuma venda em ${ano} nem em ${ano - 1}`} />
+          <Vazio titulo={`Nenhum pedido de venda em ${ano} nem em ${ano - 1}`} />
         ) : (
           <Conteudo dados={dados} />
         )

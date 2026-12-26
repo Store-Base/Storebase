@@ -87,7 +87,7 @@ export function AcoesDaNota({ danfe, xml, chave, modelo, cancelada, aoMudar }: P
         titulo={acao === 'cancelar' ? 'Cancelar a nota' : 'Carta de correção'}
         mensagem={
           acao === 'cancelar'
-            ? 'A nota fica registrada como cancelada. A venda ou a devolução não muda.'
+            ? 'A nota fica registrada como cancelada. O pedido de venda ou a devolução não muda.'
             : 'Não serve para corrigir valores, impostos, quantidade, quem emitiu ou recebeu, nem datas. A nova carta substitui a anterior: repita o que já foi corrigido.'
         }
         textoConfirmar={acao === 'cancelar' ? 'Cancelar a nota' : 'Registrar'}

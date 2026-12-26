@@ -145,13 +145,13 @@ public class NfeService {
         devolucaoRepository.travarVenda(vendaId);
         Venda venda = vendaService.buscarPorId(vendaId);
         if (venda.isCancelada()) {
-            throw new IllegalArgumentException("Esta venda foi cancelada.");
+            throw new IllegalArgumentException("Este pedido de venda foi cancelado.");
         }
         if (nfceRepository.buscarPorVenda(vendaId).filter(n -> n.canceladaEm() == null).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NFC-e. Cancele-a antes de emitir a NF-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NFC-e. Cancele-a antes de emitir a NF-e.");
         }
         if (repository.buscarDaVenda(vendaId).filter(n -> n.canceladaEm() == null).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NF-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NF-e.");
         }
         Cliente cliente = cliente(venda, pedido == null ? null : pedido.clienteId());
         if (cliente == null) {
@@ -167,7 +167,7 @@ public class NfeService {
         ItensDaVenda itens = itensDaVenda(venda, tributos(vendaId), cliente, emitente, retirada,
                 Boolean.TRUE.equals(config.difal()));
         DadosNota.Operacao operacao = new DadosNota.Operacao("55", "VENDA DE MERCADORIA", true, 1, null,
-                itens.interestadual(), !itens.contribuinte(), "Venda " + numeroDaVenda(vendaId) + ".");
+                itens.interestadual(), !itens.contribuinte(), "Pedido de venda " + numeroDaVenda(vendaId) + ".");
         return emitir(config, emitente, operacao, destinatario(cliente), itens.linhas(), transporte(pedido),
                 nfceService.pagamentos(venda), itens.avisos(), "VENDA", vendaId, null, null, cliente.getNome(),
                 funcionarioId);
@@ -215,7 +215,7 @@ public class NfeService {
         }
         if (interestadual) {
             if (simples) {
-                avisos.add("Loja do Simples ou MEI: sem DIFAL na venda a não contribuinte (STF, ADI 5464 e 5469).");
+                avisos.add("Loja do Simples ou MEI: sem DIFAL no pedido de venda a não contribuinte (STF, ADI 5464 e 5469).");
             } else if (contribuinte) {
                 avisos.add("Cliente contribuinte do ICMS: a nota sai com a alíquota interestadual, e o DIFAL, se "
                         + "houver, é recolhido pelo comprador no estado dele.");
@@ -301,7 +301,7 @@ public class NfeService {
                 .or(() -> nfceRepository.buscarPorVenda(venda.getId()).filter(n -> n.canceladaEm() == null)
                         .map(n -> n.chave()))
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "A venda não tem NFC-e nem NF-e para a devolução referenciar. Emita a nota da venda antes."));
+                        "O pedido de venda não tem NFC-e nem NF-e para a devolução referenciar. Emita a nota do pedido de venda antes."));
 
         Emitente emitente = emitente();
         ConfiguracaoNfce endereco = endereco();
@@ -315,7 +315,7 @@ public class NfeService {
         } else {
             destinatario = aPropriaLoja(emitente, endereco);
             parceiro = cliente == null ? "Consumidor não identificado" : cliente.getNome();
-            avisos.add((cliente == null ? "A venda não tem cliente" : "O cadastro do cliente está incompleto")
+            avisos.add((cliente == null ? "O pedido de venda não tem cliente" : "O cadastro do cliente está incompleto")
                     + ": a nota de entrada saiu com a própria loja como destinatária. Confirme com o contador "
                     + "como o seu estado pede.");
         }
@@ -348,7 +348,7 @@ public class NfeService {
                     t == null ? null : t.cstIbsCbs(), t == null ? null : t.cClassTrib(), fora));
         }
         DadosNota.Operacao operacao = new DadosNota.Operacao("55", "DEVOLUCAO DE VENDA", false, 4, referencia,
-                interestadual, true, "Devolução da venda " + numeroDaVenda(venda.getId()) + "."
+                interestadual, true, "Devolução do pedido de venda " + numeroDaVenda(venda.getId()) + "."
                 + (devolucao.motivo() == null ? "" : " Motivo: " + devolucao.motivo()));
         return emitir(config, emitente, operacao, destinatario, linhas, transporte(pedido), semPagamento(), avisos,
                 "DEVOLUCAO_CLIENTE", venda.getId(), devolucaoId, null, parceiro, funcionarioId);
@@ -460,7 +460,7 @@ public class NfeService {
         Venda venda = vendaService.buscarPorId(vendaId);
         List<Pendencia> lista = new ArrayList<>();
         if (venda.isCancelada()) {
-            lista.add(new Pendencia(true, "A venda foi cancelada.", null));
+            lista.add(new Pendencia(true, "O pedido de venda foi cancelado.", null));
         }
         boolean ligada = modelo == 55 ? repository.buscarConfiguracao().ativa()
                 : nfceRepository.buscarConfiguracao().ativa();
@@ -511,7 +511,7 @@ public class NfeService {
             }
             if (!tributos.containsKey(produto.getId())) {
                 lista.add(new Pendencia(false, produto.getNome()
-                        + ": sem regra na matriz tributária quando a venda foi feita.", "/matriz-tributaria"));
+                        + ": sem regra na matriz tributária quando o pedido de venda foi feito.", "/matriz-tributaria"));
             }
         }
         return lista;
@@ -718,7 +718,7 @@ public class NfeService {
                 return i;
             }
         }
-        throw new IllegalArgumentException("Item devolvido que não está na venda.");
+        throw new IllegalArgumentException("Item devolvido que não está no pedido de venda.");
     }
 
     private static ResultadoImposto proporcional(ResultadoImposto t, BigDecimal q, BigDecimal total) {

@@ -173,7 +173,7 @@ export function FormularioDevolucao({
     <div className="grid items-start gap-4 xl:grid-cols-[1fr_24rem]">
       <Cartao
         className="min-w-0"
-        titulo={`Venda ${formatarCodigo(venda.id)}`}
+        titulo={`Pedido de venda ${formatarCodigo(venda.id)}`}
         acoes={
           <Botao
             variante="secundario"
@@ -194,13 +194,13 @@ export function FormularioDevolucao({
           {textoPagamento(venda, nomeForma)}.
         </p>
         <Tabela
-          legenda="Itens da venda"
+          legenda="Itens do pedido de venda"
           colunas={colunas}
           linhas={escolhidos}
           chave={({ item }) => item.produtoId}
         />
         <p className="mt-3 text-sm text-texto-suave">
-          O valor pago já considera os descontos, os impostos somados e os juros da venda. Desmarque
+          O valor pago já considera os descontos, os impostos somados e os juros do pedido de venda. Desmarque
           &quot;Volta&quot; quando o produto vier com defeito e não puder ir
           para o estoque.
         </p>
@@ -258,7 +258,7 @@ export function FormularioDevolucao({
           </dl>
           {destino === 'dinheiro' && valores.credito > 0 && (
             <p className="text-sm text-texto-suave">
-              Parte da venda foi paga com crédito, e essa parte volta como crédito.
+              Parte do pedido de venda foi paga com crédito, e essa parte volta como crédito.
             </p>
           )}
           {tentou && nenhum && (

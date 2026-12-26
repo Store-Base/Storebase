@@ -7,7 +7,7 @@ const ROTAS: [string, string, string][] = [
   ['/api/v1/estoque', 'Estoque', 'Quantidades. Filtro: abaixoDoMinimo=true.'],
   ['/api/v1/clientes', 'Clientes', 'Lista. Dados pessoais só se a chave permitir.'],
   ['/api/v1/vendas', 'Vendas', 'Período: de e ate (AAAA-MM-DD). Sem datas, os últimos 30 dias.'],
-  ['/api/v1/vendas/{id}', 'Vendas', 'Uma venda com os itens.'],
+  ['/api/v1/vendas/{id}', 'Vendas', 'Um pedido de venda com os itens.'],
   ['/api/v1/contas-receber', 'Financeiro', 'Filtros: situacao=abertas ou todas, de, ate.'],
   ['/api/v1/contas-pagar', 'Financeiro', 'Filtros: situacao=abertas ou todas, de, ate.'],
 ]

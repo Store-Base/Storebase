@@ -75,7 +75,7 @@ interface DetalheVendaModalProps {
 
 export function DetalheVendaModal({
   id,
-  titulo = `Venda ${formatarCodigo(id)}`,
+  titulo = `Pedido de venda ${formatarCodigo(id)}`,
   aoFechar,
   aoCancelarVenda,
   focarImpressao,
@@ -114,7 +114,7 @@ export function DetalheVendaModal({
             !venda.cancelada &&
             venda.itens.every((item) => item.quantidadeDevolvida === 0) && (
               <Botao variante="secundario" onClick={() => setCancelando(true)}>
-                <Ban aria-hidden className="size-4" /> Cancelar venda
+                <Ban aria-hidden className="size-4" /> Cancelar pedido de venda
               </Botao>
             )}
           {!somenteConsulta &&
@@ -141,7 +141,7 @@ export function DetalheVendaModal({
       {carregando ? (
         <Carregando />
       ) : !venda || !tributos ? (
-        <Vazio titulo="Não foi possível carregar a venda" />
+        <Vazio titulo="Não foi possível carregar o pedido de venda" />
       ) : (
         <div className="flex flex-col gap-4">
           <OpcoesImpressao
@@ -155,7 +155,7 @@ export function DetalheVendaModal({
           />
           {venda.cancelada && (
             <p className="rounded-md bg-erro-fundo p-3 text-sm text-erro-texto">
-              <strong>Venda cancelada</strong>
+              <strong>Pedido de venda cancelado</strong>
               {venda.canceladaEm && ` em ${formatarDataHora(venda.canceladaEm)}`}
               {venda.canceladaPor && `, por ${venda.canceladaPor}`}. Motivo:{' '}
               {venda.motivoCancelamento}
@@ -175,7 +175,7 @@ export function DetalheVendaModal({
             ))}
           </dl>
           <Tabela
-            legenda="Itens da venda"
+            legenda="Itens do pedido de venda"
             colunas={colunas(
               resumoDaVenda(venda).porItem,
               venda.itens.some((item) => item.quantidadeDevolvida > 0),
@@ -210,12 +210,12 @@ export function DetalheVendaModal({
           )}
           {tributos.totais && (
             <section className="flex flex-col gap-3 border-t border-borda pt-4">
-              <h3 className="font-semibold">Tributos gravados na venda</h3>
+              <h3 className="font-semibold">Tributos gravados no pedido de venda</h3>
               <TabelaTributos itens={tributos.itens} />
               <TotaisTributos itens={tributos.itens} />
               <p className="text-sm text-texto-suave">
                 {tributos.itens.length < venda.itens.length &&
-                  'Item sem regra na matriz no dia da venda não aparece aqui. '}
+                  'Item sem regra na matriz no dia do pedido de venda não aparece aqui. '}
                 Os valores não servem para apuração.
               </p>
             </section>

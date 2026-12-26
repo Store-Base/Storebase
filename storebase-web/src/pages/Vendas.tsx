@@ -104,7 +104,7 @@ export function Vendas() {
         <BotaoIcone
           icone={Eye}
           dica="Ver detalhes"
-          alvo={`venda ${formatarCodigo(venda.id)}`}
+          alvo={`pedido de venda ${formatarCodigo(venda.id)}`}
           onClick={() => setDetalhe(venda.id)}
         />
       ),
@@ -176,7 +176,7 @@ export function Vendas() {
             }}
           />
           <Botao onClick={() => navegar('/vendas/nova')}>
-            <Plus aria-hidden className="size-4" /> Nova venda
+            <Plus aria-hidden className="size-4" /> Novo pedido de venda
           </Botao>
         </div>
 
@@ -198,7 +198,7 @@ export function Vendas() {
                 }
               />
             ) : (
-              <Vazio icone={ShoppingCart} titulo="Nenhuma venda encontrada" />
+              <Vazio icone={ShoppingCart} titulo="Nenhum pedido de venda encontrado" />
             )
           }
         />

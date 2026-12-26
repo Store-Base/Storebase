@@ -1,7 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarServicos } from '../../services/nfse'
-import type { ItemServico } from '../../types'
 import { formatarMoeda } from '../../utils/formatadores'
 import { linhaDe, type LinhaServico } from '../../utils/linhaServico'
 import { Botao, BotaoIcone, Campo, Selecao } from '../ui'

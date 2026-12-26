@@ -224,7 +224,7 @@ function AReceber({ imagem }: { imagem: (bandeira: string | null) => string | un
         vazio={<Vazio icone={CreditCard} titulo="Nenhum valor de maquininha" />}
       />
       <div>
-        <p className="mb-1 text-sm text-texto-suave">Os já recebidos aparecem pela data da venda:</p>
+        <p className="mb-1 text-sm text-texto-suave">Os já recebidos aparecem pela data do pedido de venda:</p>
         <DatasPeriodo
           periodo={periodo}
           aoMudar={(novo) => {
@@ -252,7 +252,7 @@ function Cadastro() {
         <Vazio
           icone={CreditCard}
           titulo="Nenhuma maquininha"
-          descricao="Sem maquininha, a venda no cartão segue direto para a conta escolhida em Contas bancárias."
+          descricao="Sem maquininha, o pedido de venda no cartão segue direto para a conta escolhida em Contas bancárias."
         />
       )}
       <ul className="grid gap-3 md:grid-cols-2">

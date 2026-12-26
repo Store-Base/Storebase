@@ -34,7 +34,7 @@ export const REGIMES: Record<
     crt: 4,
     escolheIbsCbs: false,
     muda: [
-      'Paga um valor fixo por mês: nenhum imposto soma ao total da venda.',
+      'Paga um valor fixo por mês: nenhum imposto soma ao total do pedido de venda.',
       'Usa CSOSN, com uma lista menor de CFOP.',
     ],
   },
@@ -67,7 +67,7 @@ function regimeNormal() {
   return [
     'Usa CST.',
     'IPI e ICMS-ST somam ao total. IBS, CBS e Imposto Seletivo também, desde o início da cobrança.',
-    'Lucro Presumido, Real e Arbitrado calculam a venda do mesmo jeito: a diferença está no imposto de renda e no PIS e Cofins.',
+    'Lucro Presumido, Real e Arbitrado calculam o pedido de venda do mesmo jeito: a diferença está no imposto de renda e no PIS e Cofins.',
   ]
 }
 

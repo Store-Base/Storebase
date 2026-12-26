@@ -60,7 +60,7 @@ public class EventoFiscalService {
     /** Roda na transacao do cancelamento da venda: a NF-e que valer e cancelada junto. */
     public void cancelarDaVenda(int vendaId, String motivo, int usuarioId) {
         repository.buscarDaVenda(vendaId).filter(nota -> nota.canceladaEm() == null).ifPresent(nota -> {
-            String texto = TextoUtil.limitar("Cancelamento da venda: " + (motivo == null ? "" : motivo), 255);
+            String texto = TextoUtil.limitar("Cancelamento do pedido de venda: " + (motivo == null ? "" : motivo), 255);
             cancelar(nota.chave(), texto, usuarioId);
         });
     }

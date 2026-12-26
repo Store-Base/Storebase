@@ -178,7 +178,7 @@ const BLOCOS: Bloco[] = [
     aba: 'vendas',
     titulo: 'Senha do gerente',
     administrador: true,
-    campos: ['Liberar desconto acima do limite', 'Cancelar venda registrada', 'Retirar um item da venda', 'Quem pode autorizar'],
+    campos: ['Liberar desconto acima do limite', 'Cancelar pedido de venda registrado', 'Retirar um item do pedido de venda', 'Quem pode autorizar'],
     conteudo: () => (
       <ResultadoConsulta consultar={consultarSenhaGerente}>
         {({ inicial, funcionarios }) => (
@@ -277,7 +277,7 @@ const BLOCOS: Bloco[] = [
     id: 'plano',
     aba: 'financeiro',
     titulo: 'Tipos automáticos do plano de contas',
-    campos: ['Venda à vista', 'Venda a prazo', 'Devolução de venda', 'Compra de mercadoria', 'Juros', 'Desconto dado no recebimento', 'Por forma de pagamento'],
+    campos: ['Venda à vista', 'Venda a prazo', 'Devolução de pedido de venda', 'Compra de mercadoria', 'Juros', 'Desconto dado no recebimento', 'Por forma de pagamento'],
     conteudo: () => (
       <ResultadoConsulta consultar={buscarAutomaticos}>
         {(automaticos) => <ConfiguracaoPlano inicial={automaticos} />}
@@ -298,8 +298,8 @@ const BLOCOS: Bloco[] = [
   {
     id: 'impostos',
     aba: 'fiscal',
-    titulo: 'Impostos na venda',
-    campos: ['Calcular os impostos na venda', 'Início da cobrança de IBS, CBS e Imposto Seletivo', 'Matriz tributária'],
+    titulo: 'Impostos no pedido de venda',
+    campos: ['Calcular os impostos no pedido de venda', 'Início da cobrança de IBS, CBS e Imposto Seletivo', 'Matriz tributária'],
     conteudo: () => (
       <ResultadoConsulta consultar={buscarConfiguracaoTributaria}>
         {(configuracao) => <ConfiguracaoImpostos inicial={configuracao} />}

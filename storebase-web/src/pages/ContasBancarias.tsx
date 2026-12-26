@@ -488,7 +488,7 @@ function Lancamento({ conta, aoFechar, aoSalvar }: JanelaProps & { conta: ContaB
     >
       <form id={id} onSubmit={aoEnviar} noValidate className="grid items-start gap-4 sm:grid-cols-2">
         <p className="text-sm text-texto-suave sm:col-span-2">
-          Para o que não vem de venda nem de conta a pagar ou receber, como tarifa e rendimento. Entra
+          Para o que não vem de pedido de venda nem de conta a pagar ou receber, como tarifa e rendimento. Entra
           no DRE.
         </p>
         <Selecao

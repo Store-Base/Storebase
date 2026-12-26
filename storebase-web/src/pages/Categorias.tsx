@@ -71,7 +71,7 @@ export function Categorias() {
     <Cartao>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-prose text-sm text-texto-suave">
-          O limite vale para todos os produtos da categoria. Desconto acima dele não passa na venda
+          O limite vale para todos os produtos da categoria. Desconto acima dele não passa no pedido de venda
           nem no orçamento.
         </p>
         <Botao onClick={() => setFormulario('nova')}>

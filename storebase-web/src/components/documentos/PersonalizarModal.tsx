@@ -146,7 +146,7 @@ function Editor({
     <div className="flex flex-col gap-3">
       <Campo
         rotulo="Título"
-        placeholder={aba === 'comprovante' ? 'Comprovante da venda' : 'Orçamento'}
+        placeholder={aba === 'comprovante' ? 'Comprovante do pedido de venda' : 'Orçamento'}
         maxLength={60}
         dica="O número sai sempre depois."
         value={textos.titulo}

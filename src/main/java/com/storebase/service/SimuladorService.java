@@ -201,7 +201,7 @@ public class SimuladorService {
         }
         List<String> avisos = new ArrayList<>();
         if (simples) {
-            avisos.add("Loja do Simples ou MEI não recolhe DIFAL na venda a não contribuinte: só o frete muda o "
+            avisos.add("Loja do Simples ou MEI não recolhe DIFAL no pedido de venda a não contribuinte: só o frete muda o "
                     + "preço.");
         }
         avisos.add("Substituição tributária não entra na conta. As alíquotas de cada UF são as da tabela do sistema, "

@@ -54,7 +54,7 @@ export function EscolhaVenda({
       celula: ({ id }) => (
         <Botao
           variante="secundario"
-          aria-label={`Devolver: venda ${formatarCodigo(id)}`}
+          aria-label={`Devolver: pedido de venda ${formatarCodigo(id)}`}
           onClick={() => aoEscolher(id)}
         >
           <Undo2 aria-hidden className="size-4" /> Devolver
@@ -77,7 +77,7 @@ export function EscolhaVenda({
 
   return (
     <Cartao
-      titulo="Qual venda vai ser devolvida?"
+      titulo="Qual pedido de venda vai ser devolvido?"
       acoes={
         <Botao variante="secundario" onClick={aoVoltar}>
           Voltar
@@ -86,7 +86,7 @@ export function EscolhaVenda({
     >
       <div className="mb-4 max-w-md">
         <Campo
-          rotulo="Procurar venda"
+          rotulo="Procurar pedido de venda"
           type="search"
           autoFocus
           placeholder="Código, cliente, produto ou chave da nota"
@@ -103,7 +103,7 @@ export function EscolhaVenda({
         carregando={carregando}
         vazio={
           <Vazio
-            titulo={falhou ? 'Não foi possível carregar as vendas' : 'Nenhuma venda encontrada'}
+            titulo={falhou ? 'Não foi possível carregar as vendas' : 'Nenhum pedido de venda encontrado'}
           />
         }
       />

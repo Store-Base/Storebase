@@ -5,7 +5,7 @@ import type { Conteudo } from './modelo'
 export function exemploDe(tipo: 'comprovante' | 'orcamento', textos: TextosDocumento): Conteudo {
   const venda = tipo === 'comprovante'
   return {
-    titulo: venda ? 'Comprovante da venda' : 'Orçamento',
+    titulo: venda ? 'Comprovante do pedido de venda' : 'Orçamento',
     numero: '000123',
     textos,
     dados: [

@@ -20,7 +20,7 @@ export function ImpostosDaVenda({ impostos, itens, aoMudar }: ImpostosDaVendaPro
 
   return (
     <Cartao
-      titulo="Impostos da venda"
+      titulo="Impostos do pedido de venda"
       acoes={
         <span role="status" className="text-sm text-texto-suave">
           {calculando && 'Calculando...'}
@@ -30,7 +30,7 @@ export function ImpostosDaVenda({ impostos, itens, aoMudar }: ImpostosDaVendaPro
       {falhou ? (
         <Vazio
           titulo="Não foi possível calcular os impostos"
-          descricao="Sem eles, a venda não pode ser finalizada."
+          descricao="Sem eles, o pedido de venda não pode ser finalizado."
           acao={
             <Botao variante="secundario" onClick={recalcular}>
               Tentar novamente

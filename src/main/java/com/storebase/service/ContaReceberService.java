@@ -91,7 +91,7 @@ public class ContaReceberService {
         }
         List<BigDecimal> valores = Parcelas.dividir(valor, parcelas);
         for (int i = 0; i < valores.size(); i++) {
-            contaRepository.inserir(clienteId, vendaId, "Venda " + String.format("%06d", vendaId) + ", "
+            contaRepository.inserir(clienteId, vendaId, "Pedido de venda " + String.format("%06d", vendaId) + ", "
                     + forma.nome(), i + 1, valores.size(), valores.get(i),
                     feriados.diaUtil(LocalDate.now().plusDays((long) forma.diasPrazo() * (i + 1))), funcionarioId);
         }
@@ -106,7 +106,7 @@ public class ContaReceberService {
         if (valor.signum() == 0) {
             return; // Paga inteira com o credito do cliente: nao ha o que faturar.
         }
-        String descricao = "Venda " + String.format("%06d", vendaId) + ", " + nomeForma
+        String descricao = "Pedido de venda " + String.format("%06d", vendaId) + ", " + nomeForma
                 + (parcelas > 1 ? " em " + parcelas + "x" : "");
         int id = contaRepository.inserir(clienteId, vendaId, descricao, 1, 1, valor, LocalDate.now(), funcionarioId);
         contaRepository.quitarNaVenda(id, valor, forma, funcionarioId);
@@ -157,7 +157,7 @@ public class ContaReceberService {
                 .orElseThrow(() -> new IllegalArgumentException("Baixa não encontrada."));
         ContaReceber conta = buscar(baixa.contaId());
         if (baixa.automatica()) {
-            throw new IllegalArgumentException("Esta baixa é da própria venda. Cancele ou devolva a venda.");
+            throw new IllegalArgumentException("Esta baixa é do próprio pedido de venda. Cancele ou devolva o pedido de venda.");
         }
         if (conta.cancelada()) {
             throw new IllegalArgumentException("A conta foi cancelada.");
@@ -178,7 +178,7 @@ public class ContaReceberService {
     public void cancelar(int id) {
         ContaReceber conta = buscar(id);
         if (conta.vendaId() != null) {
-            throw new IllegalArgumentException("Esta conta é de uma venda. Cancele ou devolva a venda.");
+            throw new IllegalArgumentException("Esta conta é de um pedido de venda. Cancele ou devolva o pedido de venda.");
         }
         if (conta.valorPago().signum() > 0) {
             throw new IllegalArgumentException("Esta conta já tem recebimento. Estorne as baixas antes.");

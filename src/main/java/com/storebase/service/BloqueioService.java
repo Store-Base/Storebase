@@ -87,7 +87,7 @@ public class BloqueioService {
         }
         int hoje = repository.usoDeHoje(usuario).cancelamentos();
         if (hoje + 1 > limite) {
-            exigir(Tipo.LIMITE_CANCELAMENTOS, usuario, "venda:" + vendaId, "Cancelar a venda "
+            exigir(Tipo.LIMITE_CANCELAMENTOS, usuario, "venda:" + vendaId, "Cancelar o pedido de venda "
                     + String.format("%06d", vendaId) + ", de " + Dinheiro.formatar(valor) + ". Já cancelou " + hoje
                     + " hoje, e o limite é " + limite + ".", valor, false);
         }

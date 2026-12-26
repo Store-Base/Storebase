@@ -266,7 +266,7 @@ function desenhar(
         headStyles: bobina
           ? { fontStyle: 'bold' }
           : { fillColor: principal, textColor: '#ffffff' },
-        head: [['Tributo', ...(estreita ? [] : ['No total da venda']), aDireita('Valor')]],
+        head: [['Tributo', ...(estreita ? [] : ['No total do pedido de venda']), aDireita('Valor')]],
         body: [
           ...conteudo.tributos.map(({ nome, situacao, valor }) => [
             nome,
@@ -276,7 +276,7 @@ function desenhar(
           [
             {
               content:
-                'Tributos calculados pela matriz tributária da loja no momento da venda. ' +
+                'Tributos calculados pela matriz tributária da loja no momento do pedido de venda. ' +
                 'Este documento não é nota fiscal.',
               colSpan: estreita ? 2 : 3,
               styles: { textColor: suave, fontSize: letra * 0.85 },

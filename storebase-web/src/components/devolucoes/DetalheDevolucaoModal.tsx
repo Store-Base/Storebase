@@ -44,7 +44,7 @@ export function DetalheDevolucaoModal({
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {[
             ['Data', formatarDataHora(devolucao.data)],
-            ['Venda', formatarCodigo(devolucao.vendaId)],
+            ['Pedido de venda', formatarCodigo(devolucao.vendaId)],
             ['Cliente', devolucao.cliente ?? 'Avulso'],
             ['Funcionário', devolucao.funcionario],
             ['Motivo', devolucao.motivo ?? 'Não informado'],

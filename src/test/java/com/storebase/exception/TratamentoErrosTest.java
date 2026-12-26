@@ -49,7 +49,7 @@ class TratamentoErrosTest extends ApiTestBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itens\":[]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("A venda deve conter ao menos um item."));
+                .andExpect(jsonPath("$.message").value("O pedido de venda deve conter ao menos um item."));
     }
 
     @Test

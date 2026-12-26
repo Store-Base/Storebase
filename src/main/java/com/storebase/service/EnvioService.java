@@ -83,7 +83,7 @@ public class EnvioService {
         String codigo = String.format("%06d", id);
         String nome = switch (tipo) {
             case ORCAMENTO -> "Orçamento";
-            case VENDA -> "Comprovante da venda";
+            case VENDA -> "Comprovante do pedido de venda";
             case ORDEM -> "Ordem de serviço";
         };
         String arquivo = switch (tipo) {

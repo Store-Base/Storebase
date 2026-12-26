@@ -242,7 +242,7 @@ export const TELAS: Tela[] = [
   },
   {
     caminho: '/vendas/nova',
-    titulo: 'Nova Venda',
+    titulo: 'Novo pedido de venda',
     codigo: 'VENDAS',
   },
   {

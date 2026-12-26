@@ -66,7 +66,7 @@ public class PlanilhaRepository {
     }
 
     public List<List<Object>> vendas(LocalDate desde, boolean nomes) {
-        List<String> titulos = new ArrayList<>(List.of("Venda", "Data", "Situação", "Forma de pagamento",
+        List<String> titulos = new ArrayList<>(List.of("Pedido de venda", "Data", "Situação", "Forma de pagamento",
                 "Parcelas", "Unidades", "Desconto", "Total", "Devolvido"));
         if (nomes) {
             titulos.add("Cliente");

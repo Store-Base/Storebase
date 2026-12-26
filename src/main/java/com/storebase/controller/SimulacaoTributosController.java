@@ -65,15 +65,15 @@ public class SimulacaoTributosController {
         return codigosService.listar();
     }
 
-    @Operation(summary = "Confere o CFOP e o CST de cada item de uma venda ainda aberta",
-            description = "Sem os codigos, sugere os do produto. O item com erro bloqueia a venda.")
+    @Operation(summary = "Confere o CFOP e o CST de cada item de um pedido de venda ainda aberto",
+            description = "Sem os codigos, sugere os do produto. O item com erro bloqueia o pedido de venda.")
     @PostMapping("/codigos")
     @PreAuthorize(Acesso.SIMULAR_TRIBUTOS)
     public CodigosVenda conferirCodigos(@RequestBody SimulacaoEntrada entrada) {
         return codigosService.conferir(entrada);
     }
 
-    @Operation(summary = "Simula os tributos de uma venda, sem gravar nada",
+    @Operation(summary = "Simula os tributos de um pedido de venda, sem gravar nada",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
                     mediaType = "application/json", examples = @ExampleObject(EXEMPLO_ENTRADA))),
             responses = @ApiResponse(responseCode = "200", description = "Tributos por item, totais e avisos",

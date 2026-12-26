@@ -96,7 +96,7 @@ export function usePagamento(
 function erroCredito(usado: number, saldo: number, aPagar: number): string | undefined {
   if (usado < 0) return 'O crédito não pode ser negativo.'
   if (usado > saldo) return 'O cliente não tem esse crédito.'
-  if (usado > 0 && usado > aPagar) return 'O crédito passa do valor da venda.'
+  if (usado > 0 && usado > aPagar) return 'O crédito passa do valor do pedido de venda.'
   return undefined
 }
 

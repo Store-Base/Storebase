@@ -27,7 +27,7 @@ public class LinhaDoTempoRepository {
                     + "'Ordem de serviço ' || lpad(s.id::text, 6, '0') || ' aberta' AS titulo, s.equipamento AS detalhe, "
                     + "u.nome AS quem, NULL::numeric AS valor FROM ordem_servico s "
                     + "JOIN usuario u ON u.id = s.aberta_por WHERE s.pedido_id = ?"),
-            new Fonte(Tipo.VENDA, "SELECT p.data, TRUE AS tem_hora, 'Venda ' || lpad(p.id::text, 6, '0') AS titulo, "
+            new Fonte(Tipo.VENDA, "SELECT p.data, TRUE AS tem_hora, 'Pedido de venda ' || lpad(p.id::text, 6, '0') AS titulo, "
                     + "COALESCE(f.nome, p.forma_pagamento) || CASE WHEN p.parcelas > 1 THEN ' em ' || p.parcelas || 'x' "
                     + "ELSE '' END AS detalhe, u.nome AS quem, p.valor_total AS valor FROM pedido p "
                     + "JOIN usuario u ON u.id = p.usuario_id LEFT JOIN forma_pagamento f ON f.codigo = p.forma_pagamento "
@@ -45,7 +45,7 @@ public class LinhaDoTempoRepository {
                     + "WHERE t.cancelada_em IS NULL AND EXISTS (SELECT 1 FROM conta_receber r "
                     + "WHERE r.fatura_id = t.id AND r.pedido_id = ?)"),
             new Fonte(Tipo.PAGAMENTO, "SELECT b.data, TRUE AS tem_hora, "
-                    + "CASE WHEN b.automatica THEN 'Paga na venda' ELSE 'Pagamento recebido' END || "
+                    + "CASE WHEN b.automatica THEN 'Paga no pedido de venda' ELSE 'Pagamento recebido' END || "
                     + "CASE WHEN r.parcelas > 1 THEN ', parcela ' || r.parcela || '/' || r.parcelas ELSE '' END AS titulo, "
                     + "concat_ws(', ', COALESCE(f.nome, b.forma_pagamento), "
                     + "CASE WHEN b.juros > 0 THEN 'juros de R$ ' || translate(b.juros::text, '.', ',') END, "
@@ -69,7 +69,7 @@ public class LinhaDoTempoRepository {
                     + "'NFC-e simulada ' || n.numero || ' cancelada' AS titulo, NULL AS detalhe, NULL AS quem, "
                     + "NULL::numeric AS valor FROM nfce n WHERE n.venda_id = ? AND n.cancelada_em IS NOT NULL"),
             new Fonte(Tipo.CANCELAMENTO, "SELECT p.cancelada_em AS data, TRUE AS tem_hora, "
-                    + "'Venda cancelada' AS titulo, p.motivo_cancelamento AS detalhe, u.nome AS quem, "
+                    + "'Pedido de venda cancelado' AS titulo, p.motivo_cancelamento AS detalhe, u.nome AS quem, "
                     + "NULL::numeric AS valor FROM pedido p LEFT JOIN usuario u ON u.id = p.cancelada_por "
                     + "WHERE p.id = ? AND p.cancelada_em IS NOT NULL"),
             new Fonte(Tipo.PENDENTE, "SELECT r.vencimento::timestamp AS data, FALSE AS tem_hora, "

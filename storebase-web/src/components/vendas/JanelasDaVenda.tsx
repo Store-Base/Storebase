@@ -21,9 +21,9 @@ export function JanelasDaVenda({ venda }: { venda: VendaAberta }) {
       )}
       <Confirmacao
         aberto={venda.confirmando}
-        titulo="Finalizar venda"
+        titulo="Finalizar pedido de venda"
         mensagem={venda.textoConfirmacao()}
-        textoConfirmar={`Confirmar venda (${tecla('VENDA_FINALIZAR')})`}
+        textoConfirmar={`Confirmar pedido de venda (${tecla('VENDA_FINALIZAR')})`}
         // O carrinho ainda muda com um produto lido logo antes do atalho.
         carregando={venda.salvando || venda.tributos.calculando}
         aoConfirmar={() => void venda.finalizar()}

@@ -129,13 +129,13 @@ public class NfceService {
         devolucaoRepository.travarVenda(vendaId);
         Venda venda = vendaService.buscarPorId(vendaId);
         if (venda.isCancelada()) {
-            throw new IllegalArgumentException("Esta venda foi cancelada.");
+            throw new IllegalArgumentException("Este pedido de venda foi cancelado.");
         }
         if (nfceRepository.buscarPorVenda(vendaId).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NFC-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NFC-e.");
         }
         if (nfeRepository.buscarDaVenda(vendaId).filter(nota -> nota.canceladaEm() == null).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NF-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NF-e.");
         }
 
         Cliente cliente = venda.getCliente() == null ? null

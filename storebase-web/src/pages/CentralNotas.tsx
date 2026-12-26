@@ -215,7 +215,7 @@ export function Notas({ origem }: { origem?: 'NFE' | 'NFCE' }) {
             />
             {detalhe.origem === 'NFCE' && detalhe.vendaId && (
               <p className="text-texto-suave">
-                O cupom é impresso no detalhe da venda {detalhe.vendaId}.
+                O cupom é impresso no detalhe do pedido de venda {detalhe.vendaId}.
               </p>
             )}
           </div>

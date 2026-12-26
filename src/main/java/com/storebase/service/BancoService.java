@@ -187,7 +187,7 @@ public class BancoService {
 
     private static String descrever(Caixa.Tipo tipo, String forma, Integer vendaId, String motivo) {
         String nome = switch (tipo) {
-            case VENDA -> "Venda";
+            case VENDA -> "Pedido de venda";
             case DEVOLUCAO -> "Devolução";
             case CANCELAMENTO -> "Cancelamento";
             case RECEBIMENTO -> "Recebimento";
@@ -195,7 +195,7 @@ public class BancoService {
             default -> "Caixa";
         };
         if (vendaId != null) {
-            nome += (tipo == Caixa.Tipo.VENDA ? " " : " da venda ") + String.format("%06d", vendaId);
+            nome += (tipo == Caixa.Tipo.VENDA ? " " : " do pedido de venda ") + String.format("%06d", vendaId);
         }
         return nome + " em " + forma + (motivo == null ? "" : ": " + motivo);
     }

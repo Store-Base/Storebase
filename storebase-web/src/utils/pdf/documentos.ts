@@ -95,7 +95,7 @@ export function conteudoDaDevolucao(devolucao: Devolucao): Conteudo {
     textos: SEM_TEXTOS,
     dados: [
       { nome: 'Data', valor: formatarDataHora(devolucao.data) },
-      { nome: 'Venda', valor: formatarCodigo(devolucao.vendaId) },
+      { nome: 'Pedido de venda', valor: formatarCodigo(devolucao.vendaId) },
       { nome: 'Cliente', valor: devolucao.cliente ?? 'Avulso' },
       ...(devolucao.documento
         ? [{ nome: 'CPF ou CNPJ', valor: formatarDocumento(devolucao.documento) }]

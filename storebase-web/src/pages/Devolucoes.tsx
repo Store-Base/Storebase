@@ -94,7 +94,7 @@ function Lista({
     },
     { titulo: 'Data', celula: ({ data }) => formatarDataHora(data) },
     {
-      titulo: 'Venda',
+      titulo: 'Pedido de venda',
       celula: ({ vendaId }) => <span className="tabular-nums">{formatarCodigo(vendaId)}</span>,
     },
     {
@@ -137,7 +137,7 @@ function Lista({
           <Campo
             rotulo="Buscar"
             type="search"
-            placeholder="Código, cliente ou número da venda"
+            placeholder="Código, cliente ou número do pedido de venda"
             value={busca}
             onChange={(evento) => setBusca(evento.target.value)}
           />

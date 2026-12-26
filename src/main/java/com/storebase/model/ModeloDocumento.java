@@ -18,7 +18,7 @@ public record ModeloDocumento(String nome, String dados, String logo, String pos
                               String estiloTabela, List<String> blocos, List<String> ocultos, Textos comprovante,
                               Textos orcamento) {
 
-    /** @param titulo vazio, "Comprovante da venda" ou "Orçamento"; o numero sai sempre depois */
+    /** @param titulo vazio, "Comprovante do pedido de venda" ou "Orçamento"; o numero sai sempre depois */
     public record Textos(String titulo, String mensagem, String rodape) {
     }
 

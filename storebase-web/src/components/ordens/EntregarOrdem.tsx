@@ -77,7 +77,7 @@ export function EntregarOrdem({ ordem, aoEntregar, aoCancelar }: EntregarOrdemPr
       })
       toast.success(
         entregue.pedidoId
-          ? `Ordem entregue. Peças na venda ${formatarCodigo(entregue.pedidoId)}.`
+          ? `Ordem entregue. Peças no pedido de venda ${formatarCodigo(entregue.pedidoId)}.`
           : 'Ordem entregue.',
       )
       // A entrega já valeu: se uma nota falhar, ela pode ser emitida depois pela ficha da ordem.

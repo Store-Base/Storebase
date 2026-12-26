@@ -108,7 +108,7 @@ export default function Parcelamento() {
         <div className="flex gap-1">
           {(
             [
-              ['/vendas/nova', 'Venda'],
+              ['/vendas/nova', 'Pedido de venda'],
               ['/pdv', 'PDV'],
               ['/orcamentos', 'Orçamento'],
             ] as const
@@ -182,7 +182,7 @@ export default function Parcelamento() {
         </div>
         <p className="mt-3 text-sm text-texto-suave">
           As taxas vêm de Bancos e cartões, Maquininhas. Com entrada, os juros daqui são só sobre o que fica parcelado: na
-          venda, lance a entrada em Dividir pagamento e confira o total antes de finalizar.
+          pedido de venda, lance a entrada em Dividir pagamento e confira o total antes de finalizar.
         </p>
       </Cartao>
       {opcoes.length > 0 && (

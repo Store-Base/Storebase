@@ -36,7 +36,7 @@ export function VendasEspera() {
     setOcupado(true)
     try {
       await descartarEspera(venda.id, autorizacaoId)
-      toast.success('Venda descartada.')
+      toast.success('Pedido de venda descartado.')
     } catch {
       // O http.ts já mostrou o aviso.
     } finally {
@@ -49,7 +49,7 @@ export function VendasEspera() {
   const colunas: Coluna<VendaEspera>[] = [
     { titulo: 'Guardada em', celula: ({ atualizadaEm }) => formatarDataHora(atualizadaEm) },
     {
-      titulo: 'Venda',
+      titulo: 'Pedido de venda',
       celula: (venda) => <span className="font-medium">{nomeDaEspera(venda)}</span>,
     },
     { titulo: 'Por', celula: ({ funcionario }) => funcionario },
@@ -86,7 +86,7 @@ export function VendasEspera() {
         </p>
         {podeVender && (
           <Botao onClick={() => navegar('/vendas/nova')}>
-            <Plus aria-hidden className="size-4" /> Nova venda
+            <Plus aria-hidden className="size-4" /> Novo pedido de venda
           </Botao>
         )}
       </div>
@@ -107,14 +107,14 @@ export function VendasEspera() {
               }
             />
           ) : (
-            <Vazio icone={PauseCircle} titulo="Nenhuma venda em espera" />
+            <Vazio icone={PauseCircle} titulo="Nenhum pedido de venda em espera" />
           )
         }
       />
       <Confirmacao
         aberto={aDescartar !== undefined}
-        titulo="Descartar venda"
-        mensagem={`A venda "${aDescartar ? nomeDaEspera(aDescartar) : ''}" é apagada. Nada foi vendido.`}
+        titulo="Descartar pedido de venda"
+        mensagem={`O pedido de venda "${aDescartar ? nomeDaEspera(aDescartar) : ''}" é apagado. Nada foi vendido.`}
         textoConfirmar="Descartar"
         perigo
         carregando={ocupado}
@@ -132,7 +132,7 @@ export function VendasEspera() {
       {pedindoSenha && (
         <SenhaGerente
           pedido={{ acao: 'DESCARTAR_VENDA', esperaId: pedindoSenha.id }}
-          descricao={`Descartar a venda em espera "${nomeDaEspera(pedindoSenha)}"`}
+          descricao={`Descartar o pedido de venda em espera "${nomeDaEspera(pedindoSenha)}"`}
           aoFechar={() => setPedindoSenha(undefined)}
           aoAutorizar={(autorizacao) => {
             setPedindoSenha(undefined)

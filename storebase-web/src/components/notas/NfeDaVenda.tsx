@@ -80,7 +80,7 @@ export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }
       {nota && <NotaEmitida nota={nota} aoMudar={mudou} />}
       {podeNova && temCupom && (
         <p className="text-sm text-texto-suave">
-          Esta venda tem NFC-e. Para emitir a NF-e, cancele o cupom antes.
+          Este pedido de venda tem NFC-e. Para emitir a NF-e, cancele o cupom antes.
         </p>
       )}
       {podeNova && !temCupom && !aberta && (

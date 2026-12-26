@@ -82,7 +82,7 @@ function Janela({ aoFechar }: { aoFechar: () => void }) {
   return (
     <Modal aberto titulo="Buscar em tudo" aoFechar={aoFechar}>
       <Campo
-        rotulo="Produto, cliente, venda, orçamento, ordem ou tela"
+        rotulo="Produto, cliente, pedido de venda, orçamento, ordem ou tela"
         type="search"
         autoComplete="off"
         maxLength={60}

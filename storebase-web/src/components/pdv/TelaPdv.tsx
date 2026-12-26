@@ -132,7 +132,7 @@ export function TelaPdv({
     ['PDV_REMOVER_ITEM', 'Cancelar item', comItem(remover), !item],
     [
       'PDV_CANCELAR_VENDA',
-      'Cancelar venda',
+      'Cancelar pedido de venda',
       comItem(() => setJanela('cancelar')),
       !item,
     ],
@@ -140,7 +140,7 @@ export function TelaPdv({
   if (podeGuardar) {
     acoes.push(
       ['VENDA_ESPERA', 'Deixar em espera', comando(() => void venda.guardar()), !item],
-      ['PDV_RETOMAR', 'Retomar venda', comando(() => setJanela('retomar')), false],
+      ['PDV_RETOMAR', 'Retomar pedido de venda', comando(() => setJanela('retomar')), false],
     )
   }
 
@@ -210,7 +210,7 @@ export function TelaPdv({
       </header>
 
       <main className="grid min-h-0 flex-1 gap-3 p-3 max-lg:overflow-y-auto lg:grid-cols-[1fr_28rem]">
-        <section aria-label="Itens da venda" className="flex min-h-0 flex-col gap-3">
+        <section aria-label="Itens do pedido de venda" className="flex min-h-0 flex-col gap-3">
           <div id="pdv-busca" className="rounded-lg border border-borda bg-superficie p-3">
             <BuscaProduto rotulo={`Produto (${tecla('PDV_BUSCAR')})`} autoFocus aoEscolher={adicionar} />
           </div>
@@ -340,9 +340,9 @@ export function TelaPdv({
       )}
       <Confirmacao
         aberto={janela === 'cancelar'}
-        titulo="Cancelar a venda aberta"
+        titulo="Cancelar o pedido de venda aberto"
         mensagem="Os itens saem da tela. Nada foi vendido."
-        textoConfirmar="Cancelar venda"
+        textoConfirmar="Cancelar pedido de venda"
         perigo
         aoCancelar={fechar}
         aoConfirmar={() => {
@@ -356,8 +356,8 @@ export function TelaPdv({
         titulo="Sair do PDV"
         mensagem={
           retomada
-            ? 'A venda continua em espera como estava; o que mudou agora não é guardado.'
-            : 'A venda aberta será perdida. Para guardá-la, use Deixar em espera.'
+            ? 'O pedido de venda continua em espera como estava; o que mudou agora não é guardado.'
+            : 'O pedido de venda aberto será perdido. Para guardá-lo, use Deixar em espera.'
         }
         textoConfirmar="Sair"
         perigo
@@ -392,7 +392,7 @@ function ListaItens({
   return (
     <div className="min-h-40 flex-1 overflow-y-auto rounded-lg border border-borda bg-superficie">
       <table className="w-full text-base">
-        <caption className="sr-only">Itens da venda aberta</caption>
+        <caption className="sr-only">Itens do pedido de venda aberto</caption>
         <thead className="sticky top-0 bg-rebaixado text-left text-sm">
           <tr>
             <th className="px-3 py-2">Produto</th>

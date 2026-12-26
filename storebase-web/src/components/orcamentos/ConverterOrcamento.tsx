@@ -59,11 +59,11 @@ export function ConverterOrcamento({
   return (
     <Confirmacao
       aberto
-      titulo="Converter em venda"
+      titulo="Converter em pedido de venda"
       mensagem={
         calculando || falhou
-          ? `Venda para ${orcamento.clienteNome}.`
-          : `A venda para ${orcamento.clienteNome} sai com o total de ${formatarMoeda(total)} em ${nomeForma(orcamento.formaPagamento)}${parcelas > 1 ? `, ${parcelas}x de ${formatarMoeda(valorParcela)}` : ''}. O estoque é baixado e o orçamento não pode mais ser alterado.`
+          ? `Pedido de venda para ${orcamento.clienteNome}.`
+          : `O pedido de venda para ${orcamento.clienteNome} sai com o total de ${formatarMoeda(total)} em ${nomeForma(orcamento.formaPagamento)}${parcelas > 1 ? `, ${parcelas}x de ${formatarMoeda(valorParcela)}` : ''}. O estoque é baixado e o orçamento não pode mais ser alterado.`
       }
       textoConfirmar="Converter"
       carregando={carregando || calculando}
@@ -99,13 +99,13 @@ export function ConverterOrcamento({
         {credito > 0 && (
           <CaixaMarcar
             rotulo={`Usar ${formatarMoeda(credito)} do crédito do cliente`}
-            dica={`A venda fica em ${formatarMoeda(comCredito.total)}, e faltam ${formatarMoeda(comCredito.total - credito)} para pagar.`}
+            dica={`O pedido de venda fica em ${formatarMoeda(comCredito.total)}, e faltam ${formatarMoeda(comCredito.total - credito)} para pagar.`}
             checked={usarCredito}
             onChange={(evento) => setUsarCredito(evento.target.checked)}
           />
         )}
         <CaixaMarcar
-          rotulo="Venda com entrega"
+          rotulo="Pedido de venda com entrega"
           dica="O CFOP e os impostos seguem o endereço do cliente. Sem entrega, o da loja."
           checked={entrega}
           onChange={(evento) => setEntrega(evento.target.checked)}
