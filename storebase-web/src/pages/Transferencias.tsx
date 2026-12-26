@@ -23,6 +23,7 @@ import {
 } from '../services/empresas'
 import type { Correspondencia, Empresa, Produto, ProdutoDoDestino, Transferencia } from '../types'
 import { formatarCodigo, formatarDataHora } from '../utils/formatadores'
+import { formatarQuantidade, lerQuantidade } from '../utils/quantidade'
 
 const COLUNAS: Coluna<Transferencia>[] = [
   {
@@ -42,7 +43,7 @@ const COLUNAS: Coluna<Transferencia>[] = [
         <ul>
           {itens.map((item) => (
             <li key={item.produtoId}>
-              <span className="tabular-nums font-medium">{item.quantidade}</span> {item.produto}
+              <span className="tabular-nums font-medium">{formatarQuantidade(item.quantidade)}</span> {item.produto}
             </li>
           ))}
         </ul>
@@ -133,8 +134,8 @@ function FormularioTransferencia({
 
   const nomeDestino = destinos.find(({ id }) => String(id) === destinoId)?.nome
   const erroDoItem = (item: Item) => {
-    const quantidade = Number(item.quantidade)
-    if (!Number.isInteger(quantidade) || quantidade <= 0) return 'Informe a quantidade.'
+    const quantidade = lerQuantidade(item.quantidade)
+    if (!(quantidade > 0)) return 'Informe a quantidade.'
     return quantidade > item.correspondencia.disponivel ? 'Mais do que há aqui.' : undefined
   }
   const mudar = (produtoId: number, mudanca: Partial<Item>) =>
@@ -179,7 +180,7 @@ function FormularioTransferencia({
         observacao: observacao.trim(),
         itens: itens.map((item) => ({
           produtoId: item.produto.id,
-          quantidade: Number(item.quantidade),
+          quantidade: lerQuantidade(item.quantidade),
           ...(item.destino === 'copia'
             ? { cadastrar: true }
             : { destinoProdutoId: item.destino!.id }),
@@ -245,16 +246,14 @@ function FormularioTransferencia({
                   <div className="min-w-40 flex-1">
                     <p className="font-medium">{item.produto.nome}</p>
                     <p className="text-sm text-texto-suave">
-                      {item.correspondencia.disponivel} disponíveis aqui
+                      {formatarQuantidade(item.correspondencia.disponivel)} disponíveis aqui
                     </p>
                   </div>
                   <div className="w-32">
                     <Campo
                       rotulo="Quantidade"
-                      type="number"
-                      min={1}
-                      step={1}
-                      inputMode="numeric"
+                      type="text"
+                      inputMode="decimal"
                       value={item.quantidade}
                       onChange={(evento) =>
                         mudar(item.produto.id, { quantidade: evento.target.value })

@@ -9,6 +9,7 @@ import { dataIso } from '../../utils/datas'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, BotaoIcone, Campo, Cartao, Selecao } from '../ui'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 interface Item {
   produtoId: number
@@ -21,7 +22,7 @@ interface Item {
 }
 
 /** No pedido vão sempre as unidades do estoque. */
-const unidades = (item: Item) => Math.round(Number(item.quantidade) * item.fator * 10000) / 10000
+const unidades = (item: Item) => Math.round(lerQuantidade(item.quantidade) * item.fator * 10000) / 10000
 
 export function FormularioPedidoCompra({
   aoVoltar,
@@ -39,9 +40,9 @@ export function FormularioPedidoCompra({
   const [salvando, setSalvando] = useState(false)
   const { dados: fornecedores } = useConsulta(listarFornecedores)
 
-  const quantidadeValida = (item: Item) =>
-    Number.isInteger(unidades(item)) && unidades(item) > 0
-  const total = itens.reduce((soma, { quantidade, custo }) => soma + Number(quantidade) * Number(custo), 0)
+  // Depois da conversão, o que vai para o estoque também tem no máximo 3 casas.
+  const quantidadeValida = (item: Item) => lerQuantidade(unidades(item)) > 0
+  const total = itens.reduce((soma, { quantidade, custo }) => soma + (lerQuantidade(quantidade) || 0) * Number(custo), 0)
 
   async function salvar() {
     setTentou(true)
@@ -148,12 +149,11 @@ export function FormularioPedidoCompra({
               <div className="w-32">
                 <Campo
                   rotulo="Quantidade"
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
+                  type="text"
+                  inputMode="decimal"
                   value={item.quantidade}
-                  erro={tentou && !quantidadeValida(item) ? 'Precisa dar unidades inteiras.' : undefined}
-                  dica={item.unidade && item.quantidade ? `${unidades(item)} unidades` : undefined}
+                  erro={tentou && !quantidadeValida(item) ? 'Informe uma quantidade de até 3 casas.' : undefined}
+                  dica={item.unidade && item.quantidade ? `${formatarQuantidade(unidades(item))} unidades` : undefined}
                   onChange={(evento) => mudar(i, { quantidade: evento.target.value })}
                 />
               </div>

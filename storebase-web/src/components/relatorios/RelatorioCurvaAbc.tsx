@@ -19,6 +19,7 @@ import {
 import { ExplicacaoModal, type Numero } from '../analise/ExplicacaoModal'
 import { ValorClicavel } from '../analise/ValorClicavel'
 import { BotoesRelatorio } from './BotoesRelatorio'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 const TONS: Record<ClasseAbc, TomEtiqueta> = { A: 'sucesso', B: 'aviso', C: 'neutro' }
 
@@ -118,7 +119,7 @@ export function RelatorioCurvaAbc({ periodo }: { periodo: Periodo }) {
                         produto.classe,
                         formatarCodigo(produto.id),
                         produto.nome,
-                        String(produto.quantidade),
+                        formatarQuantidade(produto.quantidade),
                         formatarMoeda(produto.total),
                         percentual(produto.participacao),
                         percentual(produto.acumulado),

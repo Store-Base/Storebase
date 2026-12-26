@@ -1,3 +1,4 @@
+import { formatarQuantidade } from '../../utils/quantidade'
 import { useState } from 'react'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useAtalhos } from '../../hooks/useAtalhos'
@@ -84,7 +85,7 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
               Combo na hora
             </Botao>
             <p role="status" className="text-sm text-texto-suave">
-              {unidades} {unidades === 1 ? 'unidade' : 'unidades'} no carrinho
+              {formatarQuantidade(unidades)} {unidades === 1 ? 'unidade' : 'unidades'} no carrinho
             </p>
           </div>
         </Cartao>

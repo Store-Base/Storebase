@@ -15,6 +15,7 @@ import { CamposPagamento } from '../vendas/CamposPagamento'
 import { ImpostosDaVenda } from '../vendas/ImpostosDaVenda'
 import { LiberarDesconto } from '../vendas/JanelasDaVenda'
 import { ResumoPagamento } from '../vendas/ResumoPagamento'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 export function JanelaQuantidade({
   item,
@@ -26,9 +27,9 @@ export function JanelaQuantidade({
   aoFechar: () => void
 }) {
   const idForm = useId()
-  const [digitado, setDigitado] = useState(String(item.quantidade))
-  const quantidade = Number(digitado)
-  const valida = Number.isInteger(quantidade) && quantidade >= 1
+  const [digitado, setDigitado] = useState(formatarQuantidade(item.quantidade))
+  const quantidade = lerQuantidade(digitado)
+  const valida = quantidade > 0
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -50,14 +51,11 @@ export function JanelaQuantidade({
       <form id={idForm} onSubmit={enviar} noValidate>
         <Campo
           rotulo={item.nome}
-          type="number"
-          min={1}
-          step={1}
-          inputMode="numeric"
+          inputMode="decimal"
           value={digitado}
           onFocus={(evento) => evento.target.select()}
           onChange={(evento) => setDigitado(evento.target.value)}
-          erro={valida ? undefined : 'Informe um número inteiro a partir de 1.'}
+          erro={valida ? undefined : 'Informe uma quantidade maior que zero.'}
         />
       </form>
     </Modal>

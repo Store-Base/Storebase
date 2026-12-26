@@ -12,6 +12,7 @@ import { DicaConversao } from '../produtos/DicaConversao'
 import { BotaoIcone, type Coluna, Tabela, Vazio } from '../ui'
 import { CLASSE_CONTROLE } from '../ui/controle'
 import { CampoDesconto } from './CampoDesconto'
+import { valorVezes, arredondarQuantidade, formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 interface ItensCarrinhoProps {
   itens: ItemCarrinho[]
@@ -54,7 +55,7 @@ export function ItensCarrinho({
           />
           {avisarEstoque && passaDoEstoque(item) && (
             <span role="alert" className="block text-xs font-semibold text-erro-texto">
-              Estoque insuficiente: {item.estoque} {item.estoque === 1 ? 'disponível' : 'disponíveis'}
+              Estoque insuficiente: {formatarQuantidade(item.estoque ?? 0)} {item.estoque === 1 ? 'disponível' : 'disponíveis'}
             </span>
           )}
         </>
@@ -77,8 +78,8 @@ export function ItensCarrinho({
             icone={Minus}
             dica="Diminuir"
             alvo={item.nome}
-            disabled={item.quantidade === 1}
-            onClick={() => aoMudar(item.produtoId, { quantidade: item.quantidade - 1 })}
+            disabled={item.quantidade <= 1}
+            onClick={() => aoMudar(item.produtoId, { quantidade: arredondarQuantidade(item.quantidade - 1) })}
           />
           <CampoQuantidade
             item={item}
@@ -88,7 +89,7 @@ export function ItensCarrinho({
             icone={Plus}
             dica="Aumentar"
             alvo={item.nome}
-            onClick={() => aoMudar(item.produtoId, { quantidade: item.quantidade + 1 })}
+            onClick={() => aoMudar(item.produtoId, { quantidade: arredondarQuantidade(item.quantidade + 1) })}
           />
         </div>
       ),
@@ -120,7 +121,7 @@ export function ItensCarrinho({
       numerica: true,
       celula: (item) =>
         formatarMoeda(
-          descontoPorItem ? totalNoCarrinho(item) : item.precoUnitario * item.quantidade,
+          descontoPorItem ? totalNoCarrinho(item) : valorVezes(item.precoUnitario, item.quantidade),
         ),
     },
     {
@@ -159,19 +160,17 @@ function CampoQuantidade({
 
   return (
     <input
-      type="number"
-      min={1}
-      step={1}
-      inputMode="numeric"
+      type="text"
+      inputMode="decimal"
       aria-label={`Quantidade: ${item.nome}`}
       // Em style porque a classe do controle já define a largura.
       style={{ width: '4.5rem' }}
       className={`${CLASSE_CONTROLE} text-right tabular-nums`}
-      value={rascunho ?? item.quantidade}
+      value={rascunho ?? formatarQuantidade(item.quantidade)}
       onChange={(evento) => {
         setRascunho(evento.target.value)
-        const quantidade = Number(evento.target.value)
-        if (Number.isInteger(quantidade) && quantidade >= 1) aoMudar(quantidade)
+        const quantidade = lerQuantidade(evento.target.value)
+        if (quantidade > 0) aoMudar(quantidade)
       }}
       onBlur={() => setRascunho(undefined)}
       onKeyDown={(evento) => {

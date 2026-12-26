@@ -12,6 +12,7 @@ import { itemDe, linhaDe, type LinhaServico, linhasValidas, totalDosServicos } f
 import { PRIORIDADES } from '../../utils/ordem'
 import type { Prioridade } from '../../types'
 import { AreaTexto, Botao, BotaoIcone, Campo, Modal, Selecao } from '../ui'
+import { formatarQuantidade, lerQuantidade, quantidadeValida } from '../../utils/quantidade'
 
 interface FormularioOrdemProps {
   /** Sem ordem, abre uma nova. */
@@ -50,7 +51,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
   })
   const [servicos, setServicos] = useState<LinhaServico[]>(ordem?.servicos.map(linhaDe) ?? [])
   const [pecas, setPecas] = useState<Linha[]>(
-    ordem?.itens.map((peca) => ({ ...peca, quantidade: String(peca.quantidade) })) ?? [],
+    ordem?.itens.map((peca) => ({ ...peca, quantidade: formatarQuantidade(peca.quantidade) })) ?? [],
   )
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -64,13 +65,13 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
   // Com serviços na lista, a mão de obra é a soma deles.
   const valor = servicos.length ? totalDosServicos(servicos) : Number(campos.valorServico || 0)
   const total =
-    valor + pecas.reduce((soma, peca) => soma + peca.precoUnitario * Number(peca.quantidade || 0), 0)
+    valor + pecas.reduce((soma, peca) => soma + peca.precoUnitario * (lerQuantidade(peca.quantidade) || 0), 0)
   const erros = {
     cliente: cliente ? undefined : 'Escolha um cliente.',
     equipamento: campos.equipamento.trim() ? undefined : 'Informe o equipamento ou o serviço.',
     defeito: campos.defeito.trim() ? undefined : 'Descreva o que precisa ser feito.',
     valorServico: valor >= 0 ? undefined : 'O valor não pode ser negativo.',
-    pecas: pecas.every((peca) => Number.isInteger(Number(peca.quantidade)) && Number(peca.quantidade) > 0)
+    pecas: pecas.every((peca) => quantidadeValida(peca.quantidade))
       ? undefined
       : 'A quantidade de cada peça deve ser um número inteiro maior que zero.',
     servicos: linhasValidas(servicos) ? undefined : 'Cada serviço precisa de descrição, quantidade e preço.',
@@ -82,7 +83,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
       atuais.some((peca) => peca.produtoId === produto.id)
         ? atuais.map((peca) =>
             peca.produtoId === produto.id
-              ? { ...peca, quantidade: String(Number(peca.quantidade) + 1) }
+              ? { ...peca, quantidade: formatarQuantidade((lerQuantidade(peca.quantidade) || 0) + 1) }
               : peca,
           )
         : [
@@ -110,7 +111,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
       prioridade: campos.prioridade as Prioridade,
       garantiaDias: campos.garantiaDias ? Number(campos.garantiaDias) : null,
       servicos: servicos.map(itemDe),
-      itens: pecas.map(({ produtoId, quantidade }) => ({ produtoId, quantidade: Number(quantidade) })),
+      itens: pecas.map(({ produtoId, quantidade }) => ({ produtoId, quantidade: lerQuantidade(quantidade) })),
     }
     setSalvando(true)
     try {
@@ -212,9 +213,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
                 <div className="w-24">
                   <Campo
                     rotulo="Qtd."
-                    type="number"
-                    min={1}
-                    step={1}
+                    type="text" inputMode="decimal"
                     value={peca.quantidade}
                     onChange={(evento) =>
                       setPecas((atuais) =>

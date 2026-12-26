@@ -11,6 +11,7 @@ import { formatarData, formatarMoeda } from '../../utils/formatadores'
 import { textoLocal } from '../../utils/localizacao'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Modal } from '../ui'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 /** Telas cujo dono pode ler produtos (Acesso.LER_PRODUTOS, no servidor). */
 const LEEM_PRODUTOS = [
@@ -99,7 +100,7 @@ function Resultado({ produto }: { produto: Produto }) {
             {formatarMoeda(produto.precoVenda)}
           </p>
         )}
-        <p className="text-sm text-texto-suave">{produto.quantidadeEstoque} em estoque</p>
+        <p className="text-sm text-texto-suave">{formatarQuantidade(produto.quantidadeEstoque)} em estoque</p>
         {local && <p className="text-sm font-medium">{local}</p>}
       </div>
     </div>

@@ -6,6 +6,7 @@ import { buscarPainelTv } from '../services/paineis'
 import type { ItemPainel } from '../types/paineis'
 import { formatarMoeda } from '../utils/formatadores'
 import { BLOCOS, type Bloco, guardarOpcoes, lerOpcoes, type OpcoesPainel } from '../utils/painelTv'
+import { formatarQuantidade } from '../utils/quantidade'
 
 const INTERVALOS = [
   { valor: '30', texto: 'A cada 30 segundos' },
@@ -156,7 +157,7 @@ export default function PainelTv() {
           </Quadro>
         )}
         {mostra('produtos') && (
-          <Quadro titulo="Mais vendidos do mês">{lista(dados.produtos, (p) => `${p.quantidade} un.`)}</Quadro>
+          <Quadro titulo="Mais vendidos do mês">{lista(dados.produtos, (p) => `${formatarQuantidade(p.quantidade)} un.`)}</Quadro>
         )}
         {mostra('vendedores') && (
           <Quadro titulo="Vendedores do mês">

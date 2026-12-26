@@ -8,6 +8,7 @@ import { ValorClicavel } from '../analise/ValorClicavel'
 import { GraficoValores } from '../graficos/GraficoValores'
 import { Cartao, type Coluna, Indicadores, ResultadoConsulta, Tabela, Vazio } from '../ui'
 import { BotoesRelatorio } from './BotoesRelatorio'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 const MESES = 'Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez'.split(' ')
 
@@ -57,7 +58,7 @@ function Conteudo({ dados }: { dados: Retrospectiva }) {
     { nome: 'Vendas', valor: String(atual.quantidade), detalhe: `${variacao(atual.quantidade, anterior.quantidade)} (antes ${anterior.quantidade})` },
     { nome: 'Ticket médio', valor: formatarMoeda(atual.ticketMedio), detalhe: `${variacao(atual.ticketMedio, anterior.ticketMedio)} (antes ${formatarMoeda(anterior.ticketMedio)})` },
     { nome: 'Clientes identificados', valor: String(atual.clientes), detalhe: `antes ${anterior.clientes}` },
-    { nome: 'Unidades vendidas', valor: String(atual.unidades), detalhe: `antes ${anterior.unidades}` },
+    { nome: 'Unidades vendidas', valor: formatarQuantidade(atual.unidades), detalhe: `antes ${formatarQuantidade(anterior.unidades)}` },
   ]
   const melhores = [...dados.meses].sort((a, b) => b.total - a.total).filter((m) => m.total > 0).slice(0, 3)
 
@@ -92,7 +93,7 @@ function Conteudo({ dados }: { dados: Retrospectiva }) {
       { titulo: String(ano), numerica: true, largura: 32 },
       { titulo: String(ano - 1), numerica: true, largura: 32 },
     ],
-    linhas: lista.map((d) => [d.nome, String(d.quantidade), formatarMoeda(d.total), formatarMoeda(d.anterior)]),
+    linhas: lista.map((d) => [d.nome, formatarQuantidade(d.quantidade), formatarMoeda(d.total), formatarMoeda(d.anterior)]),
     vazio: 'Nada no período.',
   })
 

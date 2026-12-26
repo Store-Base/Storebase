@@ -7,6 +7,7 @@ import type { VendaDoNumero } from '../../types/analise'
 import { formatarCodigo, formatarData, formatarMoeda, textoPeriodo } from '../../utils/formatadores'
 import { BotaoIcone, type Coluna, Modal, ResultadoConsulta, TabelaPaginada, Vazio } from '../ui'
 import { DetalheVendaModal } from '../vendas/DetalheVendaModal'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 /** Qual conta o número faz com as vendas. */
 export type Medida =
@@ -86,7 +87,7 @@ function conta(medida: Medida, vendas: VendaDoNumero[]): [string, string][] {
     case 'itens':
     case 'rateado':
       return [
-        ['Unidades que ficaram com o cliente', String(somar(vendas, (v) => v.quantidade))],
+        ['Unidades que ficaram com o cliente', formatarQuantidade(somar(vendas, (v) => v.quantidade))],
         dinheiro(
           medida === 'itens' ? 'Resultado: preço vezes quantidade, sem desconto' : 'Resultado: com o desconto dividido',
           somar(vendas, PARCELA[medida].valor),

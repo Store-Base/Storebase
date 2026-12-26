@@ -5,6 +5,7 @@ import { Botao, BotaoIcone, Cartao, type Coluna, Tabela, Vazio } from '../compon
 import { useConsulta } from '../hooks/useConsulta'
 import { type Kit, listarKits } from '../services/kits'
 import { formatarMoeda } from '../utils/formatadores'
+import { formatarQuantidade } from '../utils/quantidade'
 
 export function Kits() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarKits)
@@ -27,7 +28,7 @@ export function Kits() {
       celula: ({ componentes }) =>
         componentes.map((item) => (
           <span key={item.produtoId} className="block">
-            {item.quantidade} × {item.nome}
+            {formatarQuantidade(item.quantidade)} × {item.nome}
           </span>
         )),
     },

@@ -12,6 +12,7 @@ import type { Livro } from '../../types/paineis'
 import { dataIso } from '../../utils/datas'
 import { formatarCest, formatarNcm, OPCOES_ORIGEM } from '../../utils/fiscal'
 import { formatarCodigo, formatarMargem, soNumeros } from '../../utils/formatadores'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 import { Abas, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 import { BuscaIsbn } from './BuscaIsbn'
 import { BuscaNcm } from './BuscaNcm'
@@ -42,8 +43,9 @@ function valoresIniciais(produto: Produto | null) {
     precoPromocional: produto?.promocao ? String(produto.promocao.preco) : '',
     promocaoInicio: produto?.promocao?.inicio ?? '',
     promocaoFim: produto?.promocao?.fim ?? '',
-    quantidadeEstoque: String(produto?.quantidadeEstoque ?? 0),
-    estoqueMinimo: String(produto?.estoqueMinimo ?? 10),
+    quantidadeEstoque: formatarQuantidade(produto?.quantidadeEstoque ?? 0),
+    estoqueMinimo: formatarQuantidade(produto?.estoqueMinimo ?? 10),
+    casasQuantidade: String(produto?.casasQuantidade ?? 0),
     icms: produto?.icms ? String(produto.icms) : '',
     ipi: produto?.ipi ? String(produto.ipi) : '',
     pis: produto?.pis ? String(produto.pis) : '',
@@ -69,7 +71,7 @@ type Erros = Partial<Record<CampoTexto, string>>
 const IMPOSTOS = ['icms', 'ipi', 'pis', 'cofins'] as const
 /** Campos da aba Impostos que têm conferência. */
 const NA_ABA_IMPOSTOS: readonly string[] = [...IMPOSTOS, 'ncm', 'cest', 'unidadeTributavel']
-const INTEIROS = ['quantidadeEstoque', 'estoqueMinimo'] as const
+const QUANTIDADES = ['quantidadeEstoque', 'estoqueMinimo'] as const
 
 /** As mesmas regras do servidor. A promoção que já acabou não trava o resto do cadastro. */
 function validarPromocao(valores: Valores, atual: Promocao | null): Erros {
@@ -99,10 +101,14 @@ function validar(valores: Valores, ncmAtual: string, promocaoAtual: Promocao | n
   if (!(Number(valores.precoVenda) > 0)) erros.precoVenda = 'Informe um preço maior que zero.'
   Object.assign(erros, validarPromocao(valores, promocaoAtual))
   if (Number(valores.custo) < 0) erros.custo = 'O custo não pode ser negativo.'
-  for (const campo of INTEIROS) {
-    const numero = Number(valores[campo])
-    if (valores[campo] === '' || !Number.isInteger(numero) || numero < 0) {
-      erros[campo] = 'Informe um número inteiro, zero ou maior.'
+  const casas = Number(valores.casasQuantidade)
+  for (const campo of QUANTIDADES) {
+    const numero = lerQuantidade(valores[campo])
+    if (!(numero >= 0) || Number(numero.toFixed(casas)) !== numero) {
+      erros[campo] =
+        casas === 0
+          ? 'Informe um número inteiro, zero ou maior.'
+          : `Informe zero ou mais, com até ${casas} ${casas === 1 ? 'casa' : 'casas'}.`
     }
   }
   for (const campo of IMPOSTOS) {
@@ -249,8 +255,9 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
         inicio: valores.promocaoInicio || null,
         fim: valores.promocaoFim || null,
       },
-      quantidadeEstoque: Number(valores.quantidadeEstoque),
-      estoqueMinimo: Number(valores.estoqueMinimo),
+      quantidadeEstoque: lerQuantidade(valores.quantidadeEstoque),
+      estoqueMinimo: lerQuantidade(valores.estoqueMinimo),
+      casasQuantidade: Number(valores.casasQuantidade),
       icms: Number(valores.icms),
       ipi: Number(valores.ipi),
       pis: Number(valores.pis),
@@ -308,7 +315,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
   }
 
   const dinheiro = { type: 'number', min: 0, step: 0.01, inputMode: 'decimal' } as const
-  const inteiro = { type: 'number', min: 0, step: 1, inputMode: 'numeric' } as const
+  const quantidade = { inputMode: 'decimal' } as const
 
   return (
     <Modal
@@ -398,10 +405,22 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                   ) : (
                     <>
                       {campo('quantidadeEstoque', 'Quantidade em estoque', {
-                        ...inteiro,
+                        ...quantidade,
                         required: true,
                       })}
-                      {campo('estoqueMinimo', 'Estoque mínimo', { ...inteiro, required: true })}
+                      {campo('estoqueMinimo', 'Estoque mínimo', { ...quantidade, required: true })}
+                      <Selecao
+                        rotulo="Vende em fração?"
+                        dica="Para peso, metro ou litro. A quantidade aceita as casas escolhidas."
+                        opcoes={[
+                          { valor: '0', texto: 'Não, só inteiro' },
+                          { valor: '1', texto: 'Sim, 1 casa (0,5)' },
+                          { valor: '2', texto: 'Sim, 2 casas (0,25)' },
+                          { valor: '3', texto: 'Sim, 3 casas (0,125)' },
+                        ]}
+                        value={valores.casasQuantidade}
+                        onChange={(e) => setValores({ ...valores, casasQuantidade: e.target.value })}
+                      />
                     </>
                   )}
                   <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3">

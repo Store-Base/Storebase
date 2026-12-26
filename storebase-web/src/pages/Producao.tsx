@@ -8,6 +8,7 @@ import { useConsulta } from '../hooks/useConsulta'
 import { excluirReceita, listarProducoes, listarReceitas } from '../services/v45'
 import type { Receita } from '../types/v45'
 import { formatarCodigo, formatarDataHora, formatarMoeda } from '../utils/formatadores'
+import { formatarQuantidade } from '../utils/quantidade'
 
 export function Producao() {
   const receitas = useConsulta(listarReceitas)
@@ -47,7 +48,7 @@ export function Producao() {
           colunas={[
             { titulo: 'Produto', celula: ({ produto }) => <span className="font-medium">{produto}</span> },
             { titulo: 'Unidades por lote', numerica: true, celula: ({ rendimento }) => rendimento },
-            { titulo: 'Matérias-primas', celula: ({ itens }) => itens.map((i) => `${i.quantidade} ${i.nome}`).join(', ') },
+            { titulo: 'Matérias-primas', celula: ({ itens }) => itens.map((i) => `${formatarQuantidade(i.quantidade)} ${i.nome}`).join(', ') },
             {
               titulo: 'Ações',
               celula: (receita) => (

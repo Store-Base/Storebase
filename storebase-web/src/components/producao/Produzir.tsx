@@ -8,6 +8,7 @@ import { produzir, simularProducao } from '../../services/v45'
 import type { Receita, Simulacao } from '../../types/v45'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { Botao, CaixaMarcar, Campo, Modal, Selecao, Tabela } from '../ui'
+import { formatarQuantidade, lerQuantidade } from '../../utils/quantidade'
 
 export function Produzir({
   receita,
@@ -39,7 +40,7 @@ export function Produzir({
       await produzir({
         receitaId: receita.id,
         lotes: numero,
-        quantidade: quantidade === '' ? null : Number(quantidade),
+        quantidade: quantidade === '' ? null : lerQuantidade(quantidade),
         atualizarCusto,
         novoPreco: aplicarPreco ? (dados?.precoSugerido ?? null) : null,
       })
@@ -72,10 +73,8 @@ export function Produzir({
           <Campo rotulo="Lotes" type="number" min={1} step={1} value={lotes} onChange={(e) => setLotes(e.target.value)} />
           <Campo
             rotulo="Quantas unidades renderam"
-            type="number"
-            min={1}
-            step={1}
-            placeholder={dados ? `Previsto: ${dados.quantidadePrevista}` : ''}
+            type="text" inputMode="decimal"
+            placeholder={dados ? `Previsto: ${formatarQuantidade(dados.quantidadePrevista)}` : ''}
             dica="Em branco, vale o previsto."
             value={quantidade}
             onChange={(e) => setQuantidade(e.target.value)}

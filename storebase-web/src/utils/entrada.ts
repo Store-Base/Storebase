@@ -1,4 +1,5 @@
 import type { EntradaNotaPedido, ItemNotaLida, PedidoCompra, TributosDaEntrada } from '../types'
+import { formatarQuantidade, lerQuantidade, quantidadeValida } from './quantidade'
 
 /** Item da nota enquanto a pessoa confere. Os números ficam como texto durante a digitação. */
 export interface ItemEntrada {
@@ -23,12 +24,12 @@ export interface ItemEntrada {
   novoPreco?: number | null
 }
 
-/** Muda a conversão e refaz a quantidade; quebrada, fica em branco. */
+/** Muda a conversão e refaz a quantidade; com casas demais, fica em branco. */
 export function converter(item: ItemEntrada, parte: Partial<ItemEntrada>): ItemEntrada {
   const novo = { ...item, ...parte }
   if (!novo.fator || !novo.quantidadeNota) return novo
   const unidades = Math.round(novo.quantidadeNota * Number(novo.fator) * 10000) / 10000
-  return { ...novo, quantidade: Number.isInteger(unidades) && unidades > 0 ? String(unidades) : '' }
+  return { ...novo, quantidade: lerQuantidade(unidades) > 0 ? formatarQuantidade(unidades) : '' }
 }
 
 export interface ProdutoDigitado {
@@ -67,8 +68,8 @@ export function itemDaNota(item: ItemNotaLida, indice: number): ItemEntrada {
     naNota: `${quantidade} ${item.unidade ?? ''}`.trim(),
     unidadeNota: item.unidade?.trim().toUpperCase().slice(0, 6) || null,
     quantidadeNota: item.quantidade,
-    // O estoque só aceita unidades inteiras: 2,5 metros a pessoa decide como entra.
-    quantidade: Number.isInteger(item.quantidade) ? String(item.quantidade) : '',
+    // Com mais de 3 casas na nota, a pessoa decide como entra.
+    quantidade: lerQuantidade(item.quantidade) > 0 ? formatarQuantidade(item.quantidade) : '',
     valorTotal: item.valorTotal.toFixed(2),
     produto: item.produto,
     tributos: item.tributos,
@@ -96,7 +97,7 @@ export function itemDoPedido(item: PedidoCompra['itens'][number], indice: number
     descricao: null,
     codigoFornecedor: null,
     naNota: null,
-    quantidade: String(item.quantidade),
+    quantidade: formatarQuantidade(item.quantidade),
     valorTotal: valor > 0 ? valor.toFixed(2) : '',
     produto: { id: item.produtoId, nome: item.nome, codigo: item.codigo },
     novo: null,
@@ -104,7 +105,7 @@ export function itemDoPedido(item: PedidoCompra['itens'][number], indice: number
 }
 
 export function custoUnitario({ quantidade, valorTotal }: ItemEntrada): number {
-  const unidades = Number(quantidade)
+  const unidades = lerQuantidade(quantidade)
   return unidades > 0 ? Math.round((Number(valorTotal) / unidades) * 100) / 100 : 0
 }
 
@@ -124,9 +125,8 @@ export interface ErrosItem {
 
 export function errosDoItem(item: ItemEntrada): ErrosItem {
   const erros: ErrosItem = {}
-  const quantidade = Number(item.quantidade)
-  if (!Number.isInteger(quantidade) || quantidade <= 0) {
-    erros.quantidade = 'Informe um número inteiro maior que zero.'
+  if (!quantidadeValida(item.quantidade)) {
+    erros.quantidade = 'Informe uma quantidade maior que zero, com até 3 casas.'
   }
   if (item.valorTotal === '' || Number(item.valorTotal) < 0) erros.valorTotal = 'Informe o valor.'
   if (!item.produto && !item.novo) erros.produto = 'Escolha o produto ou cadastre um novo.'
@@ -150,7 +150,7 @@ export function itemParaGravar(item: ItemEntrada): EntradaNotaPedido['itens'][nu
     },
     codigoFornecedor: item.codigoFornecedor,
     descricao: item.descricao,
-    quantidade: Number(item.quantidade),
+    quantidade: lerQuantidade(item.quantidade),
     valorTotal: Number(item.valorTotal),
     tributos: item.tributos ?? null,
     compra:

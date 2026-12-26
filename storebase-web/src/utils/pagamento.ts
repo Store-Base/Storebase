@@ -1,3 +1,4 @@
+import { centavosVezes } from './quantidade'
 import type { Venda } from '../types'
 import { formatarDiferenca, formatarMoeda } from './formatadores'
 
@@ -60,7 +61,9 @@ export function totalDoItem(item: {
   quantidade: number
 }): number {
   return (
-    ((centavos(item.precoUnitario) - centavos(item.descontoUnitario)) * item.quantidade) / 100
+    // Bruto e desconto arredondam separados, como no servidor.
+    (centavosVezes(centavos(item.precoUnitario), item.quantidade) -
+      centavosVezes(centavos(item.descontoUnitario), item.quantidade)) / 100
   )
 }
 
@@ -71,7 +74,7 @@ export function descontoPercentual(subtotal: number, percentual: number): number
 
 export function somarItens(itens: { precoUnitario: number; quantidade: number }[]): number {
   return (
-    itens.reduce((soma, item) => soma + centavos(item.precoUnitario) * item.quantidade, 0) / 100
+    itens.reduce((soma, item) => soma + centavosVezes(centavos(item.precoUnitario), item.quantidade), 0) / 100
   )
 }
 

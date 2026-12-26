@@ -37,6 +37,7 @@ import {
   JanelaRetomar,
 } from './Janelas'
 import { CobrancaNoPdv } from './CobrancaNoPdv'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 type Janela = 'quantidade' | 'desconto' | 'cliente' | 'pagamento' | 'retomar' | 'cancelar' | 'sair' | 'combo'
 
@@ -251,7 +252,7 @@ export function TelaPdv({
           )}
           <div className="border-t border-borda pt-3">
             <p className="text-sm text-texto-suave">
-              {venda.unidades} {venda.unidades === 1 ? 'unidade' : 'unidades'}
+              {formatarQuantidade(venda.unidades)} {venda.unidades === 1 ? 'unidade' : 'unidades'}
               {venda.cliente && ` · ${venda.cliente.nome}`}
               {venda.entrega && ' · com entrega'}
             </p>
@@ -443,11 +444,11 @@ function ListaItens({
                   </button>
                   {passaDoEstoque(item) && (
                     <span role="alert" className="block text-sm font-semibold text-erro-texto">
-                      Estoque insuficiente: {item.estoque} em estoque
+                      Estoque insuficiente: {formatarQuantidade(item.estoque ?? 0)} em estoque
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{item.quantidade}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatarQuantidade(item.quantidade)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">
                   {formatarMoeda(item.precoUnitario)}
                 </td>
@@ -487,7 +488,7 @@ function ItemEmDestaque({ item }: { item: ItemCarrinho }) {
       )}
       <p className="text-2xl font-semibold">{item.nome}</p>
       <p className="text-xl tabular-nums">
-        {item.quantidade} x {formatarMoeda(item.precoUnitario)}
+        {formatarQuantidade(item.quantidade)} x {formatarMoeda(item.precoUnitario)}
       </p>
     </div>
   )

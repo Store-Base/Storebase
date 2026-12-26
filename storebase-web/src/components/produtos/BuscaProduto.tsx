@@ -2,6 +2,7 @@ import { buscarProdutoPorCodigoBarras, listarPaginaProdutos } from '../../servic
 import type { Produto } from '../../types'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { BuscaComLista } from '../ui'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 interface BuscaProdutoProps {
   rotulo?: string
@@ -41,7 +42,7 @@ export function BuscaProduto(props: BuscaProdutoProps) {
                 · promoção, de {formatarMoeda(produto.precoVenda)}
               </span>
             )}
-            <span className="text-texto-suave"> · {produto.quantidadeEstoque} em estoque</span>
+            <span className="text-texto-suave"> · {formatarQuantidade(produto.quantidadeEstoque)} em estoque</span>
           </span>
         </span>
       )}

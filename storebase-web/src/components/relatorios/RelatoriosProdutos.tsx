@@ -20,6 +20,7 @@ import { EtiquetaSituacao } from '../estoque/EtiquetaSituacao'
 import { GraficoRanking } from '../graficos/GraficoRanking'
 import { Cartao, type Coluna, Indicadores, ResultadoConsulta, Tabela, Vazio } from '../ui'
 import { BotoesRelatorio } from './BotoesRelatorio'
+import { formatarQuantidade } from '../../utils/quantidade'
 
 const COLUNAS_ESTOQUE: Coluna<RelatorioEstoqueItem>[] = [
   {
@@ -62,7 +63,7 @@ export function RelatorioEstoqueAtual() {
                       linhas: itens.map((item) => [
                         item.codigo,
                         item.nomeProduto,
-                        String(item.quantidade),
+                        formatarQuantidade(item.quantidade),
                         NOME_SITUACAO[item.status],
                       ]),
                       vazio: 'Nenhum produto cadastrado.',
@@ -112,7 +113,7 @@ export function RelatorioProdutosPeriodo({ periodo }: { periodo: Periodo }) {
           ...coluna,
           celula: ({ produtoId, produto, quantidadeVendida }) => (
             <ValorClicavel
-              rotulo={`Ver de onde veio a quantidade de ${produto}: ${quantidadeVendida}`}
+              rotulo={`Ver de onde veio a quantidade de ${produto}: ${formatarQuantidade(quantidadeVendida)}`}
               onClick={() =>
                 setNumero({
                   titulo: `Vendas de ${produto}`,
@@ -124,7 +125,7 @@ export function RelatorioProdutosPeriodo({ periodo }: { periodo: Periodo }) {
                 })
               }
             >
-              {quantidadeVendida}
+              {formatarQuantidade(quantidadeVendida)}
             </ValorClicavel>
           ),
         }
@@ -143,7 +144,7 @@ export function RelatorioProdutosPeriodo({ periodo }: { periodo: Periodo }) {
                 arquivo={`relatorio-de-produtos-${periodo.dataInicio}-a-${periodo.dataFim}`}
                 montar={() => {
                   const unidades = String(
-                    produtos.reduce((soma, produto) => soma + produto.quantidadeVendida, 0),
+                    formatarQuantidade(produtos.reduce((soma, produto) => soma + produto.quantidadeVendida, 0)),
                   )
                   return {
                     titulo: 'Relatório de produtos vendidos',
@@ -161,7 +162,7 @@ export function RelatorioProdutosPeriodo({ periodo }: { periodo: Periodo }) {
                         ],
                         linhas: produtos.map((produto) => [
                           produto.produto,
-                          String(produto.quantidadeVendida),
+                          formatarQuantidade(produto.quantidadeVendida),
                         ]),
                         total: ['Total', unidades],
                       },
@@ -256,7 +257,7 @@ export function RelatorioMaisVendidos({ periodo }: { periodo: Periodo }) {
                         formatarCodigo(produto.produtoId),
                         produto.nome,
                         produto.categoria ?? 'Sem categoria',
-                        String(produto.totalVendido),
+                        formatarQuantidade(produto.totalVendido),
                         formatarMoeda(produto.totalFaturado),
                       ]),
                     },

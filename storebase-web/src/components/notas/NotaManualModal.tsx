@@ -8,6 +8,7 @@ import { formatarMoeda } from '../../utils/formatadores'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { Botao, BotaoIcone, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
+import { formatarQuantidade, lerQuantidade, quantidadeValida } from '../../utils/quantidade'
 
 interface Linha {
   produtoId: number
@@ -37,10 +38,10 @@ export function NotaManualModal({
   const [vencimento, setVencimento] = useState('')
   const [emitindo, setEmitindo] = useState(false)
   const precisaCliente = modelo === 55 || gerarConta
-  const total = linhas.reduce((s, l) => s + Number(l.quantidade || 0) * Number(l.precoUnitario || 0), 0)
+  const total = linhas.reduce((s, l) => s + (lerQuantidade(l.quantidade) || 0) * Number(l.precoUnitario || 0), 0)
   const pronta =
     linhas.length > 0 &&
-    linhas.every((l) => Number.isInteger(Number(l.quantidade)) && Number(l.quantidade) > 0 && Number(l.precoUnitario) > 0) &&
+    linhas.every((l) => quantidadeValida(l.quantidade) && Number(l.precoUnitario) > 0) &&
     !!forma &&
     (!precisaCliente || !!cliente)
 
@@ -50,7 +51,7 @@ export function NotaManualModal({
   function adicionar(produto: Produto) {
     setLinhas((atuais) =>
       atuais.some((l) => l.produtoId === produto.id)
-        ? atuais.map((l) => (l.produtoId === produto.id ? { ...l, quantidade: String(Number(l.quantidade) + 1) } : l))
+        ? atuais.map((l) => (l.produtoId === produto.id ? { ...l, quantidade: formatarQuantidade((lerQuantidade(l.quantidade) || 0) + 1) } : l))
         : [...atuais, { produtoId: produto.id, nome: produto.nome, quantidade: '1', precoUnitario: String(produto.precoVigente) }],
     )
   }
@@ -65,7 +66,7 @@ export function NotaManualModal({
         clienteId: cliente?.id ?? null,
         itens: linhas.map((l) => ({
           produtoId: l.produtoId,
-          quantidade: Number(l.quantidade),
+          quantidade: lerQuantidade(l.quantidade),
           precoUnitario: Number(l.precoUnitario),
         })),
         formaPagamento: forma,
@@ -107,7 +108,7 @@ export function NotaManualModal({
           <div key={l.produtoId} className="flex flex-wrap items-end gap-2 rounded-md border border-borda px-3 py-2">
             <p className="min-w-40 flex-1 text-sm font-medium">{l.nome}</p>
             <div className="w-20">
-              <Campo rotulo="Qtd." type="number" min={1} step={1} value={l.quantidade} onChange={(e) => mudar(l.produtoId, { quantidade: e.target.value })} />
+              <Campo rotulo="Qtd." inputMode="decimal" value={l.quantidade} onChange={(e) => mudar(l.produtoId, { quantidade: e.target.value })} />
             </div>
             <div className="w-28">
               <Campo rotulo="Preço (R$)" type="number" min={0} step="0.01" value={l.precoUnitario} onChange={(e) => mudar(l.produtoId, { precoUnitario: e.target.value })} />

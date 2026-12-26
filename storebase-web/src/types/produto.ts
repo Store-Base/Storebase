@@ -43,6 +43,8 @@ export interface Produto {
   /** Campo orig da NF-e, de 0 a 8. */
   origem: number
   unidadeTributavel: string
+  /** Casas decimais que a quantidade aceita, de 0 (só inteiro) a 3. */
+  casasQuantidade: number
   incideImpostoSeletivo: boolean
   /** O CFOP e o CST que a venda sugere. */
   cfop: string | null

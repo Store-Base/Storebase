@@ -21,6 +21,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'As variações de tamanho e cor saem do botão da própria linha. Produto inativo sai das buscas, mas continua nas vendas antigas.',
       'A etiqueta ao lado do nome mostra a classe pelo faturamento e pelo lucro. Em "Ajustar curva" mudam o período e o desenho da etiqueta.',
       'Na aba "Ficha e horários" do cadastro ficam fora de linha, preço por horário e a ficha técnica em PDF.',
+      'Para vender por peso ou medida, escolha em "Vende em fração?" quantas casas a quantidade aceita.',
     ],
     campos: [
       ['CFOP', 'Código de 4 dígitos do tipo de operação. Começa com 5 dentro do estado e 6 para fora. Ex.: 5102, venda de mercadoria comprada para revender.'],

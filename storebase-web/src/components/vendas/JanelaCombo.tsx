@@ -3,6 +3,7 @@ import type { ItemCarrinho } from '../../hooks/useCarrinho'
 import { dividirCombo } from '../../utils/combo'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Botao, CaixaMarcar, Campo, Modal } from '../ui'
+import { valorVezes, formatarQuantidade } from '../../utils/quantidade'
 
 export interface ComboEscolhido {
   linhas: { produtoId: number; descontoUnitario: number }[]
@@ -24,7 +25,7 @@ export function JanelaCombo({
   const [marcados, setMarcados] = useState(itens.map((i) => i.produtoId))
   const [preco, setPreco] = useState('')
   const escolhidos = itens.filter((i) => marcados.includes(i.produtoId))
-  const cheio = escolhidos.reduce((soma, i) => soma + i.precoUnitario * i.quantidade, 0)
+  const cheio = escolhidos.reduce((soma, i) => soma + valorVezes(i.precoUnitario, i.quantidade), 0)
   const combo = dividirCombo(escolhidos, Number(preco.replace(',', '.')))
 
   return (
@@ -47,8 +48,8 @@ export function JanelaCombo({
         {itens.map((item) => (
           <CaixaMarcar
             key={item.produtoId}
-            rotulo={`${item.quantidade}x ${item.nome}`}
-            dica={formatarMoeda(item.precoUnitario * item.quantidade)}
+            rotulo={`${formatarQuantidade(item.quantidade)}x ${item.nome}`}
+            dica={formatarMoeda(valorVezes(item.precoUnitario, item.quantidade))}
             checked={marcados.includes(item.produtoId)}
             onChange={(e) =>
               setMarcados((a) =>
