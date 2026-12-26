@@ -25,6 +25,7 @@ export type EntidadeAuditoria =
   | 'CONFIGURACAO_NFCE'
   | 'CONFIGURACAO_NFE'
   | 'MATRIZ_TRIBUTARIA'
+  | 'BENEFICIO_FISCAL'
   | 'FORMA_PAGAMENTO'
   | 'META'
   | 'LOJA'

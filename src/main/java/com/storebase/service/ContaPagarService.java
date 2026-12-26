@@ -182,6 +182,11 @@ public class ContaPagarService {
                 "Estorno: " + nome(conta), bancoRepository.contaDaBaixa(baixaId));
     }
 
+    /** Para a conta que o proprio sistema lancou e vai refazer. Conta paga ou ja cancelada nao muda. */
+    public void cancelarSeAberta(int id) {
+        contaRepository.cancelar(id);
+    }
+
     @Transactional
     public void cancelar(int id) {
         ContaPagar conta = buscar(id);

@@ -44,6 +44,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONFIGURACAO_NFCE: 'NFC-e simulada',
   CONFIGURACAO_NFE: 'NF-e simulada',
   MATRIZ_TRIBUTARIA: 'Matriz tributária',
+  BENEFICIO_FISCAL: 'Benefício fiscal',
   FORMA_PAGAMENTO: 'Forma de pagamento',
   META: 'Meta de venda',
   LOJA: 'Dados da loja',

@@ -44,6 +44,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         CONFIGURACAO_NFE("configuracao_nfe", "id::text", "'NF-e simulada'"),
         MATRIZ_TRIBUTARIA("matriz_tributaria", "id::text",
                 "'NCM ' || ncm || ' em ' || uf_destino || COALESCE(' (' || codigo_ibge_destino || ')', '')"),
+        BENEFICIO_FISCAL("beneficio_fiscal", "id::text", "descricao || ' (' || uf || ')'"),
         FORMA_PAGAMENTO("forma_pagamento", "codigo", "nome"),
         META("meta_venda", "to_char(mes, 'YYYY-MM') || '-' || COALESCE(usuario_id::text, 'loja')",
                 "'Meta de ' || to_char(mes, 'MM/YYYY') || ', ' || COALESCE((SELECT u.nome FROM usuario u "

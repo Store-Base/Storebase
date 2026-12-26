@@ -17,8 +17,26 @@ Faturamento e aprovações, a parte 4 da v5.1. Antes de atualizar, faça o backu
 
 ### Observações
 - A NF-e emitida em lote sai sem frete e como venda com entrega. Venda sem cliente fica de fora.
-- Etiquetas continuam em lote nas telas delas, porque usam papel próprio.
+- Etiquetas saem em arquivo próprio, porque usam papel diferente.
 - Acesso temporário não vale para a Central de liberações nem para o Chat.
+
+## [v5.1.2] - 2026-12-26
+
+Consultar e conferir os impostos, parte da v5.1. **Tudo é simulado, sem valor fiscal.** Antes de atualizar, faça o
+backup (`scripts\backup.ps1`): o banco ganha tabelas novas (M200 a M202). Nada do que já existe muda.
+
+### Adicionado
+- "Explicar o imposto": a conta de cada tributo no pedido de venda e no XML da central de notas.
+- Consulta tributária, com substituição tributária (MVA original e ajustada), DIFAL e comparação de cenários.
+- Benefícios fiscais com código, base legal e validade. Eles não mudam o cálculo do pedido de venda.
+- Auditoria fiscal do cadastro, por gravidade, sem alterar nada.
+- DIFAL das compras de uso, consumo e ativo, com conta a pagar.
+- Matriz tributária, alíquotas internas e benefícios por planilha, com prévia, erros por linha e desfazer.
+- Conferência de NCM, CFOP, impostos e totais do XML na entrada, só com avisos.
+- Cinco telas novas no menu Fiscal, cada uma liberada por funcionário.
+
+### Observações
+- A forma de calcular o DIFAL e a MVA ajustada varia por estado. Nada disso foi validado por contador.
 
 ## [v5.1.0] - 2026-12-26
 
