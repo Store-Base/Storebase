@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.0.0] - 2026-12-26
+
+Produtos e preços, a primeira parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M128 a M130).
+
+### Alterado
+- Configurações em abas no topo, por área, com busca das opções, aviso ao sair sem salvar e "Minhas preferências"
+  para todos.
+
+### Adicionado
+- Calculadora de preço: custo, margem, impostos e taxa do cartão, com o caminho inverso e a troca do preço no produto.
+- Simulador de parcelamento: parcela, juros, quanto a loja recebe e quando, com as taxas das maquininhas.
+- Curva ABC nos produtos, por faturamento e lucro, com D (sem giro) e "Novo", filtro na lista e recálculo diário.
+- Produtos repetidos pelo nome.
+- Ficha técnica em PDF, sem o custo.
+- Produto fora de linha: vende o que sobrou e sai da reposição.
+- Preço por dia e horário: vale a hora em que o item entrou no carrinho, aceita por até 4 horas. A venda em espera
+  retomada usa o preço da hora em que é retomada.
+- Lucro na hora, na venda, no PDV e no orçamento, para quem tem a permissão.
+
 ## [v4.9.1] - 2026-12-26
 
 Simuladores e fiscal, a segunda parte da v4.9. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
