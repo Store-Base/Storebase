@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.0.1] - 2026-12-26
+
+Uso diário, a segunda parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M131 a M134).
+
+### Alterado
+- Leitura fácil com letra "Enorme", botões mais espaçados, menos animação e links sublinhados. As preferências
+  passam a seguir o login.
+
+### Adicionado
+- Temas de cores, por empresa ou por pessoa.
+- Comprovante, orçamento e ordem de serviço montáveis, arrastando os blocos.
+- Tela dividida, no computador.
+- Calculadora flutuante (Alt+K), que leva o resultado para o campo.
+- Abertos por último, na busca geral.
+- Linha do tempo com quem fez cada passo.
+- Desfazer por 10 minutos em exclusões e alterações simples.
+- Histórico das configurações, com volta mediante motivo.
+- "Abrir no meu e-mail" em orçamento, venda, cobrança e pedido de compra, com textos editáveis.
+
 ## [v5.0.0] - 2026-12-26
 
 Produtos e preços, a primeira parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

@@ -7,6 +7,18 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.0.1',
+    data: '2026-12-26',
+    itens: [
+      { texto: 'Em "Minhas preferências": temas de cores, letras maiores e botões mais espaçados, que seguem o seu login.' },
+      { texto: 'Calculadora flutuante (Alt+K), tela dividida no computador e "Abertos por último" na busca.' },
+      { texto: 'Linha do tempo com quem fez cada passo, e "Desfazer" por 10 minutos em exclusões e alterações simples.' },
+      { caminho: '/orcamentos', texto: '"Abrir no meu e-mail", com o PDF para anexar.' },
+      { caminho: '/ordens-servico', texto: 'Arraste os blocos do comprovante, do orçamento e da ordem de serviço, em "Personalizar".' },
+      { caminho: '/configuracoes', texto: 'Histórico das configurações: veja o antes e o depois e volte atrás.' },
+    ],
+  },
+  {
     versao: '5.0',
     data: '2026-12-26',
     itens: [

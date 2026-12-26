@@ -1,3 +1,5 @@
+import { BotaoHistorico } from '../components/historico/BotaoHistorico'
+import { useRecente } from '../hooks/useRecente'
 import { Contact, Pencil, Plus, Trash2, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -30,6 +32,7 @@ export function Fornecedores() {
   const [busca, setBusca] = useState(useParametro('busca'))
   /** Fornecedor em edição, ou "novo". */
   const [formulario, setFormulario] = useState<Fornecedor | 'novo'>()
+  useRecente('FORNECEDOR', typeof formulario === 'object' ? formulario.id : null)
   const [aExcluir, setAExcluir] = useState<Fornecedor>()
   const [ocupado, setOcupado] = useState(false)
   const integracoes = useIntegracoes()
@@ -100,6 +103,7 @@ export function Fornecedores() {
               onClick={() => void baixarContato('fornecedor', fornecedor.id)}
             />
           )}
+          <BotaoHistorico tipo="FORNECEDOR" id={fornecedor.id} nome={fornecedor.nome} icone />
           <BotaoIcone
             icone={Pencil}
             dica="Editar"

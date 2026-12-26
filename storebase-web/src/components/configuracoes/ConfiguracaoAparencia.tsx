@@ -4,27 +4,19 @@ import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarAparencia } from '../../services/aparencia'
 import { buscarModeloDocumento } from '../../services/modeloDocumento'
 import type { Aparencia } from '../../types'
+import { NOMES_PALETAS, type NomePaleta, PALETAS } from '../../utils/paletas'
 import { reduzirImagem } from '../../utils/imagem'
 import { Botao } from '../ui'
 
 const COR_PADRAO = '#1e3a5f'
-/** Todas escuras o bastante para o texto branco do menu. */
-const SUGESTOES: [string, string][] = [
-  [COR_PADRAO, 'Azul'],
-  ['#14532d', 'Verde'],
-  ['#7f1d1d', 'Vermelho'],
-  ['#581c87', 'Roxo'],
-  ['#7c2d12', 'Laranja'],
-  ['#134e4a', 'Petróleo'],
-  ['#3f3f46', 'Cinza'],
-  ['#831843', 'Vinho'],
-]
 
 export function ConfiguracaoAparencia({ inicial }: { inicial: Aparencia }) {
-  const [cor, setCor] = useState(inicial.cor ?? COR_PADRAO)
+  const [cor, setCor] = useState(inicial.cor)
+  const [tema, setTema] = useState<NomePaleta>(inicial.tema ?? 'azul')
+  const amostra = cor ?? PALETAS[tema].claro.barra
   const [logo, setLogo] = useState(inicial.logo)
   const [salvando, setSalvando] = useState(false)
-  const marcarSalvo = useNaoSalvo([cor, logo])
+  const marcarSalvo = useNaoSalvo([cor, tema, logo])
 
   async function escolherLogo(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -51,7 +43,7 @@ export function ConfiguracaoAparencia({ inicial }: { inicial: Aparencia }) {
     evento.preventDefault()
     setSalvando(true)
     try {
-      await salvarAparencia({ cor: cor === COR_PADRAO ? null : cor, logo })
+      await salvarAparencia({ cor, tema: cor || tema === 'azul' ? null : tema, logo })
       marcarSalvo()
       // Recarrega para o menu e os botões já saírem com a escolha.
       window.location.reload()
@@ -67,30 +59,36 @@ export function ConfiguracaoAparencia({ inicial }: { inicial: Aparencia }) {
         Vale só para a empresa em que você está. Ajuda a saber na hora em qual delas está mexendo.
       </p>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Cor do menu e dos botões</legend>
+        <legend className="mb-2 text-sm font-medium">Tema de cores</legend>
         <div className="flex flex-wrap items-center gap-2">
-          {SUGESTOES.map(([valor, nome]) => (
+          {NOMES_PALETAS.map((nome) => (
             <button
-              key={valor}
+              key={nome}
               type="button"
-              aria-label={nome}
-              title={nome}
-              aria-pressed={cor === valor}
-              onClick={() => setCor(valor)}
-              style={{ backgroundColor: valor }}
-              className={`size-10 rounded-md border border-borda ${cor === valor ? 'outline-2 outline-offset-2 outline-foco' : ''}`}
+              aria-label={PALETAS[nome].nome}
+              title={PALETAS[nome].nome}
+              aria-pressed={!cor && tema === nome}
+              onClick={() => {
+                setTema(nome)
+                setCor(null)
+              }}
+              style={{ backgroundColor: PALETAS[nome].claro.barra }}
+              className={`size-10 rounded-md border border-borda ${!cor && tema === nome ? 'outline-2 outline-offset-2 outline-foco' : ''}`}
             />
           ))}
           <label className="flex items-center gap-2 text-sm">
-            Outra
+            Outra cor
             <input
               type="color"
-              value={cor}
+              value={cor ?? COR_PADRAO}
               onChange={(evento) => setCor(evento.target.value)}
-              className="h-10 w-14 rounded-md border border-borda-campo"
+              className={`h-10 w-14 rounded-md border border-borda-campo ${cor ? 'outline-2 outline-offset-2 outline-foco' : ''}`}
             />
           </label>
         </div>
+        <p className="mt-2 text-sm text-texto-suave">
+          Quem escolher as próprias cores em Minhas preferências vê as dele.
+        </p>
       </fieldset>
 
       <fieldset>
@@ -98,7 +96,7 @@ export function ConfiguracaoAparencia({ inicial }: { inicial: Aparencia }) {
         <div className="flex flex-wrap items-center gap-3">
           <div
             className="flex h-16 w-52 items-center justify-center rounded-md px-3 text-sm font-semibold text-white"
-            style={{ backgroundColor: cor }}
+            style={{ backgroundColor: amostra }}
           >
             {logo ? <img src={logo} alt="Logo escolhido" className="max-h-12 max-w-full" /> : 'StoreBase'}
           </div>

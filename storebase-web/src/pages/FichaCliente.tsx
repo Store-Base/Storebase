@@ -1,3 +1,5 @@
+import { BotaoHistorico } from '../components/historico/BotaoHistorico'
+import { useRecente } from '../hooks/useRecente'
 import { Contact, HandCoins, MessageCircle, Pencil, ShoppingCart, Wallet } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -55,6 +57,7 @@ const SITUACAO_ORCAMENTO: Record<string, { tom: TomEtiqueta; texto: string }> = 
 /** Tudo sobre um cliente numa tela só. */
 export function FichaCliente() {
   const id = Number(useParametro('cliente'))
+  useRecente('CLIENTE', id || null)
   const [, setParametros] = useSearchParams()
   const navegar = useNavigate()
 
@@ -269,6 +272,7 @@ function Dados({ ficha, recarregar }: { ficha: Ficha; recarregar: () => void }) 
             <Botao variante="secundario" onClick={() => setCreditoAberto(true)}>
               <Wallet aria-hidden className="size-4" /> Crédito
             </Botao>
+            <BotaoHistorico tipo="CLIENTE" id={cliente.id} nome={cliente.nome} />
             <Botao variante="secundario" onClick={() => setEditando(true)}>
               <Pencil aria-hidden className="size-4" /> Editar
             </Botao>

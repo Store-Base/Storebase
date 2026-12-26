@@ -62,6 +62,10 @@ export function PedidosCompra() {
     }
   }
 
+  // Aberto por endereço, como pela busca: "?abrir=12".
+  const pedida = dados?.find(({ id }) => id === Number(parametros.get('abrir')))
+  const aberto = detalhe ?? pedida
+
   if (sugerindo) {
     return <SugestaoDeCompra produtoEscolhido={produto} aoVoltar={voltar} aoGerar={concluir} />
   }
@@ -175,7 +179,15 @@ export function PedidosCompra() {
         }
       />
 
-      {detalhe && <DetalhePedidoCompra pedido={detalhe} aoFechar={() => setDetalhe(undefined)} />}
+      {aberto && (
+        <DetalhePedidoCompra
+          pedido={aberto}
+          aoFechar={() => {
+            setDetalhe(undefined)
+            if (pedida) setParametros({}, { replace: true })
+          }}
+        />
+      )}
       <Confirmacao
         aberto={aCancelar !== undefined}
         titulo="Cancelar pedido de compra"

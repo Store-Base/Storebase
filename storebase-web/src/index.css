@@ -79,6 +79,49 @@
     font-size: 125%;
   }
 
+  html[data-letra='enorme'] {
+    font-size: 137.5%;
+  }
+
+  /* Botões e campos mais altos e linhas mais separadas. Fora das camadas, ganha das classes. */
+  html[data-folga='ampla'] body {
+    line-height: 1.7;
+  }
+
+  html[data-folga='ampla'] :is(select, button, input:not([type='checkbox'], [type='radio'])) {
+    min-height: 2.75rem;
+  }
+
+  html[data-folga='ampla'] button {
+    min-width: 2.75rem;
+  }
+
+  html[data-folga='ampla'] input:is([type='checkbox'], [type='radio']) {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  html[data-folga='ampla'] :is(td, th) {
+    padding-block: 0.8rem;
+  }
+
+  html[data-folga='ampla'] nav a {
+    padding-block: 0.7rem;
+  }
+
+  html[data-animacao='menos'] *,
+  html[data-animacao='menos'] *::before,
+  html[data-animacao='menos'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html[data-links='sublinhados'] a {
+    text-decoration: underline;
+  }
+
   :root.contraste {
     --fundo: #ffffff;
     --superficie: #ffffff;

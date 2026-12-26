@@ -1,5 +1,6 @@
 import { createContext } from 'react'
 import type { Leitura } from '../utils/leitura'
+import type { NomePaleta } from '../utils/paletas'
 import type { Tema } from '../utils/tema'
 
 export interface ValorTema {
@@ -8,7 +9,12 @@ export interface ValorTema {
   /** O que está na tela, já resolvido quando a escolha é "sistema". */
   escuro: boolean
   mudarTema: (tema: Tema) => void
-  /** Tamanho das letras e contraste. */
+  /** Cores escolhidas pela pessoa; nulo são as da empresa. */
+  paleta: NomePaleta | null
+  mudarPaleta: (paleta: NomePaleta | null) => void
+  calculadora: boolean
+  mudarCalculadora: (mostrar: boolean) => void
+  /** Tamanho das letras, espaços e contraste. */
   leitura: Leitura
   mudarLeitura: (leitura: Leitura) => void
 }

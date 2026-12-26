@@ -20,13 +20,15 @@ function classeDoLink({ isActive }: { isActive: boolean }): string {
 }
 
 interface MenuLateralProps {
+  /** Com a tela dividida, o menu vira o do botão, para sobrar lugar. */
+  recolhido?: boolean
   id: string
   /** Vale só em tela pequena. A partir de lg o menu fica sempre à vista. */
   aberto: boolean
   aoNavegar: () => void
 }
 
-export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
+export function MenuLateral({ id, aberto, recolhido, aoNavegar }: MenuLateralProps) {
   const { sessao, sair } = useAuth()
   const { telas: liberadas } = useAcesso()
   const { logo } = use(AparenciaContext)
@@ -46,7 +48,7 @@ export function MenuLateral({ id, aberto, aoNavegar }: MenuLateralProps) {
   return (
     <aside
       id={id}
-      className={`${aberto ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-20 w-60 flex-col bg-barra text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 print:hidden`}
+      className={`${aberto ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-20 w-60 flex-col bg-barra text-white print:hidden ${recolhido ? '' : 'lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0'}`}
     >
       <Link
         to="/dashboard"

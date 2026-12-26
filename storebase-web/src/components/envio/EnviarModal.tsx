@@ -9,6 +9,7 @@ import { http } from '../../services/http'
 import type { Cliente, ConfiguracaoAtendimento, TipoEnvio } from '../../types'
 import { formatarCodigo, formatarDataHora, formatarMoeda, soNumeros } from '../../utils/formatadores'
 import { numeroWhatsApp } from '../../utils/whatsapp'
+import { abrirNoEmail, preencher } from '../../utils/email'
 import { AreaTexto, Botao, Campo, Carregando, Modal, Vazio } from '../ui'
 
 interface EnviarModalProps {
@@ -25,6 +26,12 @@ const DOCUMENTOS: Record<TipoEnvio, { arquivo: string; mensagem: keyof Configura
   orcamentos: { arquivo: 'orcamento', mensagem: 'mensagemOrcamento' },
   vendas: { arquivo: 'comprovante', mensagem: 'mensagemVenda' },
   'ordens-servico': { arquivo: 'ordem-de-servico', mensagem: 'mensagemOrdem' },
+}
+
+const ASSUNTOS: Record<TipoEnvio, string> = {
+  orcamentos: 'Orçamento',
+  vendas: 'Comprovante da compra',
+  'ordens-servico': 'Ordem de serviço',
 }
 
 /** Sem o cadastro, ou sem acesso a ele, o envio continua: é só digitar o e-mail. */
@@ -90,7 +97,7 @@ function Formulario({
     empresa: empresas.find((empresa) => empresa.id === empresaId)?.nome ?? '',
   }
   const [mensagem, setMensagem] = useState(() =>
-    String(configuracao[chave]).replace(/\{(\w+)\}/g, (texto, nome: string) => valores[nome] ?? texto),
+    preencher(String(configuracao[chave]), valores),
   )
   const [email, setEmail] = useState(cliente?.email ?? '')
   const [telefone, setTelefone] = useState(numeroWhatsApp(cliente))
@@ -156,10 +163,20 @@ function Formulario({
               dica={
                 emailConfigurado
                   ? 'O PDF vai anexado.'
-                  : 'O servidor de e-mail ainda não foi configurado (veja o README).'
+                  : 'Sem servidor de e-mail configurado: use o seu programa de e-mail e anexe o PDF baixado.'
               }
             />
           </div>
+          <Botao
+            variante="secundario"
+            disabled={!email.trim() || !mensagem.trim()}
+            onClick={() => {
+              pdf.save(nomeArquivo)
+              abrirNoEmail(email, `${ASSUNTOS[tipo]} ${formatarCodigo(id)}`, mensagem)
+            }}
+          >
+            <Mail aria-hidden className="size-4" /> Abrir no meu e-mail
+          </Botao>
           <Botao
             carregando={enviando}
             disabled={!emailConfigurado || !email.trim() || !mensagem.trim()}

@@ -1,4 +1,4 @@
-import { Ban, Barcode, HandCoins, History, QrCode, ReceiptText, Split, Tags } from 'lucide-react'
+import { Ban, Barcode, HandCoins, History, QrCode, ReceiptText, Send, Split, Tags } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { useAcesso } from '../../hooks/useAcesso'
@@ -38,6 +38,7 @@ import { gerarPdfDosBoletos } from '../cobranca/pdfBoletos'
 import { AlterarTipoModal } from '../plano/AlterarTipoModal'
 import { CobrancaStripeModal } from '../stripe/CobrancaStripeModal'
 import { BaixaModal } from './BaixaModal'
+import { Cobranca } from './Cobranca'
 import { HistoricoBaixasModal } from './HistoricoBaixasModal'
 
 const FILTROS = [
@@ -94,6 +95,7 @@ export function TelaDeBaixa({
   const rateia = lado === 'pagar' && pode('/centros-custo')
   const [aEmitir, setAEmitir] = useState<ContaNaTela>()
   const [aRatear, setARatear] = useState<ContaNaTela>()
+  const [aLembrar, setALembrar] = useState<ContaNaTela>()
   const pessoa = lado === 'receber' ? 'Cliente' : 'Fornecedor'
   const verbo = lado === 'receber' ? 'Receber' : 'Pagar'
 
@@ -211,6 +213,14 @@ export function TelaDeBaixa({
                 dica="Gerar boleto simulado"
                 alvo={alvo}
                 onClick={() => setAEmitir(conta)}
+              />
+            )}
+            {'clienteId' in conta && conta.saldo > 0 && (
+              <BotaoIcone
+                icone={Send}
+                dica="Mandar cobrança por e-mail ou WhatsApp"
+                alvo={alvo}
+                onClick={() => setALembrar(conta)}
               />
             )}
             {rateia && !conta.cancelada && (
@@ -341,6 +351,9 @@ export function TelaDeBaixa({
             gerarPdfDosBoletos(emitidos.filter((b) => ids.includes(b.id)))
           }}
         />
+      )}
+      {aLembrar && 'clienteId' in aLembrar && (
+        <Cobranca conta={aLembrar} clienteId={Number(aLembrar.clienteId)} aoFechar={() => setALembrar(undefined)} />
       )}
       {aRatear && (
         <RatearModal

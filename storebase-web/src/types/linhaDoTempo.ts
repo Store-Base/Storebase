@@ -14,6 +14,10 @@ export interface EventoVenda {
     | 'NOTA'
     | 'CANCELAMENTO'
     | 'PENDENTE'
+    | 'CADASTRO'
+    | 'ALTERACAO'
+    | 'EXCLUSAO'
+    | 'ENVIO'
   titulo: string
   detalhe: string | null
   funcionario: string | null

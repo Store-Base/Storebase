@@ -4,6 +4,8 @@ import { AlternarTema } from './AlternarTema'
 import { Ajuda } from './Ajuda'
 import { AvisoChat } from './AvisoChat'
 import { BuscaGeral } from './BuscaGeral'
+import { BotaoCalculadora } from './Calculadora'
+import { BotaoDividir } from './PainelDividido'
 import { Leitura } from './Leitura'
 import { AvisoLiberacoes } from './AvisoLiberacoes'
 import { Lembretes } from './Lembretes'
@@ -14,6 +16,7 @@ interface CabecalhoProps {
   titulo: string
   idMenu: string
   menuAberto: boolean
+  menuRecolhido: boolean
   aoAlternarMenu: () => void
   refBotaoMenu: Ref<HTMLButtonElement>
 }
@@ -22,6 +25,7 @@ export function Cabecalho({
   titulo,
   idMenu,
   menuAberto,
+  menuRecolhido,
   aoAlternarMenu,
   refBotaoMenu,
 }: CabecalhoProps) {
@@ -34,7 +38,7 @@ export function Cabecalho({
         aria-label="Menu"
         aria-expanded={menuAberto}
         aria-controls={idMenu}
-        className="rounded-md p-2 hover:bg-realce lg:hidden"
+        className={`rounded-md p-2 hover:bg-realce ${menuRecolhido ? '' : 'lg:hidden'}`}
       >
         <Menu aria-hidden className="size-5" />
       </button>
@@ -45,6 +49,8 @@ export function Cabecalho({
       <AvisoLiberacoes />
       <Lembretes />
       <BuscaGeral />
+      <BotaoCalculadora />
+      <BotaoDividir />
       <Ajuda titulo={titulo} />
       <Leitura />
       <AlternarTema />

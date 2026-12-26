@@ -3121,7 +3121,7 @@ class BancoRealTest {
 
     @Test
     @Order(107)
-    void usoDiarioDaVersao502() throws Exception {
+    void usoDiarioDaVersao501() throws Exception {
         empresa = null;
         token = JsonPath.read(entrar("dono", SENHA), "$.token");
 
