@@ -166,7 +166,7 @@ public class PrecoService {
         int semCusto = 0;
         for (Precos.ItemLucro item : pedido.itens() == null ? List.<Precos.ItemLucro>of() : pedido.itens()) {
             Produto produto = produtoService.buscarPorId(item.produtoId());
-            BigDecimal quantidade = BigDecimal.valueOf(item.quantidade());
+            BigDecimal quantidade = item.quantidade();
             BigDecimal preco = item.preco() == null ? produto.getPrecoVigente() : item.preco();
             BigDecimal desconto = item.desconto() == null ? BigDecimal.ZERO : item.desconto();
             BigDecimal valor = preco.subtract(desconto).multiply(quantidade);

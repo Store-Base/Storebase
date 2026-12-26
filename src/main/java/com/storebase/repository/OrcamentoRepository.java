@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.ItemOrcamento;
@@ -63,11 +64,11 @@ public class OrcamentoRepository {
         p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
         p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
-        p.setQuantidadeEstoque(rs.getInt("quantidade_estoque"));
+        p.setQuantidadeEstoque(Quantidade.ler(rs, "quantidade_estoque"));
         ItemOrcamento item = new ItemOrcamento(
                 rs.getInt("orcamento_id"),
                 p,
-                rs.getInt("quantidade"),
+                Quantidade.ler(rs, "quantidade"),
                 Dinheiro.ler(rs, "preco_unitario"));
         item.setDescontoUnitario(Dinheiro.ler(rs, "desconto_unitario"));
         return item;

@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.OrigemEstoque;
 import com.storebase.model.OrigemEstoque.Tipo;
 import com.storebase.model.Producao;
@@ -64,7 +65,7 @@ public class ProducaoService {
         if (repository.existeOutra(r.produtoId(), id)) {
             throw new IllegalArgumentException("O produto " + produto.getNome() + " já tem uma receita.");
         }
-        if (r.rendimento() == null || r.rendimento() <= 0) {
+        if (r.rendimento() == null || r.rendimento().signum() <= 0) {
             throw new IllegalArgumentException("Informe quantas unidades um lote rende.");
         }
         BigDecimal perda = r.perdaPercentual() == null ? BigDecimal.ZERO : r.perdaPercentual();
@@ -87,7 +88,7 @@ public class ProducaoService {
             if (!usados.add(item.produtoId())) {
                 throw new IllegalArgumentException(material.getNome() + " está duas vezes na receita.");
             }
-            if (item.quantidade() <= 0) {
+            if (item.quantidade() == null || item.quantidade().signum() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada matéria-prima deve ser maior que zero.");
             }
         }
@@ -126,34 +127,34 @@ public class ProducaoService {
         List<Producao.Necessidade> materiais = new ArrayList<>();
         BigDecimal custoMateriais = Dinheiro.ZERO;
         for (Producao.Ingrediente item : receita.itens()) {
-            int necessario = quantidade((long) item.quantidade() * lotes);
-            BigDecimal total = Dinheiro.arredondar(item.custo().multiply(BigDecimal.valueOf(necessario)));
+            BigDecimal necessario = quantidade(item.quantidade().multiply(BigDecimal.valueOf(lotes)));
+            BigDecimal total = Dinheiro.arredondar(item.custo().multiply(necessario));
             custoMateriais = custoMateriais.add(total);
-            int falta = Math.max(necessario - item.estoque(), 0);
+            BigDecimal falta = Quantidade.normalizar(necessario.subtract(item.estoque()).max(Quantidade.ZERO));
             materiais.add(new Producao.Necessidade(item.produtoId(), item.nome(), item.unidade(), necessario,
                     item.estoque(), falta, item.custo(), total,
-                    falta > 0 ? repository.ultimoFornecedor(item.produtoId()) : null));
+                    falta.signum() > 0 ? repository.ultimoFornecedor(item.produtoId()) : null));
         }
-        int prevista = previsto(receita, lotes);
+        BigDecimal prevista = previsto(receita, lotes);
         BigDecimal outros = receita.outrosCustos().multiply(BigDecimal.valueOf(lotes));
-        BigDecimal unitario = prevista > 0 ? Dinheiro.dividir(custoMateriais.add(outros), prevista) : Dinheiro.ZERO;
+        BigDecimal unitario = prevista.signum() > 0 ? Dinheiro.dividir(custoMateriais.add(outros), prevista) : Dinheiro.ZERO;
         Produto produto = produtoService.buscarPorId(receita.produtoId());
         return new Producao.Simulacao(materiais, prevista, custoMateriais, outros, unitario, produto.getCusto(),
                 produto.getPrecoVenda(), Precos.mantendoMargem(produto.getPrecoVenda(), produto.getCusto(), unitario));
     }
 
-    /** O rendimento dos lotes menos a perda, sem arredondar para cima. */
-    static int previsto(Producao.Receita receita, int lotes) {
-        return quantidade(BigDecimal.valueOf((long) receita.rendimento() * lotes)
+    /** O rendimento dos lotes menos a perda, sem arredondar para cima e com as casas do rendimento. */
+    static BigDecimal previsto(Producao.Receita receita, int lotes) {
+        return quantidade(receita.rendimento().multiply(BigDecimal.valueOf(lotes))
                 .multiply(BigDecimal.valueOf(100).subtract(receita.perdaPercentual()))
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN).longValue());
+                .divide(BigDecimal.valueOf(100), receita.rendimento().scale(), RoundingMode.DOWN));
     }
 
-    private static int quantidade(long valor) {
-        if (valor > 1_000_000_000L) {
+    private static BigDecimal quantidade(BigDecimal valor) {
+        if (valor.compareTo(Quantidade.de(999_999_999)) > 0) {
             throw new IllegalArgumentException("Quantidade grande demais. Diminua o número de lotes.");
         }
-        return (int) valor;
+        return Quantidade.normalizar(valor);
     }
 
     @Transactional
@@ -164,8 +165,8 @@ public class ProducaoService {
         Producao.Receita receita = buscar(pedido.receitaId());
         Producao.Simulacao simulacao = simular(receita.id(), pedido.lotes());
         Produto produto = semKit(receita.produtoId());
-        int quantidade = pedido.quantidade() == null ? simulacao.quantidadePrevista() : pedido.quantidade();
-        if (quantidade <= 0) {
+        BigDecimal quantidade = pedido.quantidade() == null ? simulacao.quantidadePrevista() : pedido.quantidade();
+        if (quantidade.signum() <= 0) {
             throw new IllegalArgumentException("Informe quantas unidades a produção rendeu.");
         }
         BigDecimal unitario = Dinheiro.dividir(simulacao.custoMateriais().add(simulacao.outrosCustos()), quantidade);
@@ -175,13 +176,13 @@ public class ProducaoService {
         List<Alteracao> detalhes = new ArrayList<>();
         for (Producao.Necessidade material : simulacao.materiais()) {
             semKit(material.produtoId());
-            if (produtoRepository.movimentarEstoque(material.produtoId(), -material.necessario(),
+            if (produtoRepository.movimentarEstoque(material.produtoId(), material.necessario().negate(),
                     new OrigemEstoque(Tipo.PRODUCAO, null, null, null, material.custo(), motivo)) == 0) {
                 throw new IllegalArgumentException("Falta " + material.nome() + ": são precisos "
-                        + material.necessario() + " e o estoque não cobre.");
+                        + Quantidade.formatar(material.necessario()) + " e o estoque não cobre.");
             }
             repository.inserirItem(id, material.produtoId(), material.necessario(), material.custo());
-            detalhes.add(new Alteracao(material.nome(), null, "saíram " + material.necessario()));
+            detalhes.add(new Alteracao(material.nome(), null, "saíram " + Quantidade.formatar(material.necessario())));
         }
         produtoRepository.movimentarEstoque(produto.getId(), quantidade,
                 new OrigemEstoque(Tipo.PRODUCAO, null, null, null, unitario, motivo));

@@ -55,13 +55,13 @@ class DevolucaoTest extends ApiTestBase {
         when(devolucaoRepository.buscarPorId(5)).thenReturn(Optional.of(
                 new Devolucao(5, 30, null, "Ana", "1", "Leo", dec("0"), dec("0"), dec("0"), null, List.of())));
         when(creditoRepository.somar(anyInt(), any(), anyBoolean())).thenReturn(1);
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
     }
 
     private static ItemVenda item(int id, String nome, double preco, int quantidade) {
-        Produto produto = new Produto(nome, "C-" + id, dec(preco), dec("0"), "Informática", 5);
+        Produto produto = new Produto(nome, "C-" + id, dec(preco), dec("0"), "Informática", java.math.BigDecimal.valueOf(5));
         produto.setId(id);
-        return new ItemVenda(produto, quantidade);
+        return new ItemVenda(produto, java.math.BigDecimal.valueOf(quantidade));
     }
 
     private ResultActions devolver(boolean credito, String itens) throws Exception {
@@ -80,16 +80,16 @@ class DevolucaoTest extends ApiTestBase {
 
         verify(devolucaoRepository).travarVenda(30);
         verify(devolucaoRepository).inserir(30, 7, 1, dec("89.99"), dec("0"), dec("0"), null);
-        verify(produtoRepository).movimentarEstoque(eq(1), eq(2), any());
-        verify(produtoRepository, never()).movimentarEstoque(eq(2), anyInt(), any()); // com defeito
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(2)), any());
+        verify(produtoRepository, never()).movimentarEstoque(eq(2), any(), any()); // com defeito
         verify(creditoRepository, never()).somar(anyInt(), any(), anyBoolean());
     }
 
     @Test
     void ultimaParteFechaOTotalDaVenda() throws Exception {
-        venda.getItens().get(0).setQuantidadeDevolvida(2);
+        venda.getItens().get(0).setQuantidadeDevolvida(java.math.BigDecimal.valueOf(2));
         venda.getItens().get(0).setValorDevolvido(dec("20"));
-        venda.getItens().get(1).setQuantidadeDevolvida(1);
+        venda.getItens().get(1).setQuantidadeDevolvida(java.math.BigDecimal.valueOf(1));
         venda.getItens().get(1).setValorDevolvido(dec("69.99"));
         when(devolucaoRepository.somarDinheiro(30)).thenReturn(dec("89.99"));
 
@@ -126,7 +126,7 @@ class DevolucaoTest extends ApiTestBase {
 
     @Test
     void recusaQuantidadeProdutoOuPerfilErrado() throws Exception {
-        venda.getItens().get(0).setQuantidadeDevolvida(2);
+        venda.getItens().get(0).setQuantidadeDevolvida(java.math.BigDecimal.valueOf(2));
         devolver(false, pedido(1, 2, true)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("Ainda podem ser devolvidos: 1")));
         devolver(false, pedido(9, 1, true)).andExpect(status().isBadRequest());
@@ -143,7 +143,7 @@ class DevolucaoTest extends ApiTestBase {
         venda.setFormaPagamento("PIX");
         venda.setCreditoUsado(dec("40"));
         venda.setValorDevolvido(dec("69.99"));
-        venda.getItens().get(1).setQuantidadeDevolvida(1);
+        venda.getItens().get(1).setQuantidadeDevolvida(java.math.BigDecimal.valueOf(1));
         when(relatorioRepository.listarVendasPorPeriodo(any(), any())).thenReturn(List.of(venda));
 
         mvc.perform(get("/relatorios/vendas?dataInicio=2026-12-01&dataFim=2026-12-31")

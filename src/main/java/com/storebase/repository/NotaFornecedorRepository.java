@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.NotaFornecedor.Devolucao;
 import com.storebase.model.NotaFornecedor.Entrega;
 import com.storebase.util.Dinheiro;
@@ -26,7 +27,7 @@ public class NotaFornecedorRepository {
     }
 
     /** Um item de uma entrada, com o custo por unidade do estoque. */
-    public record ItemComprado(int fornecedorId, int produtoId, String produto, LocalDate data, int quantidade,
+    public record ItemComprado(int fornecedorId, int produtoId, String produto, LocalDate data, BigDecimal quantidade,
                                BigDecimal valor) {
     }
 
@@ -63,7 +64,7 @@ public class NotaFornecedorRepository {
                         + "WHERE e.fornecedor_id IS NOT NULL AND e.data_entrada::date BETWEEN ? AND ? "
                         + "ORDER BY e.data_entrada, i.id",
                 (rs, rowNum) -> new ItemComprado(rs.getInt("fornecedor_id"), rs.getInt("produto_id"),
-                        rs.getString("nome"), rs.getDate("data").toLocalDate(), rs.getInt("quantidade"),
+                        rs.getString("nome"), rs.getDate("data").toLocalDate(), Quantidade.ler(rs, "quantidade"),
                         Dinheiro.ler(rs, "valor_total")), Date.valueOf(inicio), Date.valueOf(fim));
     }
 

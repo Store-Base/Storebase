@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Baixa;
 import com.storebase.model.ContaPagar;
 import com.storebase.model.DevolucaoFornecedor;
@@ -80,15 +81,16 @@ public class DevolucaoFornecedorService {
             ItemDisponivel atual = disponiveis.stream().filter(d -> d.itemEntradaId() == item.itemEntradaId())
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Este item não faz parte da entrada."));
-            int restante = atual.quantidade() - atual.quantidadeDevolvida();
-            if (item.quantidade() <= 0 || item.quantidade() > restante) {
+            BigDecimal restante = atual.quantidade().subtract(atual.quantidadeDevolvida());
+            if (item.quantidade() == null || item.quantidade().signum() <= 0
+                    || item.quantidade().compareTo(restante) > 0) {
                 throw new IllegalArgumentException("Quantidade inválida para " + atual.nome()
-                        + ". Ainda podem ser devolvidos: " + restante + ".");
+                        + ". Ainda podem ser devolvidos: " + Quantidade.formatar(restante) + ".");
             }
             // Parte do acumulado: devolver aos poucos soma o mesmo que devolver tudo de uma vez.
             BigDecimal ate = RateioVendaService.parte(atual.valorTotal(),
-                    BigDecimal.valueOf(atual.quantidadeDevolvida() + item.quantidade()),
-                    BigDecimal.valueOf(atual.quantidade()));
+                    atual.quantidadeDevolvida().add(item.quantidade()),
+                    atual.quantidade());
             escolhidos.add(atual);
             valores.add(Dinheiro.arredondar(ate.subtract(atual.valorDevolvido())));
         }
@@ -103,9 +105,9 @@ public class DevolucaoFornecedorService {
         abater(contas, abatido);
         for (int i = 0; i < escolhidos.size(); i++) {
             ItemDisponivel item = escolhidos.get(i);
-            int quantidade = pedido.itens().get(i).quantidade();
+            BigDecimal quantidade = pedido.itens().get(i).quantidade();
             repository.inserirItem(id, item.itemEntradaId(), item.produtoId(), quantidade, valores.get(i));
-            if (produtoRepository.movimentarEstoque(item.produtoId(), -quantidade,
+            if (produtoRepository.movimentarEstoque(item.produtoId(), quantidade.negate(),
                     OrigemEstoque.devolucaoAoFornecedor(pedido.entradaId(), motivo)) == 0) {
                 throw new IllegalArgumentException("Estoque insuficiente de " + item.nome() + " para devolver.");
             }

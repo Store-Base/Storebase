@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -9,8 +10,8 @@ public final class Producao {
 
     private Producao() {}
 
-    public record Ingrediente(int produtoId, String nome, String unidade, int quantidade, BigDecimal custo,
-                              int estoque) {
+    public record Ingrediente(int produtoId, String nome, String unidade, BigDecimal quantidade, BigDecimal custo,
+                              BigDecimal estoque) {
     }
 
     /**
@@ -18,18 +19,18 @@ public final class Producao {
      * @param perdaPercentual quanto do rendimento se perde
      * @param outrosCustos    gas, energia, mao de obra de um lote
      */
-    public record Receita(int id, int produtoId, String produto, int rendimento, BigDecimal perdaPercentual,
+    public record Receita(int id, int produtoId, String produto, BigDecimal rendimento, BigDecimal perdaPercentual,
                           BigDecimal outrosCustos, String observacao, List<Ingrediente> itens) {
     }
 
-    public record ReceitaEntrada(Integer produtoId, Integer rendimento, BigDecimal perdaPercentual,
+    public record ReceitaEntrada(Integer produtoId, @Qtd BigDecimal rendimento, BigDecimal perdaPercentual,
                                  BigDecimal outrosCustos, String observacao, List<ItemEntrada> itens) {
     }
 
-    public record ItemEntrada(int produtoId, int quantidade) {
+    public record ItemEntrada(int produtoId, @Qtd BigDecimal quantidade) {
     }
 
-    public record Necessidade(int produtoId, String nome, String unidade, int necessario, int estoque, int falta,
+    public record Necessidade(int produtoId, String nome, String unidade, BigDecimal necessario, BigDecimal estoque, BigDecimal falta,
                               BigDecimal custo, BigDecimal total, Integer fornecedorId) {
     }
 
@@ -38,7 +39,7 @@ public final class Producao {
      *
      * @param precoSugerido preco que mantem a margem atual com o custo novo; nulo sem margem para manter
      */
-    public record Simulacao(List<Necessidade> materiais, int quantidadePrevista, BigDecimal custoMateriais,
+    public record Simulacao(List<Necessidade> materiais, BigDecimal quantidadePrevista, BigDecimal custoMateriais,
                             BigDecimal outrosCustos, BigDecimal custoUnitario, BigDecimal custoAtual,
                             BigDecimal precoAtual, BigDecimal precoSugerido) {
     }
@@ -47,11 +48,11 @@ public final class Producao {
      * @param quantidade o que de fato rendeu; nulo usa o previsto
      * @param novoPreco  preco de venda a aplicar ao produto; nulo nao muda
      */
-    public record Pedido(Integer receitaId, int lotes, Integer quantidade, boolean atualizarCusto,
+    public record Pedido(Integer receitaId, int lotes, @Qtd BigDecimal quantidade, boolean atualizarCusto,
                          BigDecimal novoPreco) {
     }
 
-    public record Feita(int id, String produto, LocalDateTime data, int lotes, int quantidade,
+    public record Feita(int id, String produto, LocalDateTime data, int lotes, BigDecimal quantidade,
                         BigDecimal custoMateriais, BigDecimal outrosCustos, BigDecimal custoUnitario,
                         String funcionario) {
     }

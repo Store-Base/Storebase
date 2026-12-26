@@ -84,13 +84,13 @@ class VendaServiceTest {
 
         assertTrue(erroAoRegistrar(venda(50, 2)).contains("Estoque insuficiente"));
         verify(vendaRepository, never()).inserirPedido(any());
-        verify(produtoRepository, never()).movimentarEstoque(anyInt(), anyInt(), any());
+        verify(produtoRepository, never()).movimentarEstoque(anyInt(), any(), any());
     }
 
     @Test
     void estoqueLevadoPorOutraVendaAoMesmoTempoERecusado() {
         cadastrado(100, 5);
-        when(produtoRepository.movimentarEstoque(eq(1), eq(-2), any())).thenReturn(0);
+        when(produtoRepository.movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(-2)), any())).thenReturn(0);
 
         assertTrue(erroAoRegistrar(venda(50, 2)).contains("ao mesmo tempo"));
     }
@@ -106,7 +106,7 @@ class VendaServiceTest {
 
         assertEquals(dec("180"), venda.getValorTotal());
         assertEquals(dec("200"), venda.getItens().get(0).getSubtotal());
-        verify(produtoRepository).movimentarEstoque(eq(1), eq(-2), any());
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(-2)), any());
     }
 
     @Test
@@ -176,18 +176,18 @@ class VendaServiceTest {
     }
 
     private void baixaFunciona() {
-        when(produtoRepository.movimentarEstoque(eq(1), eq(-2), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(-2)), any())).thenReturn(1);
     }
 
     private Produto cadastrado(double preco, int estoque) {
         Produto produto = produto(preco);
-        produto.setQuantidadeEstoque(estoque);
+        produto.setQuantidadeEstoque(java.math.BigDecimal.valueOf(estoque));
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
         return produto;
     }
 
     private static Produto produto(double preco) {
-        Produto produto = new Produto("Mouse", "MS-001", dec(preco), dec("0"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec(preco), dec("0"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produto.setId(1);
         return produto;
     }
@@ -195,7 +195,7 @@ class VendaServiceTest {
     private static Venda venda(double precoEnviado, int quantidade) {
         Venda venda = new Venda();
         venda.setFormaPagamento("PIX");
-        venda.adicionarItem(new ItemVenda(produto(precoEnviado), quantidade));
+        venda.adicionarItem(new ItemVenda(produto(precoEnviado), java.math.BigDecimal.valueOf(quantidade)));
         return venda;
     }
 }

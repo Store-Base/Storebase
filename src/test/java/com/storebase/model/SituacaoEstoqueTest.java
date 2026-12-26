@@ -20,7 +20,7 @@ class SituacaoEstoqueTest {
             "0, 0, OK", "0, 1, CRITICO"
     })
     void situacaoSegueOMinimoDoProduto(int quantidade, int minimo, SituacaoEstoque esperada) {
-        assertEquals(esperada, SituacaoEstoque.de(quantidade, minimo));
+        assertEquals(esperada, SituacaoEstoque.de(java.math.BigDecimal.valueOf(quantidade), java.math.BigDecimal.valueOf(minimo)));
     }
 
     @Test

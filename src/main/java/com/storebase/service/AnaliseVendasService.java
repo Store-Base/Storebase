@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Analise;
 import com.storebase.model.Analise.Destaque;
 import com.storebase.model.Analise.Horario;
@@ -65,7 +66,7 @@ public class AnaliseVendasService {
                 continue;
             }
             RelatorioVendas.Linha linha = RelatorioVendasService.montarLinha(venda);
-            int quantidade = linha.quantidadeItens();
+            BigDecimal quantidade = linha.quantidadeItens();
             BigDecimal itens = Dinheiro.ZERO;
             BigDecimal rateado = Dinheiro.ZERO;
             if (filtro.forma() != null) {
@@ -77,22 +78,21 @@ public class AnaliseVendasService {
                 rateado = Dinheiro.somar(partes, Venda.Pagamento::valor);
             }
             if (filtro.produtoId() != null) {
-                quantidade = 0;
+                quantidade = Quantidade.ZERO;
                 List<BigDecimal> valores = rateioService.dividirDesconto(venda);
                 for (int i = 0; i < venda.getItens().size(); i++) {
                     ItemVenda item = venda.getItens().get(i);
                     if (item.getProduto().getId() != filtro.produtoId()) {
                         continue;
                     }
-                    int ficou = item.getQuantidade() - item.getQuantidadeDevolvida();
-                    quantidade += ficou;
+                    BigDecimal ficou = item.getQuantidade().subtract(item.getQuantidadeDevolvida());
+                    quantidade = quantidade.add(ficou);
                     itens = itens.add(Dinheiro.vezes(item.getPrecoUnitario(), ficou));
-                    if (ficou > 0) {
-                        rateado = rateado.add(RateioVendaService.parte(valores.get(i), BigDecimal.valueOf(ficou),
-                                BigDecimal.valueOf(item.getQuantidade())));
+                    if (ficou.signum() > 0) {
+                        rateado = rateado.add(RateioVendaService.parte(valores.get(i), ficou, item.getQuantidade()));
                     }
                 }
-                if (quantidade == 0) {
+                if (quantidade.signum() == 0) {
                     continue;
                 }
             }
@@ -136,7 +136,7 @@ public class AnaliseVendasService {
                 .listarProdutos(inicio.minusYears(1), ate.minusYears(1)).stream()
                 .collect(Collectors.toMap(ProdutoTotal::id, Function.identity()));
         return relatorioVendasService.listarProdutos(inicio, ate).stream().limit(DESTAQUES)
-                .map(p -> new Destaque(p.nome(), BigDecimal.valueOf(p.quantidade()), p.total(),
+                .map(p -> new Destaque(p.nome(), p.quantidade(), p.total(),
                         antes.containsKey(p.id()) ? antes.get(p.id()).total() : Dinheiro.ZERO))
                 .toList();
     }
@@ -162,8 +162,9 @@ public class AnaliseVendasService {
 
     private static Resumo resumo(List<Venda> vendas) {
         BigDecimal total = somar(vendas);
-        int unidades = vendas.stream().flatMap(v -> v.getItens().stream())
-                .mapToInt(i -> i.getQuantidade() - i.getQuantidadeDevolvida()).sum();
+        BigDecimal unidades = vendas.stream().flatMap(v -> v.getItens().stream())
+                .map(i -> i.getQuantidade().subtract(i.getQuantidadeDevolvida()))
+                .reduce(Quantidade.ZERO, BigDecimal::add);
         return new Analise.Resumo(total, vendas.size(),
                 vendas.isEmpty() ? Dinheiro.ZERO : Dinheiro.dividir(total, vendas.size()),
                 porCliente(vendas).size(), unidades);

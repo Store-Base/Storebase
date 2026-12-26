@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -17,7 +18,7 @@ public record SimulacaoEntrada(Integer clienteId, boolean entrega, BigDecimal de
      * @param descontoUnitario em reais, por unidade. Nulo e o mesmo que zero
      * @param cfop             nulo, assim como o CST, usa o sugerido pelo cadastro do produto
      */
-    public record Item(Integer produtoId, Integer quantidade, BigDecimal precoUnitario,
+    public record Item(Integer produtoId, @Qtd BigDecimal quantidade, BigDecimal precoUnitario,
                        BigDecimal descontoUnitario, String cfop, String cst) {
     }
 }

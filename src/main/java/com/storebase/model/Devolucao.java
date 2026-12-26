@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storebase.util.Dinheiro;
@@ -23,7 +24,7 @@ public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente,
         return Dinheiro.arredondar(valorDinheiro.add(valorCredito).add(valorAbatido));
     }
 
-    public record Item(int produtoId, String nome, String codigo, int quantidade, BigDecimal valor,
+    public record Item(int produtoId, String nome, String codigo, BigDecimal quantidade, BigDecimal valor,
                        boolean voltouEstoque) {
     }
 
@@ -38,8 +39,8 @@ public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente,
     }
 
     /** @param valorPago o que o cliente pagou pela quantidade vendida, com os descontos e os juros */
-    public record ItemDisponivel(int produtoId, String nome, String codigo, int quantidade,
-                                 int quantidadeDevolvida, BigDecimal valorPago, BigDecimal valorDevolvido) {
+    public record ItemDisponivel(int produtoId, String nome, String codigo, BigDecimal quantidade,
+                                 BigDecimal quantidadeDevolvida, BigDecimal valorPago, BigDecimal valorDevolvido) {
     }
 
     /**
@@ -57,6 +58,6 @@ public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente,
     }
 
     /** @param voltaEstoque falso quando o produto voltou com defeito e nao pode ser vendido */
-    public record ItemPedido(int produtoId, int quantidade, boolean voltaEstoque) {
+    public record ItemPedido(int produtoId, @Qtd BigDecimal quantidade, boolean voltaEstoque) {
     }
 }

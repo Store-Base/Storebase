@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Analise.ConsumoProduto;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,11 +53,11 @@ public class PrevisaoFaltaRepository {
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             Date inicio = rs.getDate("inicio");
             return new ConsumoProduto(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
-                    rs.getInt("quantidade_estoque"), rs.getInt("estoque_minimo"), Dinheiro.ler(rs, "custo"),
-                    rs.getInt("saidas"), rs.getInt("dias_com_saida"),
+                    Quantidade.ler(rs, "quantidade_estoque"), Quantidade.ler(rs, "estoque_minimo"), Dinheiro.ler(rs, "custo"),
+                    Quantidade.ler(rs, "saidas"), rs.getInt("dias_com_saida"),
                     inicio == null ? null : inicio.toLocalDate(), rs.getObject("fornecedor_id", Integer.class),
                     rs.getString("fornecedor"), rs.getObject("prazo_informado", Integer.class),
-                    rs.getObject("prazo_medido", Integer.class), rs.getInt("ja_pedido"));
+                    rs.getObject("prazo_medido", Integer.class), Quantidade.ler(rs, "ja_pedido"));
         }, Date.valueOf(desde));
     }
 

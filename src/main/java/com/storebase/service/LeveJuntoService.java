@@ -58,7 +58,7 @@ public class LeveJuntoService {
         return repository.sugerir(carrinho).stream()
                 .filter(sugestao -> usados.add(sugestao.produtoId()))
                 .filter(sugestao -> produtoRepository.buscarPorId(sugestao.produtoId())
-                        .filter(p -> p.isAtivo() && p.getQuantidadeEstoque() > 0).isPresent())
+                        .filter(p -> p.isAtivo() && p.getQuantidadeEstoque().signum() > 0).isPresent())
                 .limit(MAXIMO)
                 .toList();
     }

@@ -71,7 +71,7 @@ public final class MontadorNfce {
     }
 
     /** O item de uma venda como linha da nota. O ICMS vem dos tributos gravados, sobre o valor com os descontos. */
-    public static DadosNota.Linha linha(ItemVenda item, Produto produto, int quantidade, BigDecimal bruto,
+    public static DadosNota.Linha linha(ItemVenda item, Produto produto, BigDecimal quantidade, BigDecimal bruto,
                                         BigDecimal liquido, BigDecimal pago, String cfop, String cst,
                                         SimulacaoTributos.Item tributos) {
         ResultadoImposto t = tributos == null ? null : tributos.tributos();
@@ -192,8 +192,8 @@ public final class MontadorNfce {
             }
             String unidade = texto(produto.getUnidadeTributavel(), 6);
             unidade = unidade == null ? "UN" : unidade;
-            BigDecimal unitario = bruto.divide(BigDecimal.valueOf(item.quantidade()), 2, RoundingMode.HALF_UP);
-            String quantidade = item.quantidade() + ".0000";
+            BigDecimal unitario = bruto.divide(item.quantidade(), 2, RoundingMode.HALF_UP);
+            String quantidade = item.quantidade().setScale(4).toPlainString();
             no(prod, "cProd", texto(produto.getCodigo(), 60));
             no(prod, "cEAN", gtin);
             // So a NFC-e troca o nome do primeiro item; na NF-e quem muda e o nome do destinatario.

@@ -34,10 +34,10 @@ class VendaPagamentoTest extends ApiTestBase {
 
     @BeforeEach
     void produtoDeCemReais() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), "Periféricos", 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), "Periféricos", java.math.BigDecimal.valueOf(5));
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
     }
 
     /** Dois produtos de R$ 100, venda avulsa. */

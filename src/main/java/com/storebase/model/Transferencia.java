@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -11,7 +13,7 @@ import java.util.List;
 public record Transferencia(int id, LocalDateTime data, boolean enviada, String outraEmpresa, String funcionario,
                             String observacao, List<Item> itens) {
 
-    public record Item(int produtoId, String produto, String codigo, int quantidade) {
+    public record Item(int produtoId, String produto, String codigo, BigDecimal quantidade) {
     }
 
     public record Pedido(Integer destinoId, String observacao, List<ItemPedido> itens) {
@@ -21,7 +23,7 @@ public record Transferencia(int id, LocalDateTime data, boolean enviada, String 
      * @param destinoProdutoId o produto da empresa de destino; nulo, o de mesmo codigo de barras
      * @param cadastrar        sem produto correspondente, cadastrar uma copia na empresa de destino
      */
-    public record ItemPedido(Integer produtoId, Integer quantidade, Integer destinoProdutoId, boolean cadastrar) {
+    public record ItemPedido(Integer produtoId, @Qtd BigDecimal quantidade, Integer destinoProdutoId, boolean cadastrar) {
     }
 
     /** Um produto da empresa de destino. */
@@ -29,6 +31,6 @@ public record Transferencia(int id, LocalDateTime data, boolean enviada, String 
     }
 
     /** @param destino nulo quando a outra empresa nao tem produto com o mesmo codigo de barras */
-    public record Correspondencia(int disponivel, Produto destino) {
+    public record Correspondencia(BigDecimal disponivel, Produto destino) {
     }
 }

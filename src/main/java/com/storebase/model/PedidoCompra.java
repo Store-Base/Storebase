@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,17 +13,17 @@ public record PedidoCompra(int id, int fornecedorId, String fornecedor, String d
 
     public enum Status { ABERTO, RECEBIDO, CANCELADO }
 
-    public record Item(int produtoId, String nome, String codigo, int quantidade, BigDecimal custoUnitario,
+    public record Item(int produtoId, String nome, String codigo, BigDecimal quantidade, BigDecimal custoUnitario,
                        String unidade, BigDecimal fator) {
     }
 
     public record Entrada(Integer fornecedorId, LocalDate previsao, String observacao, List<ItemEntrada> itens) {
     }
 
-    public record ItemEntrada(int produtoId, int quantidade, BigDecimal custoUnitario, String unidade,
+    public record ItemEntrada(int produtoId, @Qtd BigDecimal quantidade, BigDecimal custoUnitario, String unidade,
                               BigDecimal fator) {
 
-        public ItemEntrada(int produtoId, int quantidade, BigDecimal custoUnitario) {
+        public ItemEntrada(int produtoId, BigDecimal quantidade, BigDecimal custoUnitario) {
             this(produtoId, quantidade, custoUnitario, null, null);
         }
     }
@@ -33,7 +34,7 @@ public record PedidoCompra(int id, int fornecedorId, String fornecedor, String d
      * @param fornecedorId   de quem veio ou a quem foi pedido por ultimo, ou nulo
      * @param jaPedido       unidades em pedidos de compra em aberto
      */
-    public record Sugestao(int produtoId, String nome, String codigo, int quantidade, int estoqueMinimo,
-                           SituacaoEstoque situacao, BigDecimal custo, Integer fornecedorId, int jaPedido) {
+    public record Sugestao(int produtoId, String nome, String codigo, BigDecimal quantidade, BigDecimal estoqueMinimo,
+                           SituacaoEstoque situacao, BigDecimal custo, Integer fornecedorId, BigDecimal jaPedido) {
     }
 }

@@ -24,14 +24,14 @@ public final class Paineis {
     }
 
     /** @param rotulo o motivo, o produto ou o fornecedor, conforme o agrupamento */
-    public record LinhaDevolucao(String rotulo, int devolucoes, int quantidade, BigDecimal valor) {
+    public record LinhaDevolucao(String rotulo, int devolucoes, BigDecimal quantidade, BigDecimal valor) {
     }
 
     public record RelatorioDevolucoes(List<LinhaDevolucao> porMotivo, List<LinhaDevolucao> porProduto,
                                       List<LinhaDevolucao> porFornecedor) {
     }
 
-    public record Item(String nome, int quantidade, BigDecimal total) {
+    public record Item(String nome, BigDecimal quantidade, BigDecimal total) {
     }
 
     /**

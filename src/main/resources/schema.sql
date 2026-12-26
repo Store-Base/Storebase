@@ -2583,3 +2583,67 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_motivo_devolucao ON motivo_devolucao (LOWER
 INSERT INTO motivo_devolucao (nome) SELECT v.nome FROM (VALUES ('Defeito'), ('Arrependimento'), ('Produto errado'),
     ('Tamanho ou modelo'), ('Avariado no transporte')) v(nome) WHERE NOT EXISTS (SELECT 1 FROM motivo_devolucao);
 ALTER TABLE devolucao ADD COLUMN IF NOT EXISTS motivo_id INT REFERENCES motivo_devolucao(id);
+
+-- M180 feature/quantidade-quebrada: a quantidade pode ter fracao (1,5 kg), com ate 3 casas. So muda a coluna que ainda
+-- e inteira, e o que ja esta gravado continua igual.
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS casas_quantidade SMALLINT NOT NULL DEFAULT 0
+    CHECK (casas_quantidade BETWEEN 0 AND 3);
+DO '
+DECLARE c record;
+BEGIN
+    FOR c IN SELECT table_name, column_name FROM information_schema.columns
+            WHERE table_schema = current_schema() AND data_type = ''integer'' AND (table_name, column_name) IN (
+                (''produto'', ''quantidade_estoque''), (''produto'', ''estoque_minimo''),
+                (''item_pedido'', ''quantidade''), (''item_pedido'', ''quantidade_devolvida''),
+                (''item_orcamento'', ''quantidade''), (''item_devolucao'', ''quantidade''),
+                (''item_entrada_nota'', ''quantidade''), (''movimentacao_estoque'', ''quantidade''),
+                (''movimentacao_estoque'', ''saldo''), (''item_pedido_compra'', ''quantidade''),
+                (''estoque_loja'', ''quantidade''), (''item_transferencia'', ''quantidade''),
+                (''componente_kit'', ''quantidade''), (''item_pedido_componente'', ''quantidade''),
+                (''item_inventario'', ''contado''), (''item_inventario'', ''sistema''),
+                (''item_ordem_servico'', ''quantidade''), (''estoque_minimo_loja'', ''minimo''),
+                (''venda_espera'', ''unidades''), (''item_transferencia_empresa'', ''quantidade''),
+                (''item_devolucao_fornecedor'', ''quantidade''), (''receita'', ''rendimento''),
+                (''receita_item'', ''quantidade''), (''producao'', ''quantidade''), (''producao_item'', ''quantidade''),
+                (''item_nota_manual'', ''quantidade''), (''item_orcamento_versao'', ''quantidade''),
+                (''item_venda_repetida'', ''quantidade''), (''item_retirada'', ''quantidade'')) LOOP
+        EXECUTE format(''ALTER TABLE %I ALTER COLUMN %I TYPE NUMERIC(14,3)'', c.table_name, c.column_name);
+    END LOOP;
+END';
+
+-- M181 feature/quantidade-quebrada: o que se digita respeita as casas do produto. A trava fica no banco para valer em
+-- toda tela e na API. O argumento e o nome da coluna da quantidade.
+CREATE OR REPLACE FUNCTION conferir_fracao() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS '
+DECLARE
+    quantidade numeric := (to_jsonb(NEW) ->> TG_ARGV[0])::numeric;
+    casas int;
+    produto_nome text;
+BEGIN
+    IF TG_OP = ''UPDATE'' AND quantidade IS NOT DISTINCT FROM (to_jsonb(OLD) ->> TG_ARGV[0])::numeric THEN
+        RETURN NEW;
+    END IF;
+    SELECT p.casas_quantidade, p.nome INTO casas, produto_nome FROM produto p
+        WHERE p.id = (to_jsonb(NEW) ->> ''produto_id'')::int;
+    IF quantidade <> round(quantidade, casas) THEN
+        RAISE EXCEPTION USING ERRCODE = ''SB002'', MESSAGE = produto_nome || CASE WHEN casas = 0
+            THEN '' só aceita quantidade inteira.''
+            ELSE '' aceita no máximo '' || casas || '' casas decimais na quantidade.'' END;
+    END IF;
+    RETURN NEW;
+END';
+DO '
+DECLARE t record;
+BEGIN
+    FOR t IN SELECT * FROM (VALUES (''item_pedido'', ''quantidade''), (''item_orcamento'', ''quantidade''),
+            (''item_devolucao'', ''quantidade''), (''item_entrada_nota'', ''quantidade''),
+            (''item_pedido_compra'', ''quantidade''), (''item_transferencia_empresa'', ''quantidade''),
+            (''componente_kit'', ''quantidade''), (''item_inventario'', ''contado''),
+            (''item_ordem_servico'', ''quantidade''), (''item_devolucao_fornecedor'', ''quantidade''),
+            (''receita_item'', ''quantidade''), (''producao_item'', ''quantidade''),
+            (''item_nota_manual'', ''quantidade''), (''item_venda_repetida'', ''quantidade''),
+            (''item_retirada'', ''quantidade'')) AS v(tabela, coluna) LOOP
+        EXECUTE format(''DROP TRIGGER IF EXISTS fracao_%s ON %I'', t.tabela, t.tabela);
+        EXECUTE format(''CREATE TRIGGER fracao_%s BEFORE INSERT OR UPDATE ON %I FOR EACH ROW ''
+            || ''EXECUTE FUNCTION conferir_fracao(%L)'', t.tabela, t.tabela, t.coluna);
+    END LOOP;
+END';

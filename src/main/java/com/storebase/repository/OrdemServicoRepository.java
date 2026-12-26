@@ -2,6 +2,7 @@ package com.storebase.repository;
 
 import com.storebase.model.OrdemServico;
 import com.storebase.util.Dinheiro;
+import com.storebase.util.Quantidade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -81,7 +82,7 @@ public class OrdemServicoRepository {
         return jdbcTemplate.query("SELECT i.*, p.nome, p.codigo FROM item_ordem_servico i "
                         + "JOIN produto p ON p.id = i.produto_id " + filtro + " ORDER BY p.nome",
                 (rs, rowNum) -> new Linha(rs.getInt("ordem_id"), new OrdemServico.Peca(rs.getInt("produto_id"),
-                        rs.getString("nome"), rs.getString("codigo"), rs.getInt("quantidade"),
+                        rs.getString("nome"), rs.getString("codigo"), Quantidade.ler(rs, "quantidade"),
                         Dinheiro.ler(rs, "preco_unitario"))), parametros);
     }
 
@@ -154,7 +155,7 @@ public class OrdemServicoRepository {
         jdbcTemplate.update("DELETE FROM item_ordem_servico WHERE ordem_id = ?", ordemId);
     }
 
-    public void inserirPeca(int ordemId, int produtoId, int quantidade, BigDecimal preco) {
+    public void inserirPeca(int ordemId, int produtoId, BigDecimal quantidade, BigDecimal preco) {
         jdbcTemplate.update("INSERT INTO item_ordem_servico (ordem_id, produto_id, quantidade, preco_unitario) "
                 + "VALUES (?, ?, ?, ?)", ordemId, produtoId, quantidade, preco);
     }

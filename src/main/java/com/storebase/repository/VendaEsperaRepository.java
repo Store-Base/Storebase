@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.VendaEspera;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,7 @@ public class VendaEsperaRepository {
 
     private final RowMapper<VendaEspera> mapper = (rs, rowNum) -> new VendaEspera(rs.getInt("id"),
             rs.getString("identificacao"), rs.getObject("cliente_id", Integer.class), rs.getString("cliente"),
-            rs.getString("funcionario"), rs.getInt("unidades"),
+            rs.getString("funcionario"), Quantidade.ler(rs, "unidades"),
             Dinheiro.ler(rs, "valor_itens"), rs.getObject("criada_em", LocalDateTime.class),
             rs.getObject("atualizada_em", LocalDateTime.class),
             objectMapper.readValue(rs.getString("conteudo"), VendaEspera.Conteudo.class));
@@ -44,7 +45,7 @@ public class VendaEsperaRepository {
     }
 
     /** @return o id criado */
-    public int inserir(Integer clienteId, String identificacao, int unidades, BigDecimal valorItens,
+    public int inserir(Integer clienteId, String identificacao, BigDecimal unidades, BigDecimal valorItens,
                        VendaEspera.Conteudo conteudo, int funcionarioId) {
         return jdbcTemplate.queryForObject("INSERT INTO venda_espera (cliente_id, usuario_id, "
                 + "identificacao, unidades, valor_itens, conteudo) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
@@ -53,7 +54,7 @@ public class VendaEsperaRepository {
     }
 
     /** Zero se ela ja foi finalizada ou descartada. */
-    public int atualizar(int id, Integer clienteId, String identificacao, int unidades, BigDecimal valorItens,
+    public int atualizar(int id, Integer clienteId, String identificacao, BigDecimal unidades, BigDecimal valorItens,
                          VendaEspera.Conteudo conteudo, int funcionarioId) {
         return jdbcTemplate.update("UPDATE venda_espera SET cliente_id = ?, usuario_id = ?, identificacao = ?, "
                 + "unidades = ?, valor_itens = ?, conteudo = ?, atualizada_em = CURRENT_TIMESTAMP "

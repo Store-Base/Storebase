@@ -25,7 +25,7 @@ public record RelatorioVendas(int quantidadeTotal, BigDecimal totalGeral, Map<St
                               BigDecimal subtotal, BigDecimal desconto, BigDecimal impostos, BigDecimal juros, BigDecimal diferenca,
                               BigDecimal devolvido,
                               BigDecimal ticketMedio,
-                              int itensVendidos, int clientesAtendidos, List<Dia> porDia,
+                              BigDecimal itensVendidos, int clientesAtendidos, List<Dia> porDia,
                               List<Grupo> pagamentos, List<Grupo> vendedores, List<ClienteTotal> clientes,
                               List<ProdutoTotal> produtos, List<Linha> vendas) {
 
@@ -41,7 +41,7 @@ public record RelatorioVendas(int quantidadeTotal, BigDecimal totalGeral, Map<St
     }
 
     /** @param total com o desconto do item ou a parte dele no desconto da venda; sem os impostos, os juros e o devolvido */
-    public record ProdutoTotal(int id, String nome, String codigo, String categoria, int quantidade, BigDecimal total) {
+    public record ProdutoTotal(int id, String nome, String codigo, String categoria, BigDecimal quantidade, BigDecimal total) {
     }
 
     /**
@@ -50,13 +50,13 @@ public record RelatorioVendas(int quantidadeTotal, BigDecimal totalGeral, Map<St
      * @param total         ja sem o devolvido, como quantidadeItens
      */
     public record Linha(int id, LocalDate data, String cliente, String documento, String vendedor,
-                        String formaPagamento, int parcelas, int quantidadeItens, BigDecimal subtotal,
+                        String formaPagamento, int parcelas, BigDecimal quantidadeItens, BigDecimal subtotal,
                         BigDecimal desconto, BigDecimal impostos, BigDecimal juros, BigDecimal diferenca, BigDecimal total,
                         BigDecimal creditoUsado, BigDecimal devolvido, List<Item> itens) {
     }
 
     /** @param total com o desconto do item, mas sem dividir o desconto dado no total da venda */
-    public record Item(String nome, String codigo, int quantidade, int quantidadeDevolvida, BigDecimal precoUnitario,
+    public record Item(String nome, String codigo, BigDecimal quantidade, BigDecimal quantidadeDevolvida, BigDecimal precoUnitario,
                        BigDecimal descontoUnitario, BigDecimal total) {
     }
 }

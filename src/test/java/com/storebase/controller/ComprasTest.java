@@ -36,10 +36,10 @@ class ComprasTest extends ApiTestBase {
 
     @BeforeEach
     void cadastros() {
-        Produto mouse = new Produto("Mouse", "MS-001", dec("100"), dec("45"), "Periféricos", 1);
+        Produto mouse = new Produto("Mouse", "MS-001", dec("100"), dec("45"), "Periféricos", BigDecimal.valueOf(1));
         mouse.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(mouse));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
         when(fornecedorRepository.buscarPorId(7)).thenReturn(Optional.of(ATIVO));
         when(pedidoCompraRepository.inserir(anyInt(), any(), any(), anyInt())).thenReturn(5);
     }
@@ -89,7 +89,7 @@ class ComprasTest extends ApiTestBase {
         verify(pedidoCompraRepository, never()).inserir(anyInt(), any(), any(), anyInt());
         enviar("/pedidos-compra", "{\"fornecedorId\":7,\"itens\":[" + item + "]}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(5));
-        verify(pedidoCompraRepository).inserirItem(5, new PedidoCompra.ItemEntrada(1, 3, dec("40.00")));
+        verify(pedidoCompraRepository).inserirItem(5, new PedidoCompra.ItemEntrada(1, BigDecimal.valueOf(3), dec("40.00")));
     }
 
     @Test

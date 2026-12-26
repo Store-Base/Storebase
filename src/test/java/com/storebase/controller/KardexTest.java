@@ -35,18 +35,19 @@ class KardexTest extends ApiTestBase {
 
     @BeforeEach
     void produtoCadastrado() {
-        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 8);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, java.math.BigDecimal.valueOf(8));
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
     }
 
     private static Movimento movimento(Tipo tipo, int quantidade, int saldo) {
-        return new Movimento(saldo, LocalDateTime.of(2026, 12, 5, 10, 0), tipo, quantidade, saldo, dec("55"), null, null,
+        return new Movimento(saldo, LocalDateTime.of(2026, 12, 5, 10, 0), tipo, java.math.BigDecimal.valueOf(quantidade), java.math.BigDecimal.valueOf(saldo), dec("55"), null, null,
                 null, null, "Leo", null);
     }
 
     @Test
     void saldoInicialDoHistoricoNaoContaComoEntrada() throws Exception {
+        when(movimentacaoEstoqueRepository.buscarSaldoAntes(1, INICIO)).thenReturn(java.math.BigDecimal.ZERO);
         when(movimentacaoEstoqueRepository.listar(1, INICIO, LocalDate.of(2026, 12, 31))).thenReturn(List.of(
                 movimento(Tipo.INICIAL, 10, 10), movimento(Tipo.VENDA, -3, 7), movimento(Tipo.ENTRADA, 5, 12)));
 
@@ -61,7 +62,7 @@ class KardexTest extends ApiTestBase {
 
     @Test
     void periodoSemMovimentoMantemOSaldoAnterior() throws Exception {
-        when(movimentacaoEstoqueRepository.buscarSaldoAntes(1, INICIO)).thenReturn(8);
+        when(movimentacaoEstoqueRepository.buscarSaldoAntes(1, INICIO)).thenReturn(java.math.BigDecimal.valueOf(8));
 
         mvc.perform(get("/relatorios/kardex?produtoId=1&" + PERIODO).header(AUTHORIZATION, token("ADMINISTRADOR")))
                 .andExpect(jsonPath("$.saldoInicial").value(8))
@@ -86,22 +87,22 @@ class KardexTest extends ApiTestBase {
 
     @Test
     void ajusteGravaADiferencaParaOEstoqueDoMomento() throws Exception {
-        when(produtoRepository.travarEstoque(1)).thenReturn(6); // vendeu 2 depois de abrir a tela
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.travarEstoque(1)).thenReturn(java.math.BigDecimal.valueOf(6)); // vendeu 2 depois de abrir a tela
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
 
         ajustar("{\"produtoId\":1,\"quantidade\":10,\"motivo\":\" contagem \"}").andExpect(status().isOk());
 
-        verify(produtoRepository).movimentarEstoque(1, 4, OrigemEstoque.de(Tipo.AJUSTE, "contagem"));
+        verify(produtoRepository).movimentarEstoque(1, java.math.BigDecimal.valueOf(4), OrigemEstoque.de(Tipo.AJUSTE, "contagem"));
     }
 
     @Test
     void ajusteSemMotivoOuNegativoERecusadoEIgualNaoGravaNada() throws Exception {
-        when(produtoRepository.travarEstoque(1)).thenReturn(8);
+        when(produtoRepository.travarEstoque(1)).thenReturn(java.math.BigDecimal.valueOf(8));
 
         ajustar("{\"produtoId\":1,\"quantidade\":10}").andExpect(status().isBadRequest());
         ajustar("{\"produtoId\":1,\"quantidade\":-1,\"motivo\":\"x\"}").andExpect(status().isBadRequest());
         ajustar("{\"produtoId\":1,\"quantidade\":8,\"motivo\":\"x\"}").andExpect(status().isOk());
 
-        verify(produtoRepository, never()).movimentarEstoque(anyInt(), anyInt(), any());
+        verify(produtoRepository, never()).movimentarEstoque(anyInt(), any(), any());
     }
 }

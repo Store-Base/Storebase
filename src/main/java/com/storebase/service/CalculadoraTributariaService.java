@@ -31,7 +31,7 @@ public class CalculadoraTributariaService {
         BigDecimal aliqIs = item.incideImpostoSeletivo() ? regra.aliqIs() : BigDecimal.ZERO;
         BigDecimal is = item.incideImpostoSeletivo()
                 ? dinheiro(valor.multiply(aliqIs).movePointLeft(2)
-                        .add(regra.valorIsUnitario().multiply(BigDecimal.valueOf(item.quantidade()))))
+                        .add(regra.valorIsUnitario().multiply(item.quantidade())))
                 : dinheiro(BigDecimal.ZERO);
         // O IS entra na base do IBS e da CBS (L08). ICMS, IPI e os proprios IBS e CBS ficam fora.
         BigDecimal base = dinheiro(valor.add(is));

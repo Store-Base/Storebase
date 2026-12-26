@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Agenda;
 import com.storebase.model.Automacao.Acao;
 import com.storebase.model.Automacao.Achado;
@@ -176,7 +177,8 @@ public class AutomacaoService {
     }
 
     private static String descrever(Produto p) {
-        return p.getNome() + ": " + p.getQuantidadeEstoque() + " em estoque, mínimo de " + p.getEstoqueMinimo();
+        return p.getNome() + ": " + Quantidade.formatar(p.getQuantidadeEstoque()) + " em estoque, mínimo de "
+                + Quantidade.formatar(p.getEstoqueMinimo());
     }
 
     /** Todas as regras ligadas da empresa atual. A falha de uma nao segura as outras. */
@@ -229,7 +231,7 @@ public class AutomacaoService {
         Map<Integer, List<Achado>> porFornecedor = new LinkedHashMap<>();
         for (Achado achado : novos) {
             PedidoCompra.Sugestao s = sugestoes.get(achado.id());
-            if (s == null || s.estoqueMinimo() - s.quantidade() - s.jaPedido() <= 0) {
+            if (s == null || s.estoqueMinimo().subtract(s.quantidade()).subtract(s.jaPedido()).signum() <= 0) {
                 repository.registrar(r.id(), achado.chave(), achado.descricao(),
                         "Nada a pedir: já há pedido em aberto que cobre.", true);
             } else if (s.fornecedorId() == null) {
@@ -244,7 +246,7 @@ public class AutomacaoService {
                 new TransactionTemplate(transacoes.getObject()).executeWithoutResult(status -> {
                     List<PedidoCompra.ItemEntrada> itens = achados.stream().map(a -> sugestoes.get(a.id()))
                             .map(s -> new PedidoCompra.ItemEntrada(s.produtoId(),
-                                    s.estoqueMinimo() - s.quantidade() - s.jaPedido(), s.custo())).toList();
+                                    s.estoqueMinimo().subtract(s.quantidade()).subtract(s.jaPedido()), s.custo())).toList();
                     int id = pedidos.registrar(new PedidoCompra.Entrada(fornecedor, null,
                             "Preparado pela automação " + r.nome() + ". Confira antes de enviar.", itens),
                             r.criadaPor());

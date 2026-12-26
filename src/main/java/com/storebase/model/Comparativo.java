@@ -11,7 +11,7 @@ public record Comparativo(List<Linha> linhas) {
      * @param valorEstoque pelo custo
      */
     public record Linha(int empresaId, String empresa, int vendas,
-                        BigDecimal faturamento, BigDecimal desconto, BigDecimal devolvido, int itens, int estoque,
+                        BigDecimal faturamento, BigDecimal desconto, BigDecimal devolvido, BigDecimal itens, BigDecimal estoque,
                         BigDecimal valorEstoque, int abaixoDoMinimo) {
     }
 }

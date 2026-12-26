@@ -47,7 +47,7 @@ public class CurvaAbcService {
             BigDecimal custo = custos.get(produto.id());
             if (custo != null) {
                 lucros.put(produto.id(), Dinheiro.arredondar(
-                        produto.total().subtract(custo.multiply(BigDecimal.valueOf(produto.quantidade())))));
+                        produto.total().subtract(custo.multiply(produto.quantidade()))));
             }
         }
         Map<Integer, Classe> porLucro = classificarPorLucro(lucros);

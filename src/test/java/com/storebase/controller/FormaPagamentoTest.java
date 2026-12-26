@@ -40,10 +40,10 @@ class FormaPagamentoTest extends ApiTestBase {
     }
 
     private ResultActions vender(String forma, int parcelas) throws Exception {
-        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, 5);
+        Produto produto = new Produto("Mouse", "MS-001", dec("100"), dec("55"), null, java.math.BigDecimal.valueOf(5));
         produto.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(produto));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
         return mvc.perform(post("/vendas").header(AUTHORIZATION, token("VENDEDOR"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"funcionarioId\":1,\"formaPagamento\":\"" + forma + "\",\"parcelas\":" + parcelas

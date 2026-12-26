@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
+import java.math.BigDecimal;
 import com.storebase.model.Localizacao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,11 +30,11 @@ public class InventarioRepository {
     }
 
     /** @param sistema o estoque que havia quando o produto foi contado */
-    public record Item(int produtoId, String nome, String codigo, int contado, int sistema,
+    public record Item(int produtoId, String nome, String codigo, BigDecimal contado, BigDecimal sistema,
                        Localizacao local) {
     }
 
-    public record Faltante(int produtoId, String nome, String codigo, int sistema, Localizacao local) {
+    public record Faltante(int produtoId, String nome, String codigo, BigDecimal sistema, Localizacao local) {
     }
 
     /**
@@ -84,7 +86,7 @@ public class InventarioRepository {
                 + "FROM item_inventario x JOIN produto p ON p.id = x.produto_id WHERE x.inventario_id = ? ORDER BY "
                 + ordemDoLugar("p") + ", p.nome, p.id",
                 (rs, rowNum) -> new Item(rs.getInt("produto_id"), rs.getString("nome"), rs.getString("codigo"),
-                        rs.getInt("contado"), rs.getInt("sistema"), local(rs)), id);
+                        Quantidade.ler(rs, "contado"), Quantidade.ler(rs, "sistema"), local(rs)), id);
     }
 
     /** Produtos com estoque que ainda nao foram contados. */
@@ -97,11 +99,11 @@ public class InventarioRepository {
                         + "AND NOT EXISTS (SELECT 1 FROM item_inventario x WHERE x.inventario_id = ? "
                         + "AND x.produto_id = p.id) ORDER BY " + ordemDoLugar("p") + ", p.nome, p.id",
                 (rs, rowNum) -> new Faltante(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
-                        rs.getInt("estoque_disponivel"), local(rs)), categoria, categoria, id);
+                        Quantidade.ler(rs, "estoque_disponivel"), local(rs)), categoria, categoria, id);
     }
 
     /** @param somar verdadeiro na leitura do leitor; falso quando a pessoa digita o total contado */
-    public void contar(int id, int produtoId, int quantidade, boolean somar, int sistema) {
+    public void contar(int id, int produtoId, BigDecimal quantidade, boolean somar, BigDecimal sistema) {
         jdbcTemplate.update("INSERT INTO item_inventario AS x (inventario_id, produto_id, contado, sistema) "
                 + "VALUES (?, ?, ?, ?) ON CONFLICT (inventario_id, produto_id) DO UPDATE SET contado = "
                 + (somar ? "x.contado + " : "") + "excluded.contado, sistema = excluded.sistema",

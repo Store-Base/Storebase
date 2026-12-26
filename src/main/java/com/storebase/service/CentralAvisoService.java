@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Agenda;
 import com.storebase.model.Atendimento;
 import com.storebase.model.Backup;
@@ -149,7 +150,8 @@ public class CentralAvisoService {
         substituir(Tipo.ESTOQUE, produtos.listarEstoqueBaixo(null).stream().limit(200)
                 .map(p -> new Novo(Tipo.ESTOQUE, p.getId() + ":" + p.getSituacaoEstoque(), (p.getSituacaoEstoque()
                         == SituacaoEstoque.CRITICO ? "Estoque crítico: " : "Estoque baixo: ") + p.getNome(),
-                        p.getQuantidadeEstoque() + " em estoque, mínimo de " + p.getEstoqueMinimo())).toList());
+                        Quantidade.formatar(p.getQuantidadeEstoque()) + " em estoque, mínimo de "
+                                + Quantidade.formatar(p.getEstoqueMinimo()))).toList());
         substituir(Tipo.VENDA_REPETIDA, repetidas.avisos(hoje));
         substituir(Tipo.CONSUMO, negocio.avisosDeConsumo());
         substituir(Tipo.DATA_COMERCIAL, negocio.avisosDeDatas(hoje));

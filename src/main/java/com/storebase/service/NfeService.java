@@ -330,8 +330,8 @@ public class NfeService {
         for (Devolucao.Item devolvido : devolucao.itens()) {
             int i = indice(venda, devolvido.produtoId());
             ItemVenda item = venda.getItens().get(i);
-            BigDecimal quantidade = BigDecimal.valueOf(devolvido.quantidade());
-            BigDecimal total = BigDecimal.valueOf(item.getQuantidade());
+            BigDecimal quantidade = devolvido.quantidade();
+            BigDecimal total = item.getQuantidade();
             BigDecimal bruto = RateioVendaService.parte(item.getSubtotal(), quantidade, total);
             // O devolvido e acumulado: um centavo de arredondamento nao pode deixar o item negativo.
             BigDecimal liquido = RateioVendaService.parte(liquidos.get(i), quantidade, total).min(devolvido.valor());
@@ -412,8 +412,8 @@ public class NfeService {
         boolean semImpostos = true;
         for (DevolucaoFornecedor.Item item : devolucao.itens()) {
             EntradaNotaRepository.ImpostosDoItem origem = impostos.get(item.itemEntradaId());
-            BigDecimal quantidade = BigDecimal.valueOf(item.quantidade());
-            BigDecimal total = BigDecimal.valueOf(origem.quantidade());
+            BigDecimal quantidade = item.quantidade();
+            BigDecimal total = origem.quantidade();
             var t = origem.tributos();
             BigDecimal icms = RateioVendaService.parte(t.valorIcms(), quantidade, total);
             BigDecimal base = RateioVendaService.parte(t.baseIcms(), quantidade, total);

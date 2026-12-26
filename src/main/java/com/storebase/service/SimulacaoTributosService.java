@@ -101,7 +101,7 @@ public class SimulacaoTributosService {
         for (SimulacaoEntrada.Item item : entrada.itens()) {
             Produto produto = buscarProduto(item);
             produtos.add(produto);
-            BigDecimal quantidade = BigDecimal.valueOf(item.quantidade());
+            BigDecimal quantidade = item.quantidade();
             BigDecimal preco = preco(item, produto);
             BigDecimal descontoUnitario = descontoUnitario(item, produto, preco);
             valores.add(preco.subtract(descontoUnitario).multiply(quantidade));
@@ -164,7 +164,7 @@ public class SimulacaoTributosService {
         }
         Produto produto = produtoRepository.buscarPorId(item.produtoId())
                 .orElseThrow(() -> new IllegalArgumentException("Produto não encontrado com id: " + item.produtoId()));
-        if (item.quantidade() == null || item.quantidade() <= 0) {
+        if (item.quantidade() == null || item.quantidade().signum() <= 0) {
             throw new IllegalArgumentException("Quantidade deve ser maior que zero para o produto: " + produto.getNome());
         }
         return produto;
@@ -246,7 +246,7 @@ public class SimulacaoTributosService {
         return regra;
     }
 
-    private SimulacaoTributos.Item montarItem(Produto produto, int quantidade, BigDecimal valor,
+    private SimulacaoTributos.Item montarItem(Produto produto, BigDecimal quantidade, BigDecimal valor,
                                               RegraTributaria regra, OperacaoFiscal operacao) {
         if (regra == null) {
             return new SimulacaoTributos.Item(produto.getId(), produto.getNome(), produto.getNcm(),

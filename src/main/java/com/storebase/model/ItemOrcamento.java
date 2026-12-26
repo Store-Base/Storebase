@@ -7,14 +7,14 @@ public class ItemOrcamento {
 
     private int orcamentoId;
     private Produto produto;
-    private int quantidade;
+    private BigDecimal quantidade = BigDecimal.ZERO;
     private BigDecimal precoUnitario = Dinheiro.ZERO;
     private BigDecimal subtotal = Dinheiro.ZERO;
     private BigDecimal descontoUnitario = Dinheiro.ZERO;
 
     public ItemOrcamento() {}
 
-    public ItemOrcamento(int orcamentoId, Produto produto, int quantidade, BigDecimal precoUnitario) {
+    public ItemOrcamento(int orcamentoId, Produto produto, BigDecimal quantidade, BigDecimal precoUnitario) {
         this.orcamentoId = orcamentoId;
         this.produto = produto;
         this.quantidade = quantidade;
@@ -32,8 +32,8 @@ public class ItemOrcamento {
     public Produto getProduto() { return produto; }
     public void setProduto(Produto produto) { this.produto = produto; }
 
-    public int getQuantidade() { return quantidade; }
-    public void setQuantidade(int quantidade) { this.quantidade = quantidade; }
+    public BigDecimal getQuantidade() { return quantidade; }
+    public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
 
     public BigDecimal getPrecoUnitario() { return precoUnitario; }
     public void setPrecoUnitario(BigDecimal precoUnitario) { this.precoUnitario = Dinheiro.aceitar(precoUnitario); }

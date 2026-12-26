@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.AvisoEstoque;
 import com.storebase.model.Produto;
 import com.storebase.model.RegistroAuditoria.Entidade;
@@ -179,7 +180,8 @@ public class AvisoEstoqueService {
     private static String montarTexto(List<Produto> criticos) {
         return criticos.stream()
                 .map(produto -> "- " + produto.getNome() + " (" + produto.getCodigo() + "): "
-                        + produto.getQuantidadeEstoque() + " em estoque, mínimo de " + produto.getEstoqueMinimo())
+                        + Quantidade.formatar(produto.getQuantidadeEstoque()) + " em estoque, mínimo de "
+                        + Quantidade.formatar(produto.getEstoqueMinimo()))
                 .collect(Collectors.joining("\n", "Produtos com menos da metade do estoque mínimo:\n\n",
                         "\n\nPara mudar ou desligar este aviso, abra Configurações no StoreBase.\n"));
     }

@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.EntradaNota.Tributos;
 import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
@@ -98,7 +99,7 @@ public class EntradaNotaService {
         int id = entradaRepository.inserir(nota, total, fornecedorId, funcionarioId);
         for (ItemPedido item : nota.itens()) {
             BigDecimal custo = Dinheiro.dividir(item.valorTotal(), item.quantidade());
-            int produtoId = item.novoProduto() != null ? cadastrar(item.novoProduto(), custo)
+            int produtoId = item.novoProduto() != null ? cadastrar(item.novoProduto(), item.quantidade(), custo)
                     : conferirExistente(item.produtoId(), custo, nota.atualizarCusto());
             produtoService.registrarEntrada(produtoId, item.quantidade(), OrigemEstoque.nota(id, custo));
             entradaRepository.inserirItem(id, produtoId, item);
@@ -144,9 +145,8 @@ public class EntradaNotaService {
         }
         BigDecimal fator = ConversaoService.fator(c.fator());
         if (c.quantidade() == null || c.quantidade().signum() <= 0
-                || c.quantidade().multiply(fator).compareTo(BigDecimal.valueOf(item.quantidade())) != 0) {
-            throw new IllegalArgumentException("A conversão de unidade não fecha: confira a quantidade e o fator. "
-                    + "O estoque só aceita unidades inteiras.");
+                || c.quantidade().multiply(fator).compareTo(item.quantidade()) != 0) {
+            throw new IllegalArgumentException("A conversão de unidade não fecha: confira a quantidade e o fator. ");
         }
         return new Compra(ConversaoService.unidade(c.unidade()), c.quantidade(), fator, c.lembrar());
     }
@@ -163,10 +163,14 @@ public class EntradaNotaService {
         return valor == null || valor.signum() < 0 ? BigDecimal.ZERO : valor;
     }
 
-    private int cadastrar(Produto produto, BigDecimal custo) {
+    private int cadastrar(Produto produto, BigDecimal quantidade, BigDecimal custo) {
+        // Produto novo que chega em fracao (2,5 kg) ja nasce aceitando fracao.
+        if (produto.getCasasQuantidade() == null && quantidade.scale() > 0) {
+            produto.setCasasQuantidade(Quantidade.CASAS_MAXIMAS);
+        }
         produto.setId(0);
         produto.setCusto(custo);
-        produto.setQuantidadeEstoque(0); // a quantidade da nota entra em seguida
+        produto.setQuantidadeEstoque(Quantidade.ZERO); // a quantidade da nota entra em seguida
         if (produto.getNome() == null || produto.getNome().isBlank()) {
             throw new IllegalArgumentException("Informe o nome de cada produto novo.");
         }
@@ -208,7 +212,7 @@ public class EntradaNotaService {
             if ((item.produtoId() == null) == (item.novoProduto() == null)) {
                 throw new IllegalArgumentException("Escolha o produto de cada item ou cadastre um novo.");
             }
-            if (item.quantidade() <= 0) {
+            if (item.quantidade() == null || item.quantidade().signum() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
             }
             if (item.valorTotal() == null) {

@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import com.storebase.util.Dinheiro;
 
 import java.math.BigDecimal;
@@ -52,7 +53,7 @@ public record OrdemServico(int id, int clienteId, String cliente, String equipam
         }
     }
 
-    public record Peca(int produtoId, String nome, String codigo, int quantidade, BigDecimal precoUnitario) {
+    public record Peca(int produtoId, String nome, String codigo, BigDecimal quantidade, BigDecimal precoUnitario) {
         public BigDecimal getSubtotal() {
             return Dinheiro.vezes(precoUnitario, quantidade);
         }
@@ -68,7 +69,7 @@ public record OrdemServico(int id, int clienteId, String cliente, String equipam
     }
 
     /** O preco nao vem da tela: e o do cadastro no dia em que a peca entrou na ordem. */
-    public record ItemEntrada(Integer produtoId, int quantidade) {
+    public record ItemEntrada(Integer produtoId, @Qtd BigDecimal quantidade) {
     }
 
     /**

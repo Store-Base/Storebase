@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.PedidoCompra;
 import com.storebase.model.SituacaoEstoque;
 import com.storebase.util.Dinheiro;
@@ -47,7 +48,7 @@ public class PedidoCompraRepository {
         return jdbcTemplate.query("SELECT i.*, p.nome, p.codigo FROM item_pedido_compra i "
                 + "JOIN produto p ON p.id = i.produto_id WHERE i.pedido_compra_id = ? ORDER BY i.id",
                 (rs, rowNum) -> new PedidoCompra.Item(rs.getInt("produto_id"), rs.getString("nome"),
-                        rs.getString("codigo"), rs.getInt("quantidade"), Dinheiro.ler(rs, "custo_unitario"),
+                        rs.getString("codigo"), Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "custo_unitario"),
                         rs.getString("unidade"), rs.getBigDecimal("fator")), pedidoId);
     }
 
@@ -86,8 +87,8 @@ public class PedidoCompraRepository {
                 + "WHERE p.ativo AND NOT p.kit AND NOT p.fora_de_linha AND p.estoque_disponivel < p.estoque_minimo "
                 + "ORDER BY p.estoque_disponivel >= p.estoque_minimo / 2.0, p.nome, p.id",
                 (rs, rowNum) -> new PedidoCompra.Sugestao(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
-                        rs.getInt("estoque_disponivel"), rs.getInt("estoque_minimo"),
-                        SituacaoEstoque.de(rs.getInt("estoque_disponivel"), rs.getInt("estoque_minimo")),
-                        Dinheiro.ler(rs, "custo"), rs.getObject("fornecedor_id", Integer.class), rs.getInt("ja_pedido")));
+                        Quantidade.ler(rs, "estoque_disponivel"), Quantidade.ler(rs, "estoque_minimo"),
+                        SituacaoEstoque.de(Quantidade.ler(rs, "estoque_disponivel"), Quantidade.ler(rs, "estoque_minimo")),
+                        Dinheiro.ler(rs, "custo"), rs.getObject("fornecedor_id", Integer.class), Quantidade.ler(rs, "ja_pedido")));
     }
 }

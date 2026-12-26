@@ -1,5 +1,6 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
 import com.storebase.model.RelatorioServicos;
@@ -68,9 +69,9 @@ public class RelatorioRepository {
         p.setPrecoVenda(Dinheiro.ler(rs, "preco_venda"));
         p.setCusto(Dinheiro.ler(rs, "custo"));
         p.setCategoria(rs.getString("categoria"));
-        p.setQuantidadeEstoque(rs.getInt("estoque_disponivel"));
+        p.setQuantidadeEstoque(Quantidade.ler(rs, "estoque_disponivel"));
         p.setAtivo(rs.getBoolean("ativo"));
-        p.setEstoqueMinimo(rs.getInt("estoque_minimo"));
+        p.setEstoqueMinimo(Quantidade.ler(rs, "estoque_minimo"));
         return p;
     };
 
@@ -108,9 +109,9 @@ public class RelatorioRepository {
             produto.setCodigo(rs.getString("codigo"));
             produto.setCategoria(rs.getString("categoria"));
             produto.setPrecoVenda(Dinheiro.ler(rs, "preco_unitario"));
-            ItemVenda item = new ItemVenda(produto, rs.getInt("quantidade"));
+            ItemVenda item = new ItemVenda(produto, Quantidade.ler(rs, "quantidade"));
             item.setDescontoUnitario(Dinheiro.ler(rs, "desconto_unitario"));
-            item.setQuantidadeDevolvida(rs.getInt("quantidade_devolvida"));
+            item.setQuantidadeDevolvida(Quantidade.ler(rs, "quantidade_devolvida"));
             item.setValorDevolvido(Dinheiro.ler(rs, "valor_devolvido"));
             venda.getItens().add(item);
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
@@ -169,7 +170,7 @@ public class RelatorioRepository {
             item.put("codigo", rs.getString("codigo"));
             item.put("categoria", rs.getString("categoria"));
             item.put("precoVenda", Dinheiro.ler(rs, "preco_venda"));
-            item.put("totalVendido", rs.getInt("total_vendido"));
+            item.put("totalVendido", Quantidade.ler(rs, "total_vendido"));
             item.put("totalFaturado", Dinheiro.ler(rs, "total_faturado"));
             return item;
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim), limite);
@@ -224,7 +225,7 @@ public class RelatorioRepository {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("produtoId", rs.getInt("produto_id"));
             item.put("produto", rs.getString("produto"));
-            item.put("quantidadeVendida", rs.getInt("quantidade_vendida"));
+            item.put("quantidadeVendida", Quantidade.ler(rs, "quantidade_vendida"));
             return item;
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
     }

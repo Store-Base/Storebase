@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.Empresa;
 import com.storebase.model.Difal;
 import com.storebase.model.NotaFiscal;
@@ -173,7 +174,9 @@ public class PacoteContadorService {
             return "";
         }
         if (valor instanceof BigDecimal numero) {
-            return numero.toPlainString().replace('.', ',');
+            // Quantidade vem do banco com 3 casas: 2,000 sairia como se fosse dois mil.
+            return numero.scale() == Quantidade.CASAS_MAXIMAS
+                    ? Quantidade.formatar(numero) : numero.toPlainString().replace('.', ',');
         }
         if (valor instanceof Number) {
             return valor.toString();

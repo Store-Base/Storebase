@@ -62,12 +62,12 @@ public record DadosNota(Operacao operacao, Emitente emitente, ConfiguracaoNfce e
      * @param ipiDevolvido IPI que volta ao fornecedor, ou zero
      * @param tributos tributos da Reforma calculados na venda, ou nulo
      */
-    public record Linha(Produto produto, int quantidade, BigDecimal bruto, BigDecimal desconto, BigDecimal outros,
+    public record Linha(Produto produto, BigDecimal quantidade, BigDecimal bruto, BigDecimal desconto, BigDecimal outros,
                         String cfop, String cst, BigDecimal baseIcms, BigDecimal valorIcms, SubstituicaoTributaria st,
                         BigDecimal ipiDevolvido, ResultadoImposto tributos, String cstIbsCbs, String cClassTrib,
                         Interestadual interestadual) {
 
-        public Linha(Produto produto, int quantidade, BigDecimal bruto, BigDecimal desconto, BigDecimal outros,
+        public Linha(Produto produto, BigDecimal quantidade, BigDecimal bruto, BigDecimal desconto, BigDecimal outros,
                      String cfop, String cst, BigDecimal baseIcms, BigDecimal valorIcms, SubstituicaoTributaria st,
                      BigDecimal ipiDevolvido, ResultadoImposto tributos, String cstIbsCbs, String cClassTrib) {
             this(produto, quantidade, bruto, desconto, outros, cfop, cst, baseIcms, valorIcms, st, ipiDevolvido,

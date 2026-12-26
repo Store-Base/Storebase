@@ -1,5 +1,6 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,7 +16,7 @@ public record DevolucaoFornecedor(int id, int entradaId, int fornecedorId, Strin
                                   BigDecimal valorAbatido, BigDecimal valorCredito, String motivo,
                                   List<Item> itens) {
 
-    public record Item(int itemEntradaId, int produtoId, String nome, String codigo, int quantidade,
+    public record Item(int itemEntradaId, int produtoId, String nome, String codigo, BigDecimal quantidade,
                        BigDecimal valor) {
     }
 
@@ -25,15 +26,15 @@ public record DevolucaoFornecedor(int id, int entradaId, int fornecedorId, Strin
     }
 
     /** @param valorTotal o que a nota cobrou pela quantidade que entrou */
-    public record ItemDisponivel(int itemEntradaId, int produtoId, String nome, String codigo, int quantidade,
-                                 int quantidadeDevolvida, BigDecimal valorTotal, BigDecimal valorDevolvido,
-                                 int estoque) {
+    public record ItemDisponivel(int itemEntradaId, int produtoId, String nome, String codigo, BigDecimal quantidade,
+                                 BigDecimal quantidadeDevolvida, BigDecimal valorTotal, BigDecimal valorDevolvido,
+                                 BigDecimal estoque) {
     }
 
     public record Pedido(int entradaId, String motivo, List<ItemPedido> itens) {
     }
 
-    public record ItemPedido(int itemEntradaId, int quantidade) {
+    public record ItemPedido(int itemEntradaId, @Qtd BigDecimal quantidade) {
     }
 
     /** Saldo de credito com um fornecedor. */

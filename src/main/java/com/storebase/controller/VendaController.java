@@ -1,5 +1,6 @@
 package com.storebase.controller;
 
+import com.storebase.util.Quantidade;
 import org.springframework.web.bind.annotation.PutMapping;
 import com.storebase.model.Cartao;
 import com.storebase.service.PlanoContaService;
@@ -30,6 +31,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -135,7 +137,7 @@ public class VendaController {
         for (Map<String, Object> itemJson : itensJson) {
             Produto produto = new Produto();
             produto.setId(((Number) itemJson.get("produtoId")).intValue());
-            int qtd = ((Number) itemJson.get("quantidade")).intValue();
+            BigDecimal qtd = Objects.requireNonNullElse(Quantidade.ler(itemJson.get("quantidade")), Quantidade.ZERO);
             ItemVenda item = new ItemVenda(produto, qtd);
             item.setDescontoUnitario(Dinheiro.ler(itemJson.get("descontoUnitario")));
             item.setIncluidoEm(momento(itemJson.get("incluidoEm")));

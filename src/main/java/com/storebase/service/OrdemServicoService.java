@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Baixa;
 import com.storebase.model.Cliente;
@@ -251,13 +252,14 @@ public class OrdemServicoService {
         List<OrdemServico.ItemEntrada> itens = entrada.itens() == null ? List.of() : entrada.itens();
         Set<Integer> produtos = new HashSet<>();
         for (OrdemServico.ItemEntrada item : itens) {
-            if (item.produtoId() == null || item.quantidade() <= 0) {
+            if (item.produtoId() == null || item.quantidade() == null || item.quantidade().signum() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada peça deve ser maior que zero.");
             }
             if (!produtos.add(item.produtoId())) {
                 throw new IllegalArgumentException("A mesma peça aparece duas vezes.");
             }
         }
+        itens = itens.stream().map(i -> new OrdemServico.ItemEntrada(i.produtoId(), Quantidade.aceitar(i.quantidade()))).toList();
         return new OrdemServico.Entrada(entrada.clienteId(), equipamento, defeito,
                 TextoUtil.limitar(entrada.servico(), 1000), TextoUtil.limitar(entrada.observacoes(), 1000),
                 entrada.tecnicoId(), entrada.previsao(), valor, itens,

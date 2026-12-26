@@ -53,13 +53,13 @@ class EntradaNotaTest extends ApiTestBase {
 
     @BeforeEach
     void produtos() {
-        Produto mouse = new Produto("Mouse", "MS-001", dec("100"), dec("45"), "Periféricos", 5);
+        Produto mouse = new Produto("Mouse", "MS-001", dec("100"), dec("45"), "Periféricos", java.math.BigDecimal.valueOf(5));
         mouse.setId(1);
         when(produtoRepository.buscarPorId(1)).thenReturn(Optional.of(mouse));
         when(produtoRepository.buscarPorCodigoBarras("7891234567895")).thenReturn(Optional.of(mouse));
         when(categoriaRepository.buscarPorNome("Cabos"))
                 .thenReturn(Optional.of(new Categoria(1, "Cabos", null, 0)));
-        when(produtoRepository.movimentarEstoque(anyInt(), anyInt(), any())).thenReturn(1);
+        when(produtoRepository.movimentarEstoque(anyInt(), any(), any())).thenReturn(1);
         when(entradaNotaRepository.inserir(any(), any(), anyInt(), anyInt())).thenReturn(3);
     }
 
@@ -135,14 +135,14 @@ class EntradaNotaTest extends ApiTestBase {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(3));
 
         verify(entradaNotaRepository).inserir(any(), eq(dec("555.0")), anyInt(), eq(1));
-        verify(produtoRepository).movimentarEstoque(eq(1), eq(10), any());
+        verify(produtoRepository).movimentarEstoque(eq(1), eq(java.math.BigDecimal.valueOf(10)), any());
         verify(produtoRepository).atualizarCusto(1, dec("52.5"));
         verify(historicoPrecoRepository).registrar(1, dec("100"), dec("100"), dec("45"), dec("52.5"));
         ArgumentCaptor<Produto> novo = ArgumentCaptor.forClass(Produto.class);
         verify(produtoRepository).salvar(novo.capture());
-        assertEquals(0, novo.getValue().getQuantidadeEstoque());
+        assertEquals(java.math.BigDecimal.valueOf(0), novo.getValue().getQuantidadeEstoque());
         assertEquals(dec("15"), novo.getValue().getCusto());
-        verify(produtoRepository).movimentarEstoque(eq(50), eq(2), any());
+        verify(produtoRepository).movimentarEstoque(eq(50), eq(java.math.BigDecimal.valueOf(2)), any());
     }
 
     @Test

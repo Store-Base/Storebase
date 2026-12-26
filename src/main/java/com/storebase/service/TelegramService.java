@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.util.Quantidade;
 import com.storebase.integracao.ClienteHttp;
 import com.storebase.model.Backup;
 import com.storebase.model.Empresa;
@@ -254,7 +255,7 @@ public class TelegramService {
             texto.append("\nEstoque crítico: ").append(criticos.size());
             List<String> linhas = new ArrayList<>();
             criticos.stream().limit(10).forEach(p -> linhas.add("\n  - " + p.getNome() + " ("
-                    + p.getQuantidadeEstoque() + ")"));
+                    + Quantidade.formatar(p.getQuantidadeEstoque()) + ")"));
             linhas.forEach(texto::append);
             if (criticos.size() > linhas.size()) {
                 texto.append("\n  - e mais ").append(criticos.size() - linhas.size());

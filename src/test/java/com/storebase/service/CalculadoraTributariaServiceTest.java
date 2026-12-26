@@ -43,7 +43,7 @@ class CalculadoraTributariaServiceTest {
         RegraTributaria regra = new RegraTributaria(1L, "12345678", "PR", null, LocalDate.of(2030, 1, 1), null,
                 cst, cst + "999", cbs, uf, mun, reducao, is, isUnitario, null, icms, null, ipi, zero, zero, zero);
 
-        ResultadoImposto resultado = calculadora.calcular(new ItemCalculo(quantidade, valor, incideIs), regra,
+        ResultadoImposto resultado = calculadora.calcular(new ItemCalculo(BigDecimal.valueOf(quantidade), valor, incideIs), regra,
                 OperacaoFiscal.SEM_DADOS);
 
         assertEquals(List.of(base, valorCbs, valorUf, valorMun, valorIs, valorIcms, valorIpi, total),
@@ -80,7 +80,7 @@ class CalculadoraTributariaServiceTest {
         Set<Tributo> permitidos = somam == null ? Set.of()
                 : Arrays.stream(somam.split(",")).map(Tributo::valueOf).collect(Collectors.toSet());
 
-        ResultadoImposto resultado = calculadora.calcular(new ItemCalculo(1, new BigDecimal("1000.00"), false), regra,
+        ResultadoImposto resultado = calculadora.calcular(new ItemCalculo(BigDecimal.valueOf(1), new BigDecimal("1000.00"), false), regra,
                 new OperacaoFiscal(cfop, cst, permitidos));
 
         assertEquals(List.of(icms, st, somado),
@@ -95,7 +95,7 @@ class CalculadoraTributariaServiceTest {
                 zero, zero, null, zero, null, zero, zero, zero, zero);
         // 1,2345 x 0,666667 = 0,82300041
         assertEquals(new BigDecimal("0.8230"),
-                calculadora.calcular(new ItemCalculo(1, BigDecimal.TEN, false), regra, OperacaoFiscal.SEM_DADOS).aliqCbs());
+                calculadora.calcular(new ItemCalculo(BigDecimal.valueOf(1), BigDecimal.TEN, false), regra, OperacaoFiscal.SEM_DADOS).aliqCbs());
     }
 
     @ParameterizedTest(name = "{0} com desconto de {1}")

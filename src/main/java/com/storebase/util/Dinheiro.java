@@ -54,6 +54,15 @@ public final class Dinheiro {
         return valor.multiply(BigDecimal.valueOf(quantidade));
     }
 
+    /** Preco vezes uma quantidade com fracao, ja em centavos. */
+    public static BigDecimal vezes(BigDecimal valor, BigDecimal quantidade) {
+        return valor.multiply(quantidade).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public static BigDecimal dividir(BigDecimal valor, BigDecimal partes) {
+        return valor.divide(partes, 2, RoundingMode.HALF_UP);
+    }
+
     public static BigDecimal dividir(BigDecimal valor, int partes) {
         return valor.divide(BigDecimal.valueOf(partes), 2, RoundingMode.HALF_UP);
     }

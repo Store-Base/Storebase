@@ -74,7 +74,7 @@ public class NotaManualService {
         venda.setFormaPagamento(pedido.formaPagamento());
         venda.setParcelas(1);
         for (NotaManual.Item item : pedido.itens()) {
-            if (item.produtoId() == null || item.quantidade() <= 0) {
+            if (item.produtoId() == null || item.quantidade() == null || item.quantidade().signum() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
             }
             Produto produto = produtoService.buscarAtivoPorId(item.produtoId());
@@ -101,7 +101,7 @@ public class NotaManualService {
         int id = repository.inserir(nota.chave(), pedido.clienteId(), nota.valor(), contaId);
         venda.getItens().forEach(item -> {
             Produto produto = item.getProduto();
-            if (pedido.baixarEstoque() && produtoRepository.movimentarEstoque(produto.getId(), -item.getQuantidade(),
+            if (pedido.baixarEstoque() && produtoRepository.movimentarEstoque(produto.getId(), item.getQuantidade().negate(),
                     OrigemEstoque.de(OrigemEstoque.Tipo.AJUSTE, "Nota manual " + nota.numero())) == 0) {
                 throw new IllegalArgumentException("Estoque insuficiente de " + produto.getNome() + ".");
             }

@@ -180,7 +180,7 @@ public class OrcamentoService {
         orcamento.setDesconto(Dinheiro.arredondar(orcamento.getDesconto()));
         orcamento.setTaxaJuros(Dinheiro.arredondar(orcamento.getTaxaJuros()));
         for (ItemOrcamento item : orcamento.getItens()) {
-            if (item.getQuantidade() <= 0) {
+            if (item.getQuantidade().signum() <= 0) {
                 throw new IllegalArgumentException("A quantidade de cada item deve ser maior que zero.");
             }
             item.setPrecoUnitario(Dinheiro.arredondar(item.getPrecoUnitario()));

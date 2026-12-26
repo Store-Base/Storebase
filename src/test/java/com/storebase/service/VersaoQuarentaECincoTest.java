@@ -28,9 +28,9 @@ class VersaoQuarentaECincoTest {
 
     @Test
     void producaoPrevistaDescontaAPerdaSemArredondarParaCima() {
-        Producao.Receita receita = new Producao.Receita(1, 1, "Pão", 10, n("15"), n("0"), null, List.of());
-        assertEquals(8, ProducaoService.previsto(receita, 1));
-        assertEquals(25, ProducaoService.previsto(receita, 3));
+        Producao.Receita receita = new Producao.Receita(1, 1, "Pão", BigDecimal.valueOf(10), n("15"), n("0"), null, List.of());
+        assertEquals(java.math.BigDecimal.valueOf(8), ProducaoService.previsto(receita, 1));
+        assertEquals(java.math.BigDecimal.valueOf(25), ProducaoService.previsto(receita, 3));
     }
 
     @Test

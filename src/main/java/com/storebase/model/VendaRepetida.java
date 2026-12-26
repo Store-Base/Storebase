@@ -1,5 +1,7 @@
 package com.storebase.model;
 
+import com.storebase.util.Qtd;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -14,7 +16,7 @@ public record VendaRepetida(int id, int clienteId, String clienteNome, String no
 
     public enum Unidade { DIAS, SEMANAS, MESES }
 
-    public record Item(int produtoId, String nome, int quantidade) {
+    public record Item(int produtoId, String nome, @Qtd BigDecimal quantidade) {
     }
 
     /** A data seguinte a uma que ja era esperada. */

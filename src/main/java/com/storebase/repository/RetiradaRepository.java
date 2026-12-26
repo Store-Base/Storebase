@@ -1,5 +1,7 @@
 package com.storebase.repository;
 
+import com.storebase.util.Quantidade;
+import java.math.BigDecimal;
 import com.storebase.model.Retirada;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -46,8 +48,8 @@ public class RetiradaRepository {
                         + " ON l.pedido_id = i.pedido_id AND l.produto_id = i.produto_id "
                         + "WHERE i.pedido_id = ? ORDER BY p.nome",
                 (rs, rowNum) -> new Retirada.Saldo(rs.getInt("produto_id"), rs.getString("nome"),
-                        rs.getInt("quantidade"), rs.getInt("quantidade_devolvida"), rs.getInt("levado"),
-                        rs.getInt("pendente")), vendaId);
+                        Quantidade.ler(rs, "quantidade"), Quantidade.ler(rs, "quantidade_devolvida"), Quantidade.ler(rs, "levado"),
+                        Quantidade.ler(rs, "pendente")), vendaId);
     }
 
     public List<Retirada.Registro> listar(int vendaId) {
@@ -61,7 +63,7 @@ public class RetiradaRepository {
     private List<Retirada.Item> itens(int retiradaId) {
         return jdbcTemplate.query("SELECT i.produto_id, p.nome, i.quantidade FROM item_retirada i JOIN produto p "
                         + "ON p.id = i.produto_id WHERE i.retirada_id = ? ORDER BY p.nome",
-                (rs, rowNum) -> new Retirada.Item(rs.getInt(1), rs.getString(2), rs.getInt(3)), retiradaId);
+                (rs, rowNum) -> new Retirada.Item(rs.getInt(1), rs.getString(2), Quantidade.ler(rs, 3)), retiradaId);
     }
 
     /** Vendas com algo ainda por retirar, da mais antiga para a mais nova. */
@@ -74,7 +76,7 @@ public class RetiradaRepository {
                         + "WHERE p.cancelada_em IS NULL GROUP BY p.id, c.nome, p.data "
                         + "HAVING SUM(" + PENDENTE + ") > 0 ORDER BY p.data, p.id",
                 (rs, rowNum) -> new Retirada.Aberta(rs.getInt("id"), rs.getString("cliente"),
-                        rs.getTimestamp("data").toLocalDateTime(), rs.getInt("vendida"), rs.getInt("pendente")));
+                        rs.getTimestamp("data").toLocalDateTime(), Quantidade.ler(rs, "vendida"), Quantidade.ler(rs, "pendente")));
     }
 
     public int inserir(int vendaId, int funcionarioId, String retiradoPor, String observacao) {
@@ -82,7 +84,7 @@ public class RetiradaRepository {
                 + "VALUES (?, ?, ?, ?) RETURNING id", Integer.class, vendaId, funcionarioId, retiradoPor, observacao);
     }
 
-    public void inserirItem(int retiradaId, int produtoId, int quantidade) {
+    public void inserirItem(int retiradaId, int produtoId, BigDecimal quantidade) {
         jdbcTemplate.update("INSERT INTO item_retirada (retirada_id, produto_id, quantidade) VALUES (?, ?, ?)",
                 retiradaId, produtoId, quantidade);
     }
