@@ -14,6 +14,8 @@ import { SelecaoTipo } from '../plano/SelecaoTipo'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { AreaTexto, Botao, CaixaMarcar, Campo, Cartao } from '../ui'
 import { CamposPagamento } from './CamposPagamento'
+import { EntregaPedido } from './EntregaPedido'
+import { PrecosPagos } from './PrecosPagos'
 import { ImpostosDaVenda } from './ImpostosDaVenda'
 import { ItensCarrinho } from './ItensCarrinho'
 import { JanelasDaVenda, LiberarDesconto } from './JanelasDaVenda'
@@ -89,6 +91,7 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
             </p>
           </div>
         </Cartao>
+        <PrecosPagos clienteId={cliente?.id} itens={itens} />
         <SugestoesLeveJunto produtos={itens.map((i) => i.produtoId)} aoAdicionar={adicionar} />
         {combinando && (
           <JanelaCombo
@@ -132,6 +135,7 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
               onChange={(evento) => venda.setRetiradaPosterior(evento.target.checked)}
             />
           )}
+          <EntregaPedido clienteId={cliente?.id} formas={regras.formas} venda={venda} />
           <CamposPagamento
             desconto={desconto}
             pagamento={pagamento}

@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.1.1] - 2026-12-26
+
+Completar o pedido de venda, a segunda parte da v5.1. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o
+banco muda (M182 a M184), só com colunas e uma tabela novas.
+
+### Adicionado
+- Sinal e data de entrega no próprio pedido de venda, os dois opcionais. O restante vira conta a receber, com
+  vencimento na entrega, e a mercadoria entra nas retiradas pendentes.
+- Vários endereços por cliente, com nome. O pedido escolhe um; sem escolha, vale o do cadastro.
+- O que o cliente já pagou pelos produtos do carrinho, para quem tem o acesso.
+- Adiantamentos de clientes e a fornecedores, com devolução do saldo não usado. Ficam fora do DRE até o uso.
+
+### Observações
+- Sinal e data de entrega são preenchidos na tela de Novo pedido de venda, não no PDV.
+- Os acessos novos ("Ver quanto o cliente já pagou" e "Adiantamentos") precisam ser liberados no cadastro do
+  funcionário. O administrador já os tem.
+
 ## [v5.1.0] - 2026-12-26
 
 Venda em fração, a primeira parte da v5.1. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

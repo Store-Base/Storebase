@@ -85,3 +85,17 @@ export type ClienteEntrada = {
     /** Nulo mantém o que está gravado. */
     preferencias: Pick<Preferencia, 'campoId' | 'valor'>[] | null
   }
+
+/** Endereço extra do cliente, escolhido no pedido. */
+export interface EnderecoExtra {
+  id: number
+  nome: string
+  cep: string | null
+  logradouro: string
+  numero: string | null
+  complemento: string | null
+  bairro: string | null
+  cidade: string | null
+  uf: string | null
+  codigoIbge: string | null
+}

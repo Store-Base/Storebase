@@ -7,6 +7,7 @@ import { useAutorizacoes } from '../../hooks/useAutorizacoes'
 import { useConsulta } from '../../hooks/useConsulta'
 import { SomenteConsultaContext } from '../../contexts/ConsultaContext'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
+import { listarEnderecos } from '../../services/clientes'
 import { buscarTributosVenda, buscarVenda } from '../../services/vendas'
 import type { ItemVenda } from '../../types'
 import { textoCodigos } from '../../utils/fiscal'
@@ -86,6 +87,9 @@ export function DetalheVendaModal({
   const { dados, carregando, recarregar } = useConsulta(consultar)
   const [venda, tributos] = dados ?? []
   const { nomeForma } = useFormasPagamento()
+  const idDoCliente = venda?.enderecoId ? venda.cliente?.id : undefined
+  const buscarEnderecos = useCallback(async () => (idDoCliente ? await listarEnderecos(idDoCliente) : []), [idDoCliente])
+  const { dados: enderecos } = useConsulta(buscarEnderecos)
   const somenteConsulta = useContext(SomenteConsultaContext)
   const navegar = useNavigate()
   const { pode } = useAcesso()
@@ -186,6 +190,13 @@ export function DetalheVendaModal({
               ['Cliente', venda.clienteNome],
               ['Funcionário', venda.funcionarioNome],
               ['Pagamento', textoPagamento(venda, nomeForma)],
+              ...(venda.sinal
+                ? [['Sinal', `${formatarMoeda(venda.sinal.valor)} em ${nomeForma(venda.sinal.formaPagamento)}`]]
+                : []),
+              ...(venda.dataEntrega ? [['Entrega', formatarData(venda.dataEntrega)]] : []),
+              ...(venda.enderecoId
+                ? [['Endereço', enderecos?.find((e) => e.id === venda.enderecoId)?.nome ?? 'Endereço removido do cadastro']]
+                : []),
             ].map(([nome, valor]) => (
               <div key={nome} className="contents">
                 <dt className="text-texto-suave">{nome}</dt>

@@ -45,3 +45,15 @@ export async function cancelarVenda(
 export async function buscarComprovante(id: number): Promise<Comprovante> {
   return (await http.get<Comprovante>(`/vendas/${id}/comprovante`)).data
 }
+
+export interface PrecoPago {
+  produtoId: number
+  vendaId: number
+  data: string
+  quantidade: number
+  preco: number
+}
+
+export async function listarPrecosPagos(clienteId: number, produtos: number[]): Promise<PrecoPago[]> {
+  return (await http.get<PrecoPago[]>(`/vendas/cliente/${clienteId}/precos`, { params: { produtos: produtos.join(',') } })).data
+}

@@ -66,6 +66,12 @@ export function useVenda({
   const [entrega, setEntrega] = useState(guardada?.entrega ?? false)
   const [observacoes, setObservacoes] = useState(guardada?.observacoes ?? '')
   const [retiradaPosterior, setRetiradaPosterior] = useState(false)
+  const [dataEntrega, setDataEntrega] = useState('')
+  const [sinalValor, setSinalValor] = useState('')
+  const [sinalForma, setSinalForma] = useState('PIX')
+  const [enderecoId, setEnderecoId] = useState<number | null>(null)
+  const sinalNumero = Number(sinalValor.replace(',', '.'))
+  const sinal = sinalValor.trim() !== '' && sinalNumero > 0 ? { valor: sinalNumero, formaPagamento: sinalForma } : undefined
   const [planoContaId, setPlanoContaId] = useState<number | null>(null)
   const [identificacao, setIdentificacao] = useState(retomada?.venda.identificacao ?? '')
   const [guardando, setGuardando] = useState(false)
@@ -107,6 +113,7 @@ export function useVenda({
     itens.length > 0 && !desconto.erro
       ? {
           clienteId: cliente?.id ?? null,
+          enderecoId,
           entrega,
           desconto: desconto.valor,
           // O preço do carrinho, que pode ser o de um horário que já passou.
@@ -152,9 +159,10 @@ export function useVenda({
   // A venda a prazo gera contas a receber, e precisa de quem vai pagar.
   const semDevedor =
     !cliente &&
-    !pagamento.soCredito &&
-    !pagamentos &&
-    regras.formas.some(({ codigo, aPrazo }) => codigo === formaPagamento && aPrazo)
+    (!!sinal ||
+      (!pagamento.soCredito &&
+        !pagamentos &&
+        regras.formas.some(({ codigo, aPrazo }) => codigo === formaPagamento && aPrazo)))
 
   const podeFinalizar =
     itens.length > 0 &&
@@ -252,6 +260,11 @@ export function useVenda({
         repeticaoId: repeticao?.id,
         repeticaoData: repeticao?.data,
         retiradaPosterior,
+        dataEntrega: dataEntrega || undefined,
+        sinal,
+        enderecoId: enderecoId ?? undefined,
+        // Com sinal, o restante fica a receber na entrega: a forma e a divisão da tela não valem.
+        ...(sinal ? { pagamentos: undefined, cartoes: undefined, valorRecebido: undefined, parcelas: 1, taxaJuros: 0 } : {}),
       })
       concluirNaTela()
       toast.success('Pedido de venda registrado.')
@@ -348,6 +361,7 @@ export function useVenda({
     cliente,
     mudarCliente(novo: ClienteEscolhido | null) {
       setCliente(novo)
+      setEnderecoId(null)
       // O crédito digitado era do cliente anterior.
       pagamento.setCredito('')
     },
@@ -355,6 +369,15 @@ export function useVenda({
     setEntrega,
     retiradaPosterior,
     setRetiradaPosterior,
+    dataEntrega,
+    setDataEntrega,
+    sinalValor,
+    setSinalValor,
+    sinalForma,
+    setSinalForma,
+    sinal,
+    enderecoId,
+    setEnderecoId,
     aplicarCombo(combo: ComboEscolhido) {
       if (regras.descontoPorItem) carrinho.aplicarDescontos(combo.linhas)
       else {
@@ -384,7 +407,9 @@ export function useVenda({
     confirmando,
     fecharConfirmacao: () => setConfirmando(false),
     textoConfirmacao: () =>
-      `${cliente ? cliente.nome : 'Pedido de venda avulso'}, ${formatarMoeda(total)} em ${textoPagamento(
+      sinal
+        ? `${cliente?.nome}, ${formatarMoeda(total)}: sinal de ${formatarMoeda(sinal.valor)} agora e o restante a receber na entrega. O estoque será baixado.`
+        : `${cliente ? cliente.nome : 'Pedido de venda avulso'}, ${formatarMoeda(total)} em ${textoPagamento(
         {
           formaPagamento,
           parcelas,

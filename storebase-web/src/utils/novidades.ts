@@ -7,6 +7,15 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.1.1',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/vendas/nova', texto: 'Sinal, data de entrega e escolha do endereço no próprio pedido de venda.' },
+      { caminho: '/clientes', texto: 'Mais de um endereço por cliente, cada um com um nome.' },
+      { caminho: '/adiantamentos', texto: 'Adiantamentos de clientes e a fornecedores, com devolução do saldo.' },
+    ],
+  },
+  {
     versao: '5.1.0',
     data: '2026-12-26',
     itens: [

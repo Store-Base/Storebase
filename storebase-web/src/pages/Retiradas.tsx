@@ -16,6 +16,7 @@ export function Retiradas() {
     { titulo: 'Pedido', celula: (r) => formatarCodigo(r.vendaId) },
     { titulo: 'Cliente', celula: (r) => r.cliente ?? 'Venda avulsa' },
     { titulo: 'Data', celula: (r) => formatarData(r.data) },
+    { titulo: 'Entrega', celula: (r) => (r.dataEntrega ? formatarData(r.dataEntrega) : '-') },
     { titulo: 'Comprado', numerica: true, celula: (r) => r.vendida },
     { titulo: 'Falta retirar', numerica: true, celula: (r) => r.pendente },
     {
