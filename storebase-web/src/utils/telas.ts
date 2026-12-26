@@ -37,6 +37,9 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
   {
     titulo: 'Fiscal',
     telas: [
+      ['APURACAO', 'Apuração do mês'],
+      ['SPED', 'SPED simulado'],
+      ['RETENCOES', 'Retenções de serviço'],
       ['NOVIDADES_FISCAIS', 'Novidades fiscais'],
       ['SIMULADOR_REGIME', 'Simulador de regime'],
       ['SIMULADOR_REFORMA', 'Simulador da reforma'],
@@ -77,6 +80,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['ESTOQUE', 'Estoque'],
       ['ENTRADAS', 'Entrada por nota'],
       ['INVENTARIO', 'Inventário'],
+      ['PERDAS', 'Perdas e quebras'],
       ['PEDIDOS_COMPRA', 'Pedidos de compra'],
       ['PREVISAO_FALTA', 'Previsão de falta'],
       ['PRODUCAO', 'Produção'],
@@ -154,6 +158,7 @@ export const TELAS_SUGERIDAS: Record<Cargo, CodigoTela[]> = {
     'KITS',
     'IMPORTACAO_PRODUTOS',
     'INVENTARIO',
+    'PERDAS',
     'ESTOQUE',
     'ENTRADAS',
     'FORNECEDORES',

@@ -20,7 +20,7 @@ public class ServicoController {
     private ServicoService servicoService;
 
     @GetMapping
-    @PreAuthorize(Acesso.SERVICOS + " or " + Acesso.ORDENS_SERVICO)
+    @PreAuthorize(Acesso.SERVICOS + " or " + Acesso.ORDENS_SERVICO + " or " + Acesso.RETENCOES)
     public List<Servico> listar() {
         return servicoService.listar();
     }

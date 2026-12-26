@@ -39,6 +39,7 @@ export type TipoMovimentoEstoque =
   | 'TRANSFERENCIA'
   | 'DEVOLUCAO_FORNECEDOR'
   | 'PRODUCAO'
+  | 'PERDA'
 
 export interface MovimentoKardex {
   id: number

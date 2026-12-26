@@ -12,7 +12,7 @@ public record OrigemEstoque(Tipo tipo, Integer vendaId, Integer devolucaoId, Int
 
     /** INICIAL e o que ja estava no estoque quando o historico comecou (M28). */
     public enum Tipo {
-        INICIAL, CADASTRO, EDICAO, ENTRADA, ENTRADA_NOTA, AJUSTE, VENDA, CANCELAMENTO, DEVOLUCAO, TRANSFERENCIA, DEVOLUCAO_FORNECEDOR, PRODUCAO
+        INICIAL, CADASTRO, EDICAO, ENTRADA, ENTRADA_NOTA, AJUSTE, VENDA, CANCELAMENTO, DEVOLUCAO, TRANSFERENCIA, DEVOLUCAO_FORNECEDOR, PRODUCAO, PERDA
     }
 
     public static OrigemEstoque de(Tipo tipo) {

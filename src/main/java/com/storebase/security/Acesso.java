@@ -74,6 +74,10 @@ public final class Acesso {
     public static final String REAJUSTE_PRECOS = "hasAuthority('TELA_REAJUSTE_PRECOS')";
     public static final String INVENTARIO = "hasAuthority('TELA_INVENTARIO')";
     public static final String FORNECEDORES = "hasAuthority('TELA_FORNECEDORES')";
+    public static final String PERDAS = "hasAuthority('TELA_PERDAS')";
+    public static final String APURACAO = "hasAuthority('TELA_APURACAO')";
+    public static final String SPED = "hasAuthority('TELA_SPED')";
+    public static final String RETENCOES = "hasAuthority('TELA_RETENCOES')";
     public static final String PEDIDOS_COMPRA = "hasAuthority('TELA_PEDIDOS_COMPRA')";
     public static final String EMPRESAS = "hasAuthority('TELA_EMPRESAS')";
     public static final String TRANSFERENCIAS = "hasAuthority('TELA_TRANSFERENCIAS')";
@@ -135,7 +139,7 @@ public final class Acesso {
     public static final String LER_PRODUTOS = PRODUTOS + " or " + VENDER + " or " + ORCAMENTOS + " or " + ESTOQUE
             + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS
             + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO + " or " + ORDENS_SERVICO
-            + " or " + PRODUCAO + " or hasAuthority('TELA_CALCULADORA_PRECO') or "
+            + " or " + PRODUCAO + " or " + PERDAS + " or hasAuthority('TELA_CALCULADORA_PRECO') or "
             + "hasAuthority('TELA_SIMULADOR_PARCELAMENTO')";
     public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
     /** O limite de desconto da categoria vale na venda e no orcamento. */
@@ -152,7 +156,7 @@ public final class Acesso {
     public static final String LER_PEDIDOS_COMPRA = PEDIDOS_COMPRA + " or " + ENTRADAS;
     public static final String LER_CLIENTES = CLIENTES + " or " + VENDER + " or " + ORCAMENTOS + " or " + DEVOLUCOES
             + " or " + LER_CONTAS_RECEBER
-            + " or " + ORDENS_SERVICO + " or " + GRUPOS_CLIENTES;
+            + " or " + ORDENS_SERVICO + " or " + GRUPOS_CLIENTES + " or " + RETENCOES;
     public static final String LISTAR_VENDAS = VENDAS + " or " + DEVOLUCOES;
     /** A entrega da ordem de servico pode gerar uma venda: so com as duas telas. */
     public static final String ENTREGAR_ORDEM = ORDENS_SERVICO + " and " + VENDAS;
