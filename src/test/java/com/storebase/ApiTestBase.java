@@ -109,6 +109,7 @@ public abstract class ApiTestBase {
     @MockitoBean protected VendaRepetidaRepository vendaRepetidaRepository;
     @MockitoBean protected RetiradaRepository retiradaRepository;
     @MockitoBean protected com.storebase.repository.ClienteEnderecoRepository clienteEnderecoRepository;
+    @MockitoBean protected com.storebase.repository.AdiantamentoRepository adiantamentoRepository;
     @MockitoBean protected EtiquetaEnvioRepository etiquetaEnvioRepository;
     @MockitoBean
     protected com.storebase.repository.CentralAvisoRepository centralAvisoRepository;

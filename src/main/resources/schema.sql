@@ -2672,3 +2672,9 @@ CREATE TABLE IF NOT EXISTS cliente_endereco (
 );
 CREATE INDEX IF NOT EXISTS ix_cliente_endereco_cliente ON cliente_endereco (cliente_id);
 ALTER TABLE pedido ADD COLUMN IF NOT EXISTS endereco_id INT REFERENCES cliente_endereco(id);
+
+-- M184 feature/adiantamentos: dinheiro pago adiantado pelo cliente e ao fornecedor. Vira credito, fora do DRE ate
+-- ser abatido; o que sobrar pode ser devolvido.
+ALTER TABLE credito_fornecedor ADD COLUMN IF NOT EXISTS tipo VARCHAR(20);
+ALTER TABLE credito_fornecedor ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50);
+ALTER TABLE movimento_credito ADD COLUMN IF NOT EXISTS forma_pagamento VARCHAR(50);

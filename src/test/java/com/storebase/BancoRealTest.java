@@ -3773,6 +3773,36 @@ class BancoRealTest {
                 + "IS NULL", Integer.class, venda));
     }
 
+    @Test
+    @Order(123)
+    void adiantamentosEPrecosPagos() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int cliente = ultimo("cliente");
+        String rota = "/adiantamentos/clientes/" + cliente;
+        chamar(HttpMethod.POST, rota, "{\"valor\":0,\"formaPagamento\":\"PIX\"}", 400);
+        criar(rota, "{\"valor\":100,\"formaPagamento\":\"PIX\"}");
+        assertEquals(100, ((Number) JsonPath.read(ler("/adiantamentos/clientes"), "$.saldos[0].devolvivel")).intValue());
+        chamar(HttpMethod.POST, rota + "/devolver", "{\"valor\":150,\"formaPagamento\":\"PIX\"}", 400);
+        criar(rota + "/devolver", "{\"valor\":40,\"formaPagamento\":\"PIX\"}");
+        assertEquals(0, new BigDecimal("60").compareTo(
+                jdbc.queryForObject("SELECT saldo_credito FROM cliente WHERE id = ?", BigDecimal.class, cliente)));
+
+        jdbc.update("INSERT INTO fornecedor (nome) VALUES ('Fornecedor do adiantamento')");
+        String fornecedor = "/adiantamentos/fornecedores/" + ultimo("fornecedor");
+        criar(fornecedor, "{\"valor\":80,\"formaPagamento\":\"PIX\"}");
+        chamar(HttpMethod.POST, fornecedor + "/devolver", "{\"valor\":90,\"formaPagamento\":\"PIX\"}", 400);
+        criar(fornecedor + "/devolver", "{\"valor\":80,\"formaPagamento\":\"PIX\"}");
+        ler("/adiantamentos/fornecedores");
+
+        criar("/produtos", produto("PRECO-PAGO", 10, ""));
+        int produto = ultimo("produto");
+        criar("/vendas", "{\"formaPagamento\":\"PIX\",\"clienteId\":" + cliente + ",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":1}]}");
+        assertEquals(produto, (int) JsonPath.read(ler("/vendas/cliente/" + cliente + "/precos?produtos=" + produto),
+                "$[0].produtoId"));
+    }
+
     private static String venda(int produto, String quantidade) {
         return "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":" + quantidade + "}]}";
     }

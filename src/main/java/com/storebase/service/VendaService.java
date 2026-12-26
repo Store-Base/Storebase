@@ -10,6 +10,7 @@ import com.storebase.model.ContaReceber;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.OrigemEstoque;
+import com.storebase.model.PrecoPago;
 import com.storebase.model.Produto;
 import com.storebase.model.SimulacaoTributos;
 import com.storebase.model.TributosVenda;
@@ -455,6 +456,13 @@ public class VendaService {
 
     public List<Venda> listarTodas() {
         return vendaRepository.listarTodas();
+    }
+
+    public List<PrecoPago> precosPagos(int clienteId, List<Integer> produtos) {
+        if (produtos.isEmpty()) {
+            return List.of();
+        }
+        return vendaRepository.precosPagos(clienteId, produtos.stream().distinct().limit(200).toList());
     }
 
     public List<Venda> listarPorCliente(int clienteId) {

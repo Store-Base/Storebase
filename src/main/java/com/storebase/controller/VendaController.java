@@ -19,6 +19,7 @@ import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.LinhaDoTempo;
 import com.storebase.service.LinhaDoTempoService;
+import com.storebase.model.PrecoPago;
 import com.storebase.model.Produto;
 import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
@@ -78,6 +79,12 @@ public class VendaController {
         resp.put("totalVendas", filtradas.stream().filter(v -> !v.isCancelada()).count());
         resp.put("receitaPeriodo", receita);
         return resp;
+    }
+
+    @GetMapping("/cliente/{clienteId}/precos")
+    @PreAuthorize(Acesso.HISTORICO_PRECO)
+    public List<PrecoPago> precosPagos(@PathVariable int clienteId, @RequestParam List<Integer> produtos) {
+        return vendaService.precosPagos(clienteId, produtos);
     }
 
     @GetMapping("/{id}")

@@ -201,6 +201,22 @@ public class VendaRepository {
         return lista;
     }
 
+    /** Os ultimos precos que o cliente pagou em cada produto, sem os pedidos cancelados. */
+    public List<com.storebase.model.PrecoPago> precosPagos(int clienteId, List<Integer> produtos) {
+        String marcas = String.join(",", produtos.stream().map(id -> "?").toList());
+        List<Object> valores = new java.util.ArrayList<>();
+        valores.add(clienteId);
+        valores.addAll(produtos);
+        return jdbcTemplate.query("SELECT * FROM (SELECT i.produto_id, p.id AS pedido_id, p.data, i.quantidade, "
+                        + "i.preco_unitario - i.desconto_unitario AS preco, ROW_NUMBER() OVER (PARTITION BY "
+                        + "i.produto_id ORDER BY p.data DESC, p.id DESC) AS ordem FROM item_pedido i "
+                        + "JOIN pedido p ON p.id = i.pedido_id WHERE p.cliente_id = ? AND p.cancelada_em IS NULL "
+                        + "AND i.produto_id IN (" + marcas + ")) u WHERE ordem <= 3 ORDER BY produto_id, ordem",
+                (rs, rowNum) -> new com.storebase.model.PrecoPago(rs.getInt("produto_id"), rs.getInt("pedido_id"),
+                        rs.getDate("data").toLocalDate(), Quantidade.ler(rs, "quantidade"), Dinheiro.ler(rs, "preco")),
+                valores.toArray());
+    }
+
     private List<ItemVenda> carregarItens(int vendaId) {
         String sql = "SELECT i.quantidade, i.preco_unitario, i.desconto_unitario, i.quantidade_devolvida, i.valor_devolvido, " +
                 "i.cfop, i.cst, i.impostos_somados, " +
