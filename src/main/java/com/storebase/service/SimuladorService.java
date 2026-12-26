@@ -133,7 +133,8 @@ public class SimuladorService {
             avisos.add("2027 mostra a regra que vale a partir de março. De 2029 em diante, as alíquotas do IBS e da "
                     + "CBS são estimativas.");
             avisos.add("Supõe que o fornecedor continua recebendo o mesmo, sem os impostos. Imposto Seletivo, IPI, "
-                    + "substituição tributária e PIS/Cofins monofásico não entram.");
+                    + "substituição tributária e PIS/Cofins monofásico não entram. Supõe também que IBS e CBS não entram na "
+                    + "base do ICMS: confirme com o contador.");
         }
         return new Reforma(usado, margem ? "MARGEM" : "PRECO", CalculoReforma.anos(), linhas, porCategoria(linhas),
                 avisos);

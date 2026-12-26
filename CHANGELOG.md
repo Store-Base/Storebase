@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v4.9.1] - 2026-12-26
+
+Simuladores e fiscal, a segunda parte da v4.9. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M125 a M127). Tudo é estimativa, sem valor de apuração.
+
+### Adicionado
+- Simulador de regime: MEI, Simples Nacional, Lucro Presumido e Lucro Real com os números da empresa, a conta aberta,
+  cenários de crescimento, para as regras de 2026 e de 2027.
+- Simulador da reforma: preço ou lucro de cada produto de 2026 a 2033, por categoria, sem alterar o cadastro.
+- Preço por estado, mantendo o que a loja ganha, com frete opcional e tabelas de preço para consulta. Sem substituição
+  tributária, e a venda continua com o preço do cadastro.
+- Novidades fiscais com fonte, data de conferência, cadastros a olhar e prazo na Agenda.
+- Alíquotas e limites editáveis, com fonte e data, por quem tem acesso à matriz tributária.
+- Menu Fiscal e quatro telas novas no acesso por funcionário.
+
 ## [v4.9] - 2026-12-25
 
 Análises. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M124). Os simuladores de regime e da

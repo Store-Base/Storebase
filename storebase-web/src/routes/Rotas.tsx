@@ -81,6 +81,10 @@ const Relatorios = lazy(() => import('../pages/Relatorios'))
 const Comparativo = lazy(() => import('../pages/Comparativo'))
 const Dre = lazy(() => import('../pages/Dre'))
 const PrevisaoFalta = lazy(() => import('../pages/PrevisaoFalta'))
+const SimuladorRegime = lazy(() => import('../pages/SimuladorRegime'))
+const SimuladorReforma = lazy(() => import('../pages/SimuladorReforma'))
+const PrecoUf = lazy(() => import('../pages/PrecoUf'))
+const NovidadesFiscais = lazy(() => import('../pages/NovidadesFiscais'))
 const CalendarioFinanceiro = lazy(() => import('../pages/CalendarioFinanceiro'))
 const NotaFornecedores = lazy(() => import('../pages/NotaFornecedores'))
 const VendasPerdidas = lazy(() => import('../pages/VendasPerdidas'))
@@ -113,6 +117,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/fornecedores': Fornecedores,
   '/notas-fornecedor': NotaFornecedores,
   '/previsao-falta': PrevisaoFalta,
+  '/fiscal/simulador-regime': SimuladorRegime,
+  '/fiscal/simulador-reforma': SimuladorReforma,
+  '/fiscal/preco-uf': PrecoUf,
+  '/fiscal/novidades': NovidadesFiscais,
   '/calendario-financeiro': CalendarioFinanceiro,
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,

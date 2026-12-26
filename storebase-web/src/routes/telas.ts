@@ -56,6 +56,7 @@ const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 const FINANCEIRO: GrupoMenu = { titulo: 'Pagar/Receber', icone: HandCoins }
+const FISCAL: GrupoMenu = { titulo: 'Fiscal', icone: ReceiptText }
 const BANCOS: GrupoMenu = { titulo: 'Bancos e cartões', icone: Landmark }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
 const UTILITARIOS: GrupoMenu = { titulo: 'Utilitários', icone: ToolCase }
@@ -315,6 +316,30 @@ export const TELAS: Tela[] = [
     titulo: 'Plano de contas',
     codigo: 'PLANO_CONTAS',
     grupo: FINANCEIRO,
+  },
+  {
+    caminho: '/fiscal/novidades',
+    titulo: 'Novidades fiscais',
+    codigo: 'NOVIDADES_FISCAIS',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/simulador-regime',
+    titulo: 'Simulador de regime',
+    codigo: 'SIMULADOR_REGIME',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/simulador-reforma',
+    titulo: 'Simulador da reforma',
+    codigo: 'SIMULADOR_REFORMA',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/preco-uf',
+    titulo: 'Preço por estado',
+    codigo: 'PRECO_UF',
+    grupo: FISCAL,
   },
   {
     caminho: '/estoque',

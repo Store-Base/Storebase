@@ -27,6 +27,40 @@ export const AJUDA: Record<string, AjudaTela> = {
       ['Estoque mínimo', 'Abaixo dele o produto aparece nos alertas.'],
     ],
   },
+  '/fiscal/simulador-regime': {
+    finalidade: 'Comparar quanto a empresa pagaria de imposto em um ano como MEI, no Simples, no Lucro Presumido e no Lucro Real.',
+    passos: [
+      'Receita, custo e despesas vêm dos últimos 12 meses do sistema. Informe a folha e o pró-labore, e ajuste o que quiser.',
+      'Cada regime mostra a conta por extenso. O que "sobra" ou "falta" é a receita menos custo, despesas, folha e impostos.',
+      'Em "Alíquotas e limites usados" estão os números da conta, com a fonte. Quem tem acesso à matriz tributária pode alterar.',
+      'É uma estimativa: valide com o contador antes de mudar de regime.',
+    ],
+  },
+  '/fiscal/simulador-reforma': {
+    finalidade: 'Ver o preço ou o lucro de cada produto de 2026 a 2033, com a reforma tributária.',
+    passos: [
+      'Escolha manter o preço (o que muda é o lucro) ou manter o lucro por unidade (o que muda é o preço).',
+      'O ICMS e a redução de IBS e CBS vêm da matriz tributária pelo NCM. Sem regra, vale o ICMS da UF.',
+      'Clique num produto para ver os impostos ano a ano. Nenhum preço do cadastro muda sozinho.',
+      'As alíquotas dos próximos anos são estimativas e podem ser alteradas.',
+    ],
+  },
+  '/fiscal/preco-uf': {
+    finalidade: 'Saber por quanto vender em outro estado sem ganhar menos.',
+    passos: [
+      'Escolha o estado, quem compra e, se quiser, um frete por unidade para pôr no preço.',
+      'Salve o resultado como tabela de preços para consultar, imprimir ou baixar. Ela não muda o preço da venda.',
+      'Substituição tributária não entra na conta. Confira as alíquotas na SEFAZ.',
+    ],
+  },
+  '/fiscal/novidades': {
+    finalidade: 'Acompanhar as mudanças da lei, o que olhar no cadastro e os prazos.',
+    passos: [
+      'Cada item diz a fonte e a data em que foi conferido, e se a fonte é oficial.',
+      '"Pôr prazo na Agenda" cria uma tarefa para você.',
+      'A lista vem com o sistema; o que você anotar fica só na sua empresa.',
+    ],
+  },
   '/previsao-falta': {
     finalidade: 'Saber quando cada produto acaba e quanto comprar.',
     passos: [
