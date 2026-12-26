@@ -10,8 +10,8 @@ public final class Autorizacao {
 
     public enum Acao {
         DESCONTO("Desconto acima do limite"),
-        CANCELAR_VENDA("Cancelamento de venda registrada"),
-        CANCELAR_ITEM("Retirada de item da venda"),
+        CANCELAR_VENDA("Cancelamento de pedido de venda registrado"),
+        CANCELAR_ITEM("Retirada de item do pedido de venda"),
         DESCARTAR_VENDA("Cancelamento de venda não finalizada");
 
         private final String nome;

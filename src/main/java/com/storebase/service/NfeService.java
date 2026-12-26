@@ -9,6 +9,7 @@ import com.storebase.model.Emitente;
 import com.storebase.model.Fornecedor;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.NotaFiscal;
+import com.storebase.model.NotaManual;
 import com.storebase.model.NotaFiscal.Pendencia;
 import com.storebase.model.Produto;
 import com.storebase.model.RegistroAuditoria.Entidade;
@@ -144,13 +145,13 @@ public class NfeService {
         devolucaoRepository.travarVenda(vendaId);
         Venda venda = vendaService.buscarPorId(vendaId);
         if (venda.isCancelada()) {
-            throw new IllegalArgumentException("Esta venda foi cancelada.");
+            throw new IllegalArgumentException("Este pedido de venda foi cancelado.");
         }
         if (nfceRepository.buscarPorVenda(vendaId).filter(n -> n.canceladaEm() == null).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NFC-e. Cancele-a antes de emitir a NF-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NFC-e. Cancele-a antes de emitir a NF-e.");
         }
         if (repository.buscarDaVenda(vendaId).filter(n -> n.canceladaEm() == null).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NF-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NF-e.");
         }
         Cliente cliente = cliente(venda, pedido == null ? null : pedido.clienteId());
         if (cliente == null) {
@@ -163,12 +164,33 @@ public class NfeService {
         }
         Emitente emitente = emitente();
         boolean retirada = pedido != null && pedido.retirada();
-        ItensDaVenda itens = itensDaVenda(venda, cliente, emitente, retirada, Boolean.TRUE.equals(config.difal()));
+        ItensDaVenda itens = itensDaVenda(venda, tributos(vendaId), cliente, emitente, retirada,
+                Boolean.TRUE.equals(config.difal()));
         DadosNota.Operacao operacao = new DadosNota.Operacao("55", "VENDA DE MERCADORIA", true, 1, null,
-                itens.interestadual(), !itens.contribuinte(), "Venda " + numeroDaVenda(vendaId) + ".");
+                itens.interestadual(), !itens.contribuinte(), "Pedido de venda " + numeroDaVenda(vendaId) + ".");
         return emitir(config, emitente, operacao, destinatario(cliente), itens.linhas(), transporte(pedido),
                 nfceService.pagamentos(venda), itens.avisos(), "VENDA", vendaId, null, null, cliente.getNome(),
                 funcionarioId);
+    }
+
+    /** A NF-e preenchida a mao, sem venda gravada. */
+    NotaManual.Emitida emitirManual(Venda venda, Cliente cliente, Map<Integer, SimulacaoTributos.Item> tributos,
+                                    NotaFiscal.Emissao pedido, int funcionarioId) {
+        NotaFiscal.Configuracao config = ativa();
+        List<String> faltando = faltando(cliente);
+        if (!faltando.isEmpty()) {
+            throw new IllegalArgumentException("Complete o cadastro do cliente " + cliente.getNome() + ": "
+                    + String.join(", ", faltando) + ".");
+        }
+        Emitente emitente = emitente();
+        ItensDaVenda itens = itensDaVenda(venda, tributos, cliente, emitente,
+                pedido != null && pedido.retirada(), Boolean.TRUE.equals(config.difal()));
+        DadosNota.Operacao operacao = new DadosNota.Operacao("55", "VENDA DE MERCADORIA", true, 1, null,
+                itens.interestadual(), !itens.contribuinte(), "Nota preenchida manualmente.");
+        NotaFiscal nota = emitir(config, emitente, operacao, destinatario(cliente), itens.linhas(),
+                transporte(pedido), nfceService.pagamentos(venda), itens.avisos(), "MANUAL", null, null, null,
+                cliente.getNome(), funcionarioId);
+        return new NotaManual.Emitida(nota.chave(), nota.numero(), nota.valor());
     }
 
     private record ItensDaVenda(boolean interestadual, boolean contribuinte, List<DadosNota.Linha> linhas,
@@ -176,8 +198,8 @@ public class NfeService {
     }
 
     /** Os itens da NF-e da venda, ja com a aliquota interestadual e o DIFAL quando o destino pede. */
-    private ItensDaVenda itensDaVenda(Venda venda, Cliente cliente, Emitente emitente, boolean retirada,
-                                      boolean calcularDifal) {
+    private ItensDaVenda itensDaVenda(Venda venda, Map<Integer, SimulacaoTributos.Item> tributos, Cliente cliente,
+                                      Emitente emitente, boolean retirada, boolean calcularDifal) {
         int indicador = destinatario(cliente).indicadorIe();
         boolean contribuinte = indicador != 9;
         boolean outroEstado = !cliente.getUf().equalsIgnoreCase(emitente.uf());
@@ -193,7 +215,7 @@ public class NfeService {
         }
         if (interestadual) {
             if (simples) {
-                avisos.add("Loja do Simples ou MEI: sem DIFAL na venda a não contribuinte (STF, ADI 5464 e 5469).");
+                avisos.add("Loja do Simples ou MEI: sem DIFAL no pedido de venda a não contribuinte (STF, ADI 5464 e 5469).");
             } else if (contribuinte) {
                 avisos.add("Cliente contribuinte do ICMS: a nota sai com a alíquota interestadual, e o DIFAL, se "
                         + "houver, é recolhido pelo comprador no estado dele.");
@@ -207,7 +229,6 @@ public class NfeService {
         List<Produto> produtos = produtos(venda);
         List<BigDecimal> liquidos = rateio.dividirDesconto(venda);
         List<BigDecimal> pagos = rateio.valoresPagos(venda);
-        Map<Integer, SimulacaoTributos.Item> tributos = tributos(venda.getId());
         List<Difal.Aliquota> regras = interestadual && !simples && !contribuinte && calcularDifal
                 ? difalService.listar() : List.of();
         List<DadosNota.Linha> linhas = new ArrayList<>();
@@ -280,7 +301,7 @@ public class NfeService {
                 .or(() -> nfceRepository.buscarPorVenda(venda.getId()).filter(n -> n.canceladaEm() == null)
                         .map(n -> n.chave()))
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "A venda não tem NFC-e nem NF-e para a devolução referenciar. Emita a nota da venda antes."));
+                        "O pedido de venda não tem NFC-e nem NF-e para a devolução referenciar. Emita a nota do pedido de venda antes."));
 
         Emitente emitente = emitente();
         ConfiguracaoNfce endereco = endereco();
@@ -294,7 +315,7 @@ public class NfeService {
         } else {
             destinatario = aPropriaLoja(emitente, endereco);
             parceiro = cliente == null ? "Consumidor não identificado" : cliente.getNome();
-            avisos.add((cliente == null ? "A venda não tem cliente" : "O cadastro do cliente está incompleto")
+            avisos.add((cliente == null ? "O pedido de venda não tem cliente" : "O cadastro do cliente está incompleto")
                     + ": a nota de entrada saiu com a própria loja como destinatária. Confirme com o contador "
                     + "como o seu estado pede.");
         }
@@ -327,7 +348,7 @@ public class NfeService {
                     t == null ? null : t.cstIbsCbs(), t == null ? null : t.cClassTrib(), fora));
         }
         DadosNota.Operacao operacao = new DadosNota.Operacao("55", "DEVOLUCAO DE VENDA", false, 4, referencia,
-                interestadual, true, "Devolução da venda " + numeroDaVenda(venda.getId()) + "."
+                interestadual, true, "Devolução do pedido de venda " + numeroDaVenda(venda.getId()) + "."
                 + (devolucao.motivo() == null ? "" : " Motivo: " + devolucao.motivo()));
         return emitir(config, emitente, operacao, destinatario, linhas, transporte(pedido), semPagamento(), avisos,
                 "DEVOLUCAO_CLIENTE", venda.getId(), devolucaoId, null, parceiro, funcionarioId);
@@ -439,7 +460,7 @@ public class NfeService {
         Venda venda = vendaService.buscarPorId(vendaId);
         List<Pendencia> lista = new ArrayList<>();
         if (venda.isCancelada()) {
-            lista.add(new Pendencia(true, "A venda foi cancelada.", null));
+            lista.add(new Pendencia(true, "O pedido de venda foi cancelado.", null));
         }
         boolean ligada = modelo == 55 ? repository.buscarConfiguracao().ativa()
                 : nfceRepository.buscarConfiguracao().ativa();
@@ -490,7 +511,7 @@ public class NfeService {
             }
             if (!tributos.containsKey(produto.getId())) {
                 lista.add(new Pendencia(false, produto.getNome()
-                        + ": sem regra na matriz tributária quando a venda foi feita.", "/matriz-tributaria"));
+                        + ": sem regra na matriz tributária quando o pedido de venda foi feito.", "/matriz-tributaria"));
             }
         }
         return lista;
@@ -498,7 +519,7 @@ public class NfeService {
 
     /** O que a venda para outro estado vai destacar, antes de a nota existir. */
     private void revisarDestino(Venda venda, Cliente cliente, boolean retirada, List<Pendencia> lista) {
-        ItensDaVenda itens = itensDaVenda(venda, cliente, emitente(), retirada,
+        ItensDaVenda itens = itensDaVenda(venda, tributos(venda.getId()), cliente, emitente(), retirada,
                 Boolean.TRUE.equals(repository.buscarConfiguracao().difal()));
         itens.avisos().forEach(aviso -> lista.add(new Pendencia(false, aviso, null)));
         List<DadosNota.Destino> destinos = itens.linhas().stream()
@@ -697,7 +718,7 @@ public class NfeService {
                 return i;
             }
         }
-        throw new IllegalArgumentException("Item devolvido que não está na venda.");
+        throw new IllegalArgumentException("Item devolvido que não está no pedido de venda.");
     }
 
     private static ResultadoImposto proporcional(ResultadoImposto t, BigDecimal q, BigDecimal total) {

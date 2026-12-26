@@ -41,7 +41,7 @@ public class AgendaRepository {
                     "k.nome || ', ' || c.descricao || ' (' || c.parcela || '/' || c.parcelas || ')'",
                     "c.cancelada_em IS NULL AND c.valor_pago < c.valor");
             case VENDA -> new Fonte("pedido c JOIN cliente k ON k.id = c.cliente_id",
-                    "'Venda ' || lpad(c.id::text, 6, '0') || ', ' || k.nome", "c.cancelada_em IS NULL");
+                    "'Pedido de venda ' || lpad(c.id::text, 6, '0') || ', ' || k.nome", "c.cancelada_em IS NULL");
             case PEDIDO_COMPRA -> new Fonte("pedido_compra c JOIN fornecedor f ON f.id = c.fornecedor_id",
                     "'Pedido ' || lpad(c.id::text, 6, '0') || ', ' || f.nome", "c.status = 'ABERTO'");
         };

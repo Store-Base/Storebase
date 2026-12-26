@@ -18,6 +18,26 @@ Avisos e automação, a terceira parte da v5.0. Antes de atualizar, faça o back
 - Pacote do contador gravado sozinho numa pasta depois do fechamento do mês.
 - Telas novas no acesso por funcionário: Central de avisos, Automações, Marcos, Datas comerciais e Contas de consumo.
 
+## [v5.0.2] - 2026-12-26
+
+Notas fiscais em Vendas e ordem de serviço. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M140 a M143). Toda nota é simulada, sem valor fiscal.
+
+### Adicionado
+- Telas de NF-e, NFC-e e NFS-e em Vendas: importar o pedido de venda, preencher à mão e consultar.
+- Troca de NFC-e por NF-e (e o contrário), cancelando uma e emitindo a outra.
+- NFS-e simulada, com série, chave de 50 dígitos, ISS, XML próprio e PDF.
+- Tabela de serviços.
+- Ordem de serviço com ficha, prioridade, garantia, laudo, vários serviços, aprovação do orçamento, histórico e as
+  duas notas (NF-e das peças e NFS-e do serviço).
+- Relatório de serviços: mão de obra e ISS separados das peças.
+
+### Alterado
+- "Venda" passa a se chamar "Pedido de venda" e "Devolução de venda", "Devolução de pedido de venda". Relatórios, DRE,
+  o menu Vendas e o PDV continuam como estavam.
+- No DRE, a conta a receber de uma NFS-e manual entra como receita de serviço.
+- Quem tem "Central de notas" passa a ver as telas de NF-e e NFC-e. NFS-e e Serviços são permissões novas.
+
 ## [v5.0.1] - 2026-12-26
 
 Uso diário, a segunda parte da v5.0. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

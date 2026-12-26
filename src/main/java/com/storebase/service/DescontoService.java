@@ -79,13 +79,13 @@ public class DescontoService {
         BigDecimal nosItens = somar(itens);
         if (!configuracaoRepository.descontoPorItem()) {
             if (nosItens.signum() > 0) {
-                throw new IllegalArgumentException("O desconto da loja é no total da venda, e não por item.");
+                throw new IllegalArgumentException("O desconto da loja é no total do pedido de venda, e não por item.");
             }
             conferirLimites(informado, itens, autorizado);
             return informado;
         }
         if (informado.signum() != 0 && informado.compareTo(nosItens) != 0) {
-            throw new IllegalArgumentException("O desconto da loja é por item, e não no total da venda.");
+            throw new IllegalArgumentException("O desconto da loja é por item, e não no total do pedido de venda.");
         }
         conferirLimites(Dinheiro.ZERO, itens, autorizado);
         return nosItens;

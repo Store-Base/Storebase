@@ -125,13 +125,13 @@ function Conteudo({ medida, vendas, filtros }: { medida: Medida; vendas: VendaDo
   const parcela = PARCELA[medida]
 
   const colunas: Coluna<VendaDoNumero>[] = [
-    { titulo: 'Venda', celula: (v) => <span className="tabular-nums">{formatarCodigo(v.id)}</span> },
+    { titulo: 'Pedido de venda', celula: (v) => <span className="tabular-nums">{formatarCodigo(v.id)}</span> },
     { titulo: 'Data', celula: (v) => formatarData(v.data) },
-    { titulo: 'Cliente', celula: (v) => v.cliente ?? 'Venda avulsa' },
+    { titulo: 'Cliente', celula: (v) => v.cliente ?? 'Pedido de venda avulso' },
     { titulo: 'Vendedor', celula: (v) => v.vendedor },
     ...(porItem ? [{ titulo: 'Unidades', numerica: true, celula: (v: VendaDoNumero) => v.quantidade }] : []),
     ...(porItem || medida === 'forma'
-      ? [{ titulo: 'Total da venda', numerica: true, celula: (v: VendaDoNumero) => formatarMoeda(liquido(v)) }]
+      ? [{ titulo: 'Total do pedido de venda', numerica: true, celula: (v: VendaDoNumero) => formatarMoeda(liquido(v)) }]
       : []),
     { titulo: parcela.nome, numerica: true, celula: (v) => formatarMoeda(parcela.valor(v)) },
     ...(abreVenda
@@ -141,8 +141,8 @@ function Conteudo({ medida, vendas, filtros }: { medida: Medida; vendas: VendaDo
             celula: (v: VendaDoNumero) => (
               <BotaoIcone
                 icone={Eye}
-                dica="Ver a venda"
-                alvo={`venda ${formatarCodigo(v.id)}`}
+                dica="Ver o pedido de venda"
+                alvo={`pedido de venda ${formatarCodigo(v.id)}`}
                 onClick={() => setDetalhe(v.id)}
               />
             ),
@@ -167,7 +167,7 @@ function Conteudo({ medida, vendas, filtros }: { medida: Medida; vendas: VendaDo
         colunas={colunas}
         linhas={vendas}
         chave={(v) => v.id}
-        vazio={<Vazio titulo="Nenhuma venda entra neste número" />}
+        vazio={<Vazio titulo="Nenhum pedido de venda entra neste número" />}
       />
       {detalhe !== undefined && <DetalheVendaModal id={detalhe} aoFechar={() => setDetalhe(undefined)} />}
     </div>

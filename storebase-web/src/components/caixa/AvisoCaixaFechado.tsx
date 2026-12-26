@@ -9,7 +9,7 @@ export function AvisoCaixaFechado() {
     <p className="flex gap-3 rounded-lg bg-aviso-fundo px-4 py-3 text-sm text-aviso-texto">
       <TriangleAlert aria-hidden className="size-5 shrink-0" />
       <span>
-        <strong>O caixa está fechado.</strong> Esta venda não vai aparecer em nenhum caixa.{' '}
+        <strong>O caixa está fechado.</strong> Este pedido de venda não vai aparecer em nenhum caixa.{' '}
         {pode('/caixa') ? (
           <Link to="/caixa" className="font-medium underline">
             Abrir o caixa

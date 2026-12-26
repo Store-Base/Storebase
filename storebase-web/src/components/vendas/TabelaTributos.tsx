@@ -102,7 +102,7 @@ export function TotaisTributos({ itens }: { itens: ItemSimulado[] }) {
     partes.reduce((soma, { valor }) => soma + Math.round(valor * 100), 0) / 100
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Grupo titulo="Somam ao total da venda" partes={somam} total={somar(somam)} />
+      <Grupo titulo="Somam ao total do pedido de venda" partes={somam} total={somar(somam)} />
       <Grupo titulo="Não somam ao total" partes={naoSomam} total={somar(naoSomam)} />
     </div>
   )

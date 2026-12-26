@@ -28,7 +28,7 @@ export function ConfiguracaoDesconto({ porItemInicial }: { porItemInicial: boole
     <div className="flex flex-col gap-2">
       <CaixaMarcar
         rotulo="Desconto por item (unitário)"
-        dica="Marcado: cada produto tem o seu campo de desconto, na venda e no orçamento. Desmarcado: um desconto só, no total."
+        dica="Marcado: cada produto tem o seu campo de desconto, no pedido de venda e no orçamento. Desmarcado: um desconto só, no total."
         checked={porItem}
         disabled={salvando}
         onChange={(evento) => void mudar(evento.target.checked)}

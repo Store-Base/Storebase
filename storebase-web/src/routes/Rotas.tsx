@@ -15,6 +15,9 @@ import { Auditoria } from '../pages/Auditoria'
 import { Caixa } from '../pages/Caixa'
 import { Categorias } from '../pages/Categorias'
 import { CentralNotas } from '../pages/CentralNotas'
+import { NotasDeProduto } from '../pages/NotasDeProduto'
+import { NotasDeServico } from '../pages/NotasDeServico'
+import { Servicos } from '../pages/Servicos'
 import { DevolucoesFornecedor } from '../pages/DevolucoesFornecedor'
 import { Chat } from '../pages/Chat'
 import { ExportarContatos } from '../pages/ExportarContatos'
@@ -143,6 +146,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/devolucoes': Devolucoes,
   '/devolucoes-fornecedor': DevolucoesFornecedor,
   '/notas': CentralNotas,
+  '/notas/nfe': NotasDeProduto,
+  '/notas/nfce': NotasDeProduto,
+  '/notas/nfse': NotasDeServico,
+  '/servicos': Servicos,
   '/caixa': Caixa,
   '/receber': ContasReceber,
   '/debitos': Debitos,
@@ -164,6 +171,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/transferencias': Transferencias,
   // A mesma página em todos: o período escolhido continua ao trocar de relatório.
   '/relatorios/vendas': Relatorios,
+  '/relatorios/servicos': Relatorios,
   '/relatorios/faturamento': Relatorios,
   '/relatorios/clientes': Relatorios,
   '/relatorios/estoque': Relatorios,

@@ -4,7 +4,7 @@ import { formatarData, formatarMoeda } from './formatadores'
 import { nomeTela } from './telas'
 
 export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
-  VENDA: 'Venda',
+  VENDA: 'Pedido de venda',
   ESTOQUE: 'Estoque',
   CREDITO: 'Crédito do cliente',
   AUTORIZACAO: 'Senha do gerente',
@@ -136,7 +136,7 @@ const NOME_CAMPO: Record<string, string> = {
   motivo: 'Motivo',
   resposta: 'Resposta',
   tela: 'Tela',
-  abaixo_custo: 'Venda abaixo do custo',
+  abaixo_custo: 'Pedido de venda abaixo do custo',
   liquidacao_livre: 'Liquidação fica de fora',
   inadimplencia: 'Bloqueio por inadimplência',
   tolerancia_dias: 'Dias de tolerância',
@@ -341,9 +341,9 @@ const NOME_CAMPO: Record<string, string> = {
   mensagem_ordem: 'Mensagem da ordem de serviço',
   mensagem_cobranca: 'Mensagem de cobrança',
   mensagem_pedido: 'Mensagem do pedido de compra',
-  cancelar_venda: 'Cancelar venda pede senha',
+  cancelar_venda: 'Cancelar pedido de venda pede senha',
   cancelar_item: 'Retirar item pede senha',
-  descartar_venda: 'Descartar venda pede senha',
+  descartar_venda: 'Descartar pedido de venda pede senha',
 }
 
 const EM_REAIS = [

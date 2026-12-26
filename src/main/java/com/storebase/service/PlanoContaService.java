@@ -177,7 +177,7 @@ public class PlanoContaService {
 
     public Classificacao buscarClassificacaoVenda(int id) {
         return repository.buscarClassificacaoVenda(id)
-                .orElseThrow(() -> new IllegalArgumentException("Venda não encontrada."));
+                .orElseThrow(() -> new IllegalArgumentException("Pedido de venda não encontrado."));
     }
 
     /** Troca o tipo de uma venda ja gravada; nulo volta ao automatico. */

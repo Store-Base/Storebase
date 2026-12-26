@@ -88,7 +88,7 @@ function Resultado({ periodo }: { periodo: Periodo }) {
           {
             nome: 'Feitos no período',
             valor: String(dados.feitos),
-            detalhe: `${dados.convertidos} viraram venda, ${dados.abertos} em aberto`,
+            detalhe: `${dados.convertidos} viraram pedido de venda, ${dados.abertos} em aberto`,
           },
           {
             nome: 'Conversão',

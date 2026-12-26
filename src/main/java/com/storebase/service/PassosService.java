@@ -60,7 +60,7 @@ public class PassosService {
             case PRODUTO -> eventos.addAll(mudancas(Entidade.PRODUTO, id, false));
             case CLIENTE -> eventos.addAll(mudancas(Entidade.CLIENTE, id, false));
             case FORNECEDOR -> eventos.addAll(mudancas(Entidade.FORNECEDOR, id, false));
-            case VENDA -> throw new IllegalArgumentException("A história da venda abre pelo detalhe dela.");
+            case VENDA -> throw new IllegalArgumentException("A história do pedido de venda abre pelo detalhe dele.");
         }
         eventos.sort(Comparator.comparing(Evento::data));
         return eventos;

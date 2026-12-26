@@ -216,9 +216,11 @@ public class NfeRepository {
                 + "CAST(n.serie AS VARCHAR) AS serie, n.chave, n.parceiro, n.valor, n.emitida_em AS data, "
                 + "n.cancelada_em IS NOT NULL AS cancelada, TRUE AS tem_xml, n.venda_id, (SELECT COUNT(*) FROM "
                 + "evento_fiscal e WHERE e.chave = n.chave AND e.tipo = 'CORRECAO') AS correcoes FROM nfe n "
-                + "UNION ALL SELECT 'NFCE', f.id, 'VENDA', 65, CAST(f.numero AS VARCHAR), CAST(f.serie AS VARCHAR), "
-                + "f.chave, c.nome, p.valor_total, f.emitida_em, f.cancelada_em IS NOT NULL, TRUE, f.venda_id, 0 "
-                + "FROM nfce f JOIN pedido p ON p.id = f.venda_id LEFT JOIN cliente c ON c.id = p.cliente_id "
+                + "UNION ALL SELECT 'NFCE', f.id, CASE WHEN f.venda_id IS NULL THEN 'MANUAL' ELSE 'VENDA' END, 65, CAST(f.numero AS VARCHAR), CAST(f.serie AS VARCHAR), "
+                + "f.chave, c.nome, COALESCE(p.valor_total, m.valor), f.emitida_em, f.cancelada_em IS NOT NULL, TRUE, "
+                + "f.venda_id, 0 FROM nfce f LEFT JOIN pedido p ON p.id = f.venda_id "
+                + "LEFT JOIN nota_manual m ON m.chave = f.chave "
+                + "LEFT JOIN cliente c ON c.id = COALESCE(p.cliente_id, m.cliente_id) "
                 + "UNION ALL SELECT 'RECEBIDA', r.id, 'ENTRADA', 55, r.numero, r.serie, r.chave_acesso, "
                 + "r.fornecedor, r.valor_total, r.data_entrada, FALSE, r.xml IS NOT NULL, NULL, 0 "
                 + "FROM entrada_nota r) notas WHERE CAST(data AS DATE) BETWEEN ? AND ? ORDER BY data DESC, id DESC";
@@ -227,6 +229,18 @@ public class NfeRepository {
                 rs.getString("chave"), rs.getString("parceiro"), Dinheiro.ler(rs, "valor"),
                 rs.getObject("data", LocalDateTime.class), rs.getBoolean("cancelada"), rs.getBoolean("tem_xml"),
                 rs.getObject("venda_id", Integer.class), rs.getInt("correcoes")), inicio, fim);
+    }
+
+    public List<NotaFiscal.VendaSemNota> vendasSemNota(int modelo) {
+        String semNfce = modelo == 65 ? "n.venda_id = p.id" : "n.venda_id = p.id AND n.cancelada_em IS NULL";
+        return jdbcTemplate.query("SELECT p.id, p.data, p.cliente_id, c.nome, p.valor_total FROM pedido p "
+                        + "LEFT JOIN cliente c ON c.id = p.cliente_id WHERE p.cancelada_em IS NULL "
+                        + "AND NOT EXISTS (SELECT 1 FROM nfce n WHERE " + semNfce + ") "
+                        + "AND NOT EXISTS (SELECT 1 FROM nfe e WHERE e.venda_id = p.id AND e.tipo = 'VENDA' "
+                        + "AND e.cancelada_em IS NULL) ORDER BY p.id DESC",
+                (rs, rowNum) -> new NotaFiscal.VendaSemNota(rs.getInt("id"),
+                        rs.getTimestamp("data").toLocalDateTime(), rs.getObject("cliente_id", Integer.class),
+                        rs.getString("nome"), Dinheiro.ler(rs, "valor_total")));
     }
 
     /** O protocolo de autorizacao da NFC-e que ainda vale. */

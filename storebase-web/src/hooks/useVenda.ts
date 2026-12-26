@@ -194,7 +194,7 @@ export function useVenda({
         },
         retomada?.venda.id,
       )
-      toast.success('Venda guardada em Vendas não finalizadas.')
+      toast.success('Pedido de venda guardado em Vendas não finalizadas.')
       aoGuardar()
     } catch {
       // O http.ts já mostrou o aviso.
@@ -224,11 +224,11 @@ export function useVenda({
         planoContaId,
         itens: itensDaVenda,
       })
-      toast.success('Venda registrada.')
+      toast.success('Pedido de venda registrado.')
       // O servidor usa o preço de hoje, que pode ter mudado com o carrinho aberto.
       if (venda.total !== total) {
         toast.warning(
-          `Um preço mudou desde que o carrinho foi montado: a venda foi gravada com o total de ${formatarMoeda(venda.total)}.`,
+          `Um preço mudou desde que o carrinho foi montado: o pedido de venda foi gravado com o total de ${formatarMoeda(venda.total)}.`,
           { duration: Infinity },
         )
       }
@@ -283,7 +283,7 @@ export function useVenda({
           descontoUnitario,
         })),
       },
-      descricao: `Desconto de ${formatarMoeda(informado.valor)} em uma venda de ${formatarMoeda(subtotal)}, acima do limite`,
+      descricao: `Desconto de ${formatarMoeda(informado.valor)} em um pedido de venda de ${formatarMoeda(subtotal)}, acima do limite`,
       aoAutorizar: (dada) => setLiberado({ ...dada, chave }),
     })
   }
@@ -305,7 +305,7 @@ export function useVenda({
     }
     setSenha({
       pedido: { acao: 'DESCARTAR_VENDA', esperaId },
-      descricao: `Cancelar a venda aberta, de ${formatarMoeda(total)}`,
+      descricao: `Cancelar o pedido de venda aberto, de ${formatarMoeda(total)}`,
       aoAutorizar: (dada) => void descartar(dada.id),
     })
   }
@@ -345,7 +345,7 @@ export function useVenda({
     confirmando,
     fecharConfirmacao: () => setConfirmando(false),
     textoConfirmacao: () =>
-      `${cliente ? cliente.nome : 'Venda avulsa'}, ${formatarMoeda(total)} em ${textoPagamento(
+      `${cliente ? cliente.nome : 'Pedido de venda avulso'}, ${formatarMoeda(total)} em ${textoPagamento(
         {
           formaPagamento,
           parcelas,

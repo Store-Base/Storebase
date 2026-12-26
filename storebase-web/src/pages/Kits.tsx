@@ -52,7 +52,7 @@ export function Kits() {
     <Cartao>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-prose text-sm text-texto-suave">
-          O kit tem preço próprio e, na venda, baixa o estoque de cada produto. Para inativar um kit
+          O kit tem preço próprio e, no pedido de venda, baixa o estoque de cada produto. Para inativar um kit
           ou preencher os dados fiscais dele, use Produtos.
         </p>
         <Botao onClick={() => setFormulario('novo')}>

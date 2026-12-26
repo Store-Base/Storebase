@@ -15,10 +15,10 @@ export function conteudoDaVenda(
   const resumo = resumoDaVenda(venda)
   const porTributo = totais ? totaisPorTributo(itens) : null
   return {
-    titulo: 'Comprovante da venda',
+    titulo: 'Comprovante do pedido de venda',
     numero: formatarCodigo(venda.id),
     textos,
-    alerta: venda.cancelada ? 'VENDA CANCELADA' : undefined,
+    alerta: venda.cancelada ? 'PEDIDO DE VENDA CANCELADO' : undefined,
     dados: [
       { chave: 'DATA', nome: 'Data', valor: formatarData(venda.data) },
       { chave: 'CLIENTE', nome: 'Cliente', valor: venda.clienteNome },

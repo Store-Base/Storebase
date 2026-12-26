@@ -2187,6 +2187,103 @@ ALTER TABLE configuracao_atendimento ADD COLUMN IF NOT EXISTS mensagem_cobranca 
 ALTER TABLE configuracao_atendimento ADD COLUMN IF NOT EXISTS mensagem_pedido VARCHAR(1000) NOT NULL
     DEFAULT 'Olá, {fornecedor}! Segue o pedido de compra {numero}, no valor de {total}. {empresa}';
 
+-- M140 feature/tabela-de-servicos: o que a loja presta, com preco, o codigo do servico na lista da LC 116 e o ISS.
+CREATE TABLE IF NOT EXISTS servico (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    preco DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (preco >= 0),
+    minutos INT CHECK (minutos > 0),
+    codigo VARCHAR(6),
+    aliquota_iss DECIMAL(4,2) CHECK (aliquota_iss BETWEEN 0 AND 5),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_servico_nome ON servico (LOWER(nome)) WHERE ativo;
+
+-- M141 feature/ordem-de-servico-completa: os dados do que entrou, a aprovacao do orcamento, os servicos e o historico.
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS marca_modelo VARCHAR(80);
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS numero_serie VARCHAR(60);
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS acessorios VARCHAR(500);
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS prioridade VARCHAR(10) NOT NULL DEFAULT 'NORMAL';
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS garantia_dias INT CHECK (garantia_dias >= 0);
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS laudo VARCHAR(2000);
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS aprovacao VARCHAR(10) NOT NULL DEFAULT 'PENDENTE';
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS aprovacao_por VARCHAR(80);
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS aprovacao_em TIMESTAMP;
+CREATE TABLE IF NOT EXISTS servico_ordem (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    servico_id INT REFERENCES servico(id),
+    descricao VARCHAR(200) NOT NULL,
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    preco_unitario DECIMAL(10,2) NOT NULL CHECK (preco_unitario >= 0),
+    codigo VARCHAR(6),
+    aliquota_iss DECIMAL(4,2) CHECK (aliquota_iss BETWEEN 0 AND 5)
+);
+CREATE INDEX IF NOT EXISTS ix_servico_ordem ON servico_ordem (ordem_id);
+CREATE TABLE IF NOT EXISTS historico_ordem (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    texto VARCHAR(200) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_historico_ordem ON historico_ordem (ordem_id);
+
+-- M142 feature/nfse-simulada: a nota de servico, sem envio a prefeitura nem ao ambiente nacional e sem valor fiscal.
+CREATE TABLE IF NOT EXISTS configuracao_nfse (
+    id INT PRIMARY KEY CHECK (id = 1),
+    ativa BOOLEAN NOT NULL DEFAULT FALSE,
+    serie INT NOT NULL DEFAULT 1,
+    proximo_numero INT NOT NULL DEFAULT 1,
+    inscricao_municipal VARCHAR(20),
+    codigo_padrao VARCHAR(6),
+    aliquota_padrao DECIMAL(4,2) CHECK (aliquota_padrao BETWEEN 0 AND 5)
+);
+INSERT INTO configuracao_nfse (id) VALUES (1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS nfse (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    serie INT NOT NULL,
+    numero INT NOT NULL,
+    chave CHAR(50) NOT NULL UNIQUE,
+    descricao VARCHAR(2000) NOT NULL,
+    codigo VARCHAR(6) NOT NULL,
+    aliquota_iss DECIMAL(4,2) NOT NULL,
+    valor DECIMAL(12,2) NOT NULL,
+    valor_iss DECIMAL(12,2) NOT NULL,
+    xml TEXT NOT NULL,
+    avisos TEXT,
+    emitida_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    funcionario_id INT NOT NULL REFERENCES usuario(id),
+    cancelada_em TIMESTAMP,
+    motivo_cancelamento VARCHAR(255),
+    UNIQUE (serie, numero)
+);
+CREATE INDEX IF NOT EXISTS ix_nfse_ordem ON nfse (ordem_id);
+
+-- M143 feature/nota-manual: NF-e, NFC-e e NFS-e preenchidas a mao, sem venda por tras. O que a nota fez no estoque
+-- e no financeiro fica anotado, para ser desfeito no cancelamento.
+ALTER TABLE nfce ALTER COLUMN venda_id DROP NOT NULL;
+ALTER TABLE nfe DROP CONSTRAINT IF EXISTS nfe_tipo_check;
+ALTER TABLE nfe ADD CONSTRAINT nfe_tipo_check
+    CHECK (tipo IN ('VENDA', 'MANUAL', 'DEVOLUCAO_CLIENTE', 'DEVOLUCAO_FORNECEDOR'));
+CREATE TABLE IF NOT EXISTS nota_manual (
+    id SERIAL PRIMARY KEY,
+    chave CHAR(44) NOT NULL UNIQUE,
+    cliente_id INT REFERENCES cliente(id),
+    valor DECIMAL(12,2) NOT NULL,
+    conta_receber_id INT REFERENCES conta_receber(id)
+);
+CREATE TABLE IF NOT EXISTS item_nota_manual (
+    nota_id INT NOT NULL REFERENCES nota_manual(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    baixou_estoque BOOLEAN NOT NULL
+);
+ALTER TABLE nfse ALTER COLUMN ordem_id DROP NOT NULL;
+ALTER TABLE nfse ADD COLUMN IF NOT EXISTS conta_receber_id INT REFERENCES conta_receber(id);
+
 -- M150 feature/central-de-avisos: o que precisa de atencao, para quem e por qual canal. O aviso de uma situacao some
 -- quando ela acaba; os de acontecimento ficam.
 CREATE TABLE IF NOT EXISTS central_aviso (

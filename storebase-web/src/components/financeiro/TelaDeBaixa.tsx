@@ -238,7 +238,7 @@ export function TelaDeBaixa({
               onClick={() => setHistorico(conta)}
             />
             {/* A conta de venda segue o tipo da venda no DRE. */}
-            {!conta.cancelada && !(lado === 'receber' && conta.origem.startsWith('Venda')) && (
+            {!conta.cancelada && !(lado === 'receber' && conta.origem.startsWith('Pedido de venda')) && (
               <BotaoIcone
                 icone={Tags}
                 dica="Tipo no plano de contas"

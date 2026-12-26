@@ -81,7 +81,7 @@ export function FormularioCategoria({ categoria, aoFechar, aoSalvar }: Formulari
           value={limite}
           onChange={(evento) => setLimite(evento.target.value)}
           erro={tentou ? erros.limite : undefined}
-          dica="Vazio: sem limite. Zero: não aceita desconto. Vale na venda e no orçamento."
+          dica="Vazio: sem limite. Zero: não aceita desconto. Vale no pedido de venda e no orçamento."
         />
       </form>
     </Modal>

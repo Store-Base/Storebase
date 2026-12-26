@@ -141,7 +141,7 @@ export function Orcamentos() {
   function converter({ id }: Orcamento, { entrega, credito, impostosSomados }: OpcoesConversao) {
     return executar(async () => {
       const venda = await converterOrcamento(id, entrega, credito, impostosSomados)
-      return `Orçamento convertido na venda ${formatarCodigo(venda.id)}.`
+      return `Orçamento convertido no pedido de venda ${formatarCodigo(venda.id)}.`
     }, () => setAConverter(undefined))
   }
 
@@ -251,8 +251,8 @@ export function Orcamentos() {
                 icone={ShoppingCart}
                 dica={
                   atual === 'vencido'
-                    ? 'Orçamento vencido: edite a validade para converter em venda'
-                    : 'Converter em venda'
+                    ? 'Orçamento vencido: edite a validade para converter em pedido de venda'
+                    : 'Converter em pedido de venda'
                 }
                 alvo={alvo}
                 disabled={atual === 'vencido'}
@@ -338,7 +338,7 @@ export function Orcamentos() {
       />
       {encontrados.some((orcamento) => situacaoDe(orcamento) === 'vencido') && (
         <p className="mt-3 text-sm text-texto-suave">
-          Orçamento vencido não vira venda. Para converter, edite e aumente a validade.
+          Orçamento vencido não vira pedido de venda. Para converter, edite e aumente a validade.
         </p>
       )}
       {encontrados.length > 0 && (

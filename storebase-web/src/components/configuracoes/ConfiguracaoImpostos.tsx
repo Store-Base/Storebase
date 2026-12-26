@@ -38,8 +38,8 @@ export function ConfiguracaoImpostos({ inicial }: { inicial: ConfiguracaoTributa
   return (
     <div className="flex flex-col gap-4">
       <CaixaMarcar
-        rotulo="Calcular os impostos na venda"
-        dica="A venda separa os impostos que somam ao total, como IPI e ICMS-ST, dos que já estão no preço, como o ICMS da loja. O que soma entra no valor cobrado do cliente."
+        rotulo="Calcular os impostos no pedido de venda"
+        dica="O pedido de venda separa os impostos que somam ao total, como IPI e ICMS-ST, dos que já estão no preço, como o ICMS da loja. O que soma entra no valor cobrado do cliente."
         checked={gravada.reformaAtiva}
         disabled={salvando}
         onChange={(evento) =>

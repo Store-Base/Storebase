@@ -217,7 +217,7 @@ public class SimulacaoTributosService {
             return emitente.map(e -> new Destino(e.uf(), e.codigoIbge()));
         }
         if (cliente.isEmpty()) {
-            avisos.add("Escolha o cliente para calcular os tributos da venda com entrega.");
+            avisos.add("Escolha o cliente para calcular os tributos do pedido de venda com entrega.");
             return Optional.empty();
         }
         String uf = cliente.get().getUf();

@@ -118,7 +118,7 @@ public class AuditoriaRepository {
                 FROM auditoria
                 UNION ALL
                 SELECT p.id * 10 + 1, p.data, p.usuario_id, 'VENDA', p.id::text,
-                    'Venda ' || lpad(p.id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'FINALIZADA',
+                    'Pedido de venda ' || lpad(p.id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'FINALIZADA',
                     jsonb_build_array(
                         jsonb_build_object('campo', 'valor', 'depois', p.valor_total),
                         jsonb_build_object('campo', 'forma', 'depois', CASE WHEN p.forma_pagamento = 'VARIAS'
@@ -133,14 +133,14 @@ public class AuditoriaRepository {
                 FROM pedido p LEFT JOIN cliente c ON c.id = p.cliente_id
                 UNION ALL
                 SELECT p.id * 10 + 2, p.cancelada_em, p.cancelada_por, 'VENDA', p.id::text,
-                    'Venda ' || lpad(p.id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'CANCELADA',
+                    'Pedido de venda ' || lpad(p.id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'CANCELADA',
                     jsonb_build_array(
                         jsonb_build_object('campo', 'valor', 'depois', p.valor_total),
                         jsonb_build_object('campo', 'motivo', 'depois', p.motivo_cancelamento))
                 FROM pedido p LEFT JOIN cliente c ON c.id = p.cliente_id WHERE p.cancelada_em IS NOT NULL
                 UNION ALL
                 SELECT d.id * 10 + 3, d.data, d.usuario_id, 'VENDA', d.pedido_id::text,
-                    'Venda ' || lpad(d.pedido_id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'DEVOLVIDA',
+                    'Pedido de venda ' || lpad(d.pedido_id::text, 6, '0') || ', ' || COALESCE(c.nome, 'Avulso'), 'DEVOLVIDA',
                     jsonb_build_array(
                         jsonb_build_object('campo', 'valor', 'depois',
                             d.valor_dinheiro + d.valor_credito + d.valor_abatido),

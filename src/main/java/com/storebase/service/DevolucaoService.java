@@ -92,7 +92,7 @@ public class DevolucaoService {
         devolucaoRepository.travarVenda(pedido.vendaId());
         Disponivel disponivel = buscarDisponivel(pedido.vendaId());
         if (disponivel.venda().isCancelada()) {
-            throw new IllegalArgumentException("Esta venda foi cancelada e não aceita devolução.");
+            throw new IllegalArgumentException("Este pedido de venda foi cancelado e não aceita devolução.");
         }
 
         List<BigDecimal> valores = new ArrayList<>();
@@ -116,7 +116,7 @@ public class DevolucaoService {
         Integer clienteId = disponivel.venda().getCliente() != null
                 ? Integer.valueOf(disponivel.venda().getCliente().getId()) : pedido.clienteId();
         if (credito.signum() > 0 && clienteId == null) {
-            throw new IllegalArgumentException("A venda não tem cliente. Escolha quem vai receber o crédito.");
+            throw new IllegalArgumentException("O pedido de venda não tem cliente. Escolha quem vai receber o crédito.");
         }
 
         planoService.conferirTipo(pedido.planoContaId());
@@ -146,7 +146,7 @@ public class DevolucaoService {
     /** Parte do acumulado: devolver um por um soma o mesmo que devolver tudo de uma vez. */
     private static BigDecimal calcularValor(ItemPedido pedido, List<ItemDisponivel> itens) {
         ItemDisponivel item = itens.stream().filter(outro -> outro.produtoId() == pedido.produtoId()).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Este produto não faz parte da venda."));
+                .orElseThrow(() -> new IllegalArgumentException("Este produto não faz parte do pedido de venda."));
         int restante = item.quantidade() - item.quantidadeDevolvida();
         if (pedido.quantidade() <= 0 || pedido.quantidade() > restante) {
             throw new IllegalArgumentException("Quantidade inválida para " + item.nome()

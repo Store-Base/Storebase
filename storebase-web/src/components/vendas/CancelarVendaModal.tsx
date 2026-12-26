@@ -46,7 +46,7 @@ export function CancelarVendaModal({
         formaDevolucao: (caixaAberto && comDinheiro && forma) || undefined,
         autorizacaoId,
       })
-      toast.success(`Venda ${formatarCodigo(venda.id)} cancelada.`)
+      toast.success(`Pedido de venda ${formatarCodigo(venda.id)} cancelado.`)
       aoCancelar()
     } catch {
       setSalvando(false)
@@ -57,7 +57,7 @@ export function CancelarVendaModal({
     <Modal
       aberto
       largura="pequena"
-      titulo={`Cancelar venda ${formatarCodigo(venda.id)}`}
+      titulo={`Cancelar pedido de venda ${formatarCodigo(venda.id)}`}
       aoFechar={aoFechar}
       rodape={
         <>
@@ -65,14 +65,14 @@ export function CancelarVendaModal({
             Voltar
           </Botao>
           <Botao type="submit" form={idForm} variante="perigo" carregando={salvando}>
-            Cancelar venda
+            Cancelar pedido de venda
           </Botao>
         </>
       }
     >
       <form id={idForm} onSubmit={enviar} noValidate className="flex flex-col gap-4">
         <p className="text-sm">
-          Os itens voltam ao estoque, e a venda sai dos relatórios, mas continua na lista como
+          Os itens voltam ao estoque, e o pedido de venda sai dos relatórios, mas continua na lista como
           cancelada. O cancelamento não pode ser desfeito.
           {comDinheiro &&
             ` Entregue ${formatarMoeda(pago)} ao cliente: o sistema registra, mas não faz o PIX nem o estorno do cartão.`}
@@ -99,7 +99,7 @@ export function CancelarVendaModal({
       {pedindoSenha && (
         <SenhaGerente
           pedido={{ acao: 'CANCELAR_VENDA', vendaId: venda.id }}
-          descricao={`Cancelar a venda ${formatarCodigo(venda.id)}, de ${formatarMoeda(venda.total)}`}
+          descricao={`Cancelar o pedido de venda ${formatarCodigo(venda.id)}, de ${formatarMoeda(venda.total)}`}
           motivoInicial={motivo.trim()}
           aoFechar={() => setPedindoSenha(false)}
           aoAutorizar={(autorizacao) => {

@@ -11,6 +11,7 @@ import com.storebase.model.Produto;
 import com.storebase.model.Venda;
 import com.storebase.repository.FuncionarioRepository;
 import com.storebase.repository.OrdemServicoRepository;
+import com.storebase.repository.ServicoRepository;
 import com.storebase.util.Contexto;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.TextoUtil;
@@ -30,6 +31,16 @@ import java.util.Set;
 public class OrdemServicoService {
 
     private static final BigDecimal MAIOR_VALOR = new BigDecimal("9999999999.99");
+
+    private static final BigDecimal MAIOR_PRECO = new BigDecimal("99999999.99");
+
+    private static final Map<OrdemServico.Status, String> NOMES = Map.of(
+            OrdemServico.Status.ABERTA, "Aberta", OrdemServico.Status.EM_ANDAMENTO, "Em andamento",
+            OrdemServico.Status.AGUARDANDO, "Aguardando", OrdemServico.Status.PRONTA, "Pronta",
+            OrdemServico.Status.ENTREGUE, "Entregue", OrdemServico.Status.CANCELADA, "Cancelada");
+
+    @Autowired
+    private ServicoRepository servicoRepository;
 
     @Autowired
     private AuditoriaService auditoria;
@@ -79,13 +90,15 @@ public class OrdemServicoService {
     public int abrir(OrdemServico.Entrada entrada, int funcionarioId) {
         OrdemServico.Entrada ordem = preparar(entrada, null);
         int id = ordemRepository.inserir(ordem, funcionarioId);
+        ordem.servicos().forEach(item -> ordemRepository.inserirServico(id, item));
         gravarPecas(id, ordem.itens(), Map.of());
         auditoria.registrarCadastro(Entidade.ORDEM_SERVICO, id);
+        ordemRepository.anotar(id, funcionarioId, "Ordem aberta");
         return id;
     }
 
     @Transactional
-    public void atualizar(int id, OrdemServico.Entrada entrada) {
+    public void atualizar(int id, OrdemServico.Entrada entrada, int funcionarioId) {
         ordemRepository.travar(id);
         OrdemServico atual = buscarAberta(id);
         OrdemServico.Entrada ordem = preparar(entrada, atual);
@@ -95,7 +108,35 @@ public class OrdemServicoService {
         ordemRepository.atualizar(id, ordem);
         ordemRepository.removerPecas(id);
         gravarPecas(id, ordem.itens(), combinados);
+        ordemRepository.removerServicos(id);
+        ordem.servicos().forEach(item -> ordemRepository.inserirServico(id, item));
+        // O cliente respondeu a outro valor: a resposta dele nao vale para o novo.
+        if (atual.detalhes().aprovacao() != OrdemServico.Aprovacao.PENDENTE
+                && buscar(id).getTotal().compareTo(atual.getTotal()) != 0) {
+            ordemRepository.responder(id, OrdemServico.Aprovacao.PENDENTE, null);
+            ordemRepository.anotar(id, funcionarioId, "O valor mudou: o orçamento voltou a aguardar aprovação");
+        }
         auditoria.registrar(antes);
+    }
+
+    /** Anota se o cliente aprovou o orcamento e quem respondeu. */
+    @Transactional
+    public void responder(int id, OrdemServico.Resposta resposta, int funcionarioId) {
+        ordemRepository.travar(id);
+        OrdemServico ordem = buscarAberta(id);
+        String por = TextoUtil.limitar(resposta.por(), 80);
+        if (por == null) {
+            por = TextoUtil.limitar(ordem.cliente(), 80);
+        }
+        ordemRepository.responder(id,
+                resposta.aprovado() ? OrdemServico.Aprovacao.APROVADO : OrdemServico.Aprovacao.RECUSADO, por);
+        ordemRepository.anotar(id, funcionarioId,
+                TextoUtil.limitar("Orçamento " + (resposta.aprovado() ? "aprovado" : "recusado") + " por " + por, 200));
+    }
+
+    public List<OrdemServico.Historico> historico(int id) {
+        buscar(id);
+        return ordemRepository.historico(id);
     }
 
     /** Entregar passa pela cobranca; aqui ficam os outros passos. */
@@ -105,10 +146,12 @@ public class OrdemServicoService {
             throw new IllegalArgumentException("Situação inválida. Para entregar, use a entrega da ordem.");
         }
         ordemRepository.travar(id);
-        buscarAberta(id);
-        AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORDEM_SERVICO, id);
-        ordemRepository.mudarStatus(id, status, funcionarioId);
-        auditoria.registrar(antes);
+        if (buscarAberta(id).status() != status) {
+            AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORDEM_SERVICO, id);
+            ordemRepository.mudarStatus(id, status, funcionarioId);
+            auditoria.registrar(antes);
+            ordemRepository.anotar(id, funcionarioId, "Situação: " + NOMES.get(status));
+        }
     }
 
     /**
@@ -123,6 +166,7 @@ public class OrdemServicoService {
         Integer contaId = ordem.valorServico().signum() == 0 ? null : cobrarServico(ordem, entrega, funcionarioId);
         ordemRepository.ligarCobranca(id, vendaId, contaId);
         ordemRepository.mudarStatus(id, OrdemServico.Status.ENTREGUE, funcionarioId);
+        ordemRepository.anotar(id, funcionarioId, "Entregue ao cliente");
         return buscar(id);
     }
 
@@ -198,7 +242,9 @@ public class OrdemServicoService {
                 && listarTecnicos().stream().noneMatch(tecnico -> tecnico.id() == entrada.tecnicoId())) {
             throw new IllegalArgumentException("Escolha um funcionário ativo como responsável.");
         }
-        BigDecimal valor = Dinheiro.arredondar(entrada.valorServico());
+        List<OrdemServico.ItemServico> servicos = servicos(entrada.servicos());
+        BigDecimal valor = servicos.isEmpty() ? Dinheiro.arredondar(entrada.valorServico())
+                : Dinheiro.somar(servicos, OrdemServico.ItemServico::getSubtotal);
         if (valor.signum() < 0 || valor.compareTo(MAIOR_VALOR) > 0) {
             throw new IllegalArgumentException("Valor da mão de obra inválido.");
         }
@@ -214,7 +260,39 @@ public class OrdemServicoService {
         }
         return new OrdemServico.Entrada(entrada.clienteId(), equipamento, defeito,
                 TextoUtil.limitar(entrada.servico(), 1000), TextoUtil.limitar(entrada.observacoes(), 1000),
-                entrada.tecnicoId(), entrada.previsao(), valor, itens);
+                entrada.tecnicoId(), entrada.previsao(), valor, itens,
+                TextoUtil.limitar(entrada.marcaModelo(), 80), TextoUtil.limitar(entrada.numeroSerie(), 60),
+                TextoUtil.limitar(entrada.acessorios(), 500),
+                entrada.prioridade() == null ? OrdemServico.Prioridade.NORMAL : entrada.prioridade(),
+                garantia(entrada.garantiaDias()), TextoUtil.limitar(entrada.laudo(), 2000), servicos);
+    }
+
+    private static Integer garantia(Integer dias) {
+        if (dias != null && (dias < 0 || dias > 3650)) {
+            throw new IllegalArgumentException("A garantia deve ficar entre 0 e 3650 dias.");
+        }
+        return dias;
+    }
+
+    private List<OrdemServico.ItemServico> servicos(List<OrdemServico.ItemServico> itens) {
+        if (itens == null) {
+            return List.of();
+        }
+        return itens.stream().map(item -> {
+            String descricao = TextoUtil.limitar(item.descricao(), 200);
+            if (descricao == null || item.quantidade() <= 0) {
+                throw new IllegalArgumentException("Cada serviço precisa de descrição e quantidade maior que zero.");
+            }
+            BigDecimal preco = Dinheiro.arredondar(item.precoUnitario());
+            if (preco.signum() < 0 || preco.compareTo(MAIOR_PRECO) > 0) {
+                throw new IllegalArgumentException("Preço do serviço " + descricao + " inválido.");
+            }
+            if (item.servicoId() != null && !servicoRepository.existe(item.servicoId())) {
+                throw new IllegalArgumentException("Serviço não encontrado na tabela.");
+            }
+            return new OrdemServico.ItemServico(item.servicoId(), descricao, item.quantidade(), preco,
+                    ServicoService.codigo(item.codigo()), ServicoService.aliquota(item.aliquotaIss()));
+        }).toList();
     }
 
     private void gravarPecas(int ordemId, List<OrdemServico.ItemEntrada> itens, Map<Integer, BigDecimal> combinados) {

@@ -1,11 +1,12 @@
 import { BotaoHistorico } from '../components/historico/BotaoHistorico'
 import { useRecente } from '../hooks/useRecente'
-import { HandCoins, Pencil, Plus, Printer, Send, Wrench, XCircle } from 'lucide-react'
+import { Eye, HandCoins, Pencil, Plus, Printer, Send, Wrench, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { OpcoesImpressao } from '../components/documentos/OpcoesImpressao'
 import { EnviarModal } from '../components/envio/EnviarModal'
 import { EntregarOrdem } from '../components/ordens/EntregarOrdem'
+import { FichaOrdem } from '../components/ordens/FichaOrdem'
 import { FormularioOrdem } from '../components/ordens/FormularioOrdem'
 import {
   Botao,
@@ -53,6 +54,8 @@ export function OrdensServico() {
   const emUso = typeof formulario === 'object' ? formulario : (aImprimir ?? aEnviar ?? aEntregar)
   useRecente('ORDEM', emUso?.id)
   const [ocupado, setOcupado] = useState(false)
+  const [aberta, setAberta] = useState<number>()
+  const fichada = dados?.find(({ id }) => id === aberta)
 
   async function mudar(ordem: OrdemServico, status: StatusOrdem) {
     setOcupado(true)
@@ -122,6 +125,7 @@ export function OrdensServico() {
         const alvo = `ordem ${formatarCodigo(ordem.id)}`
         return (
           <div className="flex gap-1">
+            <BotaoIcone icone={Eye} dica="Abrir" alvo={alvo} onClick={() => setAberta(ordem.id)} />
             {!encerrada(ordem) && (
               <>
                 <BotaoIcone icone={Pencil} dica="Editar" alvo={alvo} onClick={() => setFormulario(ordem)} />
@@ -203,6 +207,7 @@ export function OrdensServico() {
         }
       />
 
+      {fichada && <FichaOrdem ordem={fichada} aoFechar={() => setAberta(undefined)} aoMudar={recarregar} />}
       {formulario && (
         <FormularioOrdem
           ordem={formulario === 'nova' ? null : formulario}

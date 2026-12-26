@@ -3,6 +3,7 @@ package com.storebase.controller;
 import com.storebase.model.Comparativo;
 import com.storebase.model.CurvaAbc;
 import com.storebase.model.Produto;
+import com.storebase.model.RelatorioServicos;
 import com.storebase.model.RelatorioVendas;
 import com.storebase.security.Acesso;
 import com.storebase.service.ComparativoService;
@@ -60,6 +61,14 @@ public class RelatorioController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
         return relatorioVendasService.gerar(dataInicio, dataFim);
+    }
+
+    @GetMapping("/servicos")
+    @PreAuthorize(Acesso.RELATORIO_VENDAS)
+    public RelatorioServicos gerarRelatorioServicos(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return relatorioService.gerarServicos(dataInicio, dataFim);
     }
 
     @GetMapping("/curva-abc")

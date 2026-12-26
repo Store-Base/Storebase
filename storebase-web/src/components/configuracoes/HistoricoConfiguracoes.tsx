@@ -23,7 +23,7 @@ export function HistoricoConfiguracoes() {
   return (
     <>
       <p className="mb-3 text-sm text-texto-suave">
-        As 100 mudanças mais recentes desta empresa. Voltar não altera vendas já feitas.
+        As 100 mudanças mais recentes desta empresa. Voltar não altera pedidos de venda já feitos.
       </p>
       <ul className="flex max-h-[32rem] flex-col gap-3 overflow-y-auto">
         {dados.map((mudanca) => (

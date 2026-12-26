@@ -23,7 +23,7 @@ import {
 type Tipo = 'comprovante' | 'orcamento' | 'ordem'
 
 const DOCUMENTOS: { valor: Tipo; texto: string; titulo: string }[] = [
-  { valor: 'comprovante', texto: 'Comprovante da venda', titulo: 'Comprovante da venda' },
+  { valor: 'comprovante', texto: 'Comprovante do pedido de venda', titulo: 'Comprovante do pedido de venda' },
   { valor: 'orcamento', texto: 'Orçamento', titulo: 'Orçamento' },
   { valor: 'ordem', texto: 'Ordem de serviço', titulo: 'Ordem de serviço' },
 ]

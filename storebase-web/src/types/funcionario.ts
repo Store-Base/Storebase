@@ -18,6 +18,8 @@ export type CodigoTela =
   | 'RELATORIO_RETROSPECTIVA'
   | 'ORCAMENTOS'
   | 'ORDENS_SERVICO'
+  | 'SERVICOS'
+  | 'NFSE'
   | 'VENDAS'
   | 'PDV'
   | 'VENDAS_ESPERA'

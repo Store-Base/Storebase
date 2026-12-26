@@ -54,7 +54,7 @@ export function CobrancaNoPdv({
       )}
       {outroValor && (
         <p role="alert" className="font-medium text-erro-texto">
-          O valor da venda mudou para {formatarMoeda(valor)}.
+          O valor do pedido de venda mudou para {formatarMoeda(valor)}.
         </p>
       )}
       <div className="flex flex-wrap gap-2">

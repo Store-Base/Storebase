@@ -10,7 +10,7 @@ public final class Bloqueio {
     private Bloqueio() {}
 
     public enum Tipo {
-        ABAIXO_CUSTO("Venda abaixo do custo"),
+        ABAIXO_CUSTO("Pedido de venda abaixo do custo"),
         INADIMPLENCIA("Cliente com conta vencida"),
         LIMITE_CANCELAMENTOS("Limite de cancelamentos do dia"),
         LIMITE_DESCONTO("Limite de desconto do dia"),

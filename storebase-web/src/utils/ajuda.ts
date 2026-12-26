@@ -11,7 +11,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Resume o dia. O cartão de alertas mostra contas vencendo, estoque baixo, orçamentos perto de vencer e ordens de serviço, só das telas que você pode abrir.',
       'Clique em um alerta para ir à tela que o resolve. Os prazos e os alertas ligados ficam em Configurações.',
-      'Os valores sublinhados mostram de onde vieram: a conta, os filtros e a lista até a venda.',
+      'Os valores sublinhados mostram de onde vieram: a conta, os filtros e a lista até o pedido de venda.',
     ],
   },
   '/produtos': {
@@ -51,7 +51,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     finalidade: 'Saber por quanto vender em outro estado sem ganhar menos.',
     passos: [
       'Escolha o estado, quem compra e, se quiser, um frete por unidade para pôr no preço.',
-      'Salve o resultado como tabela de preços para consultar, imprimir ou baixar. Ela não muda o preço da venda.',
+      'Salve o resultado como tabela de preços para consultar, imprimir ou baixar. Ela não muda o preço do pedido de venda.',
       'Substituição tributária não entra na conta. Confira as alíquotas na SEFAZ.',
     ],
   },
@@ -117,14 +117,14 @@ export const AJUDA: Record<string, AjudaTela> = {
   '/parcelamento': {
     finalidade: 'Comparar as formas de parcelar antes de oferecer ao cliente.',
     passos: [
-      'Informe o valor, a entrada e quem paga o parcelamento. Os juros são simples por parcela, como na venda.',
-      '"Loja recebe" desconta a taxa da maquininha escolhida. O botão da linha leva a condição para a venda, o PDV ou o orçamento.',
+      'Informe o valor, a entrada e quem paga o parcelamento. Os juros são simples por parcela, como no pedido de venda.',
+      '"Loja recebe" desconta a taxa da maquininha escolhida. O botão da linha leva a condição para o pedido de venda, o PDV ou o orçamento.',
       'O texto do WhatsApp não mostra as taxas.',
     ],
   },
   '/categorias': {
     finalidade: 'Organizar os produtos e limitar o desconto por grupo.',
-    passos: ['Agrupa os produtos e define o desconto máximo de cada grupo na venda e no orçamento.'],
+    passos: ['Agrupa os produtos e define o desconto máximo de cada grupo no pedido de venda e no orçamento.'],
   },
   '/clientes/relacionamento': {
     finalidade: 'Lembrar de aniversários, chamar de volta quem sumiu e ver como cada cliente compra.',
@@ -142,7 +142,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     finalidade: 'Ligar clientes da mesma família ou empresa e limitar o que devem juntos.',
     passos: [
       'Crie o grupo, inclua os clientes e, se quiser, informe o limite a prazo do grupo.',
-      'A venda a prazo que passar do limite é bloqueada e pede liberação, como os outros bloqueios. O limite não vale para débito lançado à mão nem para faturas.',
+      'O pedido de venda a prazo que passar do limite é bloqueado e pede liberação, como os outros bloqueios. O limite não vale para débito lançado à mão nem para faturas.',
       'É diferente do limite de crédito do cliente, que é quanto ele pode ter de saldo a favor.',
     ],
   },
@@ -168,7 +168,7 @@ export const AJUDA: Record<string, AjudaTela> = {
   '/kits': {
     finalidade: 'Vender um conjunto de produtos com um preço só.',
     passos: [
-      'Um kit junta vários produtos com um preço próprio. Ele não tem estoque: a venda baixa o de cada item.',
+      'Um kit junta vários produtos com um preço próprio. Ele não tem estoque: o pedido de venda baixa o de cada item.',
     ],
   },
   '/importar-produtos': {
@@ -187,7 +187,7 @@ export const AJUDA: Record<string, AjudaTela> = {
   '/clientes': {
     finalidade: 'Guardar os dados de quem compra.',
     passos: [
-      'Cadastra os clientes. O CPF ou CNPJ, o e-mail e o celular são usados na venda e no envio de documentos.',
+      'Cadastra os clientes. O CPF ou CNPJ, o e-mail e o celular são usados no pedido de venda e no envio de documentos.',
       'Na linha do cliente ficam a ficha, o crédito a favor, a edição e a exclusão. O nome também abre a ficha.',
     ],
     campos: [
@@ -321,38 +321,73 @@ export const AJUDA: Record<string, AjudaTela> = {
     ],
   },
   '/orcamentos': {
-    finalidade: 'Passar preço ao cliente antes da venda.',
+    finalidade: 'Passar preço ao cliente antes do pedido de venda.',
     passos: [
       'Monte o orçamento com cliente, produtos, validade e pagamento.',
-      'O botão de enviar baixa o PDF ou manda ao cliente. Aberto e dentro da validade, pode virar venda.',
+      'O botão de enviar baixa o PDF ou manda ao cliente. Aberto e dentro da validade, pode virar pedido de venda.',
       '"Não fechou" guarda o motivo, para o relatório Vendas perdidas. "Reabrir" volta o orçamento para aberto.',
     ],
   },
   '/ordens-servico': {
-    finalidade: 'Acompanhar um serviço do pedido à entrega.',
+    finalidade: 'Acompanhar um serviço do pedido à entrega, com as duas notas.',
     passos: [
-      'Abra a ordem com o cliente, o equipamento e o defeito. Acrescente peças e a mão de obra quando souber.',
-      'Mude a situação na própria lista. "Entregar e receber" cobra o cliente: as peças viram uma venda, que baixa o estoque, e a mão de obra vai para Baixa a receber, já recebida ou em aberto.',
+      'Abra a ordem com o cliente, o equipamento e o defeito. Acrescente peças e serviços quando souber; a mão de obra é a soma dos serviços.',
+      '"Abrir" mostra a ficha: aprovação do orçamento pelo cliente, histórico e as notas.',
+      '"Entregar e receber" cobra o cliente: as peças viram um pedido de venda, que baixa o estoque, e a mão de obra vai para Baixa a receber. Na mesma janela dá para emitir a NF-e das peças e a NFS-e do serviço.',
       'O estoque das peças só sai na entrega.',
+    ],
+  },
+  '/servicos': {
+    finalidade: 'Manter a tabela de serviços usada nas ordens e na NFS-e.',
+    passos: ['Cadastre o nome e o preço. O tempo, o código da LC 116 e a alíquota do ISS são opcionais.'],
+  },
+  '/notas/nfe': {
+    finalidade: 'Emitir e consultar as NF-e. Tudo simulado, sem valor fiscal.',
+    passos: [
+      '"Importar" emite a NF-e de um pedido de venda que ainda não tem nota.',
+      '"NF-e manual" preenche a nota à mão. Você escolhe se ela baixa o estoque e se gera conta a receber.',
+      'Cancelar a nota manual desfaz o que ela fez no estoque e no financeiro.',
+      'Para trocar NFC-e por NF-e, abra o pedido de venda e use "Trocar por".',
+    ],
+  },
+  '/notas/nfce': {
+    finalidade: 'Emitir e consultar as NFC-e. Tudo simulado, sem valor fiscal.',
+    passos: [
+      '"Importar" emite o cupom de um pedido de venda que ainda não tem nota.',
+      '"NFC-e manual" preenche o cupom à mão, com a escolha de baixar o estoque e de gerar conta a receber.',
+    ],
+  },
+  '/notas/nfse': {
+    finalidade: 'Emitir a nota do serviço. Tudo simulado, sem valor fiscal.',
+    passos: [
+      'Em cima ficam as ordens entregues que ainda não têm NFS-e.',
+      '"NFS-e manual" é para serviço sem ordem. Ligue a NFS-e antes em Configurações, aba Fiscal.',
+    ],
+  },
+  '/relatorios/servicos': {
+    finalidade: 'Ver a mão de obra e o ISS separados das peças.',
+    passos: [
+      'Traz as ordens entregues e as NFS-e manuais do período, pela mesma data que o DRE usa.',
+      'Sem nota, o ISS é uma previsão pelas alíquotas cadastradas. O DRE não desconta o ISS sozinho: lance a guia em contas a pagar.',
     ],
   },
   '/vendas': {
     finalidade: 'Consultar o que já foi vendido.',
     passos: [
       'Lista as vendas. No detalhe ficam o comprovante, o envio ao cliente, o cancelamento e a devolução.',
-      '"Ver a linha do tempo", no detalhe, mostra o caminho da venda: orçamento, contas, pagamentos, devoluções e cancelamento.',
+      '"Ver a linha do tempo", no detalhe, mostra o caminho do pedido de venda: orçamento, contas, pagamentos, devoluções e cancelamento.',
     ],
   },
   '/vendas/nova': {
-    finalidade: 'Registrar uma venda.',
+    finalidade: 'Registrar um pedido de venda.',
     passos: [
       'Leia o código de barras ou busque o produto, escolha o cliente se quiser e a forma de pagamento.',
-      'F2 finaliza a venda e F8 deixa em espera. As teclas podem ser trocadas na Central de atalhos.',
+      'F2 finaliza o pedido de venda e F8 deixa em espera. As teclas podem ser trocadas na Central de atalhos.',
       'Desconto acima do limite da categoria pede a senha do gerente. Dá para dividir o pagamento e calcular o troco.',
-      'Venda abaixo do custo e cliente com conta vencida podem pedir o motivo ou uma liberação. Libere na hora com o login e a senha de quem pode, ou envie para a central.',
+      'Pedido de venda abaixo do custo e cliente com conta vencida podem pedir o motivo ou uma liberação. Libere na hora com o login e a senha de quem pode, ou envie para a central.',
     ],
     campos: [
-      ['CFOP e CST da venda', 'Trocam os códigos só nesta venda, sem mudar o cadastro. Em "Automático", o sistema escolhe.'],
+      ['CFOP e CST do pedido de venda', 'Trocam os códigos só neste pedido de venda, sem mudar o cadastro. Em "Automático", o sistema escolhe.'],
     ],
   },
   '/pdv': {
@@ -360,7 +395,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Frente de caixa em tela cheia. Leia o código de barras ou busque pelo nome; as setas escolhem o item.',
       'Cada botão mostra o atalho dele. As teclas podem ser trocadas na Central de atalhos.',
-      'Venda abaixo do custo e cliente com conta vencida podem pedir o motivo ou uma liberação. Libere na hora com o login e a senha de quem pode, ou envie para a central.',
+      'Pedido de venda abaixo do custo e cliente com conta vencida podem pedir o motivo ou uma liberação. Libere na hora com o login e a senha de quem pode, ou envie para a central.',
     ],
   },
   '/vendas/nao-finalizadas': {
@@ -372,7 +407,7 @@ export const AJUDA: Record<string, AjudaTela> = {
   },
   '/devolucoes': {
     finalidade: 'Receber de volta o que o cliente devolveu.',
-    passos: ['Escolha a venda e o que voltou. O valor pode virar crédito ou dinheiro de volta.'],
+    passos: ['Escolha o pedido de venda e o que voltou. O valor pode virar crédito ou dinheiro de volta.'],
   },
   '/atalhos': {
     finalidade: 'Ver e trocar as teclas de atalho.',
@@ -395,8 +430,8 @@ export const AJUDA: Record<string, AjudaTela> = {
     ],
   },
   '/debitos': {
-    finalidade: 'Registrar uma dívida que não veio de venda.',
-    passos: ['Lança um valor que o cliente deve e que não veio de uma venda.'],
+    finalidade: 'Registrar uma dívida que não veio de pedido de venda.',
+    passos: ['Lança um valor que o cliente deve e que não veio de um pedido de venda.'],
   },
   '/pagar': {
     finalidade: 'Pagar o que a loja deve.',
@@ -418,7 +453,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Cadastre a conta com o saldo de um dia: dali em diante o sistema soma o que entrar e sair.',
       'Em “Onde cai cada forma”, diga para qual conta vão o PIX e o boleto, e quais formas passam na maquininha.',
       'Use “Transferir” para levar dinheiro do caixa ao banco ou mover entre contas.',
-      'Use “Lançamento” para tarifa, rendimento e o que mais não vier de venda nem de conta a pagar ou receber.',
+      'Use “Lançamento” para tarifa, rendimento e o que mais não vier de pedido de venda nem de conta a pagar ou receber.',
       'Clique no desenho da conta para ver o extrato.',
     ],
   },
@@ -437,7 +472,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Cadastre a maquininha com as taxas e prazos do seu contrato.',
       'Em Contas bancárias, “Onde cai cada forma”, marque as formas que passam na maquininha.',
-      'Na venda, escolha a maquininha e a bandeira. Sem escolher, vale a padrão.',
+      'No pedido de venda, escolha a maquininha e a bandeira. Sem escolher, vale a padrão.',
       'Quando o dinheiro cair, marque como recebido aqui ou pela Conciliação.',
     ],
   },
@@ -524,7 +559,7 @@ export const AJUDA: Record<string, AjudaTela> = {
   '/matriz-tributaria': {
     finalidade: 'Definir os impostos de cada produto.',
     passos: [
-      'Guarda as alíquotas por produto (NCM) e estado. A venda usa a regra vigente no dia.',
+      'Guarda as alíquotas por produto (NCM) e estado. O pedido de venda usa a regra vigente no dia.',
     ],
     campos: [
       ['NCM', 'Classificação da mercadoria, com 8 dígitos.'],
@@ -547,7 +582,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Na aba Sistema, o histórico mostra o antes e o depois de cada mudança e permite voltar, com o motivo.',
     ],
     campos: [
-      ['DIFAL', 'Diferença entre o ICMS do estado de destino e o interestadual, na venda para consumidor final de outro estado.'],
+      ['DIFAL', 'Diferença entre o ICMS do estado de destino e o interestadual, no pedido de venda para consumidor final de outro estado.'],
       ['Regime tributário', 'Simples, MEI ou normal. Muda os códigos e os impostos destacados. Confirme com o contador.'],
     ],
   },
@@ -614,7 +649,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'No caixa, dá para liberar na hora com o login e a senha de quem pode.',
       '"Alertas de hoje" mostra quem está perto do limite ou fora do normal. Alerta não bloqueia.',
       'Em "Regras", o administrador define o que bloqueia, os limites e as exceções. O administrador nunca é bloqueado.',
-      'Trata venda abaixo do custo, cliente com conta vencida e limites de cancelamento, desconto e sangria.',
+      'Trata pedido de venda abaixo do custo, cliente com conta vencida e limites de cancelamento, desconto e sangria.',
     ],
   },
 }
@@ -624,7 +659,7 @@ export const AJUDA_RELATORIOS: AjudaTela = {
   finalidade: 'Conferir os números do período.',
   passos: [
     'Escolha o período e os filtros. Os botões no alto baixam o PDF e a planilha.',
-    'Os totais sublinhados mostram de onde vieram: a conta, os filtros e a lista até a venda.',
+    'Os totais sublinhados mostram de onde vieram: a conta, os filtros e a lista até o pedido de venda.',
   ],
 }
 

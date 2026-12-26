@@ -30,6 +30,8 @@ public class EventoFiscalService {
     private EventosSimulados eventos;
     @Autowired
     private EmitenteService emitenteService;
+    @Autowired
+    private EstornoNotaManualService estornoNotaManual;
 
     /** Cancela a NF-e ou a NFC-e da chave. */
     @Transactional
@@ -58,7 +60,7 @@ public class EventoFiscalService {
     /** Roda na transacao do cancelamento da venda: a NF-e que valer e cancelada junto. */
     public void cancelarDaVenda(int vendaId, String motivo, int usuarioId) {
         repository.buscarDaVenda(vendaId).filter(nota -> nota.canceladaEm() == null).ifPresent(nota -> {
-            String texto = TextoUtil.limitar("Cancelamento da venda: " + (motivo == null ? "" : motivo), 255);
+            String texto = TextoUtil.limitar("Cancelamento do pedido de venda: " + (motivo == null ? "" : motivo), 255);
             cancelar(nota.chave(), texto, usuarioId);
         });
     }
@@ -68,6 +70,7 @@ public class EventoFiscalService {
         repository.inserirEvento(chave, "CANCELAMENTO", 1, justificativa, evento.protocolo(), evento.xml(),
                 usuarioId);
         repository.cancelar(chave);
+        estornoNotaManual.desfazer(chave);
     }
 
     @Transactional

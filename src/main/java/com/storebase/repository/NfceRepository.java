@@ -53,7 +53,7 @@ public class NfceRepository {
     public Optional<Nfce> buscarPorVenda(int vendaId) {
         return jdbcTemplate.query("SELECT * FROM nfce WHERE venda_id = ?", (rs, rowNum) -> {
             String avisos = rs.getString("avisos");
-            return new Nfce(rs.getInt("venda_id"), rs.getInt("serie"), rs.getInt("numero"), rs.getString("chave"),
+            return new Nfce(rs.getObject("venda_id", Integer.class), rs.getInt("serie"), rs.getInt("numero"), rs.getString("chave"),
                     rs.getString("protocolo"), rs.getObject("emitida_em", LocalDateTime.class),
                     rs.getObject("cancelada_em", LocalDateTime.class),
                     avisos == null || avisos.isEmpty() ? List.of() : List.of(avisos.split("\n")),

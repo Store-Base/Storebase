@@ -86,7 +86,7 @@ function FormularioGerais({ inicial }: { inicial: RegrasBloqueio }) {
         <p className="text-sm text-texto-suave">
           O administrador nunca é bloqueado: para testar uma regra, entre com outro funcionário.
         </p>
-        <h3 className={titulo}>Venda abaixo do custo</h3>
+        <h3 className={titulo}>Pedido de venda abaixo do custo</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <Selecao
             rotulo="O que fazer"

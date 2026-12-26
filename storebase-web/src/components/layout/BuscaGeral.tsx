@@ -31,7 +31,7 @@ const RECENTES: Record<TipoRegistro, { nome: string; destino: (recente: Recente)
   PRODUTO: { nome: 'Produto', destino: ({ id }) => `/produtos?editar=${id}` },
   CLIENTE: { nome: 'Cliente', destino: ({ id }) => `/clientes/ficha?cliente=${id}` },
   FORNECEDOR: { nome: 'Fornecedor', destino: ({ titulo }) => `/fornecedores?busca=${encodeURIComponent(titulo)}` },
-  VENDA: { nome: 'Venda', destino: ({ id }) => `/vendas?abrir=${id}` },
+  VENDA: { nome: 'Pedido de venda', destino: ({ id }) => `/vendas?abrir=${id}` },
   ORCAMENTO: { nome: 'Orçamento', destino: ({ id }) => `/orcamentos?busca=${formatarCodigo(id)}` },
   ORDEM: { nome: 'Ordem de serviço', destino: ({ id }) => `/ordens-servico?abrir=${id}` },
   PEDIDO_COMPRA: { nome: 'Pedido de compra', destino: ({ id }) => `/pedidos-compra?abrir=${id}` },
@@ -95,7 +95,7 @@ function Janela({ aoFechar }: { aoFechar: () => void }) {
   return (
     <Modal aberto titulo="Buscar em tudo" aoFechar={aoFechar}>
       <Campo
-        rotulo="Produto, cliente, venda, orçamento, ordem ou tela"
+        rotulo="Produto, cliente, pedido de venda, orçamento, ordem ou tela"
         type="search"
         autoComplete="off"
         maxLength={60}

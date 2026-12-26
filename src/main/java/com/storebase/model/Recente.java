@@ -10,7 +10,7 @@ public record Recente(Tipo tipo, int id, String titulo, String detalhe) {
         PRODUTO(Tela.PRODUTOS, "SELECT t.nome AS titulo, t.codigo AS detalhe FROM produto t WHERE t.ativo AND t.id = ?"),
         CLIENTE(Tela.CLIENTES, "SELECT t.nome AS titulo, NULL AS detalhe FROM cliente t WHERE t.ativo AND t.id = ?"),
         FORNECEDOR(Tela.FORNECEDORES, "SELECT t.nome AS titulo, t.documento AS detalhe FROM fornecedor t WHERE t.id = ?"),
-        VENDA(Tela.VENDAS, "SELECT 'Venda ' || lpad(t.id::text, 6, '0') AS titulo, COALESCE(c.nome, 'Avulso') AS detalhe "
+        VENDA(Tela.VENDAS, "SELECT 'Pedido de venda ' || lpad(t.id::text, 6, '0') AS titulo, COALESCE(c.nome, 'Avulso') AS detalhe "
                 + "FROM pedido t LEFT JOIN cliente c ON c.id = t.cliente_id WHERE t.id = ?"),
         ORCAMENTO(Tela.ORCAMENTOS, "SELECT 'Orçamento ' || lpad(t.id::text, 6, '0') AS titulo, "
                 + "t.nome_comprador AS detalhe FROM orcamento t WHERE t.id = ?"),

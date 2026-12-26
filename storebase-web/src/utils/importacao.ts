@@ -26,7 +26,7 @@ export type LinhaPlanilha = {
 export const COLUNAS: [Coluna, string[]][] = [
   ['referencia', ['Referência', 'Código', 'SKU']],
   ['nome', ['Nome', 'Produto', 'Descrição']],
-  ['precoVenda', ['Preço de venda', 'Preço', 'Venda']],
+  ['precoVenda', ['Preço de venda', 'Preço', 'Pedido de venda']],
   ['custo', ['Custo', 'Preço de custo']],
   ['categoria', ['Categoria']],
   ['marca', ['Marca']],

@@ -68,7 +68,7 @@ export default function PrecoUf() {
           />
         </div>
         <p className="mt-3 text-sm text-texto-suave">
-          Calcula o preço que deixa na loja o mesmo valor de hoje, depois do ICMS e do PIS/Cofins. A venda continua com o
+          Calcula o preço que deixa na loja o mesmo valor de hoje, depois do ICMS e do PIS/Cofins. O pedido de venda continua com o
           preço do cadastro.
         </p>
       </Cartao>

@@ -197,7 +197,7 @@ export function FormularioEmitente({ emitente }: { emitente: Emitente | null }) 
       )}
       {regime && (
         <div className="rounded-md bg-rebaixado p-4 text-sm sm:col-span-6">
-          <p className="mb-1 font-semibold">O que muda na venda com {regime.nome}</p>
+          <p className="mb-1 font-semibold">O que muda no pedido de venda com {regime.nome}</p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-texto-suave">
             {regime.muda.map((texto) => (
               <li key={texto}>{texto}</li>

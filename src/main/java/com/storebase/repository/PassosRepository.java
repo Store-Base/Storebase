@@ -24,7 +24,7 @@ public class PassosRepository {
     }
 
     public List<Evento> vendaDoOrcamento(int id) {
-        return consultar(Tipo.VENDA, "SELECT p.data, 'Virou a venda ' || lpad(p.id::text, 6, '0') AS titulo, "
+        return consultar(Tipo.VENDA, "SELECT p.data, 'Virou o pedido de venda ' || lpad(p.id::text, 6, '0') AS titulo, "
                 + "NULL AS detalhe, u.nome AS quem, p.valor_total AS valor FROM orcamento o "
                 + "JOIN pedido p ON p.id = o.pedido_id JOIN usuario u ON u.id = p.usuario_id WHERE o.id = ?", id);
     }

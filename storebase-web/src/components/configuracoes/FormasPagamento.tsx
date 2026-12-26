@@ -192,7 +192,7 @@ function FormularioForma({
         {forma?.codigo !== 'DINHEIRO' && (
           <CaixaMarcar
             rotulo="Venda a prazo (fiado)"
-            dica="A venda gera contas a receber, e o dinheiro só entra na baixa. Exige cliente."
+            dica="O pedido de venda gera contas a receber, e o dinheiro só entra na baixa. Exige cliente."
             checked={aPrazo}
             onChange={(evento) => setAPrazo(evento.target.checked)}
           />

@@ -70,7 +70,7 @@ export function NovaVenda() {
       {registrada !== undefined && detalheAberto && (
         <DetalheVendaModal
           id={registrada}
-          titulo={`Venda ${formatarCodigo(registrada)} registrada`}
+          titulo={`Pedido de venda ${formatarCodigo(registrada)} registrado`}
           aoFechar={() => setDetalheAberto(false)}
         />
       )}

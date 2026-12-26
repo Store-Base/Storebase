@@ -215,7 +215,7 @@ function Resultado({ periodo, empresas }: { periodo: Periodo; empresas: number[]
             detalhe: 'sem o devolvido',
           },
           { nome: 'Vendas', valor: String(geral.vendas) },
-          { nome: 'Ticket médio', valor: formatarMoeda(ticket(geral)), detalhe: 'por venda' },
+          { nome: 'Ticket médio', valor: formatarMoeda(ticket(geral)), detalhe: 'por pedido de venda' },
           {
             nome: 'Estoque pelo custo',
             valor: formatarMoeda(geral.valorEstoque),

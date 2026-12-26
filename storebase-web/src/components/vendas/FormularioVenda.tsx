@@ -84,12 +84,12 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
               </p>
             ) : (
               !cliente && (
-                <p className="mt-1 text-sm text-texto-suave">Sem cliente, a venda é avulsa.</p>
+                <p className="mt-1 text-sm text-texto-suave">Sem cliente, o pedido de venda é avulso.</p>
               )
             )}
           </div>
           <CaixaMarcar
-            rotulo="Venda com entrega"
+            rotulo="Pedido de venda com entrega"
             dica="O CFOP e os impostos seguem o endereço do cliente. Sem entrega, o da loja."
             checked={entrega}
             onChange={(evento) => setEntrega(evento.target.checked)}
@@ -137,12 +137,12 @@ export function FormularioVenda(opcoes: OpcoesVenda) {
           )}
           {tentou && codigosErrados && (
             <p role="alert" className="text-sm font-medium text-erro-texto">
-              Há item com CFOP e CST que não podem ser usados. Veja em Impostos da venda.
+              Há item com CFOP e CST que não podem ser usados. Veja em Impostos do pedido de venda.
             </p>
           )}
           {tentou && tributos.falhou && (
             <p role="alert" className="text-sm font-medium text-erro-texto">
-              Os impostos não foram calculados. Tente de novo em Impostos da venda.
+              Os impostos não foram calculados. Tente de novo em Impostos do pedido de venda.
             </p>
           )}
           <Botao carregando={tributos.calculando} onClick={conferir}>

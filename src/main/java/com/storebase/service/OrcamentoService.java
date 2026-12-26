@@ -199,7 +199,7 @@ public class OrcamentoService {
         item.setPrecoUnitario(produto.getPrecoVigente());
         item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));
         if (item.getDescontoUnitario().signum() != 0 && !descontoService.buscarConfiguracao().descontoPorItem()) {
-            throw new IllegalArgumentException("O desconto da loja é no total da venda, e não por item.");
+            throw new IllegalArgumentException("O desconto da loja é no total do pedido de venda, e não por item.");
         }
         item.calcularSubtotal();
 
