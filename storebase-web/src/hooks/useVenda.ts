@@ -22,7 +22,7 @@ import { useCartoes } from './useCartoes'
 import { useDivisao } from './useDivisao'
 import { useImpostosVenda } from './useImpostosVenda'
 import { usePagamento } from './usePagamento'
-import { valorVezes, arredondarQuantidade } from '../utils/quantidade'
+import { formatarQuantidade, valorVezes, arredondarQuantidade } from '../utils/quantidade'
 
 export interface OpcoesVenda {
   regras: RegrasVenda
@@ -286,14 +286,14 @@ export function useVenda({
   function remover(produtoId: number) {
     const item = itens.find((i) => i.produtoId === produtoId)
     if (!item) return
-    comSenhaDeItem(`Retirar ${item.quantidade} x ${item.nome}`, () => carrinho.remover(produtoId))
+    comSenhaDeItem(`Retirar ${formatarQuantidade(item.quantidade)} x ${item.nome}`, () => carrinho.remover(produtoId))
   }
 
   function mudarItem(...[produtoId, mudanca]: Parameters<typeof carrinho.mudarItem>) {
     const item = itens.find((i) => i.produtoId === produtoId)
     // Diminuir também retira unidades da venda.
     if (item && mudanca.quantidade !== undefined && mudanca.quantidade < item.quantidade) {
-      comSenhaDeItem(`Reduzir ${item.nome} de ${item.quantidade} para ${mudanca.quantidade}`, () =>
+      comSenhaDeItem(`Reduzir ${item.nome} de ${formatarQuantidade(item.quantidade)} para ${formatarQuantidade(mudanca.quantidade!)}`, () =>
         carrinho.mudarItem(produtoId, mudanca),
       )
     } else {

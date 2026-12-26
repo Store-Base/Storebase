@@ -251,7 +251,7 @@ function ItensADevolver({
               type="text" inputMode="decimal"
               placeholder="0"
               value={quantidades[item.itemEntradaId] ?? ''}
-              erro={quantidade > restante(item) ? `No máximo ${restante(item)}.` : undefined}
+              erro={quantidade > restante(item) ? `No máximo ${formatarQuantidade(restante(item))}.` : undefined}
               onChange={(evento) =>
                 setQuantidades({ ...quantidades, [item.itemEntradaId]: evento.target.value })
               }

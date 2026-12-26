@@ -1,3 +1,4 @@
+import { formatarQuantidade } from '../../utils/quantidade'
 import { Send } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
@@ -62,8 +63,8 @@ function paraImprimir(pedido: PedidoCompra): RelatorioPdf {
           codigo,
           nome,
           unidade && fator
-            ? `${quantidade} (${(quantidade / fator).toLocaleString('pt-BR')} ${unidade})`
-            : String(quantidade),
+            ? `${formatarQuantidade(quantidade)} (${(quantidade / fator).toLocaleString('pt-BR')} ${unidade})`
+            : formatarQuantidade(quantidade),
           formatarMoeda(custoUnitario),
           formatarMoeda(quantidade * custoUnitario),
         ]),

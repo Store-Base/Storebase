@@ -192,7 +192,11 @@ public final class MontadorNfce {
             }
             String unidade = texto(produto.getUnidadeTributavel(), 6);
             unidade = unidade == null ? "UN" : unidade;
-            BigDecimal unitario = bruto.divide(item.quantidade(), 2, RoundingMode.HALF_UP);
+            // Em fracao, o total arredondado dividido pela quantidade nao cabe em 2 casas; o leiaute aceita ate 10.
+            BigDecimal unitario = bruto.divide(item.quantidade(), 10, RoundingMode.HALF_UP).stripTrailingZeros();
+            if (unitario.scale() < 2) {
+                unitario = unitario.setScale(2);
+            }
             String quantidade = item.quantidade().setScale(4).toPlainString();
             no(prod, "cProd", texto(produto.getCodigo(), 60));
             no(prod, "cEAN", gtin);

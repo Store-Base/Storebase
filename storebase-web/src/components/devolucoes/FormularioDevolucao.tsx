@@ -59,7 +59,7 @@ export function FormularioDevolucao({
   const erroDe = ({ item, quantidade }: (typeof escolhidos)[number]) =>
     quantidade >= 0 && quantidade <= restante(item)
       ? undefined
-      : `De 0 a ${restante(item)}.`
+      : `De 0 a ${formatarQuantidade(restante(item))}.`
   const temErro = escolhidos.some(erroDe)
   const nenhum = escolhidos.every(({ quantidade }) => quantidade === 0)
   const valores = temErro

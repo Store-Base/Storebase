@@ -1,3 +1,4 @@
+import { formatarQuantidade } from '../quantidade'
 import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
 import QRCode from 'qrcode'
@@ -75,7 +76,7 @@ function desenhar(doc: jsPDF, nfce: Nfce): number {
     head: [estreita ? ['Item', 'Total'] : ['Item', 'Qtd', 'Unitário', 'Total']],
     body: cupom.itens.map((item) => {
       const nome = `${item.codigo} ${item.descricao}`
-      const quantidade = `${item.quantidade} ${item.unidade}`
+      const quantidade = `${formatarQuantidade(item.quantidade)} ${item.unidade}`
       const unitario = formatarMoeda(item.valorUnitario)
       const total = formatarMoeda(item.valorTotal)
       return estreita
