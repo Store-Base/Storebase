@@ -66,7 +66,7 @@ export function AjustarCurva({ curva, aoFechar, aoMudar }: { curva: Curva; aoFec
       <div className="flex flex-col gap-4">
         <p className="text-sm text-texto-suave">
           A soma até 80% do faturamento do período, B até 95% e C o resto. D é o que não vendeu nada. Produto cadastrado
-          dentro do período e ainda sem venda aparece como Novo. A curva é recalculada uma vez por dia.
+          dentro do período e ainda sem pedido de venda aparece como Novo. A curva é recalculada uma vez por dia.
         </p>
         <Campo
           rotulo="Período (dias)"

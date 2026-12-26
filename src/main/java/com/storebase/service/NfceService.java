@@ -6,6 +6,7 @@ import com.storebase.model.Emitente;
 import com.storebase.model.FormaPagamento;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.Nfce;
+import com.storebase.model.NotaManual;
 import com.storebase.model.Produto;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.SimulacaoTributos;
@@ -128,22 +129,37 @@ public class NfceService {
         devolucaoRepository.travarVenda(vendaId);
         Venda venda = vendaService.buscarPorId(vendaId);
         if (venda.isCancelada()) {
-            throw new IllegalArgumentException("Esta venda foi cancelada.");
+            throw new IllegalArgumentException("Este pedido de venda foi cancelado.");
         }
         if (nfceRepository.buscarPorVenda(vendaId).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NFC-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NFC-e.");
         }
         if (nfeRepository.buscarDaVenda(vendaId).filter(nota -> nota.canceladaEm() == null).isPresent()) {
-            throw new IllegalArgumentException("Esta venda já tem NF-e.");
+            throw new IllegalArgumentException("Este pedido de venda já tem NF-e.");
         }
 
-        List<Produto> produtos = venda.getItens().stream().map(ItemVenda::getProduto)
-                .map(item -> produtoRepository.buscarPorId(item.getId()).orElseThrow()).toList();
         Cliente cliente = venda.getCliente() == null ? null
                 : clienteRepository.buscarPorId(venda.getCliente().getId()).orElse(null);
         Map<Integer, SimulacaoTributos.Item> tributos = tributosService.buscar(vendaId).itens().stream()
                 .collect(Collectors.toMap(SimulacaoTributos.Item::produtoId, Function.identity(), (a, b) -> a));
+        return completar(montar(config, venda, vendaId, cliente, tributos, funcionarioId));
+    }
 
+    /** A NFC-e preenchida a mao, sem venda gravada. */
+    NotaManual.Emitida emitirManual(Venda venda, Cliente cliente, Map<Integer, SimulacaoTributos.Item> tributos,
+                                    int funcionarioId) {
+        ConfiguracaoNfce config = nfceRepository.buscarConfiguracao();
+        if (!config.ativa()) {
+            throw new IllegalArgumentException("A NFC-e simulada está desligada em Configurações.");
+        }
+        Nfce nota = montar(config, venda, null, cliente, tributos, funcionarioId);
+        return new NotaManual.Emitida(nota.chave(), nota.numero(), venda.getValorTotal());
+    }
+
+    private Nfce montar(ConfiguracaoNfce config, Venda venda, Integer vendaId, Cliente cliente,
+                        Map<Integer, SimulacaoTributos.Item> tributos, int funcionarioId) {
+        List<Produto> produtos = venda.getItens().stream().map(ItemVenda::getProduto)
+                .map(item -> produtoRepository.buscarPorId(item.getId()).orElseThrow()).toList();
         DadosNfce dados = new DadosNfce(emitenteService.buscar().orElse(LOJA_FICTICIA), config, venda, produtos,
                 rateio.dividirDesconto(venda), rateio.valoresPagos(venda), tributos, cliente, pagamentos(venda),
                 reservarNumero(config.serie()), sorteio.nextInt(100_000_000),
@@ -155,7 +171,7 @@ public class NfceService {
         Nfce nfce = new Nfce(vendaId, config.serie(), dados.numero(), montada.chave(), autorizacao.protocolo(),
                 dados.emissao().toLocalDateTime(), null, montada.avisos(), autorizacao.xml(), null, null, null);
         nfceRepository.inserir(nfce, funcionarioId);
-        return completar(nfce);
+        return nfce;
     }
 
     /** Pula os numeros inutilizados. */

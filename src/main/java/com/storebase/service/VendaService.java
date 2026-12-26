@@ -119,7 +119,7 @@ public class VendaService {
     private void registrar(Venda venda, boolean deOrcamento, boolean entrega, BigDecimal impostosConferidos,
                            Integer autorizacaoId) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
-            throw new IllegalArgumentException("A venda deve conter ao menos um item.");
+            throw new IllegalArgumentException("O pedido de venda deve conter ao menos um item.");
         }
 
         // O banco guarda 2 casas: arredondar antes mantem o total igual ao gravado.
@@ -251,7 +251,7 @@ public class VendaService {
             throw new IllegalArgumentException("Escolha o cliente para usar o crédito dele.");
         }
         if (credito.compareTo(aPagar) > 0) {
-            throw new IllegalArgumentException("O crédito usado não pode passar do valor da venda.");
+            throw new IllegalArgumentException("O crédito usado não pode passar do valor do pedido de venda.");
         }
         if (venda.getPagamentos().size() == 1) {
             venda.setFormaPagamento(venda.getPagamentos().get(0).formaPagamento());
@@ -295,7 +295,7 @@ public class VendaService {
         BigDecimal soma = Dinheiro.somar(partes, Venda.Pagamento::valor);
         if (soma.compareTo(aDividir) != 0) {
             throw new IllegalArgumentException("As formas de pagamento somam " + Dinheiro.formatar(soma)
-                    + ", e a venda é de " + Dinheiro.formatar(aDividir) + ".");
+                    + ", e o pedido de venda é de " + Dinheiro.formatar(aDividir) + ".");
         }
         venda.setPagamentos(partes);
         venda.setFormaPagamento(FormaPagamento.VARIAS);
@@ -345,10 +345,10 @@ public class VendaService {
         devolucaoRepository.travarVenda(id);
         Venda venda = buscarPorId(id);
         if (venda.isCancelada()) {
-            throw new IllegalArgumentException("Esta venda já foi cancelada.");
+            throw new IllegalArgumentException("Este pedido de venda já foi cancelado.");
         }
         if (venda.getItens().stream().anyMatch(item -> item.getQuantidadeDevolvida() > 0)) {
-            throw new IllegalArgumentException("Esta venda já tem devolução e não pode ser cancelada. "
+            throw new IllegalArgumentException("Este pedido de venda já tem devolução e não pode ser cancelado. "
                     + "Devolva o restante dos itens.");
         }
         bloqueioService.conferirCancelamento(id, venda.getValorTotal(), funcionarioId);
@@ -379,7 +379,7 @@ public class VendaService {
 
     public Venda buscarPorId(int id) {
         return vendaRepository.buscarPorId(id)
-                .orElseThrow(() -> new IllegalArgumentException("Venda nao encontrada com id: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Pedido de venda nao encontrado com id: " + id));
     }
 
     public TributosVenda buscarTributos(int id) {

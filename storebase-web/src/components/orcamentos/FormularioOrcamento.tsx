@@ -214,7 +214,7 @@ export function FormularioOrcamento({
         />
         {impostos > 0 && (
           <p className="text-right text-sm text-texto-suave">
-            Impostos estimados para retirada na loja. A venda calcula de novo ao converter.
+            Impostos estimados para retirada na loja. O pedido de venda calcula de novo ao converter.
           </p>
         )}
       </form>

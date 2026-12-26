@@ -85,8 +85,8 @@ public class MontadorService {
     static {
         origem(new Origem("VENDAS", "Vendas",
                 "pedido p LEFT JOIN cliente k ON k.id = p.cliente_id JOIN usuario u ON u.id = p.usuario_id",
-                "p.cancelada_em IS NULL", "CAST(p.data AS DATE)", "Data da venda", List.of(Tela.RELATORIO_VENDAS),
-                List.of(numero("numero", "Venda nº", "p.id"),
+                "p.cancelada_em IS NULL", "CAST(p.data AS DATE)", "Data do pedido de venda", List.of(Tela.RELATORIO_VENDAS),
+                List.of(numero("numero", "Pedido de venda nº", "p.id"),
                         data("data", "Data", "CAST(p.data AS DATE)"),
                         texto("mes", "Mês", "to_char(p.data, 'YYYY-MM')"),
                         texto("cliente", "Cliente", "k.nome"),
@@ -101,8 +101,8 @@ public class MontadorService {
         origem(new Origem("ITENS", "Itens vendidos",
                 "item_pedido i JOIN pedido p ON p.id = i.pedido_id JOIN produto pr ON pr.id = i.produto_id "
                         + "LEFT JOIN cliente k ON k.id = p.cliente_id JOIN usuario u ON u.id = p.usuario_id",
-                "p.cancelada_em IS NULL", "CAST(p.data AS DATE)", "Data da venda", List.of(Tela.RELATORIO_PRODUTOS),
-                List.of(numero("numero", "Venda nº", "p.id"),
+                "p.cancelada_em IS NULL", "CAST(p.data AS DATE)", "Data do pedido de venda", List.of(Tela.RELATORIO_PRODUTOS),
+                List.of(numero("numero", "Pedido de venda nº", "p.id"),
                         data("data", "Data", "CAST(p.data AS DATE)"),
                         texto("mes", "Mês", "to_char(p.data, 'YYYY-MM')"),
                         texto("codigo", "Código", "pr.codigo"),

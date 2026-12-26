@@ -7,6 +7,17 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.0.2',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/notas/nfe', texto: 'NF-e e NFC-e em Vendas: importe o pedido de venda ou preencha à mão. Simuladas.' },
+      { caminho: '/notas/nfse', texto: 'NFS-e simulada, pela ordem de serviço ou à mão.' },
+      { caminho: '/ordens-servico', texto: 'Ordem de serviço com ficha, serviços, aprovação, histórico e as duas notas.' },
+      { caminho: '/relatorios/servicos', texto: 'Relatório de serviços: mão de obra e ISS separados das peças.' },
+      { texto: '"Venda" agora se chama "Pedido de venda".' },
+    ],
+  },
+  {
     versao: '5.0.1',
     data: '2026-12-26',
     itens: [
@@ -27,7 +38,7 @@ export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = 
       { caminho: '/parcelamento', texto: 'Simulador de parcelamento, com o que a loja recebe e quando.' },
       { caminho: '/produtos', texto: 'Curva ABC em cada produto, fora de linha, preço por horário e ficha em PDF.' },
       { caminho: '/produtos/repetidos', texto: 'Produtos repetidos pelo nome, para conferir.' },
-      { texto: 'Quem tem a permissão pode ver o lucro durante a venda, no botão "Ver lucro".' },
+      { texto: 'Quem tem a permissão pode ver o lucro durante o pedido de venda, no botão "Ver lucro".' },
     ],
   },
   {
@@ -44,7 +55,7 @@ export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = 
     versao: '4.9',
     data: '2026-12-25',
     itens: [
-      { caminho: '/dre', texto: 'Explicar o número: clique num total sublinhado do Dashboard, dos relatórios ou do DRE e veja de onde ele veio, até a venda.' },
+      { caminho: '/dre', texto: 'Explicar o número: clique num total sublinhado do Dashboard, dos relatórios ou do DRE e veja de onde ele veio, até o pedido de venda.' },
       { caminho: '/previsao-falta', texto: 'Previsão de falta: quando cada produto acaba, quanto comprar e o pedido de compra.' },
       { caminho: '/relatorios/horarios', texto: 'Mapa de horários: em que dias e horas se vende mais.' },
       { caminho: '/calendario-financeiro', texto: 'Calendário financeiro: entradas, saídas e saldo previsto por dia.' },
@@ -68,7 +79,7 @@ export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = 
     itens: [
       { caminho: '/contas-bancarias', texto: 'Contas bancárias com extrato e transferências entre o caixa e o banco, e a lista de bancos pelo nome.' },
       { caminho: '/conciliacao', texto: 'Conciliação: importe o extrato OFX do banco e compare com o sistema.' },
-      { caminho: '/maquininhas', texto: 'Maquininhas com taxa e prazo, e o valor líquido a receber de cada venda no cartão.' },
+      { caminho: '/maquininhas', texto: 'Maquininhas com taxa e prazo, e o valor líquido a receber de cada pedido de venda no cartão.' },
       { caminho: '/cartao-empresa', texto: 'Cartão de crédito da empresa: compras, fatura e vencimento.' },
       { caminho: '/contas-bancarias', texto: 'Saldos das contas e empresas no Dashboard.' },
     ],
@@ -79,7 +90,7 @@ export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = 
     itens: [
       { caminho: '/clientes/relacionamento', texto: 'Aniversariantes, clientes sumidos e perfil de compra, com mensagem pronta para o WhatsApp.' },
       { caminho: '/clientes/grupos', texto: 'Grupos de clientes, com limite a prazo em comum.' },
-      { caminho: '/clientes', texto: 'Data de nascimento e preferências do cliente, que aparecem na venda.' },
+      { caminho: '/clientes', texto: 'Data de nascimento e preferências do cliente, que aparecem no pedido de venda.' },
       { caminho: '/relatorios/montador', texto: 'Montador de relatórios: colunas, filtros e agrupamentos.' },
       { caminho: '/exportar-dados', texto: 'Exportar todos os dados da empresa em planilhas.' },
       { texto: 'Botão "Colunas" nas listas principais, para escolher colunas, ordem e largura.' },
@@ -91,7 +102,7 @@ export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = 
     data: '2026-12-25',
     itens: [
       { caminho: '/liberacoes', texto: 'Central de liberações: pedidos, alertas do dia e regras de bloqueio.' },
-      { caminho: '/vendas/nova', texto: 'Venda abaixo do custo e cliente com conta vencida podem pedir motivo ou liberação.' },
+      { caminho: '/vendas/nova', texto: 'Pedido de venda abaixo do custo e cliente com conta vencida podem pedir motivo ou liberação.' },
       { caminho: '/liberacoes', texto: 'Limites por funcionário para cancelamentos, descontos e sangrias.' },
       { caminho: '/auditoria', texto: 'A Auditoria mostra quem abriu o cadastro ou a ficha de um cliente.' },
       { caminho: '/funcionarios', texto: 'Perfis de acesso prontos, e os da própria loja, para marcar as telas de uma vez.' },

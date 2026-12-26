@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useConsulta } from '../../hooks/useConsulta'
+import { buscarConfiguracaoNfse, emitirNfseDaOrdem } from '../../services/nfse'
+import { buscarConfiguracaoNfe, emitirNfeDe } from '../../services/notas'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { useImpostosVenda } from '../../hooks/useImpostosVenda'
 import { entregarOrdem } from '../../services/ordens'
@@ -13,6 +16,19 @@ interface EntregarOrdemProps {
   aoCancelar: () => void
 }
 
+/** Quais notas estão ligadas. Sem acesso à configuração, a opção não aparece. */
+const notasLigadas = () =>
+  Promise.all([
+    buscarConfiguracaoNfe().then(
+      ({ ativa }) => ativa,
+      () => false,
+    ),
+    buscarConfiguracaoNfse().then(
+      ({ ativa }) => ativa,
+      () => false,
+    ),
+  ]).then(([nfe, nfse]) => ({ nfe, nfse }))
+
 /** Recebe do cliente: as peças viram uma venda e a mão de obra, uma conta a receber. */
 export function EntregarOrdem({ ordem, aoEntregar, aoCancelar }: EntregarOrdemProps) {
   const { formas } = useFormasPagamento()
@@ -21,6 +37,10 @@ export function EntregarOrdem({ ordem, aoEntregar, aoCancelar }: EntregarOrdemPr
   const [recebida, setRecebida] = useState(true)
   const [vencimento, setVencimento] = useState('')
   const [entregando, setEntregando] = useState(false)
+
+  const [comNfe, setComNfe] = useState(false)
+  const [comNfse, setComNfse] = useState(false)
+  const { dados: notas } = useConsulta(notasLigadas)
 
   const temPecas = ordem.itens.length > 0
   const temServico = ordem.valorServico > 0
@@ -57,9 +77,26 @@ export function EntregarOrdem({ ordem, aoEntregar, aoCancelar }: EntregarOrdemPr
       })
       toast.success(
         entregue.pedidoId
-          ? `Ordem entregue. Peças na venda ${formatarCodigo(entregue.pedidoId)}.`
+          ? `Ordem entregue. Peças no pedido de venda ${formatarCodigo(entregue.pedidoId)}.`
           : 'Ordem entregue.',
       )
+      // A entrega já valeu: se uma nota falhar, ela pode ser emitida depois pela ficha da ordem.
+      try {
+        if (comNfe && entregue.pedidoId) {
+          await emitirNfeDe('vendas', entregue.pedidoId, {})
+          toast.success('NF-e das peças emitida em simulação.')
+        }
+      } catch {
+        // O http.ts já mostrou o aviso.
+      }
+      try {
+        if (comNfse) {
+          await emitirNfseDaOrdem(ordem.id)
+          toast.success('NFS-e do serviço emitida em simulação.')
+        }
+      } catch {
+        // O http.ts já mostrou o aviso.
+      }
       aoEntregar()
     } catch {
       // O http.ts já mostrou o aviso.
@@ -74,7 +111,7 @@ export function EntregarOrdem({ ordem, aoEntregar, aoCancelar }: EntregarOrdemPr
       mensagem={
         ordem.total === 0
           ? `Nada a cobrar de ${ordem.cliente}. A ordem fica como entregue e não muda mais.`
-          : `${ordem.cliente} paga ${formatarMoeda(total)}.${temPecas ? ' As peças saem do estoque como uma venda.' : ''} Depois disso a ordem não muda mais.`
+          : `${ordem.cliente} paga ${formatarMoeda(total)}.${temPecas ? ' As peças saem do estoque como em um pedido de venda.' : ''} Depois disso a ordem não muda mais.`
       }
       textoConfirmar="Entregar"
       carregando={entregando || calculando}
@@ -129,6 +166,12 @@ export function EntregarOrdem({ ordem, aoEntregar, aoCancelar }: EntregarOrdemPr
               value={String(parcelas)}
               onChange={(evento) => setParcelas(Number(evento.target.value))}
             />
+          )}
+          {temPecas && notas?.nfe && (
+            <CaixaMarcar rotulo="Emitir a NF-e das peças" checked={comNfe} onChange={(e) => setComNfe(e.target.checked)} />
+          )}
+          {temServico && notas?.nfse && (
+            <CaixaMarcar rotulo="Emitir a NFS-e do serviço" checked={comNfse} onChange={(e) => setComNfse(e.target.checked)} />
           )}
           {falhou && (
             <p role="alert" className="text-sm font-medium text-erro-texto">

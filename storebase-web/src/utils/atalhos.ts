@@ -5,15 +5,15 @@ export const ACOES_ATALHO: { acao: AcaoAtalho; nome: string; padrao: string; ond
   { acao: 'CONSULTA_PRECO', nome: 'Consultar preço', padrao: 'F4', onde: 'Qualquer tela' },
   { acao: 'BUSCA_GERAL', nome: 'Buscar em tudo', padrao: 'Ctrl+K', onde: 'Qualquer tela' },
   { acao: 'CALCULADORA', nome: 'Abrir a calculadora', padrao: 'Alt+K', onde: 'Qualquer tela' },
-  { acao: 'VENDA_FINALIZAR', nome: 'Finalizar venda', padrao: 'F2', onde: 'Nova Venda e PDV' },
-  { acao: 'VENDA_ESPERA', nome: 'Deixar venda em espera', padrao: 'F8', onde: 'Nova Venda e PDV' },
+  { acao: 'VENDA_FINALIZAR', nome: 'Finalizar pedido de venda', padrao: 'F2', onde: 'Novo pedido de venda e PDV' },
+  { acao: 'VENDA_ESPERA', nome: 'Deixar pedido de venda em espera', padrao: 'F8', onde: 'Novo pedido de venda e PDV' },
   { acao: 'PDV_BUSCAR', nome: 'Buscar produto', padrao: 'F3', onde: 'PDV' },
   { acao: 'PDV_QUANTIDADE', nome: 'Mudar a quantidade', padrao: 'F7', onde: 'PDV' },
   { acao: 'PDV_DESCONTO', nome: 'Dar desconto', padrao: 'F9', onde: 'PDV' },
   { acao: 'PDV_CLIENTE', nome: 'Escolher o cliente', padrao: 'F10', onde: 'PDV' },
   { acao: 'PDV_REMOVER_ITEM', nome: 'Cancelar item', padrao: 'Alt+R', onde: 'PDV' },
-  { acao: 'PDV_CANCELAR_VENDA', nome: 'Cancelar a venda aberta', padrao: 'Alt+C', onde: 'PDV' },
-  { acao: 'PDV_RETOMAR', nome: 'Retomar venda em espera', padrao: 'Alt+G', onde: 'PDV' },
+  { acao: 'PDV_CANCELAR_VENDA', nome: 'Cancelar o pedido de venda aberto', padrao: 'Alt+C', onde: 'PDV' },
+  { acao: 'PDV_RETOMAR', nome: 'Retomar pedido de venda em espera', padrao: 'Alt+G', onde: 'PDV' },
 ]
 
 /** As que o navegador ou o sistema não entregam à página, ou que fariam falta. Iguais às do servidor. */

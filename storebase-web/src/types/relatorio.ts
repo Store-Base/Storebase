@@ -161,3 +161,20 @@ export interface ProdutoCurvaAbc extends ProdutoRelatorio {
   lucro: number | null
   classeLucro: ClasseAbc | null
 }
+
+export interface RelatorioServicos {
+  linhas: {
+    data: string
+    ordemId: number | null
+    cliente: string
+    descricao: string
+    valor: number
+    receita: boolean
+    notas: string | null
+    iss: number | null
+  }[]
+  receita: number
+  issDasNotas: number
+  issPrevisto: number
+  semAliquota: number
+}

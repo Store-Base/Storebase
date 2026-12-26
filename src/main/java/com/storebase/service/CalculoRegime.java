@@ -189,7 +189,7 @@ final class CalculoRegime {
                     - patronal - fgts);
             baseIrpj = lucro;
             baseCsll = lucro;
-            contaIrpj = contaCsll = "lucro de " + reais(lucro) + " (receita - impostos da venda - custo - despesas - "
+            contaIrpj = contaCsll = "lucro de " + reais(lucro) + " (receita - impostos do pedido de venda - custo - despesas - "
                     + "folha e encargos)";
         } else {
             String tipo = v.servico() ? "SERVICO" : "COMERCIO";

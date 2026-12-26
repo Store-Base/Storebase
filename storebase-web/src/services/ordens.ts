@@ -1,4 +1,4 @@
-import type { EntregaOrdem, OrdemEntrada, OrdemServico, StatusOrdem, Tecnico } from '../types'
+import type { EntregaOrdem, HistoricoOrdem, OrdemEntrada, OrdemServico, StatusOrdem, Tecnico } from '../types'
 import { http } from './http'
 
 export async function listarOrdens(): Promise<OrdemServico[]> {
@@ -23,4 +23,12 @@ export async function mudarStatusOrdem(id: number, status: StatusOrdem): Promise
 
 export async function entregarOrdem(id: number, entrega: EntregaOrdem): Promise<OrdemServico> {
   return (await http.post<OrdemServico>(`/ordens-servico/${id}/entrega`, entrega)).data
+}
+
+export async function historicoDaOrdem(id: number): Promise<HistoricoOrdem[]> {
+  return (await http.get<HistoricoOrdem[]>(`/ordens-servico/${id}/historico`)).data
+}
+
+export async function responderOrdem(id: number, aprovado: boolean, por: string): Promise<void> {
+  await http.post(`/ordens-servico/${id}/aprovacao`, { aprovado, por })
 }

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
@@ -35,21 +37,36 @@ public class OrdemServicoRepository {
                 OrdemServico.Status.valueOf(rs.getString("status")),
                 rs.getTimestamp("aberta_em").toLocalDateTime(),
                 encerrada == null ? null : encerrada.toLocalDateTime(), rs.getObject("pedido_id", Integer.class),
-                rs.getObject("conta_receber_id", Integer.class), List.of());
+                rs.getObject("conta_receber_id", Integer.class), detalhes(rs), List.of(), List.of());
     };
+
+    private static OrdemServico.Detalhes detalhes(ResultSet rs) throws SQLException {
+        Timestamp respondida = rs.getTimestamp("aprovacao_em");
+        return new OrdemServico.Detalhes(rs.getString("marca_modelo"), rs.getString("numero_serie"),
+                rs.getString("acessorios"), OrdemServico.Prioridade.valueOf(rs.getString("prioridade")),
+                rs.getObject("garantia_dias", Integer.class), rs.getString("laudo"),
+                OrdemServico.Aprovacao.valueOf(rs.getString("aprovacao")), rs.getString("aprovacao_por"),
+                respondida == null ? null : respondida.toLocalDateTime());
+    }
 
     /** As mais novas no alto, cada uma com as suas pecas. */
     public List<OrdemServico> listar() {
         Map<Integer, List<OrdemServico.Peca>> pecas = listarPecas("").stream()
                 .collect(Collectors.groupingBy(Linha::ordemId, Collectors.mapping(Linha::peca, Collectors.toList())));
+        Map<Integer, List<OrdemServico.ItemServico>> servicos = listarServicos("").stream()
+                .collect(Collectors.groupingBy(Servico::ordemId,
+                        Collectors.mapping(Servico::item, Collectors.toList())));
         return jdbcTemplate.query(SELECT_BASE + "ORDER BY o.id DESC", MAPPER).stream()
-                .map(ordem -> ordem.com(pecas.getOrDefault(ordem.id(), List.of())))
+                .map(ordem -> ordem.com(servicos.getOrDefault(ordem.id(), List.of()),
+                        pecas.getOrDefault(ordem.id(), List.of())))
                 .toList();
     }
 
     public Optional<OrdemServico> buscarPorId(int id) {
         return jdbcTemplate.query(SELECT_BASE + "WHERE o.id = ?", MAPPER, id).stream().findFirst()
-                .map(ordem -> ordem.com(listarPecas("WHERE i.ordem_id = ?", id).stream().map(Linha::peca).toList()));
+                .map(ordem -> ordem.com(
+                        listarServicos("WHERE ordem_id = ?", id).stream().map(Servico::item).toList(),
+                        listarPecas("WHERE i.ordem_id = ?", id).stream().map(Linha::peca).toList()));
     }
 
     /** Segura a ordem ate o fim da transacao, para duas entregas ao mesmo tempo nao cobrarem duas vezes. */
@@ -68,19 +85,65 @@ public class OrdemServicoRepository {
                         Dinheiro.ler(rs, "preco_unitario"))), parametros);
     }
 
+    private record Servico(int ordemId, OrdemServico.ItemServico item) {
+    }
+
+    private List<Servico> listarServicos(String filtro, Object... parametros) {
+        return jdbcTemplate.query("SELECT * FROM servico_ordem " + filtro + " ORDER BY id",
+                (rs, rowNum) -> new Servico(rs.getInt("ordem_id"), new OrdemServico.ItemServico(
+                        rs.getObject("servico_id", Integer.class), rs.getString("descricao"), rs.getInt("quantidade"),
+                        Dinheiro.ler(rs, "preco_unitario"), rs.getString("codigo"),
+                        rs.getBigDecimal("aliquota_iss"))), parametros);
+    }
+
+    public void removerServicos(int ordemId) {
+        jdbcTemplate.update("DELETE FROM servico_ordem WHERE ordem_id = ?", ordemId);
+    }
+
+    public void inserirServico(int ordemId, OrdemServico.ItemServico item) {
+        jdbcTemplate.update("INSERT INTO servico_ordem (ordem_id, servico_id, descricao, quantidade, "
+                        + "preco_unitario, codigo, aliquota_iss) VALUES (?, ?, ?, ?, ?, ?, ?)", ordemId,
+                item.servicoId(), item.descricao(), item.quantidade(), item.precoUnitario(), item.codigo(),
+                item.aliquotaIss());
+    }
+
+    public void anotar(int ordemId, int funcionarioId, String texto) {
+        jdbcTemplate.update("INSERT INTO historico_ordem (ordem_id, usuario_id, texto) VALUES (?, ?, ?)", ordemId,
+                funcionarioId, texto);
+    }
+
+    public List<OrdemServico.Historico> historico(int ordemId) {
+        return jdbcTemplate.query("SELECT h.data, u.nome, h.texto FROM historico_ordem h "
+                        + "JOIN usuario u ON u.id = h.usuario_id WHERE h.ordem_id = ? ORDER BY h.id",
+                (rs, rowNum) -> new OrdemServico.Historico(rs.getTimestamp("data").toLocalDateTime(),
+                        rs.getString("nome"), rs.getString("texto")), ordemId);
+    }
+
+    public void responder(int id, OrdemServico.Aprovacao resposta, String por) {
+        jdbcTemplate.update("UPDATE ordem_servico SET aprovacao = ?, aprovacao_por = ?, aprovacao_em = "
+                + "CASE WHEN ? THEN NULL ELSE clock_timestamp() END WHERE id = ?", resposta.name(), por,
+                resposta == OrdemServico.Aprovacao.PENDENTE, id);
+    }
+
     public int inserir(OrdemServico.Entrada ordem, int funcionarioId) {
         return jdbcTemplate.queryForObject("INSERT INTO ordem_servico (cliente_id, equipamento, defeito, "
-                        + "servico, observacoes, tecnico_id, previsao, valor_servico, aberta_por) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
+                        + "servico, observacoes, tecnico_id, previsao, valor_servico, marca_modelo, numero_serie, "
+                        + "acessorios, prioridade, garantia_dias, laudo, aberta_por) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
                 ordem.clienteId(), ordem.equipamento(), ordem.defeito(), ordem.servico(),
-                ordem.observacoes(), ordem.tecnicoId(), data(ordem), ordem.valorServico(), funcionarioId);
+                ordem.observacoes(), ordem.tecnicoId(), data(ordem), ordem.valorServico(), ordem.marcaModelo(),
+                ordem.numeroSerie(), ordem.acessorios(), ordem.prioridade().name(), ordem.garantiaDias(),
+                ordem.laudo(), funcionarioId);
     }
 
     public void atualizar(int id, OrdemServico.Entrada ordem) {
         jdbcTemplate.update("UPDATE ordem_servico SET cliente_id = ?, equipamento = ?, defeito = ?, servico = ?, "
-                        + "observacoes = ?, tecnico_id = ?, previsao = ?, valor_servico = ? WHERE id = ?",
+                        + "observacoes = ?, tecnico_id = ?, previsao = ?, valor_servico = ?, marca_modelo = ?, "
+                        + "numero_serie = ?, acessorios = ?, prioridade = ?, garantia_dias = ?, laudo = ? "
+                        + "WHERE id = ?",
                 ordem.clienteId(), ordem.equipamento(), ordem.defeito(), ordem.servico(), ordem.observacoes(),
-                ordem.tecnicoId(), data(ordem), ordem.valorServico(), id);
+                ordem.tecnicoId(), data(ordem), ordem.valorServico(), ordem.marcaModelo(), ordem.numeroSerie(),
+                ordem.acessorios(), ordem.prioridade().name(), ordem.garantiaDias(), ordem.laudo(), id);
     }
 
     private static Date data(OrdemServico.Entrada ordem) {

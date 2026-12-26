@@ -91,7 +91,7 @@ export function CamposPagamento({
       )}
       {soCredito ? (
         <p className="text-sm text-texto-suave">
-          O crédito cobre a venda inteira. Não há outra forma de pagamento.
+          O crédito cobre o pedido de venda inteiro. Não há outra forma de pagamento.
         </p>
       ) : (
         <>

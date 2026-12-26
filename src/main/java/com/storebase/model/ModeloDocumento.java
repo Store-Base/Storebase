@@ -19,7 +19,7 @@ public record ModeloDocumento(String nome, String dados, String logo, String pos
                               Textos orcamento, Textos ordem) {
 
     /**
-     * @param titulo  vazio, "Comprovante da venda", "Orçamento" ou "Ordem de serviço"; o numero sai sempre depois
+     * @param titulo  vazio, "Comprovante do pedido de venda", "Orçamento" ou "Ordem de serviço"; o numero sai sempre depois
      * @param blocos  ordem so deste documento; nula, a geral
      * @param ocultos o que nao sai so neste documento; nulo, o geral
      */

@@ -10,6 +10,7 @@ import type {
   ProdutoVendidoPeriodo,
   RelatorioCaixa,
   RelatorioEstoqueItem,
+  RelatorioServicos,
   RelatorioVendas,
 } from '../types'
 import { http } from './http'
@@ -70,4 +71,8 @@ export async function relatorioComparativo(
       params: { ...periodo, empresas: empresas.join(',') || undefined },
     })
   ).data
+}
+
+export async function relatorioServicos(periodo: Periodo): Promise<RelatorioServicos> {
+  return (await http.get<RelatorioServicos>('/relatorios/servicos', { params: periodo })).data
 }

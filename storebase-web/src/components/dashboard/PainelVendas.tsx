@@ -68,7 +68,7 @@ export function PainelVendas({ tituloPeriodo, tituloVendas, vendas }: PainelVend
           colunas={colunas(nomeForma)}
           linhas={vendas}
           chave={(venda) => venda.id}
-          vazio={<Vazio icone={ShoppingCart} titulo="Nenhuma venda registrada" />}
+          vazio={<Vazio icone={ShoppingCart} titulo="Nenhum pedido de venda registrado" />}
         />
       </Cartao>
     </>
@@ -117,13 +117,13 @@ function Valores({
           {
             nome: 'Ticket médio',
             valor: formatarMoeda(vendas.ticketMedio),
-            detalhe: 'por venda',
+            detalhe: 'por pedido de venda',
             aoClicar: explicar('Ticket médio do período', 'ticket'),
           },
         ]}
       />
       {vendas.quantidade === 0 ? (
-        <Vazio icone={ShoppingCart} titulo="Nenhuma venda no período" />
+        <Vazio icone={ShoppingCart} titulo="Nenhum pedido de venda no período" />
       ) : (
         <GraficoValores
           descricao={`${titulo}, por ${passo}. ${descricao}`}

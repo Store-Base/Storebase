@@ -23,7 +23,7 @@ import java.util.List;
 public class VendaEsperaService {
 
     private static final int MAXIMO_ITENS = 200;
-    private static final String JA_SAIU = "Esta venda já foi finalizada ou descartada.";
+    private static final String JA_SAIU = "Este pedido de venda já foi finalizado ou descartado.";
 
     @Autowired
     private VendaEsperaRepository esperaRepository;
@@ -83,10 +83,10 @@ public class VendaEsperaService {
     private Resumo conferir(VendaEspera.Pedido pedido) {
         List<VendaEspera.Item> itens = pedido.conteudo() == null ? null : pedido.conteudo().itens();
         if (itens == null || itens.isEmpty()) {
-            throw new IllegalArgumentException("Coloque ao menos um item para guardar a venda.");
+            throw new IllegalArgumentException("Coloque ao menos um item para guardar o pedido de venda.");
         }
         if (itens.size() > MAXIMO_ITENS) {
-            throw new IllegalArgumentException("A venda em espera aceita até " + MAXIMO_ITENS + " itens.");
+            throw new IllegalArgumentException("O pedido de venda em espera aceita até " + MAXIMO_ITENS + " itens.");
         }
         if (pedido.clienteId() != null) {
             clienteService.buscarPorId(pedido.clienteId());

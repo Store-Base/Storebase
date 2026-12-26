@@ -2,6 +2,7 @@ package com.storebase.repository;
 
 import com.storebase.util.Dinheiro;
 import java.math.BigDecimal;
+import com.storebase.model.RelatorioServicos;
 import com.storebase.model.Cliente;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
@@ -226,5 +227,35 @@ public class RelatorioRepository {
             item.put("quantidadeVendida", rs.getInt("quantidade_vendida"));
             return item;
         }, Date.valueOf(dataInicio), Date.valueOf(dataFim));
+    }
+
+    /**
+     * Uma linha por ordem entregue com mao de obra, na data em que o DRE a conta, e uma por NFS-e manual. Sem nota, o
+     * ISS e o previsto pela aliquota de cada servico ou pela padrao; sem as duas, fica nulo.
+     */
+    public List<RelatorioServicos.Linha> listarServicos(LocalDate inicio, LocalDate fim) {
+        String sql = "SELECT COALESCE(r.competencia, r.emissao) AS data, o.id AS ordem, c.nome AS cliente, "
+                + "COALESCE((SELECT string_agg(s.descricao, ', ' ORDER BY s.id) FROM servico_ordem s "
+                + "WHERE s.ordem_id = o.id), o.servico, o.equipamento) AS descricao, r.valor, TRUE AS receita, "
+                + "n.numeros, CASE WHEN n.numeros IS NOT NULL THEN n.iss "
+                + "WHEN EXISTS (SELECT 1 FROM servico_ordem s WHERE s.ordem_id = o.id) THEN "
+                + "(SELECT CASE WHEN COUNT(*) = COUNT(COALESCE(s.aliquota_iss, k.aliquota_padrao)) THEN "
+                + "SUM(ROUND(s.quantidade * s.preco_unitario * COALESCE(s.aliquota_iss, k.aliquota_padrao) / 100, 2)) "
+                + "END FROM servico_ordem s WHERE s.ordem_id = o.id) "
+                + "ELSE ROUND(r.valor * k.aliquota_padrao / 100, 2) END AS iss "
+                + "FROM ordem_servico o JOIN conta_receber r ON r.id = o.conta_receber_id "
+                + "JOIN cliente c ON c.id = o.cliente_id CROSS JOIN configuracao_nfse k "
+                + "LEFT JOIN LATERAL (SELECT string_agg(x.numero::text, ', ' ORDER BY x.numero) AS numeros, "
+                + "SUM(x.valor_iss) AS iss FROM nfse x WHERE x.ordem_id = o.id AND x.cancelada_em IS NULL) n ON TRUE "
+                + "WHERE r.cancelada_em IS NULL "
+                + "UNION ALL SELECT COALESCE(r.competencia, r.emissao, x.emitida_em::date), NULL, c.nome, x.descricao, "
+                + "x.valor, r.id IS NOT NULL, x.numero::text, x.valor_iss FROM nfse x "
+                + "JOIN cliente c ON c.id = x.cliente_id LEFT JOIN conta_receber r ON r.id = x.conta_receber_id "
+                + "WHERE x.ordem_id IS NULL AND x.cancelada_em IS NULL";
+        return jdbcTemplate.query("SELECT * FROM (" + sql + ") t WHERE data BETWEEN ? AND ? ORDER BY data, ordem",
+                (rs, rowNum) -> new RelatorioServicos.Linha(rs.getDate("data").toLocalDate(),
+                        rs.getObject("ordem", Integer.class), rs.getString("cliente"), rs.getString("descricao"),
+                        rs.getBigDecimal("valor"), rs.getBoolean("receita"), rs.getString("numeros"),
+                        rs.getBigDecimal("iss")), inicio, fim);
     }
 }

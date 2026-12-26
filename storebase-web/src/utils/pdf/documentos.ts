@@ -61,17 +61,22 @@ export function conteudoDaOrdem(ordem: OrdemServico, textos?: TextosDocumento | 
       { nome: 'Aberta em', valor: formatarDataHora(ordem.abertaEm) },
       { nome: 'Cliente', valor: ordem.cliente },
       { nome: 'Equipamento', valor: ordem.equipamento },
+      ...(ordem.detalhes.marcaModelo ? [{ nome: 'Marca e modelo', valor: ordem.detalhes.marcaModelo }] : []),
+      ...(ordem.detalhes.numeroSerie ? [{ nome: 'Número de série', valor: ordem.detalhes.numeroSerie }] : []),
+      ...(ordem.detalhes.acessorios ? [{ nome: 'Acessórios', valor: ordem.detalhes.acessorios }] : []),
       { nome: 'Defeito', valor: ordem.defeito },
+      ...(ordem.detalhes.laudo ? [{ nome: 'Laudo', valor: ordem.detalhes.laudo }] : []),
       ...(ordem.servico ? [{ nome: 'Serviço', valor: ordem.servico }] : []),
+      ...(ordem.detalhes.garantiaDias ? [{ nome: 'Garantia', valor: `${ordem.detalhes.garantiaDias} dias` }] : []),
       ...(ordem.tecnico ? [{ nome: 'Responsável', valor: ordem.tecnico }] : []),
       ...(ordem.previsao ? [{ nome: 'Previsão', valor: formatarData(ordem.previsao) }] : []),
       ...(ordem.observacoes ? [{ nome: 'Observações', valor: ordem.observacoes }] : []),
     ],
-    itens: ordem.itens.map((peca) => ({
-      nome: peca.nome,
-      quantidade: peca.quantidade,
-      preco: peca.precoUnitario,
-      total: peca.subtotal,
+    itens: [...ordem.servicos.map((s) => ({ ...s, nome: s.descricao })), ...ordem.itens].map((item) => ({
+      nome: item.nome,
+      quantidade: item.quantidade,
+      preco: item.precoUnitario,
+      total: item.subtotal,
     })),
     totais: [
       { nome: 'Mão de obra', valor: formatarMoeda(ordem.valorServico) },
@@ -90,7 +95,7 @@ export function conteudoDaDevolucao(devolucao: Devolucao): Conteudo {
     textos: SEM_TEXTOS,
     dados: [
       { nome: 'Data', valor: formatarDataHora(devolucao.data) },
-      { nome: 'Venda', valor: formatarCodigo(devolucao.vendaId) },
+      { nome: 'Pedido de venda', valor: formatarCodigo(devolucao.vendaId) },
       { nome: 'Cliente', valor: devolucao.cliente ?? 'Avulso' },
       ...(devolucao.documento
         ? [{ nome: 'CPF ou CNPJ', valor: formatarDocumento(devolucao.documento) }]

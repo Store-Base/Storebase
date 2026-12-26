@@ -11,7 +11,7 @@ import java.util.List;
  * @param xml    o nfeProc completo, com a assinatura e o protocolo; baixado a parte
  * @param cupom  nulo so no registro que acabou de sair do banco
  */
-public record Nfce(int vendaId, int serie, int numero, String chave, String protocolo, LocalDateTime emitidaEm,
+public record Nfce(Integer vendaId, int serie, int numero, String chave, String protocolo, LocalDateTime emitidaEm,
                    LocalDateTime canceladaEm, List<String> avisos, @JsonIgnore String xml, String qrCode,
                    String urlChave, CupomNfce cupom) {
 }

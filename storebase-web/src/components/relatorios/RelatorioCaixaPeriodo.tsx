@@ -181,7 +181,7 @@ export function RelatorioCaixaPeriodo({ periodo }: { periodo: Periodo }) {
                         formatarMoeda(forma.pagamentos),
                         formatarMoeda(forma.total),
                       ]),
-                      vazio: 'Nenhuma venda nos caixas do período.',
+                      vazio: 'Nenhum pedido de venda nos caixas do período.',
                     },
                   ],
                   observacao: COMO_LER,
@@ -312,7 +312,7 @@ function DetalheCaixaModal({ id, aoFechar }: { id: number; aoFechar: () => void 
                         formatarMoeda(forma.pagamentos),
                         formatarMoeda(forma.total),
                       ]),
-                      vazio: 'Nenhuma venda neste caixa.',
+                      vazio: 'Nenhum pedido de venda neste caixa.',
                     },
                     {
                       titulo: 'Movimentos',

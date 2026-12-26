@@ -341,7 +341,7 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
               conteudo: (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <p className="text-sm text-texto-suave sm:col-span-2">
-                    Aparecem na venda quando o cliente é escolhido. Os campos são definidos em Configurações.
+                    Aparecem no pedido de venda quando o cliente é escolhido. Os campos são definidos em Configurações.
                   </p>
                   {(campos ?? [])
                     .filter((item) => item.ativo)
@@ -393,7 +393,7 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
                     rotulo="Contribuinte do ICMS"
                     textoVazio="Não informado"
                     opcoes={OPCOES_INDICADOR_IE}
-                    dica="Define quais CFOP e CST a venda aceita."
+                    dica="Define quais CFOP e CST o pedido de venda aceita."
                     value={valores.indicadorIe}
                     onChange={(evento) =>
                       setValores((atuais) => ({

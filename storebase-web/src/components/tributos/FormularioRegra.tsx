@@ -290,7 +290,7 @@ export function FormularioRegra({ regra, aoFechar, aoSalvar }: FormularioRegraPr
           ])}
           <p className="text-sm text-texto-suave sm:col-span-4">
             O IPI soma ao total com o CST 49, 50 ou 99, e só fora do Simples. O ICMS já está no
-            preço. Na venda, vale o CST do ICMS do item, e o daqui só é usado sem ele.
+            preço. No pedido de venda, vale o CST do ICMS do item, e o daqui só é usado sem ele.
           </p>
         </fieldset>
 
@@ -305,7 +305,7 @@ export function FormularioRegra({ regra, aoFechar, aoSalvar }: FormularioRegraPr
             ),
           )}
           <p className="text-sm text-texto-suave sm:col-span-3">
-            Só é cobrado quando o CFOP da venda é o de quem recolhe o ICMS-ST, como 5401 e 5403.
+            Só é cobrado quando o CFOP do pedido de venda é o de quem recolhe o ICMS-ST, como 5401 e 5403.
           </p>
         </fieldset>
       </form>

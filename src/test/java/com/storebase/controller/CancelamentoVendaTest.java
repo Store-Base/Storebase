@@ -85,7 +85,7 @@ class CancelamentoVendaTest extends ApiTestBase {
         venda.getItens().get(0).setQuantidadeDevolvida(0);
         venda.setCanceladaEm(LocalDateTime.now());
         cancelar("ADMINISTRADOR", "{\"motivo\":\"x\"}").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message", containsString("já foi cancelada")));
+                .andExpect(jsonPath("$.message", containsString("já foi cancelado")));
         verify(vendaRepository, never()).cancelar(anyInt(), anyInt(), any());
         verify(produtoRepository, never()).movimentarEstoque(anyInt(), anyInt(), any());
     }
@@ -97,7 +97,7 @@ class CancelamentoVendaTest extends ApiTestBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"vendaId\":30,\"itens\":[{\"produtoId\":1,\"quantidade\":1,\"voltaEstoque\":true}]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message", containsString("cancelada")));
+                .andExpect(jsonPath("$.message", containsString("cancelado")));
 
         when(vendaRepository.listarTodas()).thenReturn(List.of(venda));
         mvc.perform(get("/vendas").header(AUTHORIZATION, token("ADMINISTRADOR")))

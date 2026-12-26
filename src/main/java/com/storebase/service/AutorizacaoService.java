@@ -92,7 +92,7 @@ public class AutorizacaoService {
         }
         if (autorizacaoRepository.usar(id, acao, solicitanteId, chave(acao, desconto, itens, registro), vendaId) != 1) {
             throw new IllegalArgumentException(
-                    "A autorização do gerente venceu ou a venda mudou. Peça a senha de novo.");
+                    "A autorização do gerente venceu ou o pedido de venda mudou. Peça a senha de novo.");
         }
     }
 

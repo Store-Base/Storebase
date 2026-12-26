@@ -24,7 +24,7 @@ interface Props {
 /** A NF-e simulada dentro do detalhe da venda. Com ela desligada e sem nota, não aparece. */
 export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }: Props) {
   const { pode } = useAcesso()
-  const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv')
+  const podeEmitir = pode('/vendas') || pode('/vendas/nova') || pode('/pdv') || pode('/notas')
   const consultar = useCallback(
     () =>
       Promise.all([
@@ -80,7 +80,7 @@ export function NfeDaVenda({ vendaId, cancelada, semCliente, temCupom, aoMudar }
       {nota && <NotaEmitida nota={nota} aoMudar={mudou} />}
       {podeNova && temCupom && (
         <p className="text-sm text-texto-suave">
-          Esta venda tem NFC-e. Para emitir a NF-e, cancele o cupom antes.
+          Este pedido de venda tem NFC-e. Para emitir a NF-e, cancele o cupom antes.
         </p>
       )}
       {podeNova && !temCupom && !aberta && (

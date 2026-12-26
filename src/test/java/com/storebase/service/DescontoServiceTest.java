@@ -95,7 +95,7 @@ class DescontoServiceTest {
 
     @Test
     void oModoQueALojaNaoUsaERecusado() {
-        assertTrue(erro(0, item("Monitores", 1, 800, 1)).contains("no total da venda"));
+        assertTrue(erro(0, item("Monitores", 1, 800, 1)).contains("no total do pedido de venda"));
         when(configuracaoRepository.descontoPorItem()).thenReturn(true);
         assertTrue(erro(50, item("Monitores", 1, 800, 0)).contains("por item"));
         assertDoesNotThrow(() -> descontoService.conferir(dec("0"), List.of(item("Monitores", 1, 800, 0))));

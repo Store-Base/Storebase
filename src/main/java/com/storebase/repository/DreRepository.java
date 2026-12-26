@@ -27,7 +27,8 @@ public class DreRepository {
             + "CROSS JOIN configuracao_plano c ";
 
     private static final String TIPO_RECEBER = "COALESCE(r.plano_conta_id, CASE WHEN EXISTS (SELECT 1 FROM "
-            + "ordem_servico o WHERE o.conta_receber_id = r.id) THEN c.servico ELSE c.conta_receber END)";
+            + "ordem_servico o WHERE o.conta_receber_id = r.id) OR EXISTS (SELECT 1 FROM nfse s "
+            + "WHERE s.conta_receber_id = r.id) THEN c.servico ELSE c.conta_receber END)";
 
     private static final String TIPO_PAGAR = "COALESCE(g.plano_conta_id, "
             + "CASE WHEN g.entrada_id IS NOT NULL THEN c.compra_mercadoria ELSE c.conta_pagar END)";
@@ -38,16 +39,16 @@ public class DreRepository {
             + "WHERE k.pedido_id = i.pedido_id AND k.kit_id = i.produto_id), pr.custo)";
 
     private static final String VENDAS = "SELECT p.data::date AS data, " + TIPO_VENDA + " AS conta_id, "
-            + "p.valor_total AS valor, 'VENDA' AS origem, p.id AS documento_id, 'Venda ' || lpad(p.id::text, 6, '0') "
+            + "p.valor_total AS valor, 'VENDA' AS origem, p.id AS documento_id, 'Pedido de venda ' || lpad(p.id::text, 6, '0') "
             + "AS descricao FROM pedido p " + JUNTA_FORMA + "WHERE p.cancelada_em IS NULL ";
 
     private static final String DEVOLUCOES = "SELECT d.data::date, COALESCE(d.plano_conta_id, c.devolucao), "
             + "d.valor_dinheiro + d.valor_credito + d.valor_abatido, 'DEVOLUCAO', d.id, "
-            + "'Devolução da venda ' || lpad(d.pedido_id::text, 6, '0') "
+            + "'Devolução do pedido de venda ' || lpad(d.pedido_id::text, 6, '0') "
             + "FROM devolucao d CROSS JOIN configuracao_plano c ";
 
     private static final String CUSTO_VENDIDO = "SELECT p.data::date, c.custo_vendido, SUM(i.quantidade * " + CUSTO
-            + "), 'VENDA', p.id, 'Custo da venda ' || lpad(p.id::text, 6, '0') FROM pedido p "
+            + "), 'VENDA', p.id, 'Custo do pedido de venda ' || lpad(p.id::text, 6, '0') FROM pedido p "
             + "JOIN item_pedido i ON i.pedido_id = p.id JOIN produto pr ON pr.id = i.produto_id "
             + "CROSS JOIN configuracao_plano c WHERE p.cancelada_em IS NULL GROUP BY p.id, p.data, c.custo_vendido ";
 
@@ -117,11 +118,11 @@ public class DreRepository {
             + JUNTA_FORMA + "WHERE b.estornada_em IS NULL AND r.cancelada_em IS NULL ";
 
     private static final String AVULSAS = "SELECT p.data::date, " + TIPO_VENDA + ", p.valor_total - p.credito_usado, "
-            + "'VENDA', p.id, 'Venda ' || lpad(p.id::text, 6, '0') FROM pedido p " + JUNTA_FORMA
+            + "'VENDA', p.id, 'Pedido de venda ' || lpad(p.id::text, 6, '0') FROM pedido p " + JUNTA_FORMA
             + "WHERE p.cancelada_em IS NULL AND NOT EXISTS (SELECT 1 FROM conta_receber r WHERE r.pedido_id = p.id) ";
 
     private static final String DEVOLVIDO = "SELECT d.data::date, COALESCE(d.plano_conta_id, c.devolucao), "
-            + "d.valor_dinheiro, 'DEVOLUCAO', d.id, 'Devolução da venda ' || lpad(d.pedido_id::text, 6, '0') "
+            + "d.valor_dinheiro, 'DEVOLUCAO', d.id, 'Devolução do pedido de venda ' || lpad(d.pedido_id::text, 6, '0') "
             + "FROM devolucao d CROSS JOIN configuracao_plano c WHERE d.valor_dinheiro > 0 ";
 
     private static final String PAGO = "SELECT b.data::date, " + TIPO_PAGAR + ", b.valor, 'PAGAR', g.id, g.descricao "

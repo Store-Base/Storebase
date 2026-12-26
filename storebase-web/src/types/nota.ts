@@ -9,7 +9,7 @@ export interface EventoNota {
 
 export interface NotaFiscal {
   id: number
-  tipo: 'VENDA' | 'DEVOLUCAO_CLIENTE' | 'DEVOLUCAO_FORNECEDOR'
+  tipo: 'VENDA' | 'MANUAL' | 'DEVOLUCAO_CLIENTE' | 'DEVOLUCAO_FORNECEDOR'
   vendaId: number | null
   serie: number
   numero: number
@@ -76,7 +76,7 @@ export type OrigemNota = 'NFE' | 'NFCE' | 'RECEBIDA'
 export interface ResumoNota {
   origem: OrigemNota
   id: number
-  tipo: 'VENDA' | 'DEVOLUCAO_CLIENTE' | 'DEVOLUCAO_FORNECEDOR' | 'ENTRADA'
+  tipo: 'VENDA' | 'MANUAL' | 'DEVOLUCAO_CLIENTE' | 'DEVOLUCAO_FORNECEDOR' | 'ENTRADA'
   modelo: number
   numero: string
   serie: string | null
@@ -235,4 +235,57 @@ export interface CreditoFornecedor {
   fornecedorId: number
   fornecedor: string
   saldo: number
+}
+
+export interface Servico {
+  id: number
+  nome: string
+  preco: number
+  minutos: number | null
+  codigo: string | null
+  aliquotaIss: number | null
+}
+
+export interface NotaServico {
+  id: number
+  ordemId: number | null
+  cliente: string
+  documento: string | null
+  serie: number
+  numero: number
+  chave: string
+  descricao: string
+  codigo: string
+  aliquotaIss: number
+  valor: number
+  valorIss: number
+  avisos: string[]
+  emitidaEm: string
+  canceladaEm: string | null
+  motivoCancelamento: string | null
+}
+
+export interface ConfiguracaoNfse {
+  ativa: boolean
+  serie: number
+  proximoNumero: number
+  inscricaoMunicipal: string | null
+  codigoPadrao: string | null
+  aliquotaPadrao: number | null
+}
+
+export interface OrdemSemNota {
+  ordemId: number
+  cliente: string
+  equipamento: string
+  valor: number
+  entregueEm: string
+}
+
+export interface VendaSemNota {
+  id: number
+  data: string
+  clienteId: number | null
+  cliente: string | null
+  valor: number
 }

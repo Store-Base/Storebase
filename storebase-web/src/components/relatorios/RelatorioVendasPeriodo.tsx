@@ -41,7 +41,7 @@ import {
 import { DetalheVendaModal } from '../vendas/DetalheVendaModal'
 import { BotoesRelatorio } from './BotoesRelatorio'
 
-const SEM_CLIENTE = 'Venda avulsa'
+const SEM_CLIENTE = 'Pedido de venda avulso'
 
 /** Os números do alto que saem de uma lista de vendas, pelo nome. */
 const MEDIDA_DO_INDICADOR: Record<string, Numero['medida']> = {
@@ -75,7 +75,7 @@ export function RelatorioVendasPeriodo({
     <ResultadoConsulta consultar={consultar}>
       {(dados) =>
         dados.quantidadeTotal === 0 ? (
-          <Vazio titulo="Nenhuma venda no período" />
+          <Vazio titulo="Nenhum pedido de venda no período" />
         ) : (
           <Conteudo dados={dados} periodo={periodo} escolhas={escolhas} />
         )
@@ -98,7 +98,7 @@ function indicadoresDe(dados: RelatorioVendas) {
       valor: String(dados.quantidadeTotal),
       detalhe: `${dados.itensVendidos} ${dados.itensVendidos === 1 ? 'item vendido' : 'itens vendidos'}`,
     },
-    { nome: 'Ticket médio', valor: formatarMoeda(dados.ticketMedio), detalhe: 'por venda' },
+    { nome: 'Ticket médio', valor: formatarMoeda(dados.ticketMedio), detalhe: 'por pedido de venda' },
     {
       nome: 'Descontos',
       valor: formatarMoeda(dados.desconto),
@@ -250,7 +250,7 @@ function Conteudo({
         <BotaoIcone
           icone={Eye}
           dica="Ver detalhes"
-          alvo={`venda ${formatarCodigo(id)}`}
+          alvo={`pedido de venda ${formatarCodigo(id)}`}
           onClick={() => setDetalhe(id)}
         />
       ),
@@ -261,7 +261,7 @@ function Conteudo({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <CaixaMarcar
-          rotulo="Detalhar os itens de cada venda no arquivo"
+          rotulo="Detalhar os itens de cada pedido de venda no arquivo"
           checked={comItens}
           onChange={(evento) => setComItens(evento.target.checked)}
         />
@@ -322,7 +322,7 @@ function Conteudo({
           )}
           linhas={comPosicao(dados.clientes)}
           chave={({ id }) => id}
-          vazio={<Vazio titulo="Só houve venda avulsa no período" />}
+          vazio={<Vazio titulo="Só houve pedido de venda avulso no período" />}
         />
       </Cartao>
       <Cartao titulo="Produtos que mais venderam">
@@ -354,7 +354,7 @@ function Conteudo({
           colunas={colunasVenda}
           linhas={encontradas}
           chave={({ id }) => id}
-          vazio={<Vazio titulo="Nenhuma venda encontrada" />}
+          vazio={<Vazio titulo="Nenhum pedido de venda encontrado" />}
         />
       </Cartao>
       {detalhe !== undefined && (
@@ -428,7 +428,7 @@ function montarPdf(
           formatarData(cliente.ultimaCompra),
           formatarMoeda(cliente.total),
         ]),
-        vazio: 'Só houve venda avulsa no período.',
+        vazio: 'Só houve pedido de venda avulso no período.',
       },
       {
         titulo: 'Produtos que mais venderam',
@@ -477,7 +477,7 @@ function montarPdf(
           ? dados.vendas.map(({ id, itens }) =>
               // O código se repete porque a linha da venda pode ficar na página anterior.
               [
-                `Itens da venda ${formatarCodigo(id)}`,
+                `Itens do pedido de venda ${formatarCodigo(id)}`,
                 ...itens.map(
                   (item) =>
                     `${item.quantidade} x ${item.nome} a ${formatarMoeda(item.precoUnitario)}` +
@@ -506,12 +506,12 @@ function montarPdf(
       },
     ],
     observacao:
-      (comAcrescimos ? 'Os acréscimos são os juros e os impostos somados à venda. ' : '') +
+      (comAcrescimos ? 'Os acréscimos são os juros e os impostos somados à pedido de venda. ' : '') +
       (comDiferenca
         ? 'A diferença aparece quando o total gravado na venda não bate com a soma dos itens. '
         : '') +
       'O total por produto considera o desconto e não considera os acréscimos. ' +
-      'A venda avulsa não entra na lista de clientes. ' +
-      'A devolução é descontada na data da venda, e não na data em que foi feita.',
+      'O pedido de venda avulso não entra na lista de clientes. ' +
+      'A devolução é descontada na data do pedido de venda, e não na data em que foi feita.',
   }
 }

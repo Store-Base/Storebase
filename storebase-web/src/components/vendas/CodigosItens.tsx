@@ -37,7 +37,7 @@ export function CodigosItens({ itens, codigos, aoMudar }: CodigosItensProps) {
                   rotulo="CFOP"
                   aria-label={`CFOP: ${nome}`}
                   textoVazio={`Automático${!cfop && conferido ? `: ${conferido.cfop}` : ''}`}
-                  opcoes={manterEscolhido(opcoesCfop, cfop, 'não serve nesta venda')}
+                  opcoes={manterEscolhido(opcoesCfop, cfop, 'não serve neste pedido de venda')}
                   value={cfop}
                   onChange={(evento) => aoMudar(produtoId, { cfop: evento.target.value })}
                 />

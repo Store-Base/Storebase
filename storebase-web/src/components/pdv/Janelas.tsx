@@ -104,7 +104,7 @@ export function JanelaDesconto({
           </>
         ) : (
           <>
-            <p className="text-sm font-medium">Desconto no total da venda</p>
+            <p className="text-sm font-medium">Desconto no total do pedido de venda</p>
             <CampoDesconto
               id={id}
               nome="Desconto no total"
@@ -146,7 +146,7 @@ export function JanelaCliente({
       <div className="flex flex-col gap-4">
         <CampoCliente cliente={venda.cliente} aoMudar={venda.mudarCliente} />
         <CaixaMarcar
-          rotulo="Venda com entrega"
+          rotulo="Pedido de venda com entrega"
           dica="O CFOP e os impostos seguem o endereço do cliente. Sem entrega, o da loja."
           checked={venda.entrega}
           onChange={(evento) => venda.setEntrega(evento.target.checked)}
@@ -255,12 +255,12 @@ export function JanelaRetomar({
     <Modal aberto titulo="Vendas em espera" aoFechar={aoFechar}>
       {temItens ? (
         <p className="text-sm">
-          Há uma venda aberta. Deixe em espera ou cancele antes de retomar outra.
+          Há um pedido de venda aberto. Deixe em espera ou cancele antes de retomar outro.
         </p>
       ) : carregando ? (
         <Carregando />
       ) : !dados?.length ? (
-        <Vazio titulo="Nenhuma venda em espera" />
+        <Vazio titulo="Nenhum pedido de venda em espera" />
       ) : (
         <ul className="flex flex-col gap-2">
           {dados.map((espera) => (

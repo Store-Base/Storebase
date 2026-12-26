@@ -41,15 +41,15 @@ public class DevolucaoController {
         return devolucaoService.buscarPorId(id);
     }
 
-    @Operation(summary = "A venda de uma NFC-e ou NF-e de venda, pela chave de acesso")
+    @Operation(summary = "O pedido de venda de uma NFC-e ou NF-e de venda, pela chave de acesso")
     @GetMapping("/venda-da-chave/{chave}")
     public Map<String, Integer> vendaDaChave(@PathVariable String chave) {
         return Map.of("vendaId", nfceRepository.vendaDaChave(chave)
                 .or(() -> nfeRepository.buscarPorChave(chave).map(NotaFiscal::vendaId))
-                .orElseThrow(() -> new NoSuchElementException("Nenhuma venda com essa chave")));
+                .orElseThrow(() -> new NoSuchElementException("Nenhum pedido de venda com essa chave")));
     }
 
-    @Operation(summary = "Itens da venda que ainda podem ser devolvidos, com o valor pago em cada um")
+    @Operation(summary = "Itens do pedido de venda que ainda podem ser devolvidos, com o valor pago em cada um")
     @GetMapping("/venda/{vendaId}")
     public Devolucao.Disponivel buscarDisponivel(@PathVariable int vendaId) {
         return devolucaoService.buscarDisponivel(vendaId);

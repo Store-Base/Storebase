@@ -30,7 +30,7 @@ export function ConfiguracaoNfce({ inicial }: { inicial: Configuracao }) {
       marcarSalvo()
       toast.success(
         dados.ativa
-          ? 'NFC-e simulada ligada. O botão de emitir aparece no detalhe de cada venda.'
+          ? 'NFC-e simulada ligada. O botão de emitir aparece no detalhe de cada pedido de venda.'
           : 'Configuração da NFC-e salva.',
       )
     } catch {

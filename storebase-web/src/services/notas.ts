@@ -17,6 +17,7 @@ import type {
   SerieNotas,
   SituacaoNcm,
   Transporte,
+  VendaSemNota,
 } from '../types'
 import { http } from './http'
 
@@ -171,4 +172,25 @@ export async function usarCreditoFornecedor(contaId: number, valor: number): Pro
 
 export async function vendaDaChave(chave: string): Promise<number> {
   return (await http.get<{ vendaId: number }>(`/devolucoes/venda-da-chave/${chave}`)).data.vendaId
+}
+
+export async function vendasSemNota(modelo: 55 | 65, busca: string): Promise<VendaSemNota[]> {
+  return (await http.get<VendaSemNota[]>('/notas/vendas-sem-nota', { params: { modelo, busca } })).data
+}
+
+export async function emitirNotaManual(pedido: {
+  modelo: 55 | 65
+  clienteId: number | null
+  itens: { produtoId: number; quantidade: number; precoUnitario: number }[]
+  formaPagamento: string
+  baixarEstoque: boolean
+  gerarConta: boolean
+  vencimento: string | null
+}): Promise<{ chave: string; numero: number; valor: number }> {
+  return (await http.post<{ chave: string; numero: number; valor: number }>('/notas/manual', pedido)).data
+}
+
+/** Cancela a nota que a venda tem e emite a do outro modelo, na mesma operação. */
+export async function trocarNota(vendaId: number, modelo: 55 | 65, justificativa: string): Promise<void> {
+  await http.post(`/notas/vendas/${vendaId}/trocar`, { modelo, justificativa })
 }

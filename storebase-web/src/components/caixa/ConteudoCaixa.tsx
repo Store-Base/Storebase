@@ -60,7 +60,7 @@ export function FormasDoCaixa({ formas }: { formas: FormaDoCaixa[] }) {
         colunas={colunas}
         linhas={formas}
         chave={({ forma }) => forma}
-        vazio={<Vazio titulo="Nenhuma venda ainda" />}
+        vazio={<Vazio titulo="Nenhum pedido de venda ainda" />}
       />
       {formas.length > 0 && (
         <p className="mt-3 text-sm text-texto-suave">

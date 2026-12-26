@@ -2,7 +2,7 @@ import type { Caixa, MovimentoCaixa, TipoMovimentoCaixa } from '../types'
 import { formatarCodigo, formatarMoeda } from './formatadores'
 
 export const NOME_MOVIMENTO_CAIXA: Record<TipoMovimentoCaixa, string> = {
-  VENDA: 'Venda',
+  VENDA: 'Pedido de venda',
   CANCELAMENTO: 'Cancelamento',
   DEVOLUCAO: 'Devolução',
   REFORCO: 'Reforço',

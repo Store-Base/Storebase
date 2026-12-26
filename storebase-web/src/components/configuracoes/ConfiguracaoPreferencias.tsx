@@ -28,7 +28,7 @@ export function ConfiguracaoPreferencias() {
   return (
     <div className="flex max-w-xl flex-col gap-3">
       <p className="text-sm text-texto-suave">
-        Aparecem no cadastro do cliente e na venda. Desligar um campo não apaga o que já foi anotado.
+        Aparecem no cadastro do cliente e no pedido de venda. Desligar um campo não apaga o que já foi anotado.
       </p>
       {dados?.map((campo) => <Linha key={`${campo.id}-${campo.nome}`} campo={campo} gravar={gravar} />)}
       <form

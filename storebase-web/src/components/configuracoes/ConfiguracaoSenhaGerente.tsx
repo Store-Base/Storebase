@@ -9,22 +9,22 @@ const ACOES: [keyof Omit<ConfiguracaoAutorizacao, 'autorizadores'>, string, stri
   [
     'desconto',
     'Liberar desconto acima do limite da categoria',
-    'Desligado, o limite bloqueia a venda.',
+    'Desligado, o limite bloqueia o pedido de venda.',
   ],
   [
     'cancelarVenda',
-    'Deixar quem vende cancelar venda registrada',
+    'Deixar quem vende cancelar pedido de venda registrado',
     'Desligado, só o administrador cancela. O administrador nunca precisa da senha.',
   ],
   [
     'cancelarItem',
-    'Pedir a senha para retirar um item da venda',
-    'Vale na Nova Venda e no PDV.',
+    'Pedir a senha para retirar um item do pedido de venda',
+    'Vale no Novo pedido de venda e no PDV.',
   ],
   [
     'descartarVenda',
-    'Pedir a senha para cancelar uma venda não finalizada',
-    'Cancelar a venda aberta no PDV ou descartar uma venda em espera.',
+    'Pedir a senha para cancelar um pedido de venda não finalizada',
+    'Cancelar o pedido de venda aberto no PDV ou descartar um pedido de venda em espera.',
   ],
 ]
 

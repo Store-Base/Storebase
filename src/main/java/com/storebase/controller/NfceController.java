@@ -24,7 +24,7 @@ public class NfceController {
     private NfceService nfceService;
 
     @GetMapping("/nfce/configuracao")
-    @PreAuthorize(Acesso.VENDER + " or " + Acesso.CONFIGURACOES)
+    @PreAuthorize(Acesso.EMITIR_DA_VENDA + " or " + Acesso.CONFIGURACOES)
     public ConfiguracaoNfce configuracao() {
         return nfceService.configuracao();
     }
@@ -37,27 +37,27 @@ public class NfceController {
     }
 
     @PostMapping("/vendas/{id}/nfce")
-    @PreAuthorize(Acesso.VENDER)
+    @PreAuthorize(Acesso.EMITIR_DA_VENDA)
     public ResponseEntity<Nfce> emitir(@PathVariable int id, Authentication usuario) {
         return ResponseEntity.status(201).body(nfceService.emitir(id, Integer.parseInt(usuario.getName())));
     }
 
     /** Sem NFC-e, responde 204. */
     @GetMapping("/vendas/{id}/nfce")
-    @PreAuthorize(Acesso.LER_VENDA)
+    @PreAuthorize(Acesso.LER_NFE)
     public ResponseEntity<Nfce> buscar(@PathVariable int id) {
         return nfceService.buscarPorVenda(id).map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/vendas/{id}/nfce/xml")
-    @PreAuthorize(Acesso.LER_VENDA)
+    @PreAuthorize(Acesso.LER_NFE)
     public ResponseEntity<String> xml(@PathVariable int id) {
         return nfceService.buscarPorVenda(id)
                 .map(nfce -> ResponseEntity.ok().contentType(MediaType.APPLICATION_XML)
                         .header(HttpHeaders.CONTENT_DISPOSITION,
                                 "attachment; filename=\"" + nfce.chave() + "-procNFe.xml\"")
                         .body(nfce.xml()))
-                .orElseThrow(() -> new IllegalArgumentException("Esta venda não tem NFC-e."));
+                .orElseThrow(() -> new IllegalArgumentException("Este pedido de venda não tem NFC-e."));
     }
 }

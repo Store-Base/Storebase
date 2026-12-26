@@ -70,7 +70,7 @@ export function MovimentoCaixaModal({
         <p className="text-sm text-texto-suave">
           {retirada
             ? 'Dinheiro que sai da gaveta sem ser troco nem devolução.'
-            : 'Dinheiro colocado na gaveta que não veio de uma venda.'}
+            : 'Dinheiro colocado na gaveta que não veio de um pedido de venda.'}
         </p>
         <Campo
           rotulo="Valor (R$)"

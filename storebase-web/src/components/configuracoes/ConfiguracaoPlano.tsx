@@ -9,7 +9,7 @@ import { Botao } from '../ui'
 const SITUACOES: [SituacaoAutomatica, string][] = [
   ['vendaVista', 'Venda à vista'],
   ['vendaPrazo', 'Venda a prazo'],
-  ['devolucao', 'Devolução de venda'],
+  ['devolucao', 'Devolução de pedido de venda'],
   ['custoVendido', 'Custo dos produtos vendidos'],
   ['compraMercadoria', 'Compra de mercadoria (entrada por nota)'],
   ['servico', 'Mão de obra de ordem de serviço'],
@@ -61,7 +61,7 @@ export function ConfiguracaoPlano({ inicial }: { inicial: TiposAutomaticos }) {
           />
         ))}
       </div>
-      <h3 className="font-semibold">Por forma de pagamento da venda</h3>
+      <h3 className="font-semibold">Por forma de pagamento do pedido de venda</h3>
       <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {automaticos.formas.map((forma) => (
           <SelecaoTipo
