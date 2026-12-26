@@ -31,6 +31,9 @@ public class CodigosFiscaisService {
     private static final Set<String> COM_CREDITO = Set.of("101", "201");
 
     @Autowired
+    private com.storebase.repository.ClienteEnderecoRepository enderecoRepository;
+
+    @Autowired
     private EmitenteRepository emitenteRepository;
 
     @Autowired
@@ -72,7 +75,7 @@ public class CodigosFiscaisService {
 
     public CodigosVenda conferir(SimulacaoEntrada entrada) {
         List<SimulacaoEntrada.Item> itens = entrada.itens() == null ? List.of() : entrada.itens();
-        return buscarContexto(entrada.clienteId(), entrada.entrega())
+        return buscarContexto(entrada.clienteId(), entrada.entrega(), entrada.enderecoId())
                 .map(contexto -> montar(contexto, itens.stream()
                         .map(item -> resolver(contexto, buscarProduto(item.produtoId()), item.cfop(), item.cst()))
                         .toList()))
@@ -91,13 +94,14 @@ public class CodigosFiscaisService {
                 .orElseThrow(() -> new IllegalArgumentException("Produto não encontrado com id: " + id));
     }
 
-    private Optional<Contexto> buscarContexto(Integer clienteId, boolean entrega) {
+    private Optional<Contexto> buscarContexto(Integer clienteId, boolean entrega, Integer enderecoId) {
         Optional<Emitente> emitente = emitenteRepository.buscar();
         if (emitente.isEmpty()) {
             return Optional.empty();
         }
         Cliente cliente = clienteId == null ? null : clienteRepository.buscarPorId(clienteId)
                 .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado com id: " + clienteId));
+        cliente = enderecoRepository.aplicar(cliente, enderecoId);
         boolean outroEstado = entrega && cliente != null && cliente.getUf() != null && !cliente.getUf().isBlank()
                 && !cliente.getUf().equalsIgnoreCase(emitente.get().uf());
         return Optional.of(new Contexto(emitente.get().crt(), outroEstado, naoContribuinte(cliente)));

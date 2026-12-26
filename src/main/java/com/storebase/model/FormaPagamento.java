@@ -22,4 +22,8 @@ public record FormaPagamento(String codigo, String nome, Integer maximoParcelas,
     /** Venda paga so com o credito do cliente. Nao fica no cadastro nem aparece entre as opcoes. */
     public static final FormaPagamento CREDITO_DO_CLIENTE =
             new FormaPagamento("CREDITO_DO_CLIENTE", "Crédito do cliente", 1, true);
+
+    /** Pedido com sinal: o restante fica a receber na entrega. Tambem nao fica no cadastro. */
+    public static final FormaPagamento SINAL =
+            new FormaPagamento("SINAL", "Sinal e restante na entrega", 1, true, true, 0);
 }

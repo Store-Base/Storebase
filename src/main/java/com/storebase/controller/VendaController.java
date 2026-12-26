@@ -151,6 +151,11 @@ public class VendaController {
             venda.setRepeticao(repeticao.intValue(), data(body.get("repeticaoData")));
         }
         venda.setRetiradaPosterior(Boolean.TRUE.equals(body.get("retiradaPosterior")));
+        venda.setDataEntrega(data(body.get("dataEntrega")));
+        venda.setEnderecoId(body.get("enderecoId") instanceof Number endereco ? endereco.intValue() : null);
+        if (body.get("sinal") instanceof Map<?, ?> sinal && sinal.get("valor") != null) {
+            venda.setSinal(new Venda.Pagamento((String) sinal.get("formaPagamento"), Dinheiro.ler(sinal.get("valor"))));
+        }
         venda.setPlanoContaId(body.get("planoContaId") instanceof Number tipo ? tipo.intValue() : null);
         venda.setValorRecebido(Dinheiro.ler(body.get("valorRecebido")));
         if (body.get("pagamentos") instanceof List<?> partes) {

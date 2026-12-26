@@ -1,6 +1,7 @@
 package com.storebase.service;
 
 import com.storebase.util.Quantidade;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
 import com.storebase.model.Autorizacao;
@@ -13,6 +14,7 @@ import com.storebase.model.Produto;
 import com.storebase.model.SimulacaoTributos;
 import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
+import com.storebase.repository.ClienteEnderecoRepository;
 import com.storebase.repository.DevolucaoRepository;
 import com.storebase.repository.NfceRepository;
 import com.storebase.repository.ProdutoRepository;
@@ -38,6 +40,9 @@ public class VendaService {
 
     @Autowired
     private ProdutoRepository produtoRepository;
+
+    @Autowired
+    private ClienteEnderecoRepository enderecoRepository;
 
     @Autowired
     private TributosVendaService tributosService;
@@ -178,6 +183,10 @@ public class VendaService {
         }
         CondicaoPagamento.validarDesconto(venda.getDesconto(), somaItens);
 
+        if (venda.getEnderecoId() != null && (venda.getCliente() == null || enderecoRepository
+                .buscar(venda.getCliente().getId(), venda.getEnderecoId()).isEmpty())) {
+            throw new IllegalArgumentException("Endereço não encontrado para este cliente.");
+        }
         // Antes de gravar, com as regras de hoje: mudar a matriz depois nao muda esta venda.
         List<SimulacaoTributos.Item> tributos = tributosService.calcular(venda, entrega);
         venda.setImpostosSomados(Dinheiro.somar(venda.getItens(), ItemVenda::getImpostosSomados));
@@ -186,6 +195,9 @@ public class VendaService {
                     + Dinheiro.formatar(venda.getImpostosSomados()) + ". Confira o total e finalize de novo.");
         }
         planoService.conferirTipo(venda.getPlanoContaId());
+        if (venda.getDataEntrega() != null && venda.getDataEntrega().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("A data de entrega não pode ser anterior a hoje.");
+        }
         prepararPagamento(venda, Dinheiro.arredondar(somaItens.subtract(venda.getDesconto()).add(venda.getImpostosSomados())),
                 deOrcamento);
         bloqueioService.conferirVenda(venda, somaItens);
@@ -225,7 +237,7 @@ public class VendaService {
             repetidaService.registrada(venda.getRepeticaoId(), venda.getRepeticaoData(), vendaId,
                     venda.getCliente() == null ? null : venda.getCliente().getId());
         }
-        if (venda.isRetiradaPosterior()) {
+        if (venda.isRetiradaPosterior() || venda.getDataEntrega() != null) {
             retiradaService.marcar(vendaId, venda.getFuncionario().getId());
         }
         if (venda.getCliente() != null) {
@@ -251,6 +263,14 @@ public class VendaService {
                     funcionarioId));
             return;
         }
+        if (venda.getSinal() != null) {
+            String formaSinal = venda.getSinal().formaPagamento();
+            contaReceberService.faturarPaga(venda.getId(), clienteId, venda.getSinal().valor(), 1, formaSinal,
+                    "sinal em " + formaPagamentoService.nome(formaSinal), funcionarioId);
+            contaReceberService.gerarRestante(venda.getId(), clienteId, valor.subtract(venda.getSinal().valor()),
+                    venda.getDataEntrega() == null ? LocalDate.now() : venda.getDataEntrega(), funcionarioId);
+            return;
+        }
         String forma = venda.getFormaPagamento() == null ? "DINHEIRO" : venda.getFormaPagamento();
         formaPagamentoService.buscarAPrazo(forma).ifPresentOrElse(
                 aPrazo -> contaReceberService.gerarDaVenda(venda.getId(), clienteId, valor, venda.getParcelas(),
@@ -273,6 +293,9 @@ public class VendaService {
         if (credito.compareTo(aPagar) > 0) {
             throw new IllegalArgumentException("O crédito usado não pode passar do valor do pedido de venda.");
         }
+        if (venda.getSinal() != null) {
+            prepararSinal(venda, Dinheiro.arredondar(aPagar.subtract(credito)));
+        }
         if (venda.getPagamentos().size() == 1) {
             venda.setFormaPagamento(venda.getPagamentos().get(0).formaPagamento());
             venda.setPagamentos(null);
@@ -283,7 +306,7 @@ public class VendaService {
             venda.setFormaPagamento(FormaPagamento.CREDITO_DO_CLIENTE.codigo());
             venda.setParcelas(1);
             venda.setTaxaJuros(Dinheiro.ZERO);
-        } else if (!deOrcamento) {
+        } else if (!deOrcamento && venda.getSinal() == null) {
             formaPagamentoService.validar(venda.getFormaPagamento(), venda.getParcelas());
         }
         if (venda.getCliente() == null && formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).isPresent()) {
@@ -292,6 +315,28 @@ public class VendaService {
         venda.setValorTotal(Dinheiro.arredondar(credito.add(
                 Dinheiro.total(aPagar, credito, venda.getParcelas(), venda.getTaxaJuros()))));
         conferirRecebido(venda);
+    }
+
+    /** O sinal entra agora, numa forma a vista; o restante fica a receber, sem parcelas nem juros. */
+    private void prepararSinal(Venda venda, BigDecimal aPagar) {
+        String forma = venda.getSinal().formaPagamento();
+        BigDecimal valor = Dinheiro.arredondar(venda.getSinal().valor());
+        if (venda.getCliente() == null) {
+            throw new IllegalArgumentException("Escolha o cliente para receber um sinal.");
+        }
+        formaPagamentoService.validar(forma, 1);
+        if (formaPagamentoService.buscarAPrazo(forma).isPresent()) {
+            throw new IllegalArgumentException("O sinal precisa ser pago na hora, não a prazo.");
+        }
+        if (valor.signum() <= 0 || valor.compareTo(aPagar) >= 0) {
+            throw new IllegalArgumentException("O sinal deve ser maior que zero e menor que "
+                    + Dinheiro.formatar(aPagar) + ".");
+        }
+        venda.setSinal(new Venda.Pagamento(forma, valor));
+        venda.setPagamentos(null);
+        venda.setFormaPagamento(FormaPagamento.SINAL.codigo());
+        venda.setParcelas(1);
+        venda.setTaxaJuros(Dinheiro.ZERO);
     }
 
     /** Em mais de uma forma, a venda e a vista: cada parte entra na hora, sem parcelas nem juros. */

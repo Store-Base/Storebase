@@ -3722,6 +3722,57 @@ class BancoRealTest {
         assertQuantidade("10.5", kg);
     }
 
+    @Test
+    @Order(122)
+    void pedidoComSinalEEntrega() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        criar("/produtos", produto("SINAL-1", 10, ""));
+        int produto = ultimo("produto");
+        jdbc.update("INSERT INTO cliente (nome, cpf, email) VALUES ('Cliente do sinal', 'SINAL-CPF', 'sinal@teste')");
+        int cliente = ultimo("cliente");
+        String entrega = LocalDate.now().plusDays(7).toString();
+        String base = "{\"formaPagamento\":\"PIX\",\"clienteId\":" + cliente + ",\"itens\":[{\"produtoId\":"
+                + produto + ",\"quantidade\":5}],\"dataEntrega\":\"" + entrega + "\",";
+
+        // Sinal sem cliente, maior que o total ou a prazo e recusado; data passada tambem.
+        chamar(HttpMethod.POST, "/vendas", base + "\"sinal\":{\"valor\":500,\"formaPagamento\":\"PIX\"}}", 400);
+        chamar(HttpMethod.POST, "/vendas", base.replace(entrega, "2020-01-01")
+                + "\"sinal\":{\"valor\":10,\"formaPagamento\":\"PIX\"}}", 400);
+
+        int venda = JsonPath.read(criar("/vendas", base + "\"sinal\":{\"valor\":10,\"formaPagamento\":\"PIX\"}}"),
+                "$.id");
+        BigDecimal total = jdbc.queryForObject("SELECT valor_total FROM pedido WHERE id = ?", BigDecimal.class, venda);
+        assertEquals(0, total.subtract(BigDecimal.TEN).compareTo(jdbc.queryForObject("SELECT valor - valor_pago "
+                + "FROM conta_receber WHERE pedido_id = ? AND valor > valor_pago AND vencimento = ?::date",
+                BigDecimal.class, venda, entrega)));
+        assertEquals(entrega, JsonPath.read(ler("/retiradas"), "$[0].dataEntrega"));
+        assertEquals(entrega, JsonPath.read(ler("/vendas/" + venda), "$.dataEntrega"));
+        ler("/relatorios/vendas?" + PERIODO);
+
+        // Endereco extra: entra no pedido e so vale para o proprio cliente.
+        String endereco = "{\"nome\":\"Obra\",\"logradouro\":\"Rua B\",\"numero\":\"9\",\"cidade\":\"Curitiba\"}";
+        chamar(HttpMethod.POST, "/clientes/" + cliente + "/enderecos", "{\"logradouro\":\"sem nome\"}", 400);
+        int extra = JsonPath.read(criar("/clientes/" + cliente + "/enderecos", endereco), "$.id");
+        chamar(HttpMethod.PUT, "/clientes/" + cliente + "/enderecos/" + extra, endereco.replace("Rua B", "Rua C"), 200);
+        assertEquals("Rua C", JsonPath.read(ler("/clientes/" + cliente + "/enderecos"), "$[0].logradouro"));
+        chamar(HttpMethod.POST, "/vendas", "{\"formaPagamento\":\"PIX\",\"enderecoId\":" + extra
+                + ",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":1}]}", 400);
+        int noExtra = JsonPath.read(criar("/vendas", "{\"formaPagamento\":\"PIX\",\"clienteId\":" + cliente
+                + ",\"entrega\":true,\"enderecoId\":" + extra + ",\"itens\":[{\"produtoId\":" + produto
+                + ",\"quantidade\":1}]}"), "$.id");
+        assertEquals(extra, (int) JsonPath.read(ler("/vendas/" + noExtra), "$.enderecoId"));
+        chamar(HttpMethod.POST, "/vendas/" + noExtra + "/cancelar",
+                "{\"motivo\":\"teste\",\"formaDevolucao\":\"PIX\"}", 200);
+
+        // Cancelar devolve so o sinal, que foi o que entrou.
+        chamar(HttpMethod.POST, "/vendas/" + venda + "/cancelar",
+                "{\"motivo\":\"desistiu\",\"formaDevolucao\":\"PIX\"}", 200);
+        assertQuantidade("10", produto);
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM conta_receber WHERE pedido_id = ? AND cancelada_em "
+                + "IS NULL", Integer.class, venda));
+    }
+
     private static String venda(int produto, String quantidade) {
         return "{\"formaPagamento\":\"PIX\",\"itens\":[{\"produtoId\":" + produto + ",\"quantidade\":" + quantidade + "}]}";
     }

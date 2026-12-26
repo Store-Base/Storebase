@@ -68,15 +68,16 @@ public class RetiradaRepository {
 
     /** Vendas com algo ainda por retirar, da mais antiga para a mais nova. */
     public List<Retirada.Aberta> abertas() {
-        return jdbcTemplate.query("SELECT p.id, c.nome AS cliente, p.data, SUM(i.quantidade) AS vendida, "
+        return jdbcTemplate.query("SELECT p.id, c.nome AS cliente, p.data, p.data_entrega, SUM(i.quantidade) AS vendida, "
                         + "SUM(" + PENDENTE + ") AS pendente FROM retirada_pedido rp "
                         + "JOIN pedido p ON p.id = rp.pedido_id LEFT JOIN cliente c ON c.id = p.cliente_id "
                         + "JOIN item_pedido i ON i.pedido_id = p.id LEFT JOIN " + LEVADO
                         + " ON l.pedido_id = i.pedido_id AND l.produto_id = i.produto_id "
-                        + "WHERE p.cancelada_em IS NULL GROUP BY p.id, c.nome, p.data "
-                        + "HAVING SUM(" + PENDENTE + ") > 0 ORDER BY p.data, p.id",
+                        + "WHERE p.cancelada_em IS NULL GROUP BY p.id, c.nome, p.data, p.data_entrega "
+                        + "HAVING SUM(" + PENDENTE + ") > 0 ORDER BY p.data_entrega NULLS LAST, p.data, p.id",
                 (rs, rowNum) -> new Retirada.Aberta(rs.getInt("id"), rs.getString("cliente"),
-                        rs.getTimestamp("data").toLocalDateTime(), Quantidade.ler(rs, "vendida"), Quantidade.ler(rs, "pendente")));
+                        rs.getTimestamp("data").toLocalDateTime(), Quantidade.ler(rs, "vendida"), Quantidade.ler(rs, "pendente"),
+                        rs.getObject("data_entrega", java.time.LocalDate.class)));
     }
 
     public int inserir(int vendaId, int funcionarioId, String retiradoPor, String observacao) {

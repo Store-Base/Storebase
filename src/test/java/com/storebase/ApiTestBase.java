@@ -108,6 +108,7 @@ public abstract class ApiTestBase {
     @MockitoBean protected OrcamentoVersaoRepository orcamentoVersaoRepository;
     @MockitoBean protected VendaRepetidaRepository vendaRepetidaRepository;
     @MockitoBean protected RetiradaRepository retiradaRepository;
+    @MockitoBean protected com.storebase.repository.ClienteEnderecoRepository clienteEnderecoRepository;
     @MockitoBean protected EtiquetaEnvioRepository etiquetaEnvioRepository;
     @MockitoBean
     protected com.storebase.repository.CentralAvisoRepository centralAvisoRepository;
@@ -341,6 +342,9 @@ public abstract class ApiTestBase {
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach
     void formasDePagamentoPadrao() {
+        // Sem banco, o cliente segue com o endereco principal.
+        when(clienteEnderecoRepository.aplicar(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(chamada -> chamada.getArgument(0));
         // Sem banco, nenhum vencimento e adiado.
         when(feriadoRepository.diaUtil(org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(chamada -> chamada.getArgument(0));

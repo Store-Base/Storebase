@@ -109,6 +109,7 @@ public class RelatorioVendasService {
         Map<String, String> nomes = formaPagamentoService.listar().stream()
                 .collect(Collectors.toMap(FormaPagamento::codigo, FormaPagamento::nome));
         nomes.put(credito.codigo(), credito.nome());
+        nomes.put(FormaPagamento.SINAL.codigo(), "Restante na entrega");
         nomes.put(SEM_FORMA, "Não informado");
 
         Map<String, Grupo> grupos = new LinkedHashMap<>();
@@ -128,6 +129,11 @@ public class RelatorioVendasService {
         }
         if (!venda.getPagamentos().isEmpty()) {
             partes.addAll(dividirEntreFormas(venda, venda.getValorLiquido().subtract(noCredito)));
+        } else if (venda.getSinal() != null) {
+            BigDecimal liquido = venda.getValorLiquido().subtract(noCredito);
+            BigDecimal noSinal = venda.getSinal().valor().min(liquido);
+            partes.add(new Venda.Pagamento(venda.getSinal().formaPagamento(), noSinal));
+            partes.add(new Venda.Pagamento(venda.getFormaPagamento(), liquido.subtract(noSinal)));
         } else if (venda.getCreditoUsado().compareTo(venda.getValorTotal()) < 0 || venda.getCreditoUsado().signum() == 0) {
             partes.add(new Venda.Pagamento(Objects.requireNonNullElse(venda.getFormaPagamento(), SEM_FORMA),
                     venda.getValorLiquido().subtract(noCredito)));
