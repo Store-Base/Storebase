@@ -488,7 +488,7 @@ export function FormularioProduto({ produto, aoFechar, aoSalvar }: FormularioPro
                     Dados informativos
                   </h3>
                   <p className="text-sm text-texto-suave sm:col-span-2">
-                    Estes percentuais não entram em nenhum cálculo: a venda usa os da matriz
+                    Estes percentuais não entram em nenhum cálculo: o pedido de venda usa os da matriz
                     tributária.
                   </p>
                   {campo('icms', 'ICMS (%)', dinheiro)}

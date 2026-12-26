@@ -142,7 +142,7 @@ export const AJUDA: Record<string, AjudaTela> = {
     finalidade: 'Ligar clientes da mesma família ou empresa e limitar o que devem juntos.',
     passos: [
       'Crie o grupo, inclua os clientes e, se quiser, informe o limite a prazo do grupo.',
-      'A venda a prazo que passar do limite é bloqueada e pede liberação, como os outros bloqueios. O limite não vale para débito lançado à mão nem para faturas.',
+      'O pedido de venda a prazo que passar do limite é bloqueado e pede liberação, como os outros bloqueios. O limite não vale para débito lançado à mão nem para faturas.',
       'É diferente do limite de crédito do cliente, que é quanto ele pode ter de saldo a favor.',
     ],
   },

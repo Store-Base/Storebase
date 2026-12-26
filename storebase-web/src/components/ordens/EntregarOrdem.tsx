@@ -111,7 +111,7 @@ export function EntregarOrdem({ ordem, aoEntregar, aoCancelar }: EntregarOrdemPr
       mensagem={
         ordem.total === 0
           ? `Nada a cobrar de ${ordem.cliente}. A ordem fica como entregue e não muda mais.`
-          : `${ordem.cliente} paga ${formatarMoeda(total)}.${temPecas ? ' As peças saem do estoque como uma venda.' : ''} Depois disso a ordem não muda mais.`
+          : `${ordem.cliente} paga ${formatarMoeda(total)}.${temPecas ? ' As peças saem do estoque como em um pedido de venda.' : ''} Depois disso a ordem não muda mais.`
       }
       textoConfirmar="Entregar"
       carregando={entregando || calculando}
