@@ -145,5 +145,11 @@ public final class Acesso {
             + DEVOLUCOES + " or " + CONTAS_PAGAR + " or " + CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or "
             + DESPESAS_FIXAS + " or " + DRE + " or " + CARTAO_EMPRESA + " or " + CONTAS_BANCARIAS + " or " + CONCILIACAO;
 
+    public static final String SIMULADOR_REGIME = "hasAuthority('TELA_SIMULADOR_REGIME')";
+    public static final String SIMULADOR_REFORMA = "hasAuthority('TELA_SIMULADOR_REFORMA')";
+    public static final String PRECO_UF = "hasAuthority('TELA_PRECO_UF')";
+    public static final String NOVIDADES_FISCAIS = "hasAuthority('TELA_NOVIDADES_FISCAIS')";
+    public static final String LER_PARAMETROS_FISCAIS = SIMULADOR_REGIME + " or " + SIMULADOR_REFORMA;
+
     private Acesso() {}
 }

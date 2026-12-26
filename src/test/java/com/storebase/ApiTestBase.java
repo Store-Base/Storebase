@@ -291,6 +291,10 @@ public abstract class ApiTestBase {
     protected com.storebase.repository.CalendarioFinanceiroRepository calendarioFinanceiroRepository;
     @MockitoBean
     protected com.storebase.repository.NotaFornecedorRepository notaFornecedorRepository;
+    @MockitoBean
+    protected com.storebase.repository.SimuladorRepository simuladorRepository;
+    @MockitoBean
+    protected com.storebase.repository.NovidadeFiscalRepository novidadeFiscalRepository;
 
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach

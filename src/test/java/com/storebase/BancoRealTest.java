@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -2980,6 +2981,69 @@ class BancoRealTest {
         chamar(HttpMethod.GET, "/relatorios/explicacao?origem=DASHBOARD&" + periodo, null, 403);
         chamar(HttpMethod.GET, "/calendario-financeiro", null, 403);
         chamar(HttpMethod.GET, "/notas-fornecedor?" + periodo, null, 403);
+        subirDeNovo();
+    }
+
+    @Test
+    @Order(105)
+    void simuladoresENovidadesFiscaisDaVersao491() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+
+        // Parametros semeados e editaveis, com fonte.
+        String parametros = ler("/simuladores/parametros");
+        assertEquals(60, JsonPath.<List<Object>>read(parametros, "$.simples[*]").size());
+        chamar(HttpMethod.PUT, "/simuladores/parametros",
+                "{\"codigo\":\"CBS\",\"ano\":2029,\"valor\":10.6,\"fonte\":\"Contador\",\"estimativa\":true}", 204);
+        chamar(HttpMethod.PUT, "/simuladores/parametros",
+                "{\"codigo\":\"CBS\",\"ano\":2029,\"valor\":10.6,\"fonte\":\"\"}", 400);
+        chamar(HttpMethod.PUT, "/simuladores/parametros",
+                "{\"codigo\":\"CBS\",\"ano\":2029,\"valor\":10,\"fonte\":\"X\",\"url\":\"javascript:alert(1)\"}", 400);
+        chamar(HttpMethod.PUT, "/simuladores/faixas",
+                "{\"anexo\":1,\"ano\":2026,\"faixa\":1,\"aliquota\":4,\"deduzir\":0,\"fonte\":\"LC 123\"}", 204);
+        subirDeNovo();
+        assertEquals(10.6, valor("SELECT valor FROM parametro_fiscal WHERE codigo = 'CBS' AND ano = 2029"), 0.001);
+
+        String dados = ler("/simuladores/regime/dados");
+        assertTrue(JsonPath.<Number>read(dados, "$.receita").doubleValue() > 0);
+        for (String atividade : List.of("COMERCIO", "SERVICOS_FATOR_R", "SERVICOS_ANEXO_IV")) {
+            for (int ano : new int[]{2026, 2027}) {
+                String regime = chamar(HttpMethod.POST, "/simuladores/regime", "{\"ano\":" + ano + ",\"atividade\":\"" + atividade
+                        + "\",\"receita\":600000,\"custo\":300000,\"despesas\":50000,\"salarios\":60000,"
+                        + "\"proLabore\":36000,\"rat\":2,\"terceiros\":5.8,\"icms\":18,\"iss\":5,"
+                        + "\"comCredito\":100,\"crescimentos\":[0,50]}", 200);
+                assertEquals(4, JsonPath.<List<Object>>read(regime, "$.regimes[*]").size());
+            }
+        }
+        chamar(HttpMethod.POST, "/simuladores/regime", "{\"ano\":2026,\"atividade\":\"COMERCIO\","
+                + "\"crescimentos\":[]}", 400);
+
+        for (String regime : List.of("SIMPLES", "LUCRO_PRESUMIDO", "LUCRO_REAL")) {
+            String reforma = ler("/simuladores/reforma?modo=MARGEM&regime=" + regime);
+            assertEquals(8, JsonPath.<List<Object>>read(reforma, "$.anos").size());
+            assertFalse(JsonPath.<List<Object>>read(reforma, "$.categorias").isEmpty());
+        }
+
+        String precos = ler("/simuladores/preco-uf?uf=SP&frete=2");
+        assertEquals("PR", JsonPath.read(precos, "$.origem"));
+        assertFalse(JsonPath.<List<Object>>read(precos, "$.produtos").isEmpty());
+        ler("/simuladores/preco-uf?uf=SP&contribuinte=true");
+        chamar(HttpMethod.GET, "/simuladores/preco-uf?uf=XX", null, 400);
+        int tabela = Integer.parseInt(criar("/simuladores/preco-uf/tabelas",
+                "{\"nome\":\"Sao Paulo\",\"uf\":\"SP\",\"contribuinte\":false,\"frete\":2}"));
+        assertFalse(JsonPath.<List<Object>>read(ler("/simuladores/preco-uf/tabelas/" + tabela), "$").isEmpty());
+        assertTrue(ler("/simuladores/preco-uf/tabelas").contains("Sao Paulo"));
+        chamar(HttpMethod.DELETE, "/simuladores/preco-uf/tabelas/" + tabela, null, 204);
+
+        String novidades = ler("/novidades-fiscais");
+        int stf = JsonPath.<List<Integer>>read(novidades, "$[?(@.prazo=='2027-02-15')].id").get(0);
+        chamar(HttpMethod.POST, "/novidades-fiscais/" + stf + "/agenda", null, 204);
+        chamar(HttpMethod.POST, "/novidades-fiscais/" + stf + "/agenda", null, 400);
+        int minha = Integer.parseInt(criar("/novidades-fiscais", "{\"titulo\":\"Aviso do contador\","
+                + "\"resumo\":\"Conferir\",\"fonte\":\"Contador\",\"prazo\":\"2027-01-10\"}"));
+        chamar(HttpMethod.POST, "/novidades-fiscais/" + minha + "/agenda", null, 204);
+        chamar(HttpMethod.DELETE, "/novidades-fiscais/" + minha, null, 204);
+        chamar(HttpMethod.DELETE, "/novidades-fiscais/" + stf, null, 400);
         subirDeNovo();
     }
 

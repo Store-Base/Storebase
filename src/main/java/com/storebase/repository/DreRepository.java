@@ -1,6 +1,7 @@
 package com.storebase.repository;
 
 import com.storebase.model.PlanoContas.Lancamento;
+import com.storebase.model.Simulador.BaseSimulacao;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -145,6 +146,30 @@ public class DreRepository {
     /** Compras de mercadoria, que no faturamento ficam fora: o custo entra quando o produto e vendido. */
     public List<Lancamento> listarCompras(LocalDate inicio, LocalDate fim) {
         return consultar(COMPRAS, inicio, fim);
+    }
+
+    /**
+     * O que os simuladores pedem, pelo faturamento: receita (vendas menos devolucoes, e as contas a receber
+     * avulsas), custo do que foi vendido, outras despesas e em quantos meses houve venda.
+     */
+    public BaseSimulacao somarParaSimulacao(LocalDate inicio, LocalDate fim) {
+        String sql = "SELECT COALESCE(SUM(CASE origem WHEN 'V' THEN valor WHEN 'D' THEN -valor END), 0) AS receita, "
+                + "COALESCE(SUM(valor) FILTER (WHERE origem = 'A'), 0) AS avulsas, "
+                + "COALESCE(SUM(valor) FILTER (WHERE origem = 'C'), 0) AS custo, "
+                + "COALESCE(SUM(valor) FILTER (WHERE origem = 'P'), 0) AS despesas, "
+                + "COUNT(DISTINCT date_trunc('month', data)) FILTER (WHERE origem = 'V') AS meses FROM ("
+                + marcar(VENDAS, "V") + " UNION ALL " + marcar(DEVOLUCOES, "D") + " UNION ALL "
+                + marcar(RECEBER_AVULSAS, "A") + " UNION ALL " + marcar(CUSTO_VENDIDO, "C") + " UNION ALL "
+                + marcar(CUSTO_DEVOLVIDO, "C") + " UNION ALL " + marcar(PAGAR, "P") + " UNION ALL "
+                + marcar(compraNoCartao("<>"), "P") + ") t WHERE data BETWEEN ? AND ?";
+        return jdbcTemplate.queryForObject(sql, (rs, rowNum) -> new BaseSimulacao(
+                Dinheiro.ler(rs, "receita"), Dinheiro.ler(rs, "avulsas"), Dinheiro.ler(rs, "custo"),
+                Dinheiro.ler(rs, "despesas"), rs.getInt("meses")), Date.valueOf(inicio), Date.valueOf(fim));
+    }
+
+    private static String marcar(String consulta, String marca) {
+        return "SELECT data, valor, '" + marca + "' AS origem FROM (" + consulta
+                + ") AS q(data, conta_id, valor, tipo, documento_id, descricao)";
     }
 
     private List<Lancamento> consultar(String sql, LocalDate inicio, LocalDate fim) {
