@@ -43,6 +43,11 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['SIMULADOR_REGIME', 'Simulador de regime'],
       ['SIMULADOR_REFORMA', 'Simulador da reforma'],
       ['PRECO_UF', 'Preço por estado'],
+      ['CONSULTA_TRIBUTARIA', 'Consulta tributária'],
+      ['BENEFICIOS_FISCAIS', 'Benefícios fiscais'],
+      ['AUDITORIA_FISCAL', 'Auditoria fiscal'],
+      ['IMPORTACAO_FISCAL', 'Importar tabelas fiscais'],
+      ['DIFAL_COMPRAS', 'DIFAL das compras'],
     ],
   },
   {

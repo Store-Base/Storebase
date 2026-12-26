@@ -7,6 +7,19 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.1.2',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/vendas', texto: 'Explicar o imposto: a conta de cada tributo no pedido de venda e na central de notas.' },
+      { caminho: '/fiscal/consulta', texto: 'Consulta tributária, com substituição tributária e comparação de cenários.' },
+      { caminho: '/fiscal/beneficios', texto: 'Benefícios fiscais com código, base legal e validade.' },
+      { caminho: '/fiscal/auditoria', texto: 'Auditoria fiscal do cadastro, por gravidade.' },
+      { caminho: '/fiscal/importar', texto: 'Matriz, alíquotas e benefícios por planilha, com prévia e desfazer.' },
+      { caminho: '/fiscal/difal-compras', texto: 'DIFAL das compras de uso, consumo e ativo, com conta a pagar.' },
+      { caminho: '/entradas', texto: 'Ao importar o XML, os impostos e totais da nota são conferidos.' },
+    ],
+  },
+  {
     versao: '5.1.0',
     data: '2026-12-26',
     itens: [
