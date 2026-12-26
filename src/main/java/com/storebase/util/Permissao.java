@@ -26,4 +26,21 @@ public final class Permissao {
         }
         return false;
     }
+
+    public static boolean tem(Tela tela) {
+        return temAlguma(tela);
+    }
+
+    public static boolean administrador() {
+        Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
+        return autenticacao != null && UsuarioAtual.ehAdministrador(autenticacao);
+    }
+
+    /** Vira 403, como o PreAuthorize. */
+    public static void exigir(Tela tela) {
+        if (!tem(tela)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Você não tem acesso à tela que esta opção usa.");
+        }
+    }
 }

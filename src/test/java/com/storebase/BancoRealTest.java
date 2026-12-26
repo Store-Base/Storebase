@@ -34,6 +34,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -3219,6 +3220,169 @@ class BancoRealTest {
         chamar(HttpMethod.GET, "/preferencias", null, 204);
         ler("/recentes");
         subirDeNovo();
+    }
+
+    @Autowired
+    private com.storebase.service.EmpresaService empresaService;
+    @Autowired
+    private com.storebase.service.AutomacaoService automacaoService;
+    @Autowired
+    private com.storebase.service.NegocioService negocioService;
+    @Autowired
+    private com.storebase.service.AgendadosService agendadosService;
+    @Autowired
+    private com.storebase.service.CentralAvisoService centralAvisoService;
+    @Autowired
+    private com.storebase.service.FechamentoService fechamentoService;
+    @Autowired
+    private com.storebase.service.AgendadorAvisos agendadorAvisos;
+
+    @Test
+    @Order(109)
+    void avisosEAutomacoesDaVersao503(@TempDir Path pasta) throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String hoje = LocalDate.now().toString();
+        criar("/produtos", "{\"nome\":\"Teste 503\",\"codigo\":\"V503\",\"precoVenda\":10,\"custo\":4,"
+                + "\"categoria\":\"Testes\",\"quantidadeEstoque\":1,\"estoqueMinimo\":5,"
+                + "\"codigoBarras\":\"7891000503037\",\"ncm\":\"84713012\"}");
+
+        // Uma regra de cada acontecimento, testada e ligada.
+        for (String evento : List.of("ESTOQUE_BAIXO", "CONTA_PAGAR_VENCENDO", "CONTA_RECEBER_ATRASADA",
+                "ORCAMENTO_PARADO", "OS_ATRASADA", "ANIVERSARIO", "VENDA_GRANDE")) {
+            String regra = "{\"nome\":\"Regra " + evento + "\",\"evento\":\"" + evento + "\",\"acao\":\""
+                    + (evento.startsWith("CONTA") ? "TAREFA" : "AVISAR") + "\",\"dias\":1,\"valor\":0}";
+            chamar(HttpMethod.POST, "/automacoes/testar", regra, 200);
+            int id = JsonPath.read(criar("/automacoes", regra), "$.id");
+            chamar(HttpMethod.PUT, "/automacoes/" + id + "/ligada?ligada=true", null, 200);
+        }
+        int compra = JsonPath.read(criar("/automacoes", "{\"nome\":\"Comprar\",\"evento\":\"ESTOQUE_BAIXO\","
+                + "\"acao\":\"PEDIDO_COMPRA\",\"dias\":0,\"valor\":0,\"categoria\":\"Testes\"}"), "$.id");
+        chamar(HttpMethod.PUT, "/automacoes/" + compra + "/ligada?ligada=true", null, 200);
+        criar("/automacoes/repetidas", "{\"titulo\":\"Regar as plantas 503\",\"periodo\":\"DIARIA\",\"inicio\":\""
+                + hoje + "\",\"antecedencia\":2,\"diaUtil\":false,\"ligada\":true}");
+        assertEquals(3, contarCom("tarefa", "titulo = 'Regar as plantas 503'"));
+
+        // Consumo: um mes lanca a conta a pagar, o outro liga uma que ja existe, sem lancar em dobro.
+        int luz = JsonPath.read(criar("/consumo", "{\"nome\":\"Luz 503\",\"unidade\":\"kWh\",\"limiteValor\":50,"
+                + "\"limiteConsumo\":100}"), "$.id");
+        String mes = YearMonth.now().toString();
+        int antes = contar("conta_pagar");
+        criar("/consumo/" + luz + "/leituras", "{\"competencia\":\"" + mes + "\",\"valor\":80,\"consumo\":120,"
+                + "\"vencimento\":\"" + hoje + "\"}");
+        chamar(HttpMethod.POST, "/consumo/" + luz + "/leituras", "{\"competencia\":\"" + mes + "\",\"valor\":80}",
+                400);
+        assertEquals(antes + 1, contar("conta_pagar"));
+        criar("/contas-pagar", "{\"descricao\":\"Luz avulsa\",\"valor\":30,\"parcelas\":1,"
+                + "\"primeiroVencimento\":\"" + hoje + "\"}");
+        int avulsa = ultimo("conta_pagar");
+        assertTrue(ler("/consumo/contas-livres").contains("Luz avulsa"));
+        criar("/consumo/" + luz + "/leituras", "{\"competencia\":\"" + YearMonth.now().minusYears(1)
+                + "\",\"contaPagarId\":" + avulsa + "}");
+        assertEquals(antes + 2, contar("conta_pagar"));
+        assertEquals(30.0, JsonPath.<List<Double>>read(ler("/consumo"), "$[?(@.id==" + luz
+                + ")].leituras[0].anteriorValor").get(0));
+
+        criar("/marcos", "{\"nome\":\"Primeiro cliente\",\"tipo\":\"CLIENTES\",\"alvo\":1}");
+        criar("/marcos", "{\"nome\":\"Vendas 503\",\"tipo\":\"VENDAS_VALOR\",\"alvo\":1}");
+        criar("/marcos", "{\"nome\":\"Quantas 503\",\"tipo\":\"VENDAS_QUANTIDADE\",\"alvo\":999999}");
+        criar("/marcos", "{\"nome\":\"Aniversario da loja\",\"tipo\":\"DATA\",\"data\":\"" + hoje + "\"}");
+        ler("/marcos");
+
+        String datas = ler("/datas-comerciais");
+        assertEquals(8, JsonPath.<List<Object>>read(datas, "$").size());
+        int maes = JsonPath.<List<Integer>>read(datas, "$[?(@.regra=='MAES')].id").get(0);
+        alterar("/datas-comerciais/" + maes, "{\"nome\":\"Dia das Mães\",\"antecedencia\":180,\"janela\":15,"
+                + "\"checklist\":\"Comprar\\nDivulgar\",\"ligada\":true}");
+        LocalDate amanha = LocalDate.now().plusDays(1);
+        int propria = JsonPath.read(criar("/datas-comerciais", "{\"nome\":\"Feira 503\",\"dia\":"
+                + amanha.getDayOfMonth() + ",\"mes\":" + amanha.getMonthValue() + ",\"antecedencia\":10,"
+                + "\"janela\":5,\"checklist\":\"Montar\",\"ligada\":false}"), "$.id");
+        chamar(HttpMethod.POST, "/datas-comerciais/" + propria + "/preparar", null, 200);
+        chamar(HttpMethod.POST, "/datas-comerciais/" + propria + "/preparar", null, 400);
+
+        // Relatorios: todos, nos dois formatos, gravados de verdade na pasta.
+        String caminho = pasta.toString().replace("\\", "\\\\");
+        for (String relatorio : List.of("VENDAS", "ITENS_VENDIDOS", "RECEBIMENTOS", "PAGAMENTOS", "DESPESAS",
+                "CONTAS_A_PAGAR", "CONTAS_A_RECEBER", "ESTOQUE_BAIXO")) {
+            for (String formato : List.of("PDF", "PLANILHA")) {
+                int id = JsonPath.read(criar("/automacoes/relatorios", "{\"nome\":\"" + relatorio + " " + formato
+                        + "\",\"relatorio\":\"" + relatorio + "\",\"formato\":\"" + formato + "\",\"pasta\":\""
+                        + caminho + "\",\"frequencia\":\"DIARIO\",\"hora\":0,\"ligado\":true}"), "$.id");
+                String arquivo = JsonPath.read(chamar(HttpMethod.POST, "/automacoes/relatorios/" + id + "/gerar",
+                        null, 200), "$.arquivo");
+                assertTrue(Files.size(Path.of(arquivo)) > 0);
+            }
+        }
+        chamar(HttpMethod.POST, "/automacoes/relatorios", "{\"nome\":\"x\",\"relatorio\":\"VENDAS\","
+                + "\"formato\":\"PDF\",\"pasta\":\"relativa\",\"frequencia\":\"DIARIO\"}", 400);
+        ler("/automacoes/relatorios");
+        alterar("/pacote-contador/pasta", "{\"ligado\":true,\"pasta\":\"" + caminho
+                + "\",\"dia\":1,\"nomes\":false,\"xml\":true}");
+        ler("/pacote-contador/pasta");
+
+        // O agendador, passo a passo, sem usuario na chamada, para um erro de SQL aparecer.
+        LocalDateTime agora = LocalDateTime.now();
+        com.storebase.util.Contexto.usar(empresaService.locaisAtivos().get(0));
+        try {
+            automacaoService.executar(agora.toLocalDate());
+            automacaoService.executar(agora.toLocalDate());
+            automacaoService.gerarRepetidas(agora.toLocalDate());
+            negocioService.prepararDatas(agora.toLocalDate());
+            negocioService.conferirMarcos(agora.toLocalDate());
+            agendadosService.enviar(agora.plusDays(1));
+            agendadosService.enviarAoContador(agora.toLocalDate());
+            String anterior = YearMonth.now().minusMonths(1).toString();
+            if (fechamentoService.listar().stream().anyMatch(m -> m.mes().equals(anterior)
+                    && m.situacao() != com.storebase.model.Fechamento.Situacao.FECHADO)) {
+                fechamentoService.fechar(anterior, ultimo("usuario"));
+                agendadosService.enviarAoContador(agora.toLocalDate());
+            }
+            try (var arquivos = Files.list(pasta)) {
+                assertTrue(arquivos.anyMatch(f -> f.getFileName().toString().endsWith(".zip")));
+            }
+            centralAvisoService.gerar(agora.toLocalDate());
+            centralAvisoService.enviar(agora.withHour(23));
+        } finally {
+            com.storebase.util.Contexto.limpar();
+        }
+        agendadorAvisos.rodar();
+
+        assertEquals(0, contarCom("relatorio_agendado", "ultimo_erro IS NOT NULL"));
+        assertEquals(0, contarCom("automacao_execucao", "sucesso = FALSE AND resultado NOT LIKE 'Sem fornecedor%'"));
+        assertTrue(contar("automacao_execucao") > 0);
+        String avisos = ler("/avisos");
+        assertTrue(avisos.contains("Marco alcançado: Primeiro cliente"), avisos);
+        assertTrue(avisos.contains("Luz 503"), avisos);
+        assertTrue(avisos.contains("Feira 503") == false, avisos);
+        int aviso = JsonPath.read(avisos, "$[0].id");
+        chamar(HttpMethod.POST, "/avisos/" + aviso + "/lido", null, 200);
+        chamar(HttpMethod.POST, "/avisos/lidos", null, 200);
+        assertEquals(0, JsonPath.<Integer>read(ler("/avisos/nao-lidos"), "$.quantos"));
+        ler("/avisos/configuracao");
+        alterar("/avisos/configuracao", "{\"tipo\":\"CONTA_PAGAR\",\"ligado\":true,\"telegram\":false,"
+                + "\"email\":false,\"hora\":9,\"destinatarios\":[],\"emails\":\"\"}");
+        chamar(HttpMethod.POST, "/avisos/atualizar", null, 200);
+        assertTrue(JsonPath.<Boolean>read(ler("/avisos/resumo-do-dia"), "$.mostrar"));
+        chamar(HttpMethod.POST, "/avisos/resumo-do-dia/visto", null, 200);
+        assertFalse(JsonPath.<Boolean>read(ler("/avisos/resumo-do-dia"), "$.mostrar"));
+        chamar(HttpMethod.PUT, "/avisos/resumo-do-dia?desligado=true", null, 200);
+        ler("/automacoes");
+        ler("/automacoes/repetidas");
+
+        // Quem nao tem as telas nao entra; o resumo do dia e de cada um.
+        criar("/funcionarios", "{\"nome\":\"Vendedor 503\",\"cargo\":\"VENDEDOR\",\"login\":\"vendedor503\","
+                + "\"senha\":\"senha-do-vendedor\"}");
+        token = JsonPath.read(entrar("vendedor503", "senha-do-vendedor"), "$.token");
+        for (String rota : List.of("/automacoes", "/consumo", "/marcos", "/datas-comerciais",
+                "/avisos/configuracao")) {
+            chamar(HttpMethod.GET, rota, null, 403);
+        }
+        ler("/avisos/resumo-do-dia");
+    }
+
+    private int contarCom(String tabela, String onde) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM " + tabela + " WHERE " + onde, Integer.class);
     }
 
     /** Faz a chamada e devolve o id que o cabecalho oferece para desfazer. */

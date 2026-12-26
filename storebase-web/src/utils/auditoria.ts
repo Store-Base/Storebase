@@ -68,6 +68,15 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONFIGURACAO_SENHA: 'Regras da senha do gerente',
   ORDEM_SERVICO: 'Ordem de serviço',
   PEDIDO_COMPRA: 'Pedido de compra',
+  AUTOMACAO: 'Automação',
+  TAREFA_REPETIDA: 'Tarefa repetida',
+  RELATORIO_AGENDADO: 'Relatório agendado',
+  CENTRAL_AVISO: 'Central de avisos',
+  PASTA_CONTADOR: 'Pasta para o contador',
+  CONSUMO_CONTA: 'Conta de consumo',
+  CONSUMO_LEITURA: 'Mês de consumo',
+  MARCO: 'Marco do negócio',
+  DATA_COMERCIAL: 'Data comercial',
   ACESSO: 'Abertura de dados sensíveis',
 }
 

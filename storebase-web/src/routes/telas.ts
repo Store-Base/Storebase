@@ -1,5 +1,6 @@
 import {
   Boxes,
+  BellRing,
   Building2,
   CalendarDays,
   ChartColumn,
@@ -59,6 +60,7 @@ const FINANCEIRO: GrupoMenu = { titulo: 'Pagar/Receber', icone: HandCoins }
 const FISCAL: GrupoMenu = { titulo: 'Fiscal', icone: ReceiptText }
 const BANCOS: GrupoMenu = { titulo: 'Bancos e cartões', icone: Landmark }
 const RELATORIOS: GrupoMenu = { titulo: 'Relatórios', icone: ChartColumn }
+const AVISOS: GrupoMenu = { titulo: 'Avisos e automação', icone: BellRing }
 const UTILITARIOS: GrupoMenu = { titulo: 'Utilitários', icone: ToolCase }
 
 /**
@@ -564,6 +566,11 @@ export const TELAS: Tela[] = [
     codigo: 'EMPRESAS',
     icone: Building2,
   },
+  { caminho: '/avisos', titulo: 'Central de avisos', codigo: 'AVISOS', grupo: AVISOS },
+  { caminho: '/automacoes', titulo: 'Automações', codigo: 'AUTOMACOES', grupo: AVISOS },
+  { caminho: '/marcos', titulo: 'Marcos do negócio', codigo: 'MARCOS', grupo: AVISOS },
+  { caminho: '/datas-comerciais', titulo: 'Datas comerciais', codigo: 'DATAS_COMERCIAIS', grupo: AVISOS },
+  { caminho: '/consumo', titulo: 'Contas de consumo', codigo: 'CONTAS_CONSUMO', grupo: FINANCEIRO },
   {
     caminho: '/calculadora-preco',
     titulo: 'Calculadora de preço',

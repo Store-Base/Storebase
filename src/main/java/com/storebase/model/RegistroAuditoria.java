@@ -82,6 +82,16 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         CONFIGURACAO_SENHA("configuracao_autorizacao", "id::text", "'Senha do gerente'"),
         ORDEM_SERVICO("ordem_servico", "id::text", "'Ordem de serviço ' || lpad(id::text, 6, '0')"),
         PEDIDO_COMPRA("pedido_compra", "id::text", "'Pedido de compra ' || lpad(id::text, 6, '0')"),
+        AUTOMACAO("automacao", "id::text", "nome"),
+        TAREFA_REPETIDA("tarefa_repetida", "id::text", "titulo"),
+        RELATORIO_AGENDADO("relatorio_agendado", "id::text", "nome"),
+        CENTRAL_AVISO("central_aviso", "tipo", "'Aviso: ' || tipo"),
+        PASTA_CONTADOR("configuracao_pasta_contador", "id::text", "'Pasta para o contador'"),
+        CONSUMO_CONTA("consumo_conta", "id::text", "nome"),
+        CONSUMO_LEITURA("consumo_leitura", "id::text",
+                "(SELECT c.nome FROM consumo_conta c WHERE c.id = consumo_id) || ' de ' || to_char(competencia, 'MM/YYYY')"),
+        MARCO("marco", "id::text", "nome"),
+        DATA_COMERCIAL("data_comercial", "id::text", "nome"),
         // Gravados direto, sem fotografia.
         FECHAMENTO(null, null, null),
         PRODUCAO(null, null, null),
@@ -120,7 +130,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
                     || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP || this == CONFIGURACAO_INTEGRACOES
                     || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS || this == CONFIGURACAO_ENTRADA
                     || this == CONFIGURACAO_BLOQUEIO || this == CONFIGURACAO_ATENDIMENTO
-                    || this == CONFIGURACAO_SENHA;
+                    || this == CONFIGURACAO_SENHA || this == CENTRAL_AVISO || this == PASTA_CONTADOR;
         }
     }
 

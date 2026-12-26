@@ -7,6 +7,19 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.0.3',
+    data: '2026-12-26',
+    itens: [
+      { texto: 'Resumo do dia na primeira entrada, conforme o seu acesso. Desligue em "Minhas preferências".' },
+      { caminho: '/avisos', texto: 'Central de avisos: o que pede atenção, para quem, por onde e a que horas.' },
+      { caminho: '/automacoes', texto: 'Automações "se isso, então aquilo", tarefas repetidas e relatórios gravados sozinhos numa pasta.' },
+      { caminho: '/consumo', texto: 'Contas de consumo (luz, água, telefone) com limite e comparação com o ano anterior.' },
+      { caminho: '/marcos', texto: 'Marcos do negócio, com aviso quando alcançados.' },
+      { caminho: '/datas-comerciais', texto: 'Datas comerciais com lista de preparo e resultado contra o ano anterior.' },
+      { caminho: '/pacote-contador', texto: 'O pacote do contador pode sair sozinho numa pasta depois do fechamento do mês.' },
+    ],
+  },
+  {
     versao: '5.0.2',
     data: '2026-12-26',
     itens: [

@@ -68,7 +68,8 @@ public class ContaPagarService {
     }
 
     @Transactional
-    public void cadastrar(ContaPagar.Nova conta, int funcionarioId) {
+    /** @return o id da primeira parcela */
+    public int cadastrar(ContaPagar.Nova conta, int funcionarioId) {
         if (conta.fornecedorId() != null) {
             fornecedorService.buscar(conta.fornecedorId());
         }
@@ -79,11 +80,14 @@ public class ContaPagarService {
         Plano plano = Plano.de(conta.valor(), conta.parcelas(), conta.primeiroVencimento(), conta.intervaloDias());
         planoService.conferirTipo(conta.planoContaId());
         LocalDate competencia = PlanoContaService.mes(conta.competencia());
+        int primeira = 0;
         for (int i = 0; i < plano.valores().size(); i++) {
             int id = contaRepository.inserir(conta.fornecedorId(), null, descricao, i + 1, plano.valores().size(),
                     plano.valores().get(i), feriados.diaUtil(plano.vencimento(i)), funcionarioId);
             planoService.classificarContaPagar(id, conta.planoContaId(), competencia);
+            primeira = i == 0 ? id : primeira;
         }
+        return primeira;
     }
 
     /** Parcelas de uma nota que deu entrada. Roda na transacao da entrada. */

@@ -2,6 +2,7 @@ import { useTema } from '../../hooks/useTema'
 import { type Leitura, type TamanhoLetra, TAMANHOS_LETRA } from '../../utils/leitura'
 import { NOMES_PALETAS, type NomePaleta, PALETAS } from '../../utils/paletas'
 import type { Tema } from '../../utils/tema'
+import { PreferenciaDoResumo } from '../avisos/PreferenciaDoResumo'
 import { Botao, CaixaMarcar, Selecao } from '../ui'
 
 const TEMAS: { valor: Tema; texto: string }[] = [
@@ -77,6 +78,7 @@ export function MinhasPreferencias() {
           checked={calculadora}
           onChange={(evento) => mudarCalculadora(evento.target.checked)}
         />
+        <PreferenciaDoResumo />
         <p className="text-sm text-texto-suave">Vale só para você e segue o seu login em qualquer computador.</p>
       </div>
       <Amostra />

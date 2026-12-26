@@ -94,6 +94,11 @@ public final class Acesso {
     public static final String PRODUCAO = "hasAuthority('TELA_PRODUCAO')";
     public static final String SAUDE = "hasAuthority('TELA_SAUDE')";
     public static final String QUADRO = "hasAuthority('TELA_QUADRO')";
+    public static final String AVISOS = "hasAuthority('TELA_AVISOS')";
+    public static final String AUTOMACOES = "hasAuthority('TELA_AUTOMACOES')";
+    public static final String CONTAS_CONSUMO = "hasAuthority('TELA_CONTAS_CONSUMO')";
+    public static final String MARCOS = "hasAuthority('TELA_MARCOS')";
+    public static final String DATAS_COMERCIAIS = "hasAuthority('TELA_DATAS_COMERCIAIS')";
     public static final String LIXEIRA = "hasAuthority('TELA_LIXEIRA')";
 
     public static final String EXPORTAR_CONTATOS = "hasAuthority('TELA_EXPORTAR_CONTATOS')";
