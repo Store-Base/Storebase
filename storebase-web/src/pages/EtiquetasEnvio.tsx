@@ -2,6 +2,7 @@ import { Printer, Truck } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Botao, Campo, CaixaMarcar, Carregando, Cartao, Selecao, Vazio } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
+import { useLocal } from '../hooks/useLocal'
 import { useParametro } from '../hooks/useParametro'
 import { buscarModeloDocumento } from '../services/modeloDocumento'
 import { listarDestinatarios } from '../services/recursos'
@@ -24,8 +25,11 @@ export function EtiquetasEnvio() {
   const [formato, setFormato] = useState<FormatoEnvio>(
     () => (localStorage.getItem(CHAVE_FORMATO) === 'A4' ? 'A4' : '10x15'),
   )
+  const { empresas, empresaId } = useLocal()
   if (!dados) return <Carregando />
   const [destinatarios, { modelo }] = dados
+  // Como no comprovante: sem nome personalizado, vale o da empresa.
+  const remetente = { nome: modelo.nome || (empresas.find(({ id }) => id === empresaId)?.nome ?? ''), dados: modelo.dados }
 
   const termo = busca.trim().toLowerCase()
   const visiveis = destinatarios.filter(
@@ -36,7 +40,7 @@ export function EtiquetasEnvio() {
 
   const gerar = (imprimir: boolean) =>
     imprimirOuBaixar(
-      async () => gerarEtiquetasDeEnvio(escolhidos, quantos, formato, modelo),
+      async () => gerarEtiquetasDeEnvio(escolhidos, quantos, formato, remetente),
       'etiquetas-de-envio',
       imprimir,
     )

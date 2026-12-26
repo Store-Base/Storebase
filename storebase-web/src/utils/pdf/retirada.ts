@@ -15,7 +15,7 @@ export async function comprovanteDeRetirada(
     ['Levado agora:', true],
     ...retirada.itens.map((i): [string] => [`${i.quantidade}x ${i.nome}`]),
     [''],
-    ['Ainda falta retirar:', true],
+    ['Falta retirar hoje:', true],
     ...situacao.itens.filter((i) => i.pendente > 0).map((i): [string] => [`${i.pendente}x ${i.nome}`]),
     ...(situacao.itens.some((i) => i.pendente > 0) ? [] : [['Nada.'] as [string]]),
     [''],
