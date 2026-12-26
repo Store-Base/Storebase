@@ -59,7 +59,8 @@ public class ExportarEmpresaService {
                 "configuracao_relacionamento", "conta_bancaria", "movimento_bancario", "extrato_item",
                 "operadora_cartao", "taxa_cartao", "venda_cartao", "recebivel_cartao", "imagem_bandeira",
                 "cartao_empresa", "compra_cartao", "parcela_cartao", "boleto", "configuracao_boleto", "remessa_cnab",
-                "configuracao_equilibrio", "grupo_centro", "centro_custo", "rateio_centro", "prazo_fornecedor"};
+                "configuracao_equilibrio", "grupo_centro", "centro_custo", "rateio_centro", "prazo_fornecedor",
+                "parametro_fiscal", "faixa_simples", "novidade_fiscal", "tabela_preco_uf", "tabela_preco_uf_item"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);

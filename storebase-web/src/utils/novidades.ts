@@ -7,6 +7,16 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '4.9.1',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/fiscal/simulador-regime', texto: 'Simulador de regime: MEI, Simples, Presumido ou Real com os seus números, como estimativa.' },
+      { caminho: '/fiscal/simulador-reforma', texto: 'Simulador da reforma: preço e lucro de cada produto até 2033.' },
+      { caminho: '/fiscal/novidades', texto: 'Novidades fiscais, com fonte, cadastros a olhar e prazos na Agenda.' },
+      { caminho: '/fiscal/preco-uf', texto: 'Preço por estado, mantendo o que a loja ganha, com tabela de preços.' },
+    ],
+  },
+  {
     versao: '4.9',
     data: '2026-12-25',
     itens: [

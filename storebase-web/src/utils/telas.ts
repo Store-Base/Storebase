@@ -23,6 +23,15 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
     ],
   },
   {
+    titulo: 'Fiscal',
+    telas: [
+      ['NOVIDADES_FISCAIS', 'Novidades fiscais'],
+      ['SIMULADOR_REGIME', 'Simulador de regime'],
+      ['SIMULADOR_REFORMA', 'Simulador da reforma'],
+      ['PRECO_UF', 'Preço por estado'],
+    ],
+  },
+  {
     titulo: 'Pagar/Receber',
     telas: [
       ['CALENDARIO_FINANCEIRO', 'Calendário financeiro'],
