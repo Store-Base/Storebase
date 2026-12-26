@@ -30,6 +30,31 @@ export const AJUDA: Record<string, AjudaTela> = {
       ['Estoque mínimo', 'Abaixo dele o produto aparece nos alertas.'],
     ],
   },
+  '/fiscal/apuracao': {
+    finalidade: 'Ver quanto de cada imposto o mês deu, já descontados os créditos e o saldo que veio de antes. Sem valor fiscal.',
+    passos: [
+      'Os débitos vêm das vendas e das notas; os créditos, das entradas por nota e das retenções dos clientes.',
+      'Clique em "Ver a conta" para saber de onde saiu cada número.',
+      'Faltou alguma coisa? Lance um ajuste a débito ou a crédito e explique.',
+      'No Simples Nacional e no MEI, o que entra na guia única aparece só para informar.',
+    ],
+  },
+  '/fiscal/sped': {
+    finalidade: 'Gerar um arquivo parecido com a EFD ICMS/IPI do mês, para estudar e conferir. Sem valor fiscal: não envie ao Fisco.',
+    passos: [
+      'Escolha o mês e clique em "Gerar". Cada linha aparece traduzida, campo por campo.',
+      'Corrija o que a conferência apontar, como inscrição estadual ou CNPJ em falta, e gere de novo.',
+      'O arquivo baixado leva "SIMULACAO" no nome e não passou pelo programa validador da Receita.',
+    ],
+  },
+  '/fiscal/retencoes': {
+    finalidade: 'Dizer o que o tomador do serviço desconta do pagamento, por serviço e por cliente. Sem valor fiscal.',
+    passos: [
+      'Crie uma regra com os percentuais. Sem serviço ou cliente, ela vale para todos; a mais específica ganha.',
+      'Na emissão da NFS-e para pessoa jurídica, o sistema calcula o retido e o líquido.',
+      'As alíquotas são suas: confira com o contador, porque as regras estão mudando com a reforma.',
+    ],
+  },
   '/fiscal/simulador-regime': {
     finalidade: 'Comparar quanto a empresa pagaria de imposto em um ano como MEI, no Simples, no Lucro Presumido e no Lucro Real.',
     passos: [
@@ -654,6 +679,14 @@ export const AJUDA: Record<string, AjudaTela> = {
     finalidade: 'Acertar o estoque com o que está na prateleira.',
     passos: [
       'Conte as prateleiras com o leitor. Ao aplicar, só o que foi contado é ajustado.',
+    ],
+  },
+  '/perdas': {
+    finalidade: 'Anotar o que saiu do estoque sem venda: quebra, validade vencida, avaria, furto ou uso interno.',
+    passos: [
+      'Escolha o produto, a quantidade e o motivo. O estoque baixa na hora e o custo entra no DRE como perda.',
+      'Acima do valor definido pelo administrador, o sistema pede a senha do gerente.',
+      'Errou? Estorne: o estoque volta e a perda sai do DRE.',
     ],
   },
   '/pedidos-compra': {

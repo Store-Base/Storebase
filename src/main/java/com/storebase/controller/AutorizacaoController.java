@@ -37,7 +37,7 @@ public class AutorizacaoController {
 
     @Operation(summary = "Confere a senha do gerente e devolve uma autorizacao de um uso so")
     @PostMapping
-    @PreAuthorize(Acesso.VENDER)
+    @PreAuthorize(Acesso.VENDER + " or " + Acesso.PERDAS)
     public Autorizacao.Dada autorizar(@RequestBody Autorizacao.Pedido pedido, Authentication usuario) {
         return autorizacaoService.autorizar(pedido, Integer.parseInt(usuario.getName()));
     }

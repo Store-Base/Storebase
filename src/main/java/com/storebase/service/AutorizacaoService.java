@@ -7,6 +7,7 @@ import com.storebase.model.Funcionario;
 import com.storebase.repository.AutorizacaoRepository;
 import com.storebase.util.Contexto;
 import com.storebase.util.Dinheiro;
+import com.storebase.util.Quantidade;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -112,6 +113,9 @@ public class AutorizacaoService {
                     .collect(Collectors.joining(",")));
             case CANCELAR_VENDA, DESCARTAR_VENDA -> String.valueOf(registro);
             case CANCELAR_ITEM -> "";
+            case PERDA -> itens == null ? "" : itens.stream()
+                    .map(item -> item.produtoId() + ":" + Quantidade.formatar(item.quantidade()))
+                    .collect(Collectors.joining(","));
         };
     }
 

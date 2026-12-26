@@ -13,7 +13,8 @@ public final class Autorizacao {
         DESCONTO("Desconto acima do limite"),
         CANCELAR_VENDA("Cancelamento de pedido de venda registrado"),
         CANCELAR_ITEM("Retirada de item do pedido de venda"),
-        DESCARTAR_VENDA("Cancelamento de venda não finalizada");
+        DESCARTAR_VENDA("Cancelamento de venda não finalizada"),
+        PERDA("Perda de estoque acima do limite");
 
         private final String nome;
 
@@ -39,6 +40,8 @@ public final class Autorizacao {
                 case CANCELAR_VENDA -> cancelarVenda;
                 case CANCELAR_ITEM -> cancelarItem;
                 case DESCARTAR_VENDA -> descartarVenda;
+                // O limite em dinheiro fica na tela de Perdas e quebras, que e quem decide quando pedir.
+                case PERDA -> Boolean.TRUE;
             });
         }
     }

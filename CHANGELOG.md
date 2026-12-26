@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.1.3] - 2026-12-26
+
+Perdas, apuração do mês, SPED simulado e retenções, a terceira parte da v5.1. Antes de atualizar, faça o backup
+(`scripts\backup.ps1`): o banco muda (M210 a M212). Tudo o que é fiscal aqui é simulação, sem valor fiscal.
+
+### Adicionado
+- Perdas e quebras: baixa pelo custo com motivo e foto, senha do gerente acima de um valor, estorno, análise, linha
+  "Perdas" no DRE e falta de inventário lançada como perda.
+- Apuração do mês por imposto, com saldo credor que passa ao mês seguinte, ajustes manuais e o DIFAL das compras.
+- SPED simulado (EFD ICMS/IPI) com cada linha traduzida, conferência e download do arquivo.
+- Retenções na nota de serviço, por regras de serviço e cliente: bruto, retido e líquido. A parte retida abate a conta
+  a receber sem passar pelo caixa nem pelo banco.
+
+### Observações
+- Nenhum percentual de retenção vem cadastrado.
+- O SPED não foi validado no PVA e não gera os registros E111 e E116; o perfil e o tipo de atividade são fixos.
+
 ## [v5.1.2] - 2026-12-26
 
 Consultar e conferir os impostos, parte da v5.1. **Tudo é simulado, sem valor fiscal.** Antes de atualizar, faça o
