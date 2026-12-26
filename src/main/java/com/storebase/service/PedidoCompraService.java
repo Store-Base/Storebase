@@ -65,6 +65,10 @@ public class PedidoCompraService {
                 throw new IllegalArgumentException(produto.getNome()
                         + " é um kit: peça ao fornecedor os produtos que o formam.");
             }
+            if (produto.isForaDeLinha()) {
+                throw new IllegalArgumentException(produto.getNome()
+                        + " está fora de linha: não entra em pedido de compra.");
+            }
             if (!produtos.add(item.produtoId())) {
                 throw new IllegalArgumentException("O mesmo produto está duas vezes no pedido.");
             }

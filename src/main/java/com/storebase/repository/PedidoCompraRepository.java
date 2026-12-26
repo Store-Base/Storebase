@@ -83,7 +83,7 @@ public class PedidoCompraRepository {
                 + "(SELECT COALESCE(SUM(i.quantidade), 0) FROM item_pedido_compra i JOIN pedido_compra c "
                 + "ON c.id = i.pedido_compra_id WHERE i.produto_id = p.id AND c.status = 'ABERTO') AS ja_pedido "
                 + "FROM (SELECT pr.*, " + EstoqueSql.disponivel("pr") + " AS estoque_disponivel FROM produto pr) p "
-                + "WHERE p.ativo AND NOT p.kit AND p.estoque_disponivel < p.estoque_minimo "
+                + "WHERE p.ativo AND NOT p.kit AND NOT p.fora_de_linha AND p.estoque_disponivel < p.estoque_minimo "
                 + "ORDER BY p.estoque_disponivel >= p.estoque_minimo / 2.0, p.nome, p.id",
                 (rs, rowNum) -> new PedidoCompra.Sugestao(rs.getInt("id"), rs.getString("nome"), rs.getString("codigo"),
                         rs.getInt("estoque_disponivel"), rs.getInt("estoque_minimo"),

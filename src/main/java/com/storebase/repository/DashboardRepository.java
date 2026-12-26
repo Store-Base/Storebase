@@ -126,7 +126,7 @@ public class DashboardRepository {
 
         jdbcTemplate.query(
                 "SELECT COUNT(*) AS total, COALESCE(SUM(estoque_disponivel*custo),0) AS valor_total " +
-                "FROM " + EstoqueSql.produtos() + " WHERE ativo = true AND NOT kit",
+                "FROM " + EstoqueSql.produtos() + " WHERE ativo = true AND NOT kit AND NOT fora_de_linha",
                 (RowCallbackHandler) rs -> {
                     stats.put("totalProdutos", rs.getInt("total"));
                     stats.put("valorTotalEstoque", Dinheiro.ler(rs, "valor_total"));
@@ -139,7 +139,7 @@ public class DashboardRepository {
 
         List<Map<String, Object>> alertas = jdbcTemplate.query(
                 "SELECT id, nome, codigo, estoque_disponivel, estoque_minimo FROM " + EstoqueSql.produtos() + " " +
-                "WHERE ativo = true AND NOT kit AND estoque_disponivel < estoque_minimo ORDER BY estoque_disponivel",
+                "WHERE ativo = true AND NOT kit AND NOT fora_de_linha AND estoque_disponivel < estoque_minimo ORDER BY estoque_disponivel",
                 (rs, rowNum) -> {
                     Map<String, Object> a = new HashMap<>();
                     a.put("produtoId", rs.getInt("id"));

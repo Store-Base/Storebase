@@ -37,7 +37,8 @@ public class ExportarEmpresaService {
         String[] tabelas = {
                 "cliente", "grupo_cliente", "campo_preferencia", "cliente_preferencia", "clientes_diferentes",
                 "movimento_credito", "produto", "categoria", "componente_kit", "conversao_unidade", "produto_foto",
-                "historico_preco_produto", "fornecedor", "pedido", "item_pedido", "item_pedido_imposto",
+                "historico_preco_produto", "produto_ficha", "preco_horario", "curva_produto", "configuracao_curva",
+                "fornecedor", "pedido", "item_pedido", "item_pedido_imposto",
                 "item_pedido_componente", "pagamento_venda", "venda_espera", "envio", "orcamento", "item_orcamento",
                 "motivo_perda", "devolucao", "item_devolucao", "ordem_servico", "item_ordem_servico",
                 "pedido_compra", "item_pedido_compra", "entrada_nota", "item_entrada_nota", "devolucao_fornecedor",

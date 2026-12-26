@@ -12,6 +12,10 @@ import java.util.stream.Collectors;
 public enum Tela {
 
     PRODUTOS("GERENTE_ESTOQUE"),
+    CALCULADORA_PRECO(null),
+    SIMULADOR_PARCELAMENTO(null),
+    /** Nao e uma tela: libera ver o lucro durante a venda. */
+    LUCRO_NA_HORA(null),
     CATEGORIAS("GERENTE_ESTOQUE"),
     ETIQUETAS("GERENTE_ESTOQUE"),
     KITS("GERENTE_ESTOQUE"),

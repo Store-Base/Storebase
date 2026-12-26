@@ -2129,3 +2129,42 @@ CREATE TABLE IF NOT EXISTS tabela_preco_uf_item (
     preco NUMERIC(12,2) NOT NULL,
     PRIMARY KEY (tabela_id, produto_id)
 );
+
+-- M128 feature/produto-fora-de-linha: ficha tecnica, produto fora de linha e a data do cadastro (a curva ABC usa).
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS fora_de_linha BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS criado_em DATE;
+UPDATE produto p SET criado_em = COALESCE((SELECT MIN(m.data)::date FROM movimentacao_estoque m
+    WHERE m.produto_id = p.id), DATE '2000-01-01') WHERE criado_em IS NULL;
+ALTER TABLE produto ALTER COLUMN criado_em SET DEFAULT CURRENT_DATE;
+CREATE TABLE IF NOT EXISTS produto_ficha (
+    produto_id INT PRIMARY KEY REFERENCES produto(id) ON DELETE CASCADE,
+    descricao VARCHAR(2000) NOT NULL DEFAULT '',
+    especificacoes VARCHAR(2000) NOT NULL DEFAULT ''
+);
+
+-- M129 feature/preco-por-horario: dias com 1 (segunda) a 7 (domingo). Vale a hora em que o item entrou no carrinho.
+CREATE TABLE IF NOT EXISTS preco_horario (
+    id SERIAL PRIMARY KEY,
+    produto_id INT NOT NULL REFERENCES produto(id) ON DELETE CASCADE,
+    dias VARCHAR(7) NOT NULL,
+    inicio TIME NOT NULL,
+    fim TIME NOT NULL CHECK (fim > inicio),
+    preco DECIMAL(10,2) NOT NULL CHECK (preco > 0)
+);
+CREATE INDEX IF NOT EXISTS ix_preco_horario_produto ON preco_horario (produto_id);
+
+-- M130 feature/curva-nos-produtos: a classe de cada produto, recalculada uma vez por dia. D e sem giro.
+CREATE TABLE IF NOT EXISTS configuracao_curva (
+    id INT PRIMARY KEY,
+    dias INT NOT NULL DEFAULT 90 CHECK (dias BETWEEN 7 AND 730),
+    cruzada BOOLEAN NOT NULL DEFAULT TRUE
+);
+INSERT INTO configuracao_curva (id) VALUES (1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS curva_produto (
+    produto_id INT PRIMARY KEY REFERENCES produto(id) ON DELETE CASCADE,
+    classe VARCHAR(4) NOT NULL,
+    classe_lucro VARCHAR(1),
+    anterior VARCHAR(4),
+    mudou_em DATE,
+    calculado_em DATE NOT NULL
+);

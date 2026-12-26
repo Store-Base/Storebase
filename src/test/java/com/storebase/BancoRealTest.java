@@ -3047,6 +3047,77 @@ class BancoRealTest {
         subirDeNovo();
     }
 
+    @Test
+    @Order(106)
+    void precosCurvaFichaELucroDaVersao50() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int regua = Integer.parseInt(JsonPath.read(criar("/produtos", produto("R50", 100, "")), "$.id").toString());
+        int gemeo = Integer.parseInt(JsonPath.read(criar("/produtos", produto("G50", 100, "")), "$.id").toString());
+        alterar("/produtos/" + gemeo, produto("G50", 100, "").replace("Teste G50", "R50 TÉSTE"));
+
+        // Repetidos: as mesmas palavras, sem acento e em outra ordem.
+        assertTrue(ler("/produtos/repetidos").contains("\"codigo\":\"G50\""));
+
+        // Preco por horario: vale o menor do horario em que o item entrou no carrinho.
+        chamar(HttpMethod.PUT, "/produtos/" + regua + "/horarios",
+                "[{\"dias\":\"\",\"inicio\":\"00:00\",\"fim\":\"23:59\",\"preco\":70}]", 400);
+        chamar(HttpMethod.PUT, "/produtos/" + regua + "/horarios",
+                "[{\"dias\":\"1234567\",\"inicio\":\"00:00\",\"fim\":\"23:59:59\",\"preco\":70}]", 204);
+        String lido = ler("/produtos/" + regua);
+        assertEquals(70.0, JsonPath.<Number>read(lido, "$.precoVigente").doubleValue());
+        assertEquals(100.0, JsonPath.<Number>read(lido, "$.precoDoDia").doubleValue());
+        chamar(HttpMethod.PUT, "/produtos/" + regua + "/horarios", "[]", 204);
+        assertEquals(100.0, JsonPath.<Number>read(ler("/produtos/" + regua), "$.precoVigente").doubleValue());
+
+        // Calculadora: aplicar troca o preco e guarda o historico.
+        chamar(HttpMethod.POST, "/precos/aplicar/" + regua, "{\"preco\":0}", 400);
+        chamar(HttpMethod.POST, "/precos/aplicar/" + regua, "{\"preco\":120}", 204);
+        assertEquals(1, JsonPath.<List<Object>>read(ler("/produtos/" + regua + "/historico-preco"), "$").size());
+        ler("/precos/taxas");
+
+        // Lucro: (120 - 10 - 40) x 2, menos 5 de desconto na venda.
+        String lucro = chamar(HttpMethod.POST, "/precos/lucro", "{\"itens\":[{\"produtoId\":" + regua
+                + ",\"quantidade\":2,\"desconto\":10}],\"desconto\":5}", 200);
+        assertEquals(135.0, JsonPath.<Number>read(lucro, "$.lucro").doubleValue());
+
+        // Ficha tecnica.
+        chamar(HttpMethod.PUT, "/produtos/" + regua + "/ficha",
+                "{\"descricao\":\"Regua de aco\",\"especificacoes\":\"30 cm\"}", 204);
+        assertEquals("30 cm", JsonPath.read(ler("/produtos/" + regua + "/ficha"), "$.especificacoes"));
+
+        // Fora de linha: sai do estoque baixo e nao entra em pedido de compra.
+        jdbc.update("UPDATE produto SET estoque_minimo = 50 WHERE id = ?", regua);
+        assertTrue(ler("/produtos/estoque-baixo").contains("\"codigo\":\"R50\""));
+        chamar(HttpMethod.PATCH, "/produtos/" + regua + "/fora-de-linha", "{\"fora\":true}", 204);
+        assertFalse(ler("/produtos/estoque-baixo").contains("\"codigo\":\"R50\""));
+        chamar(HttpMethod.POST, "/pedidos-compra", "{\"fornecedorId\":" + ultimo("fornecedor")
+                + ",\"itens\":[{\"produtoId\":" + regua + ",\"quantidade\":1,\"custoUnitario\":1}]}", 400);
+
+        // Curva: quem nunca vendeu e e novo aparece como NOVO; antigo, como D.
+        jdbc.update("UPDATE produto SET criado_em = DATE '2000-01-01' WHERE id = ?", gemeo);
+        String curva = ler("/precos/curva");
+        assertEquals(List.of("NOVO"), JsonPath.read(curva, "$.produtos[?(@.produtoId==" + regua + ")].classe"));
+        assertEquals(List.of("D"), JsonPath.read(curva, "$.produtos[?(@.produtoId==" + gemeo + ")].classe"));
+        assertTrue(JsonPath.<List<Object>>read(ler("/produtos?page=0&curva=D"), "$.content").size() > 0);
+        chamar(HttpMethod.PUT, "/precos/curva", "{\"dias\":3,\"cruzada\":true}", 400);
+        chamar(HttpMethod.PUT, "/precos/curva", "{\"dias\":365,\"cruzada\":true}", 204);
+        String periodo = "dataInicio=" + LocalDate.now().minusDays(400) + "&dataFim=" + LocalDate.now().plusDays(1);
+        String relatorio = ler("/relatorios/curva-abc?" + periodo);
+        assertFalse(JsonPath.<List<Object>>read(relatorio, "$.semGiro").isEmpty());
+        assertFalse(JsonPath.<List<Object>>read(relatorio, "$.produtos[?(@.classeLucro!=null)]").isEmpty());
+
+        // Sem as telas novas, o vendedor nao ve custo nem lucro.
+        criar("/funcionarios", "{\"nome\":\"Vendedor 50\",\"cargo\":\"VENDEDOR\",\"login\":\"vendedor50\","
+                + "\"senha\":\"senha-do-vendedor\"}");
+        token = JsonPath.read(entrar("vendedor50", "senha-do-vendedor"), "$.token");
+        chamar(HttpMethod.POST, "/precos/lucro", "{\"itens\":[]}", 403);
+        chamar(HttpMethod.GET, "/precos/taxas", null, 403);
+        chamar(HttpMethod.POST, "/precos/aplicar/" + regua, "{\"preco\":1}", 403);
+        chamar(HttpMethod.PUT, "/produtos/" + regua + "/horarios", "[]", 403);
+        subirDeNovo();
+    }
+
     private static double somar(String json, String caminho) {
         return Math.round(JsonPath.<List<Number>>read(json, caminho).stream().mapToDouble(Number::doubleValue).sum()
                 * 100) / 100.0;
