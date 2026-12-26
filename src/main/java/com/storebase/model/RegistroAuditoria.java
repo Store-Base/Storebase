@@ -56,6 +56,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
         GRUPO_CLIENTE("grupo_cliente", "id::text", "nome"),
         CONFIGURACAO_RELACIONAMENTO("configuracao_relacionamento", "id::text", "'Aniversários e perfil de compra'"),
         CONFIGURACAO_AGENDA("configuracao_agenda", "id::text", "'Agenda'"),
+        CONFIGURACAO_ORDEM("configuracao_ordem", "id::text", "'Ordem de serviço'"),
         CONFIGURACAO_QUADRO("configuracao_quadro", "id::text", "'Automações do quadro'"),
         CONFIGURACAO_TRIBUTARIA("configuracao_tributaria", "id::text", "'Impostos no pedido de venda'"),
         CONFIGURACAO_AVISO("configuracao_aviso", "id::text", "'Aviso de estoque'"),
@@ -129,7 +130,7 @@ public record RegistroAuditoria(long id, LocalDateTime data, String funcionario,
             return this == LOJA || this == CONFIGURACAO_VENDA || this == CONFIGURACAO_TRIBUTARIA
                     || this == CONFIGURACAO_AVISO || this == MODELO_DOCUMENTO
                     || this == CONFIGURACAO_PLANO || this == CONFIGURACAO_BOLETO || this == CONFIGURACAO_EQUILIBRIO
-                    || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_LOCALIZACAO
+                    || this == CONFIGURACAO_QUADRO || this == CONFIGURACAO_AGENDA || this == CONFIGURACAO_ORDEM || this == CONFIGURACAO_LOCALIZACAO
                     || this == CONFIGURACAO_APARENCIA || this == CONFIGURACAO_BACKUP || this == CONFIGURACAO_INTEGRACOES
                     || this == CONFIGURACAO_TELEGRAM || this == CONFIGURACAO_FERIADOS || this == CONFIGURACAO_ENTRADA
                     || this == CONFIGURACAO_BLOQUEIO || this == CONFIGURACAO_ATENDIMENTO

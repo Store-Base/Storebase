@@ -3731,4 +3731,105 @@ class BancoRealTest {
                 produto);
         assertEquals(0, new BigDecimal(esperada).compareTo(atual), () -> "estoque " + atual);
     }
+
+    @Test
+    @Order(130)
+    void modelosAgendaTempoPecaEVisitaNaOrdemDeServico() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int peca = Integer.parseInt(JsonPath.read(criar("/produtos", produto("OS-P", 50, "")
+                .replace("\"quantidadeEstoque\":10", "\"quantidadeEstoque\":1")), "$.id").toString());
+        criar("/clientes", "{\"nome\":\"Cliente da Visita\",\"cpf\":\"31415926085\",\"email\":\"visita@teste.com\",\"logradouro\":\"Rua B\","
+                + "\"numero\":\"2\",\"cidade\":\"Sao Paulo\",\"uf\":\"SP\",\"codigoIbge\":\"3550308\"}");
+        int cliente = ultimo("cliente");
+        criar("/fornecedores", "{\"nome\":\"Fornecedor da Peca\"}");
+        int fornecedor = ultimo("fornecedor");
+
+        // Modelo: a ordem nova copia a lista de conferencia.
+        String modelo = "{\"nome\":\"Troca de tela\",\"equipamento\":\"Celular\",\"itens\":[{\"produtoId\":" + peca
+                + ",\"quantidade\":3}],\"servicos\":[],\"conferencia\":[\"Testar toque\",\"Fotografar\",\" \"]}";
+        criar("/modelos-ordem", modelo);
+        int idModelo = ultimo("modelo_ordem");
+        chamar(HttpMethod.POST, "/modelos-ordem", modelo, 400);
+        alterar("/modelos-ordem/" + idModelo, modelo);
+        assertEquals(List.of("Testar toque", "Fotografar"), JsonPath.read(ler("/modelos-ordem"), "$[0].conferencia"));
+
+        criar("/ordens-servico", "{\"clienteId\":" + cliente + ",\"equipamento\":\"Celular\",\"defeito\":\"Tela\","
+                + "\"valorServico\":100,\"modeloId\":" + idModelo + ",\"itens\":[{\"produtoId\":" + peca
+                + ",\"quantidade\":3}]}");
+        int ordem = ultimo("ordem_servico");
+        String base = "/ordens-servico/" + ordem;
+        List<Integer> passos = JsonPath.read(ler(base + "/conferencia"), "$[*].id");
+        assertEquals(2, passos.size());
+        chamar(HttpMethod.PATCH, base + "/conferencia/" + passos.get(0) + "?feito=true", null, 204);
+        chamar(HttpMethod.POST, base + "/conferencia", "{\"texto\":\"Limpar\"}", 204);
+        chamar(HttpMethod.DELETE, base + "/conferencia/" + passos.get(1), null, 204);
+        assertEquals(List.of("Testar toque", "Limpar"), JsonPath.read(ler(base + "/conferencia"), "$[*].texto"));
+
+        // Peca que falta: ha 1, a ordem pede 3.
+        assertEquals(2.0, JsonPath.<Number>read(ler(base + "/pecas-em-falta"), "$.pecas[0].falta").doubleValue());
+        criar(base + "/pecas-em-falta", "{\"fornecedorId\":" + fornecedor + "}");
+        int compra = ultimo("pedido_compra");
+        assertEquals("AGUARDANDO", JsonPath.read(ler(base), "$.status"));
+        chamar(HttpMethod.POST, base + "/pecas-em-falta", "{\"fornecedorId\":" + fornecedor + "}", 400);
+        criar("/entradas", "{\"numero\":\"901\",\"fornecedor\":\"Fornecedor da Peca\",\"pedidoCompraId\":" + compra
+                + ",\"itens\":[{\"produtoId\":" + peca + ",\"quantidade\":2,\"valorTotal\":80}]}");
+        assertEquals("ABERTA", JsonPath.read(ler(base), "$.status"));
+        assertEquals(3.0, JsonPath.<Number>read(ler(base + "/pecas-em-falta"), "$.pecas[0].reservado").doubleValue());
+
+        // O reservado nao se vende, mas o acerto de estoque continua possivel.
+        String venda = "{\"clienteId\":" + cliente + ",\"formaPagamento\":\"PIX\",\"parcelas\":1,\"itens\":[{\"produtoId\":"
+                + peca + ",\"quantidade\":1}]}";
+        assertTrue(chamar(HttpMethod.POST, "/vendas", venda, 400).contains("reservado"));
+        chamar(HttpMethod.POST, "/avisos/atualizar", null, 200);
+        assertTrue(ler("/avisos").contains("a peça chegou"));
+
+        // Tempo: um relogio por pessoa, pausa com motivo, cobranca opcional pela hora.
+        chamar(HttpMethod.PUT, "/configuracoes/ordem-servico",
+                "{\"minutosDia\":120,\"valorHora\":60,\"valorKm\":2,\"taxaVisita\":10}", 204);
+        chamar(HttpMethod.POST, base + "/tempo/pausar", "{\"motivo\":\"x\"}", 400);
+        chamar(HttpMethod.POST, base + "/tempo/iniciar", null, 204);
+        chamar(HttpMethod.POST, base + "/tempo/iniciar", null, 400);
+        assertEquals("EM_ANDAMENTO", JsonPath.read(ler(base), "$.status"));
+        chamar(HttpMethod.POST, base + "/tempo/pausar", "{\"motivo\":\" \"}", 400);
+        chamar(HttpMethod.POST, base + "/tempo/cobrar", null, 400);
+        jdbc.update("UPDATE apontamento_ordem SET inicio = inicio - INTERVAL '90 minutes' WHERE ordem_id = ?", ordem);
+        chamar(HttpMethod.POST, base + "/tempo/terminar", null, 204);
+        assertEquals(90, JsonPath.<Integer>read(ler(base + "/tempo"), "$.gastoMinutos"));
+        chamar(HttpMethod.POST, base + "/tempo/cobrar", null, 204);
+        chamar(HttpMethod.POST, base + "/tempo/cobrar", null, 400);
+        // Os 100 digitados continuam, mais 1h30 a 60.
+        assertEquals(190.0, JsonPath.<Number>read(ler(base), "$.valorServico").doubleValue());
+
+        // Visita: endereco do cadastro, deslocamento por taxa e km, sobrecarga avisa e o valor entra uma vez.
+        assertTrue(ler("/agenda-tecnica/ordem/" + ordem + "/endereco").contains("Rua B, 2, Sao Paulo, SP"));
+        int tecnico = jdbc.queryForObject("SELECT id FROM usuario WHERE login = 'dono'", Integer.class);
+        String visita = "{\"ordemId\":" + ordem + ",\"tecnicoId\":" + tecnico + ",\"data\":\"" + HOJE
+                + "\",\"inicio\":\"09:00\",\"minutos\":90,\"visita\":true,\"endereco\":\"Rua B, 2\",\"km\":12.5}";
+        chamar(HttpMethod.POST, "/agenda-tecnica", visita.replace("\"Rua B, 2\"", "\"\""), 400);
+        assertNull(JsonPath.read(criar("/agenda-tecnica", visita), "$.aviso"));
+        int agendamento = ultimo("agendamento_ordem");
+        assertTrue(criar("/agenda-tecnica", visita.replace("09:00", "14:00")).contains("acima do limite"));
+        assertEquals(35.0, JsonPath.<Number>read(ler("/agenda-tecnica?data=" + HOJE),
+                "$.agendamentos[0].valorDeslocamento").doubleValue());
+        chamar(HttpMethod.PUT, "/agenda-tecnica/limites/" + tecnico, "{\"minutosDia\":600}", 204);
+        assertTrue(chamar(HttpMethod.PUT, "/agenda-tecnica/" + agendamento, visita.replace("09:00", "14:30"), 200)
+                .contains("bate"));
+        alterar("/agenda/configuracao", "{\"tarefaParaColega\":false,\"horaSemHorario\":\"07:30\",\"mostrarContas\":false,\"mostrarOrdens\":true}");
+        String mesAgenda = ler("/agenda?mes=" + HOJE.substring(0, 7));
+        assertTrue(mesAgenda.contains("Visita"), mesAgenda);
+        chamar(HttpMethod.POST, "/agenda-tecnica/" + agendamento + "/cobrar", null, 204);
+        chamar(HttpMethod.POST, "/agenda-tecnica/" + agendamento + "/cobrar", null, 400);
+        chamar(HttpMethod.PUT, "/agenda-tecnica/" + agendamento, visita.replace("12.5", "20"), 400);
+        assertEquals(225.0, JsonPath.<Number>read(ler(base), "$.valorServico").doubleValue());
+
+        // Entrega: a reserva sai, as pecas sao vendidas e o relogio nao fica correndo.
+        chamar(HttpMethod.POST, base + "/tempo/iniciar", null, 204);
+        chamar(HttpMethod.POST, base + "/entrega", "{\"formaPagamento\":\"PIX\",\"parcelas\":1,\"maoDeObraRecebida\":true}", 200);
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM reserva_estoque", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM apontamento_ordem WHERE fim IS NULL", Integer.class));
+        assertEquals(0, BigDecimal.ZERO.compareTo(jdbc.queryForObject(
+                "SELECT quantidade_estoque FROM produto WHERE id = ?", BigDecimal.class, peca)));
+        chamar(HttpMethod.DELETE, "/modelos-ordem/" + idModelo, null, 204);
+    }
 }

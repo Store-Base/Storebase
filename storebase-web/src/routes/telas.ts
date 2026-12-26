@@ -55,6 +55,7 @@ export interface GrupoMenu {
   icone: LucideIcon
 }
 
+const ORDENS: GrupoMenu = { titulo: 'Ordens de serviço', icone: Wrench }
 const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
 const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
@@ -226,7 +227,22 @@ export const TELAS: Tela[] = [
     caminho: '/ordens-servico',
     titulo: 'Ordens de serviço',
     codigo: 'ORDENS_SERVICO',
-    icone: Wrench,
+    grupo: ORDENS,
+    nomeNoGrupo: 'Ordens',
+  },
+  {
+    caminho: '/agenda-tecnico',
+    titulo: 'Agenda do técnico',
+    codigo: 'AGENDA_TECNICO',
+    grupo: ORDENS,
+    nomeNoGrupo: 'Agenda do técnico',
+  },
+  {
+    caminho: '/modelos-ordem',
+    titulo: 'Modelos de ordem',
+    codigo: 'MODELOS_ORDEM',
+    grupo: ORDENS,
+    nomeNoGrupo: 'Modelos',
   },
   {
     caminho: '/vendas',

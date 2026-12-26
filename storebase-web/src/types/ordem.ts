@@ -88,6 +88,8 @@ export interface OrdemEntrada {
   garantiaDias: number | null
   laudo: string
   servicos: ItemServico[]
+  /** Só na abertura: a ordem nova copia a lista de conferência deste modelo. */
+  modeloId?: number | null
 }
 
 export interface EntregaOrdem {
@@ -102,4 +104,98 @@ export interface EntregaOrdem {
 export interface Tecnico {
   id: number
   nome: string
+}
+
+export interface ModeloOrdem {
+  id: number
+  nome: string
+  equipamento: string | null
+  defeito: string | null
+  servico: string | null
+  garantiaDias: number | null
+  itens: { produtoId: number; nome: string; quantidade: number; precoUnitario: number }[]
+  servicos: ItemServico[]
+  conferencia: string[]
+}
+
+export interface ModeloEntrada extends Omit<ModeloOrdem, 'id' | 'itens'> {
+  itens: { produtoId: number; quantidade: number }[]
+}
+
+export interface ItemConferencia {
+  id: number
+  texto: string
+  feitoEm: string | null
+  feitoPor: string | null
+}
+
+export interface Compromisso {
+  id: number
+  ordemId: number
+  cliente: string
+  equipamento: string
+  status: StatusOrdem
+  tecnicoId: number
+  tecnico: string
+  data: string
+  /** HH:MM:SS, ou nulo quando só o dia está marcado. */
+  inicio: string | null
+  minutos: number
+  visita: boolean
+  endereco: string | null
+  km: number | null
+  valorDeslocamento: number | null
+  cobrado: boolean
+  observacao: string | null
+}
+
+export interface CompromissoEntrada {
+  ordemId: number
+  tecnicoId: number
+  data: string
+  inicio: string | null
+  minutos: number
+  visita: boolean
+  endereco: string | null
+  km: number | null
+  valorDeslocamento: number | null
+  observacao: string | null
+}
+
+export interface TecnicoAgenda extends Tecnico {
+  minutosDia: number
+}
+
+export interface PeriodoAgenda {
+  tecnicos: TecnicoAgenda[]
+  agendamentos: Compromisso[]
+}
+
+export interface ConfiguracaoOrdem {
+  minutosDia: number
+  valorHora: number
+  valorKm: number
+  taxaVisita: number
+}
+
+export interface TempoOrdem {
+  apontamentos: {
+    id: number
+    usuarioId: number
+    quem: string
+    inicio: string
+    fim: string | null
+    motivo: string | null
+    concluiu: boolean
+    minutos: number
+  }[]
+  gastoMinutos: number
+  previstoMinutos: number
+  valorHora: number
+  meuApontamentoAberto: number | null
+}
+
+export interface PecasDaOrdem {
+  pecas: { produtoId: number; nome: string; precisa: number; reservado: number; aCaminho: number; falta: number }[]
+  pedidos: { pedidoCompraId: number; fornecedor: string; previsao: string | null; situacao: string }[]
 }

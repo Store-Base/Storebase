@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
-import { abrirOrdem, atualizarOrdem, listarTecnicos } from '../../services/ordens'
+import { abrirOrdem, atualizarOrdem, listarModelos, listarTecnicos } from '../../services/ordens'
 import type { OrdemServico, Produto } from '../../types'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
@@ -31,6 +31,8 @@ interface Linha {
 export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemProps) {
   const idForm = useId()
   const { dados: tecnicos } = useConsulta(listarTecnicos)
+  const { dados: modelos } = useConsulta(listarModelos)
+  const [modeloId, setModeloId] = useState('')
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(
     ordem ? { id: ordem.clienteId, nome: ordem.cliente } : null,
   )
@@ -98,6 +100,22 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
     )
   }
 
+  /** Preenche a ordem nova com o que o modelo tem; tudo continua ajustável. */
+  function aplicarModelo(id: string) {
+    setModeloId(id)
+    const modelo = modelos?.find((m) => String(m.id) === id)
+    if (!modelo) return
+    setCampos((atuais) => ({
+      ...atuais,
+      equipamento: modelo.equipamento ?? atuais.equipamento,
+      defeito: modelo.defeito ?? atuais.defeito,
+      servico: modelo.servico ?? atuais.servico,
+      garantiaDias: String(modelo.garantiaDias ?? atuais.garantiaDias),
+    }))
+    setServicos(modelo.servicos.map(linhaDe))
+    setPecas(modelo.itens.map((p) => ({ ...p, quantidade: formatarQuantidade(p.quantidade) })))
+  }
+
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
@@ -112,6 +130,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
       garantiaDias: campos.garantiaDias ? Number(campos.garantiaDias) : null,
       servicos: servicos.map(itemDe),
       itens: pecas.map(({ produtoId, quantidade }) => ({ produtoId, quantidade: lerQuantidade(quantidade) })),
+      modeloId: modeloId ? Number(modeloId) : null,
     }
     setSalvando(true)
     try {
@@ -142,6 +161,15 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
       }
     >
       <form id={idForm} onSubmit={enviar} noValidate className="flex flex-col gap-4">
+        {!ordem && !!modelos?.length && (
+          <Selecao
+            rotulo="Modelo de ordem"
+            textoVazio="Sem modelo"
+            opcoes={modelos.map((m) => ({ valor: String(m.id), texto: m.nome }))}
+            value={modeloId}
+            onChange={(e) => aplicarModelo(e.target.value)}
+          />
+        )}
         <CampoCliente
           required
           autoFocus={!cliente}

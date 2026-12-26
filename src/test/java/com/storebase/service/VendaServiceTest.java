@@ -69,6 +69,7 @@ class VendaServiceTest {
     @Mock
     private RetiradaService retiradaService;
 
+    @Mock private com.storebase.repository.ReservaRepository reservaRepository;
     @InjectMocks
     private VendaService vendaService;
 

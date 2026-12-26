@@ -2,6 +2,28 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.1.4] - 2026-12-26
+
+Ordem de serviço, parte da v5.1. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M220 a M223,
+só tabelas novas).
+
+### Adicionado
+- Modelos de ordem de serviço: a ordem nova já vem com peças, serviços e lista de conferência, tudo ajustável.
+- Agenda do técnico, por pessoa e por dia, com limite de horas e aviso de sobrecarga. Os compromissos também aparecem na
+  Agenda.
+- Visita externa com endereço, rota no Google Maps e deslocamento (taxa de visita mais valor por km), cobrado só quando
+  se escolhe.
+- Tempo de serviço: iniciar, pausar com motivo e terminar, previsto x gasto, e cobrança opcional pela hora.
+- Peça que falta: cria o pedido de compra, deixa a ordem aguardando e, quando a mercadoria chega, reserva a peça, avisa
+  e devolve a ordem à situação anterior.
+- Telas novas "Modelos de ordem" e "Agenda do técnico", liberadas por funcionário. Só o administrador vê até liberar.
+
+### Observações
+- A peça reservada não sai em venda, transferência nem produção. O acerto de inventário continua livre. Kits não entram
+  na reserva nem no pedido.
+- Tempo e deslocamento cobrados viram linhas da mão de obra, e por isso entram na NFS-e e no DRE como serviço. Se o
+  deslocamento deve entrar na base do ISS não foi conferido; confirme com o contador.
+
 ## [v5.1.2] - 2026-12-26
 
 Consultar e conferir os impostos, parte da v5.1. **Tudo é simulado, sem valor fiscal.** Antes de atualizar, faça o
