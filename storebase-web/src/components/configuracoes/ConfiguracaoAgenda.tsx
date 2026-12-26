@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarConfiguracaoAgenda } from '../../services/agenda'
 import type { ConfiguracaoAgenda as Configuracao } from '../../types/agenda'
 import { Botao, CaixaMarcar, Campo } from '../ui'
@@ -7,12 +8,14 @@ import { Botao, CaixaMarcar, Campo } from '../ui'
 export function ConfiguracaoAgenda({ inicial }: { inicial: Configuracao }) {
   const [dados, setDados] = useState(inicial)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(dados)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     setSalvando(true)
     try {
       await salvarConfiguracaoAgenda(dados)
+      marcarSalvo()
       toast.success('Agenda configurada.')
     } catch {
       // O http.ts já mostrou o aviso.

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAcesso } from '../../hooks/useAcesso'
+import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarNotasAjuda, salvarNotaAjuda } from '../../services/atendimento'
 import { ajudaDaTela } from '../../utils/ajuda'
@@ -43,7 +44,10 @@ export function Ajuda({ titulo }: { titulo: string }) {
 function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) {
   const { pathname } = useLocation()
   const navegar = useNavigate()
-  const { telas, pode } = useAcesso()
+  const { telas } = useAcesso()
+  const { sessao } = useAuth()
+  const acessaConfiguracoes =
+    sessao?.cargo === 'ADMINISTRADOR' || (sessao?.telas.includes('CONFIGURACOES') ?? false)
   const { dados: notas, carregando, recarregar } = useConsulta(listarNotasAjuda)
   const [busca, setBusca] = useState('')
   const ajuda = ajudaDaTela(pathname)
@@ -140,7 +144,7 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
                   key={pathname}
                   tela={pathname}
                   salva={notaDe(pathname)}
-                  podeEditar={pode('/configuracoes')}
+                  podeEditar={acessaConfiguracoes}
                   aoSalvar={recarregar}
                 />
               )

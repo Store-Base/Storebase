@@ -478,7 +478,9 @@ export const AJUDA: Record<string, AjudaTela> = {
   '/configuracoes': {
     finalidade: 'Ajustar o sistema ao jeito da loja.',
     passos: [
-      'Liga e ajusta o comportamento da loja: desconto, caixa, formas de pagamento, avisos, mensagens, dados fiscais e impostos.',
+      'As abas no topo separam os assuntos: geral, vendas, clientes, estoque, financeiro, fiscal, integrações e sistema.',
+      'Procure pelo nome, como "desconto", para ir direto à aba e ao campo.',
+      'A aba Minhas preferências é de cada pessoa. As outras pedem o acesso a Configurações.',
     ],
     campos: [
       ['DIFAL', 'Diferença entre o ICMS do estado de destino e o interestadual, na venda para consumidor final de outro estado.'],

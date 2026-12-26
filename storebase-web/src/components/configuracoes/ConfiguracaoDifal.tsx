@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { excluirAliquotaUf, listarAliquotasUf, salvarAliquotaUf } from '../../services/notas'
 import type { AliquotaUf } from '../../types'
 import { formatarData } from '../../utils/formatadores'
@@ -20,6 +21,7 @@ export function ConfiguracaoDifal({ inicial }: { inicial: AliquotaUf[] }) {
   const [aliquotas, setAliquotas] = useState(inicial)
   const [dados, setDados] = useState(VAZIO)
   const [salvando, setSalvando] = useState(false)
+  useNaoSalvo(dados)
   const ufs = [...new Set(aliquotas.map((a) => a.uf))]
 
   const campo = (nome: keyof Rascunho) => ({

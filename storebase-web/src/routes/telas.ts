@@ -624,10 +624,10 @@ export const TELAS: Tela[] = [
     codigo: 'LIXEIRA',
     grupo: UTILITARIOS,
   },
+  // Aberta a todos, pelas preferências de cada um. As abas da empresa pedem o acesso CONFIGURACOES.
   {
     caminho: '/configuracoes',
     titulo: 'Configurações',
-    codigo: 'CONFIGURACOES',
     icone: Settings,
   },
   {

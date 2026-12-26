@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { listarCamposPreferencia, salvarCampoPreferencia } from '../../services/relacionamento'
 import type { CampoPreferencia } from '../../types/relacionamento'
 import { Botao, Campo, Carregando } from '../ui'
@@ -9,6 +10,7 @@ import { Botao, Campo, Carregando } from '../ui'
 export function ConfiguracaoPreferencias() {
   const { dados, carregando, recarregar } = useConsulta(listarCamposPreferencia)
   const [novo, setNovo] = useState('')
+  useNaoSalvo(novo)
 
   async function gravar(id: number | null, nome: string, ativo: boolean) {
     try {
@@ -55,6 +57,7 @@ function Linha({
   gravar: (id: number, nome: string, ativo: boolean) => void
 }) {
   const [nome, setNome] = useState(campo.nome)
+  useNaoSalvo(nome)
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-48 flex-1">

@@ -1,6 +1,7 @@
 import { RefreshCw, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { atualizarFeriados, cadastrarFeriado, excluirFeriado, salvarVencimentos } from '../../services/integracoes'
 import type { CalendarioFeriados } from '../../types/integracoes'
 import { formatarData } from '../../utils/formatadores'
@@ -10,6 +11,7 @@ export function ConfiguracaoFeriados({ inicial }: { inicial: CalendarioFeriados 
   const [calendario, setCalendario] = useState(inicial)
   const [novo, setNovo] = useState({ data: '', nome: '', todoAno: true })
   const [ocupado, setOcupado] = useState(false)
+  useNaoSalvo(novo)
   const { configuracao, anos, locais } = calendario
 
   async function fazer(acao: () => Promise<CalendarioFeriados>, mensagem: string) {

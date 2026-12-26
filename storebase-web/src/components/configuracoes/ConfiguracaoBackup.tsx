@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { buscarBackup, fazerBackup, salvarBackup } from '../../services/backup'
 import type { DiaSemana, ExecucaoBackup, SituacaoBackup } from '../../types'
 import { descreverBackup } from '../../utils/backup'
@@ -44,12 +45,14 @@ export function ConfiguracaoBackup({ inicial }: { inicial: SituacaoBackup }) {
   const [dados, setDados] = useState({ ...inicial.configuracao, hora: inicial.configuracao.hora.slice(0, 5) })
   const [salvando, setSalvando] = useState(false)
   const [fazendo, setFazendo] = useState(false)
+  const marcarSalvo = useNaoSalvo(dados)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     setSalvando(true)
     try {
       setSituacao(await salvarBackup(dados))
+      marcarSalvo()
       toast.success('Backup configurado.')
     } catch {
       // O http.ts já mostrou o aviso.

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarConfiguracaoTributaria } from '../../services/tributos'
 import type { ConfiguracaoTributaria } from '../../types'
 import { Botao, CaixaMarcar, Campo } from '../ui'
@@ -13,12 +14,14 @@ export function ConfiguracaoImpostos({ inicial }: { inicial: ConfiguracaoTributa
   const [gravada, setGravada] = useState(inicial)
   const [inicio, setInicio] = useState(inicial.inicioCobranca)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(inicio)
 
   async function salvar(nova: ConfiguracaoTributaria, aviso: string) {
     setSalvando(true)
     try {
       await salvarConfiguracaoTributaria(nova)
       setGravada(nova)
+      if (nova.inicioCobranca === inicio) marcarSalvo()
       toast.success(aviso)
     } catch {
       // O http.ts já mostrou o aviso.

@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { conversasTelegram, previaTelegram, salvarTelegram, testarTelegram } from '../../services/integracoes'
 import type { ConversaTelegram, EntradaTelegram, SituacaoTelegram } from '../../types/integracoes'
 import { formatarData } from '../../utils/formatadores'
@@ -23,6 +24,7 @@ export function ConfiguracaoTelegram({ inicial }: { inicial: SituacaoTelegram })
   const [conversas, setConversas] = useState<ConversaTelegram[]>()
   const [previa, setPrevia] = useState<string>()
   const [ocupado, setOcupado] = useState(false)
+  const marcarSalvo = useNaoSalvo(dados)
 
   async function fazer(acao: () => Promise<void>) {
     setOcupado(true)
@@ -41,6 +43,7 @@ export function ConfiguracaoTelegram({ inicial }: { inicial: SituacaoTelegram })
       const nova = await salvarTelegram(dados)
       setSituacao(nova)
       setDados(paraEntrada(nova))
+      marcarSalvo(paraEntrada(nova))
       toast.success('Telegram configurado.')
     })
   }

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { useBuscaCep } from '../../hooks/useBuscaCep'
+import { useNaoSalvo } from '../../hooks/useNaoSalvo'
 import { salvarEmitente } from '../../services/emitente'
 import type { Emitente, RegimeIbsCbs, RegimeTributario } from '../../types'
 import { documentoValido, ehCnpj, formatarDocumento, limparDocumento } from '../../utils/documento'
@@ -53,6 +54,7 @@ export function FormularioEmitente({ emitente }: { emitente: Emitente | null }) 
   const [cep, setCep] = useState('')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const marcarSalvo = useNaoSalvo(valores)
   const erros = tentou ? validar(valores) : {}
   const regime = regimeDe(valores)
   const buscaCep = useBuscaCep({
@@ -80,6 +82,7 @@ export function FormularioEmitente({ emitente }: { emitente: Emitente | null }) 
         // Fora do Simples não há escolha, e o servidor grava a única opção do regime.
         regimeIbsCbs: (valores.regimeIbsCbs || 'REGULAR') as RegimeIbsCbs,
       })
+      marcarSalvo()
       toast.success('Dados da loja salvos.')
     } catch {
       // O http.ts já mostrou o aviso.

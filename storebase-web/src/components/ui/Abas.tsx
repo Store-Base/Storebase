@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react'
 
 interface AbasProps<T extends string> {
   /** Nome do conjunto, lido pelo leitor de tela. */
@@ -12,6 +12,18 @@ interface AbasProps<T extends string> {
 export function Abas<T extends string>({ rotulo, abas, ativa, aoMudar }: AbasProps<T>) {
   const idBase = useId()
   const refLista = useRef<HTMLDivElement>(null)
+
+  // No celular as abas deslizam: a escolhida não pode ficar fora da vista.
+  useEffect(() => {
+    const lista = refLista.current
+    const aba = lista?.querySelector<HTMLElement>('[aria-selected=true]')
+    if (!lista || !aba) return
+    const sobra = aba.getBoundingClientRect().left - lista.getBoundingClientRect().left
+    if (sobra < 0) lista.scrollLeft += sobra
+    else if (sobra + aba.offsetWidth > lista.clientWidth) {
+      lista.scrollLeft += sobra + aba.offsetWidth - lista.clientWidth
+    }
+  }, [ativa])
 
   function aoTeclar(evento: KeyboardEvent) {
     const atual = abas.findIndex((aba) => aba.id === ativa)
