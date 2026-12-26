@@ -15,7 +15,8 @@ public final class Bloqueio {
         LIMITE_CANCELAMENTOS("Limite de cancelamentos do dia"),
         LIMITE_DESCONTO("Limite de desconto do dia"),
         LIMITE_SANGRIA("Limite de sangria do dia"),
-        LIMITE_GRUPO("Limite do grupo de clientes");
+        LIMITE_GRUPO("Limite do grupo de clientes"),
+        APROVACAO_CONTA("Conta a pagar para aprovar");
 
         private final String nome;
 

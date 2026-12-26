@@ -246,3 +246,18 @@ CREATE TABLE IF NOT EXISTS dado_publico (
     conteudo TEXT NOT NULL,
     consultado_em TIMESTAMP NOT NULL
 );
+
+-- M232 feature/acesso-temporario: uma tela emprestada a um funcionario por um tempo. Passou do fim, deixa de valer
+-- sozinha; a linha fica como historico.
+CREATE TABLE IF NOT EXISTS acesso_temporario (
+    id SERIAL PRIMARY KEY,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    tela VARCHAR(40) NOT NULL,
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL CHECK (fim > inicio),
+    motivo VARCHAR(255) NOT NULL,
+    liberado_por INT NOT NULL REFERENCES usuario(id),
+    encerrado_em TIMESTAMP,
+    encerrado_por INT REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_acesso_temporario ON acesso_temporario (usuario_id, fim);

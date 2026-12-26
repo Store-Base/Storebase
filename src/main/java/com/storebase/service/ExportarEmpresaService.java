@@ -59,6 +59,7 @@ public class ExportarEmpresaService {
                 "item_transferencia", "transferencia_empresa", "item_transferencia_empresa", "modelo_documento",
                 "modelo_etiqueta", "ajuda_nota", "atalho", "relatorio_montado", "lixeira", "auditoria",
                 "acesso_dado", "exportacao", "liberacao", "excecao_inadimplencia", "limite_funcionario",
+                "acesso_temporario", "regra_aprovacao_conta", "limite_aprovacao_conta", "impressao",
                 "feriado_local", "configuracao_venda", "configuracao_tributaria", "configuracao_plano",
                 "configuracao_atendimento", "configuracao_aviso", "configuracao_localizacao",
                 "configuracao_aparencia", "configuracao_agenda", "configuracao_quadro", "configuracao_nfe", "configuracao_nfse",

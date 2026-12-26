@@ -32,6 +32,9 @@ import java.util.function.Function;
 public class DevolucaoFornecedorService {
 
     @Autowired
+    private AprovacaoContaService aprovacaoService;
+
+    @Autowired
     private DevolucaoFornecedorRepository repository;
     @Autowired
     private ContaPagarRepository contaRepository;
@@ -146,6 +149,7 @@ public class DevolucaoFornecedorService {
         if (conta.fornecedorId() == null) {
             throw new IllegalArgumentException("Esta conta não tem fornecedor.");
         }
+        aprovacaoService.conferirPagavel(conta);
         BigDecimal usado = Dinheiro.arredondar(valor);
         repository.travarFornecedor(conta.fornecedorId());
         if (usado.signum() <= 0 || usado.compareTo(repository.saldoCredito(conta.fornecedorId())) > 0) {

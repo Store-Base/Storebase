@@ -1,6 +1,7 @@
 package com.storebase.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -19,11 +20,18 @@ public record Baixa(long id, int contaId, LocalDateTime data, BigDecimal valor, 
         return valor.add(juros).subtract(desconto);
     }
 
-    /** @param contaBancariaId em qual conta entra ou de qual sai; nula, vale a da forma de pagamento */
-    public record Pedido(String formaPagamento, List<Item> itens, Integer contaBancariaId) {
+    /**
+     * @param contaBancariaId em qual conta entra ou de qual sai; nula, vale a da forma de pagamento
+     * @param data            so no pagamento que nao e em dinheiro: o dia em que o banco pagou; nula, hoje
+     */
+    public record Pedido(String formaPagamento, List<Item> itens, Integer contaBancariaId, LocalDate data) {
 
         public Pedido(String formaPagamento, List<Item> itens) {
-            this(formaPagamento, itens, null);
+            this(formaPagamento, itens, null, null);
+        }
+
+        public Pedido(String formaPagamento, List<Item> itens, Integer contaBancariaId) {
+            this(formaPagamento, itens, contaBancariaId, null);
         }
     }
 
