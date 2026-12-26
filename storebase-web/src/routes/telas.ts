@@ -734,11 +734,12 @@ export const TELAS: Tela[] = [
     codigo: 'ATALHOS',
     grupo: UTILITARIOS,
   },
-  // Sem código próprio: cada aba segue a tela de onde vêm os documentos.
+  // Além do próprio acesso, cada aba segue a tela de onde vêm os documentos ou as etiquetas.
   {
     caminho: '/impressao-lote',
     titulo: 'Impressão em lote',
-    exigeUma: ['VENDAS', 'ORDENS_SERVICO', 'NOTAS_FISCAIS'],
+    codigo: 'IMPRESSAO_LOTE',
+    exigeUma: ['VENDAS', 'ORDENS_SERVICO', 'NOTAS_FISCAIS', 'ETIQUETAS_ENVIO', 'ETIQUETAS'],
     grupo: UTILITARIOS,
   },
   {

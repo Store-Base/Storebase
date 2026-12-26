@@ -1,11 +1,12 @@
 import { ArrowDown, ArrowUp, Download, Printer, X } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Abas,
   BotaoIcone,
   Botao,
   CaixaMarcar,
+  Carregando,
   Cartao,
   DatasPeriodo,
   Etiqueta,
@@ -30,6 +31,9 @@ import { NOME_PAPEL } from '../utils/papel'
 import { conteudoDaVenda } from '../utils/pdf/comprovante'
 import { conteudoDaOrdem } from '../utils/pdf/documentos'
 import type { Parte } from '../utils/pdf/lote'
+import { EtiquetasEnvio } from './EtiquetasEnvio'
+
+const EtiquetasDeProduto = lazy(() => import('./Etiquetas'))
 
 interface Item {
   tipo: TipoImpressao
@@ -40,7 +44,7 @@ interface Item {
   origem?: OrigemNota
 }
 
-type Aba = 'pedidos' | 'ordens' | 'notas'
+type Aba = 'pedidos' | 'ordens' | 'notas' | 'envio' | 'produtos'
 
 const PAPEIS: Papel[] = ['A4', 'A5', 'BOBINA_80', 'BOBINA_58']
 const chave = (item: Item) => `${item.tipo}-${item.id}`
@@ -49,13 +53,18 @@ const chave = (item: Item) => `${item.tipo}-${item.id}`
 const cabe = (tipo: TipoImpressao, papel: Papel) =>
   tipo === 'NFE' ? papel === 'A4' : tipo === 'NFCE' ? papel.startsWith('BOBINA') : true
 
-/** Junta pedidos, ordens e notas num PDF só, na ordem escolhida. */
+/**
+ * Junta pedidos, ordens e notas num PDF só, na ordem escolhida. As etiquetas ficam em abas próprias, com o mesmo
+ * conteúdo das telas delas, e saem em arquivo separado porque o papel é outro.
+ */
 export function ImpressaoEmLote() {
   const { pode } = useAcesso()
   const abas: { id: Aba; titulo: string }[] = [
     ...(pode('/vendas') ? [{ id: 'pedidos' as const, titulo: 'Pedidos de venda' }] : []),
     ...(pode('/ordens-servico') ? [{ id: 'ordens' as const, titulo: 'Ordens de serviço' }] : []),
     ...(pode('/notas') ? [{ id: 'notas' as const, titulo: 'Notas' }] : []),
+    ...(pode('/vendas/etiquetas-envio') ? [{ id: 'envio' as const, titulo: 'Etiquetas de envio' }] : []),
+    ...(pode('/etiquetas') ? [{ id: 'produtos' as const, titulo: 'Etiquetas de produto' }] : []),
   ]
   const [escolhida, setEscolhida] = useState<Aba>()
   const aba = escolhida ?? abas[0]?.id
@@ -66,6 +75,7 @@ export function ImpressaoEmLote() {
   const [versao, setVersao] = useState(0)
   const { nomeForma } = useFormasPagamento()
 
+  const etiquetas = aba === 'envio' || aba === 'produtos'
   const foraDoPapel = fila.filter((item) => !cabe(item.tipo, papel))
 
   function alternar(item: Item, marcar: boolean) {
@@ -138,7 +148,7 @@ export function ImpressaoEmLote() {
 
   const lista = { fila, versao, alternar }
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className={etiquetas ? '' : 'grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}>
       <Abas
         rotulo="O que imprimir"
         ativa={aba}
@@ -151,66 +161,71 @@ export function ImpressaoEmLote() {
               <Pedidos {...lista} />
             ) : id === 'ordens' ? (
               <Ordens {...lista} />
-            ) : (
+            ) : id === 'notas' ? (
               <NotasEmitidas {...lista} />
+            ) : id === 'envio' ? (
+              <EtiquetasEnvio />
+            ) : (
+              <Suspense fallback={<Carregando />}>
+                <EtiquetasDeProduto />
+              </Suspense>
             ),
         }))}
       />
-      <Cartao>
-        <div className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Na fila: {fila.length}</h2>
-          <Selecao
-            rotulo="Papel"
-            dica="NF-e só sai em A4, e NFC-e só em bobina."
-            opcoes={PAPEIS.map((valor) => ({ valor, texto: NOME_PAPEL[valor] }))}
-            value={papel}
-            onChange={(evento) => setPapel(evento.target.value as Papel)}
-          />
-          {fila.length === 0 ? (
-            <p className="text-sm text-texto-suave">Marque os documentos ao lado. Saem na ordem em que entram aqui.</p>
-          ) : (
-            <ol className="max-h-96 divide-y divide-borda overflow-y-auto text-sm">
-              {fila.map((item, i) => (
-                <li key={chave(item)} className="flex items-center gap-2 py-1">
-                  <span className="w-6 shrink-0 tabular-nums text-texto-suave">{i + 1}</span>
-                  <span className="flex-1">
-                    {item.nome}
-                    {!cabe(item.tipo, papel) && <span className="block text-erro-texto">Não cabe neste papel.</span>}
-                  </span>
-                  <BotaoIcone icone={ArrowUp} dica="Subir" alvo={item.nome} disabled={i === 0} onClick={() => mover(i, -1)} />
-                  <BotaoIcone
-                    icone={ArrowDown}
-                    dica="Descer"
-                    alvo={item.nome}
-                    disabled={i === fila.length - 1}
-                    onClick={() => mover(i, 1)}
-                  />
-                  <BotaoIcone icone={X} dica="Tirar da fila" alvo={item.nome} onClick={() => alternar(item, false)} />
-                </li>
-              ))}
-            </ol>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Botao
-              carregando={ocupado}
-              disabled={fila.length === 0 || foraDoPapel.length > 0}
-              onClick={() => void gerar(true)}
-            >
-              <Printer aria-hidden className="size-4" /> Imprimir
-            </Botao>
-            <Botao
-              variante="secundario"
-              disabled={ocupado || fila.length === 0 || foraDoPapel.length > 0}
-              onClick={() => void gerar(false)}
-            >
-              <Download aria-hidden className="size-4" /> Baixar PDF
-            </Botao>
+      {!etiquetas && (
+        <Cartao>
+          <div className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">Na fila: {fila.length}</h2>
+            <Selecao
+              rotulo="Papel"
+              dica="NF-e só sai em A4, e NFC-e só em bobina."
+              opcoes={PAPEIS.map((valor) => ({ valor, texto: NOME_PAPEL[valor] }))}
+              value={papel}
+              onChange={(evento) => setPapel(evento.target.value as Papel)}
+            />
+            {fila.length === 0 ? (
+              <p className="text-sm text-texto-suave">Marque os documentos ao lado. Saem na ordem em que entram aqui.</p>
+            ) : (
+              <ol className="max-h-96 divide-y divide-borda overflow-y-auto text-sm">
+                {fila.map((item, i) => (
+                  <li key={chave(item)} className="flex items-center gap-2 py-1">
+                    <span className="w-6 shrink-0 tabular-nums text-texto-suave">{i + 1}</span>
+                    <span className="flex-1">
+                      {item.nome}
+                      {!cabe(item.tipo, papel) && <span className="block text-erro-texto">Não cabe neste papel.</span>}
+                    </span>
+                    <BotaoIcone icone={ArrowUp} dica="Subir" alvo={item.nome} disabled={i === 0} onClick={() => mover(i, -1)} />
+                    <BotaoIcone
+                      icone={ArrowDown}
+                      dica="Descer"
+                      alvo={item.nome}
+                      disabled={i === fila.length - 1}
+                      onClick={() => mover(i, 1)}
+                    />
+                    <BotaoIcone icone={X} dica="Tirar da fila" alvo={item.nome} onClick={() => alternar(item, false)} />
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Botao
+                carregando={ocupado}
+                disabled={fila.length === 0 || foraDoPapel.length > 0}
+                onClick={() => void gerar(true)}
+              >
+                <Printer aria-hidden className="size-4" /> Imprimir
+              </Botao>
+              <Botao
+                variante="secundario"
+                disabled={ocupado || fila.length === 0 || foraDoPapel.length > 0}
+                onClick={() => void gerar(false)}
+              >
+                <Download aria-hidden className="size-4" /> Baixar PDF
+              </Botao>
+            </div>
           </div>
-          <p className="text-sm text-texto-suave">
-            Etiquetas de produto e de envio saem em lote nas telas delas, porque usam papel próprio.
-          </p>
-        </div>
-      </Cartao>
+        </Cartao>
+      )}
     </div>
   )
 }

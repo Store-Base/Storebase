@@ -3798,7 +3798,9 @@ class BancoRealTest {
         token = dela;
         chamar(HttpMethod.GET, "/orcamentos", null, 403);
 
-        // Marca de impresso: imprimir de novo nao duplica.
+        // Marca de impresso: a tela tem acesso proprio, e imprimir de novo nao duplica.
+        chamar(HttpMethod.GET, "/impressoes?tipo=PEDIDO", null, 403);
+        token = dono;
         for (int vez = 0; vez < 2; vez++) {
             chamar(HttpMethod.POST, "/impressoes", "{\"tipo\":\"PEDIDO\",\"ids\":[7,8]}", 2);
         }

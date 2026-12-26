@@ -593,7 +593,7 @@ A autorização é por tela, e não por cargo (via `@PreAuthorize` em cada contr
 | `/contas-pagar` | CONTAS_PAGAR |
 | `/liberacoes/contas` | só o administrador |
 | `/acessos-temporarios` | só o administrador; `/acessos-temporarios/meus`, qualquer pessoa |
-| `/impressoes` | qualquer pessoa: guarda só o número do que já foi impresso |
+| `/impressoes` | IMPRESSAO_LOTE: guarda só o número do que já foi impresso |
 | `/faturas` | FATURAS; a lista também abre com CONTAS_RECEBER |
 | `/etiquetas/modelos` | ETIQUETAS |
 | `POST /vendas/{id}/nfce` | VENDAS; a consulta e o XML seguem a regra de ver a venda |

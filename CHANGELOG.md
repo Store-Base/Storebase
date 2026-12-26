@@ -13,7 +13,7 @@ Faturamento e aprovações, a parte 4 da v5.1. Antes de atualizar, faça o backu
 - Aprovação de conta a pagar acima de um valor, geral e por pessoa, na Central de liberações.
 - Pagamento em lote com a data em que foi feito no banco. O sistema só registra.
 - Acesso temporário a uma tela, que fecha sozinho, com aviso 5 minutos antes (em Funcionários).
-- Impressão em lote de pedidos, ordens e notas em um PDF, na ordem escolhida, com marca do que já saiu.
+- Impressão em lote de pedidos, ordens e notas em um PDF, na ordem escolhida, com marca do que já saiu. Etiquetas de envio e de produto em abas próprias, em arquivo separado. Acesso próprio por funcionário.
 
 ### Observações
 - A NF-e emitida em lote sai sem frete e como venda com entrega. Venda sem cliente fica de fora.

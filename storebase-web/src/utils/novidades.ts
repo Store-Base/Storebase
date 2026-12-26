@@ -14,7 +14,7 @@ export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = 
       { caminho: '/faturas', texto: 'Feche vários pedidos do cliente em uma cobrança só.' },
       { caminho: '/pagar', texto: 'Conta acima do limite espera aprovação, e o pagamento aceita a data em que foi feito.' },
       { caminho: '/funcionarios', texto: 'Empreste uma tela a alguém por um tempo: ela fecha sozinha.' },
-      { caminho: '/impressao-lote', texto: 'Imprima pedidos, ordens e notas em um PDF só, na ordem que quiser.' },
+      { caminho: '/impressao-lote', texto: 'Imprima pedidos, ordens e notas em um PDF só, na ordem que quiser, e as etiquetas em abas próprias.' },
     ],
   },
   {

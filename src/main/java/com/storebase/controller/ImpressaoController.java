@@ -17,7 +17,7 @@ import java.util.List;
 /** A marca de impresso. So guarda numeros: o documento em si continua protegido pela tela de cada um. */
 @RestController
 @RequestMapping("/impressoes")
-@PreAuthorize(Acesso.TODOS)
+@PreAuthorize(Acesso.IMPRESSAO_LOTE)
 public class ImpressaoController {
 
     public enum Tipo {PEDIDO, ORDEM, NFE, NFCE}
