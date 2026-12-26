@@ -11,6 +11,7 @@ import { PRIORIDADES, SITUACOES_ORDEM } from '../../utils/ordem'
 import { NfseEmitida } from '../notas/NfseEmitida'
 import { NotasDaVenda } from '../notas/NotasDaVenda'
 import { Botao, Campo, Etiqueta, Modal } from '../ui'
+import { CompromissosDaOrdem, ConferenciaDaOrdem, PecasEmFalta, TempoDaOrdem } from './SecoesDaOrdem'
 import { formatarQuantidade } from '../../utils/quantidade'
 
 /** Tudo da ordem em um lugar: o que entrou, o que se fez, a resposta do cliente e as duas notas. */
@@ -78,6 +79,10 @@ export function FichaOrdem({
           Mão de obra {formatarMoeda(ordem.valorServico)} · Peças {formatarMoeda(ordem.totalPecas)} ·{' '}
           <strong>Total {formatarMoeda(ordem.total)}</strong>
         </p>
+        <ConferenciaDaOrdem ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />
+        <PecasEmFalta ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />
+        <TempoDaOrdem ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />
+        <CompromissosDaOrdem ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />
         <Aprovacao ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />
         {ordem.status === 'ENTREGUE' && <Notas ordem={ordem} />}
         <Historico ordem={ordem} />

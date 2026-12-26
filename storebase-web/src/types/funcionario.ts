@@ -19,6 +19,8 @@ export type CodigoTela =
   | 'ORCAMENTOS'
   | 'ORDENS_SERVICO'
   | 'SERVICOS'
+  | 'MODELOS_ORDEM'
+  | 'AGENDA_TECNICO'
   | 'NFSE'
   | 'VENDAS'
   | 'PDV'

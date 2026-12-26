@@ -66,6 +66,8 @@ import { TelaCliente } from '../pages/TelaCliente'
 import { VendasRepetidas } from '../pages/VendasRepetidas'
 import { Pdv } from '../pages/Pdv'
 import { OrdensServico } from '../pages/OrdensServico'
+import { AgendaTecnico } from '../pages/AgendaTecnico'
+import { ModelosOrdem } from '../pages/ModelosOrdem'
 import { PedidosCompra } from '../pages/PedidosCompra'
 import { QuadroGoogle } from '../pages/QuadroGoogle'
 import { ApiStoreBase } from '../pages/ApiStoreBase'
@@ -155,6 +157,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,
   '/ordens-servico': OrdensServico,
+  '/agenda-tecnico': AgendaTecnico,
+  '/modelos-ordem': ModelosOrdem,
   '/vendas': Vendas,
   '/vendas/nova': NovaVenda,
   '/vendas/repetidas': VendasRepetidas,

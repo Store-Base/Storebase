@@ -374,6 +374,26 @@ export const AJUDA: Record<string, AjudaTela> = {
       '"Abrir" mostra a ficha: aprovação do orçamento pelo cliente, histórico e as notas.',
       '"Entregar e receber" cobra o cliente: as peças viram um pedido de venda, que baixa o estoque, e a mão de obra vai para Baixa a receber. Na mesma janela dá para emitir a NF-e das peças e a NFS-e do serviço.',
       'O estoque das peças só sai na entrega.',
+      'Na ordem nova, "Modelo de ordem" preenche peças, serviços e a lista de conferência; tudo continua ajustável.',
+      'Na ficha, o relógio do serviço se inicia, se pausa com motivo e se termina. Cobrar o tempo é opcional.',
+      'Faltando peça, "Pedir o que falta" cria o pedido de compra e deixa a ordem aguardando. Quando a mercadoria chega, a peça fica reservada e a ordem volta.',
+      'A peça reservada não pode ser vendida nem transferida enquanto a ordem não é entregue ou cancelada.',
+    ],
+  },
+  '/agenda-tecnico': {
+    finalidade: 'Ver o que cada técnico tem marcado por dia, na loja e nas visitas.',
+    passos: [
+      '"Agendar" escolhe a ordem, o técnico, o dia e a duração. Passar das horas do dia ou chocar horário gera um aviso, sem bloquear.',
+      'Marque "Visita externa" para informar o endereço e o deslocamento. O endereço abre a rota no Google Maps.',
+      'O deslocamento só entra na mão de obra quando se escolhe cobrar.',
+      'O botão com as horas, ao lado do nome, muda o limite diário daquela pessoa.',
+    ],
+  },
+  '/modelos-ordem': {
+    finalidade: 'Cadastrar os serviços que se repetem, para abrir a ordem já preenchida.',
+    passos: [
+      'Dê um nome e informe peças, serviços e a lista de conferência, um item por linha.',
+      'Mudar um modelo não altera as ordens já abertas.',
     ],
   },
   '/servicos': {
