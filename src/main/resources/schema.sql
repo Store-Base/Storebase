@@ -2647,3 +2647,120 @@ BEGIN
             || ''EXECUTE FUNCTION conferir_fracao(%L)'', t.tabela, t.tabela, t.coluna);
     END LOOP;
 END';
+
+-- M220 feature/modelos-de-ordem: o servico que se repete ja abre com as pecas, a mao de obra e a lista de conferencia.
+-- A ordem guarda a sua copia: mudar o modelo depois nao muda as ordens abertas.
+CREATE TABLE IF NOT EXISTS modelo_ordem (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    equipamento VARCHAR(160),
+    defeito VARCHAR(1000),
+    servico VARCHAR(1000),
+    garantia_dias INT CHECK (garantia_dias BETWEEN 0 AND 3650),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_modelo_ordem_nome ON modelo_ordem (LOWER(nome)) WHERE ativo;
+CREATE TABLE IF NOT EXISTS modelo_ordem_peca (
+    modelo_id INT NOT NULL REFERENCES modelo_ordem(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade NUMERIC(14,3) NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (modelo_id, produto_id)
+);
+DROP TRIGGER IF EXISTS fracao_modelo_ordem_peca ON modelo_ordem_peca;
+CREATE TRIGGER fracao_modelo_ordem_peca BEFORE INSERT OR UPDATE ON modelo_ordem_peca FOR EACH ROW
+    EXECUTE FUNCTION conferir_fracao('quantidade');
+CREATE TABLE IF NOT EXISTS modelo_ordem_servico (
+    id SERIAL PRIMARY KEY,
+    modelo_id INT NOT NULL REFERENCES modelo_ordem(id),
+    servico_id INT REFERENCES servico(id),
+    descricao VARCHAR(200) NOT NULL,
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    preco_unitario DECIMAL(10,2) NOT NULL CHECK (preco_unitario >= 0),
+    codigo VARCHAR(6),
+    aliquota_iss DECIMAL(4,2) CHECK (aliquota_iss BETWEEN 0 AND 5)
+);
+CREATE TABLE IF NOT EXISTS modelo_ordem_conferencia (
+    id SERIAL PRIMARY KEY,
+    modelo_id INT NOT NULL REFERENCES modelo_ordem(id),
+    texto VARCHAR(200) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS conferencia_ordem (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    texto VARCHAR(200) NOT NULL,
+    feito_em TIMESTAMP,
+    feito_por INT REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_conferencia_ordem ON conferencia_ordem (ordem_id);
+
+-- M221 feature/agenda-do-tecnico: quando cada tecnico faz cada ordem, na loja ou na casa do cliente. O endereco da
+-- visita e uma copia do dia em que ela foi marcada.
+CREATE TABLE IF NOT EXISTS configuracao_ordem (
+    id INT PRIMARY KEY CHECK (id = 1),
+    minutos_dia INT NOT NULL DEFAULT 480 CHECK (minutos_dia BETWEEN 30 AND 1440),
+    valor_hora DECIMAL(10,2) CHECK (valor_hora >= 0),
+    valor_km DECIMAL(10,2) CHECK (valor_km >= 0),
+    taxa_visita DECIMAL(10,2) CHECK (taxa_visita >= 0)
+);
+INSERT INTO configuracao_ordem (id) VALUES (1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS limite_tecnico (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id),
+    minutos_dia INT NOT NULL CHECK (minutos_dia BETWEEN 30 AND 1440)
+);
+CREATE TABLE IF NOT EXISTS agendamento_ordem (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    tecnico_id INT NOT NULL REFERENCES usuario(id),
+    data DATE NOT NULL,
+    inicio TIME,
+    minutos INT NOT NULL CHECK (minutos BETWEEN 5 AND 1440),
+    visita BOOLEAN NOT NULL DEFAULT FALSE,
+    endereco VARCHAR(300),
+    km DECIMAL(8,1) CHECK (km >= 0),
+    valor_deslocamento DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (valor_deslocamento >= 0),
+    cobrado BOOLEAN NOT NULL DEFAULT FALSE,
+    observacao VARCHAR(255),
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_agendamento_data ON agendamento_ordem (data);
+CREATE INDEX IF NOT EXISTS ix_agendamento_ordem ON agendamento_ordem (ordem_id);
+
+-- M222 feature/tempo-de-servico: cada periodo trabalhado numa ordem. Sem fim, esta correndo; cada pessoa tem no
+-- maximo um assim.
+CREATE TABLE IF NOT EXISTS apontamento_ordem (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    inicio TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    fim TIMESTAMP,
+    motivo VARCHAR(200),
+    concluiu BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX IF NOT EXISTS ix_apontamento_ordem ON apontamento_ordem (ordem_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_apontamento_aberto ON apontamento_ordem (usuario_id) WHERE fim IS NULL;
+
+-- M223 feature/peca-que-falta: o que a ordem pediu ao fornecedor e a reserva do que ja chegou. A reserva nao muda o
+-- estoque: so impede que outra saida leve o que esta separado. origem deixa a mesma tabela servir ao pedido de venda.
+CREATE TABLE IF NOT EXISTS espera_peca_ordem (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES ordem_servico(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade NUMERIC(14,3) NOT NULL CHECK (quantidade > 0),
+    pedido_compra_id INT NOT NULL REFERENCES pedido_compra(id),
+    situacao VARCHAR(12) NOT NULL DEFAULT 'AGUARDANDO' CHECK (situacao IN ('AGUARDANDO', 'CHEGOU', 'CANCELADA')),
+    status_anterior VARCHAR(20) NOT NULL,
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    chegou_em TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_espera_peca_ordem ON espera_peca_ordem (ordem_id);
+CREATE INDEX IF NOT EXISTS ix_espera_peca_compra ON espera_peca_ordem (pedido_compra_id);
+CREATE TABLE IF NOT EXISTS reserva_estoque (
+    origem VARCHAR(10) NOT NULL CHECK (origem IN ('ORDEM', 'PEDIDO')),
+    origem_id INT NOT NULL,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade NUMERIC(14,3) NOT NULL CHECK (quantidade > 0),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (origem, origem_id, produto_id)
+);
+CREATE INDEX IF NOT EXISTS ix_reserva_produto ON reserva_estoque (produto_id);

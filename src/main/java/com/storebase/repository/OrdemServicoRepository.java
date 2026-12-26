@@ -151,6 +151,10 @@ public class OrdemServicoRepository {
         return ordem.previsao() == null ? null : Date.valueOf(ordem.previsao());
     }
 
+    public void atualizarValorServico(int id, BigDecimal valor) {
+        jdbcTemplate.update("UPDATE ordem_servico SET valor_servico = ? WHERE id = ?", valor, id);
+    }
+
     public void removerPecas(int ordemId) {
         jdbcTemplate.update("DELETE FROM item_ordem_servico WHERE ordem_id = ?", ordemId);
     }

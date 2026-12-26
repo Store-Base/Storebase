@@ -65,7 +65,7 @@ public record OrdemServico(int id, int clienteId, String cliente, String equipam
     public record Entrada(Integer clienteId, String equipamento, String defeito, String servico, String observacoes,
                           Integer tecnicoId, LocalDate previsao, BigDecimal valorServico, List<ItemEntrada> itens,
                           String marcaModelo, String numeroSerie, String acessorios, Prioridade prioridade,
-                          Integer garantiaDias, String laudo, List<ItemServico> servicos) {
+                          Integer garantiaDias, String laudo, List<ItemServico> servicos, Integer modeloId) {
     }
 
     /** O preco nao vem da tela: e o do cadastro no dia em que a peca entrou na ordem. */

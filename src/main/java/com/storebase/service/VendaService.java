@@ -25,6 +25,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,6 +33,9 @@ import java.util.Set;
 
 @Service
 public class VendaService {
+
+    @Autowired
+    private com.storebase.repository.ReservaRepository reservaRepository;
 
     @Autowired
     private VendaRepository vendaRepository;
@@ -166,6 +170,14 @@ public class VendaService {
                         "Estoque insuficiente para o produto: " + produtoDoBanco.getNome()
                                 + ". Disponivel: " + Quantidade.formatar(produtoDoBanco.getQuantidadeEstoque())
                                 + ", solicitado: " + Quantidade.formatar(item.getQuantidade()));
+            }
+            BigDecimal reservado = Optional.ofNullable(reservaRepository.reservado(produtoDoBanco.getId()))
+                    .orElse(BigDecimal.ZERO);
+            BigDecimal livre = produtoDoBanco.getQuantidadeEstoque().subtract(reservado);
+            if (reservado.signum() > 0 && livre.compareTo(item.getQuantidade()) < 0) {
+                throw new IllegalArgumentException(produtoDoBanco.getNome() + " tem "
+                        + Quantidade.formatar(reservado) + " reservado para ordem de serviço. Disponível para vender: "
+                        + Quantidade.formatar(livre.max(BigDecimal.ZERO)) + ".");
             }
         }
 

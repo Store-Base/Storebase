@@ -136,10 +136,13 @@ public class CentralAvisoRepository {
     }
 
     public List<Pendencia> ordens(LocalDate hoje) {
+        String chegou = "EXISTS (SELECT 1 FROM reserva_estoque r WHERE r.origem = 'ORDEM' AND r.origem_id = o.id)";
         return pendencias("SELECT o.id, k.nome || ', ' || o.equipamento AS nome, o.valor_servico AS valor, "
-                + "o.previsao AS data, CASE WHEN o.status = 'PRONTA' THEN 'pronta' ELSE 'atrasada' END AS situacao "
+                + "o.previsao AS data, CASE WHEN o.status = 'PRONTA' THEN 'pronta' WHEN " + chegou
+                + " THEN 'chegou' ELSE 'atrasada' END AS situacao "
                 + "FROM ordem_servico o JOIN cliente k ON k.id = o.cliente_id WHERE o.status = 'PRONTA' OR "
-                + "(o.status IN ('ABERTA', 'EM_ANDAMENTO', 'AGUARDANDO') AND o.previsao < ?) ORDER BY o.id LIMIT "
+                + "(o.status IN ('ABERTA', 'EM_ANDAMENTO', 'AGUARDANDO') AND (o.previsao < ? OR " + chegou
+                + ")) ORDER BY o.id LIMIT "
                 + LIMITE, hoje);
     }
 
