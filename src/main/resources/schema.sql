@@ -2571,3 +2571,15 @@ CREATE TABLE IF NOT EXISTS item_retirada (
     quantidade INT NOT NULL CHECK (quantidade > 0),
     PRIMARY KEY (retirada_id, produto_id)
 );
+
+-- M172 feature/motivos-de-devolucao: por que o cliente devolveu, escolhido de uma lista que a empresa edita. As
+-- devolucoes antigas ficam sem motivo da lista ("nao informado").
+CREATE TABLE IF NOT EXISTS motivo_devolucao (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_motivo_devolucao ON motivo_devolucao (LOWER(nome));
+INSERT INTO motivo_devolucao (nome) SELECT v.nome FROM (VALUES ('Defeito'), ('Arrependimento'), ('Produto errado'),
+    ('Tamanho ou modelo'), ('Avariado no transporte')) v(nome) WHERE NOT EXISTS (SELECT 1 FROM motivo_devolucao);
+ALTER TABLE devolucao ADD COLUMN IF NOT EXISTS motivo_id INT REFERENCES motivo_devolucao(id);

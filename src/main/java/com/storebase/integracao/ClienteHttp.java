@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -14,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.zip.GZIPInputStream;
 
 /** Chamadas aos servicos de fora, em JSON, esperando o que eles pedirem quando ha chamadas demais. */
 @Component
@@ -58,9 +60,9 @@ public class ClienteHttp {
                     formulario ? (String) corpo : json.writeValueAsString(corpo)));
         }
         for (int tentativa = 1; ; tentativa++) {
-            HttpResponse<String> resposta;
+            HttpResponse<byte[]> resposta;
             try {
-                resposta = cliente.send(pedido.build(), HttpResponse.BodyHandlers.ofString());
+                resposta = cliente.send(pedido.build(), HttpResponse.BodyHandlers.ofByteArray());
             } catch (IOException e) {
                 throw new Falha(0, "", "Sem resposta do " + servico + ". Confira a internet do computador.");
             } catch (InterruptedException e) {
@@ -73,7 +75,7 @@ public class ClienteHttp {
                 esperar(resposta.headers().firstValue("Retry-After").orElse(String.valueOf(tentativa)));
                 continue;
             }
-            JsonNode dados = ler(resposta.body());
+            JsonNode dados = ler(descompactar(resposta.body()));
             if (status >= 200 && status < 300) {
                 return dados;
             }
@@ -92,6 +94,21 @@ public class ClienteHttp {
             throw new Falha(status, codigo == null ? "" : codigo,
                     "O " + servico + " recusou (" + status + "): " + (mensagem == null ? "sem detalhes" : mensagem));
         }
+    }
+
+    /** Ha servico publico que comprime a resposta mesmo sem o pedido dizer que aceita. */
+    static String descompactar(byte[] corpo) {
+        if (corpo == null) {
+            return "";
+        }
+        if (corpo.length > 2 && corpo[0] == (byte) 0x1f && corpo[1] == (byte) 0x8b) {
+            try (GZIPInputStream entrada = new GZIPInputStream(new ByteArrayInputStream(corpo))) {
+                return new String(entrada.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                return "";
+            }
+        }
+        return new String(corpo, StandardCharsets.UTF_8);
     }
 
     private JsonNode ler(String corpo) {

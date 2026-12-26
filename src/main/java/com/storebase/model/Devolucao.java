@@ -47,12 +47,12 @@ public record Devolucao(int id, int vendaId, LocalDateTime data, String cliente,
      * @param formaDevolucao como o dinheiro voltou, para o caixa; nula, a mesma forma da venda
      */
     public record Pedido(int vendaId, Integer clienteId, boolean gerarCredito, String motivo,
-                         String formaDevolucao, List<ItemPedido> itens, Integer planoContaId) {
+                         String formaDevolucao, List<ItemPedido> itens, Integer planoContaId, Integer motivoId) {
 
         /** Com o tipo automatico. */
         public Pedido(int vendaId, Integer clienteId, boolean gerarCredito, String motivo, String formaDevolucao,
                       List<ItemPedido> itens) {
-            this(vendaId, clienteId, gerarCredito, motivo, formaDevolucao, itens, null);
+            this(vendaId, clienteId, gerarCredito, motivo, formaDevolucao, itens, null, null);
         }
     }
 

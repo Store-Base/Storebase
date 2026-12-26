@@ -13,10 +13,16 @@ public final class Integracoes {
      * @param mapas    links para o endereco e a rota no Google Maps
      * @param contatos salvar contatos em vCard
      * @param feriados baixar os feriados nacionais (BrasilAPI) e mostrar na Agenda
+     * @param isbn         preencher o cadastro de um livro pelo ISBN (BrasilAPI)
+     * @param ddd          avisar quando o DDD nao e do estado do endereco (BrasilAPI)
+     * @param mapaBrasil   desenhar o mapa dos estados (IBGE)
+     * @param expectativas o que o mercado espera da economia (Banco Central)
+     * @param indices      IPCA, INPC e IGP-M para reajuste (Banco Central)
      */
-    public record Chaves(boolean cep, boolean cnpj, boolean mapas, boolean contatos, boolean feriados) {
+    public record Chaves(boolean cep, boolean cnpj, boolean mapas, boolean contatos, boolean feriados, boolean isbn,
+                         boolean ddd, boolean mapaBrasil, boolean expectativas, boolean indices) {
 
-        public static final Chaves PADRAO = new Chaves(true, true, true, true, true);
+        public static final Chaves PADRAO = new Chaves(true, true, true, true, true, true, true, true, true, true);
     }
 
     /** Dados do CNPJ, ja no formato dos cadastros. Campo que a base nao tem vem vazio. */

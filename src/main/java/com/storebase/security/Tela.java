@@ -108,6 +108,11 @@ public enum Tela {
     AVISOS(null),
     AUTOMACOES(null),
     CONTAS_CONSUMO(null),
+    PAINEL_TV(null),
+    MAPA_CLIENTES(null),
+    MOTIVOS_DEVOLUCAO(null),
+    LUCRO_CLIENTE(null),
+    EXPECTATIVAS(null),
     MARCOS(null),
     DATAS_COMERCIAIS(null),
     LIXEIRA(null);

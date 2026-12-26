@@ -44,6 +44,15 @@ public final class Acesso {
     public static final String RETIRADAS = "hasAuthority('TELA_RETIRADAS')";
     public static final String ETIQUETAS_ENVIO = "hasAuthority('TELA_ETIQUETAS_ENVIO')";
     public static final String INDICACOES = "hasAuthority('TELA_INDICACOES')";
+    public static final String PAINEL_TV = "hasAuthority('TELA_PAINEL_TV')";
+    public static final String MAPA_CLIENTES = "hasAuthority('TELA_MAPA_CLIENTES')";
+    public static final String MOTIVOS_DEVOLUCAO = "hasAuthority('TELA_MOTIVOS_DEVOLUCAO')";
+    public static final String ESCOLHER_MOTIVO_DEVOLUCAO = MOTIVOS_DEVOLUCAO + " or hasAuthority('TELA_DEVOLUCOES')";
+    public static final String LUCRO_CLIENTE = "hasAuthority('TELA_LUCRO_CLIENTE')";
+    public static final String EXPECTATIVAS = "hasAuthority('TELA_EXPECTATIVAS')";
+    public static final String LER_INDICES = EXPECTATIVAS + " or hasAuthority('TELA_DESPESAS_FIXAS')";
+    public static final String CONSULTAR_ISBN = "hasAuthority('TELA_PRODUTOS')";
+    public static final String CONSULTAR_DDD = "hasAnyAuthority('TELA_CLIENTES','TELA_FORNECEDORES')";
     public static final String LEVE_JUNTO = "hasAuthority('TELA_LEVE_JUNTO')";
     public static final String ATALHOS = "hasAuthority('TELA_ATALHOS')";
     public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";

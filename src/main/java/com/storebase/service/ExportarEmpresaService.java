@@ -34,7 +34,7 @@ public class ExportarEmpresaService {
             "autorizacao", "configuracao_autorizacao", "ncm", "feriado_nacional", "banco", "preferencia_usuario",
             "recente",
             "resumo_dia", "aviso", "aviso_leitura", "automacao_execucao", "configuracao_pasta_contador",
-            "relatorio_agendado", "data_comercial_preparo");
+            "relatorio_agendado", "data_comercial_preparo", "dado_publico");
 
     static {
         String[] tabelas = {
@@ -45,7 +45,7 @@ public class ExportarEmpresaService {
                 "item_pedido_componente", "pagamento_venda", "venda_espera", "envio", "orcamento", "item_orcamento",
                 "orcamento_versao", "item_orcamento_versao", "configuracao_recursos_venda", "venda_repetida",
                 "item_venda_repetida", "indicacao", "leve_junto", "retirada_pedido", "retirada", "item_retirada",
-                "motivo_perda", "devolucao", "item_devolucao", "ordem_servico", "item_ordem_servico",
+                "motivo_perda", "motivo_devolucao", "devolucao", "item_devolucao", "ordem_servico", "item_ordem_servico",
                 "servico", "servico_ordem", "historico_ordem", "nfse", "nota_manual", "item_nota_manual",
                 "pedido_compra", "item_pedido_compra", "entrada_nota", "item_entrada_nota", "devolucao_fornecedor",
                 "item_devolucao_fornecedor", "credito_fornecedor", "movimentacao_estoque", "inventario",
