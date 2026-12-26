@@ -7,7 +7,7 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
-    versao: '5.0.1',
+    versao: '5.0.2',
     data: '2026-12-26',
     itens: [
       { caminho: '/notas/nfe', texto: 'NF-e e NFC-e em Vendas: importe o pedido de venda ou preencha à mão. Simuladas.' },

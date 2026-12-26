@@ -2,7 +2,7 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
-## [v5.0.1] - 2026-12-26
+## [v5.0.2] - 2026-12-26
 
 Notas fiscais em Vendas e ordem de serviço. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
 (M140 a M143). Toda nota é simulada, sem valor fiscal.
