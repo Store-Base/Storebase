@@ -2971,3 +2971,29 @@ CREATE TABLE IF NOT EXISTS impressao (
     usuario_id INT NOT NULL REFERENCES usuario(id),
     PRIMARY KEY (tipo, referencia_id)
 );
+
+-- M245 feature/cadastro-compartilhado: o mesmo numero nas copias de um produto, cliente ou endereco em todas as
+-- empresas. Nulo enquanto o cadastro e por empresa. As funcoes ficam no global.sql.
+ALTER TABLE produto ADD COLUMN IF NOT EXISTS cadastro_id BIGINT;
+ALTER TABLE cliente ADD COLUMN IF NOT EXISTS cadastro_id BIGINT;
+ALTER TABLE cliente_endereco ADD COLUMN IF NOT EXISTS cadastro_id BIGINT;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_produto_cadastro ON produto (cadastro_id) WHERE cadastro_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_cliente_cadastro ON cliente (cadastro_id) WHERE cadastro_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_cliente_endereco_cadastro ON cliente_endereco (cadastro_id)
+    WHERE cadastro_id IS NOT NULL;
+DROP TRIGGER IF EXISTS numerar_cadastro ON produto;
+CREATE TRIGGER numerar_cadastro BEFORE INSERT ON produto FOR EACH ROW EXECUTE FUNCTION numerar_cadastro();
+DROP TRIGGER IF EXISTS numerar_cadastro ON cliente;
+CREATE TRIGGER numerar_cadastro BEFORE INSERT ON cliente FOR EACH ROW EXECUTE FUNCTION numerar_cadastro();
+DROP TRIGGER IF EXISTS numerar_cadastro ON cliente_endereco;
+CREATE TRIGGER numerar_cadastro BEFORE INSERT ON cliente_endereco FOR EACH ROW EXECUTE FUNCTION numerar_cadastro();
+DROP TRIGGER IF EXISTS replicar_cadastro ON produto;
+CREATE TRIGGER replicar_cadastro AFTER INSERT OR UPDATE ON produto FOR EACH ROW EXECUTE FUNCTION replicar_cadastro();
+DROP TRIGGER IF EXISTS replicar_cadastro ON cliente;
+CREATE TRIGGER replicar_cadastro AFTER INSERT OR UPDATE ON cliente FOR EACH ROW EXECUTE FUNCTION replicar_cadastro();
+DROP TRIGGER IF EXISTS replicar_cadastro ON cliente_endereco;
+CREATE TRIGGER replicar_cadastro AFTER INSERT OR UPDATE ON cliente_endereco FOR EACH ROW
+    EXECUTE FUNCTION replicar_cadastro();
+DROP TRIGGER IF EXISTS replicar_cadastro ON produto_foto;
+CREATE TRIGGER replicar_cadastro AFTER INSERT OR UPDATE OR DELETE ON produto_foto FOR EACH ROW
+    EXECUTE FUNCTION replicar_cadastro();

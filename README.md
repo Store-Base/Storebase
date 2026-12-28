@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.1.7.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.2.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -271,6 +271,11 @@ Cada empresa (menu **Empresas**) tem os próprios produtos, clientes, estoque, c
 configurações. Os funcionários são os mesmos, e em **Funcionários** se marca em quais cada um entra. A empresa em
 que se está trabalhando fica no alto da tela e vale por aba do navegador. Não há lojas dentro da empresa: cada
 unidade é uma empresa.
+
+Produtos e clientes também podem ser um cadastro só: em **Configurações**, aba Geral, o administrador desmarca
+"Produto por empresa" ou "Cliente por empresa", confere os repetidos e junta. Nome, código, foto e dados fiscais do
+produto (e o cadastro e os endereços do cliente) passam a valer em todas; estoque, custo, preço, localização, crédito e
+histórico continuam de cada uma. Marcar de novo não apaga nada.
 
 **Transferência de estoque entre empresas** é opcional: liga-se em Configurações e aparece em **Estoque,
 Transferência**, para quem entra nas duas. O produto é ligado pelo código de barras; sem ele, escolhe-se o

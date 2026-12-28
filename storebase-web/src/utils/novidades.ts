@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.2.0',
+    data: '2026-12-28',
+    itens: [
+      { caminho: '/configuracoes', texto: 'Produto e cliente podem ser um cadastro só para todas as empresas, com conferência dos repetidos antes de juntar.' },
+    ],
+  },
+  {
     versao: '5.1.6',
     data: '2026-12-27',
     itens: [

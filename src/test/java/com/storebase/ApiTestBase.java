@@ -100,6 +100,7 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @MockitoBean protected com.storebase.repository.CadastroCompartilhadoRepository cadastroCompartilhadoRepository;
     @MockitoBean protected com.storebase.repository.DadoPublicoRepository dadoPublicoRepository;
     @MockitoBean protected com.storebase.repository.PaineisRepository paineisRepository;
     @MockitoBean protected com.storebase.repository.ImpostoRepository impostoRepository;
@@ -363,6 +364,8 @@ public abstract class ApiTestBase {
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach
     void formasDePagamentoPadrao() {
+        // O padrao do sistema: cada empresa com os seus cadastros.
+        when(cadastroCompartilhadoRepository.porEmpresa(org.mockito.ArgumentMatchers.any())).thenReturn(true);
         // Sem banco, o cliente segue com o endereco principal.
         when(clienteEnderecoRepository.aplicar(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(chamada -> chamada.getArgument(0));

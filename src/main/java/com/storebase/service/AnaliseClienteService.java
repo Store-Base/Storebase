@@ -1,5 +1,7 @@
 package com.storebase.service;
 
+import com.storebase.model.CadastroCompartilhado.Tipo;
+import com.storebase.repository.CadastroCompartilhadoRepository;
 import com.storebase.model.AnaliseClientes;
 import com.storebase.model.AnaliseClientes.Par;
 import com.storebase.model.AnaliseClientes.Parte;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -35,6 +38,12 @@ public class AnaliseClienteService {
     private static final int MAXIMO_DE_PARES = 200;
     /** Um grupo maior que isto com o mesmo telefone ou e-mail e um dado de preenchimento, e nao uma repeticao. */
     private static final int MAXIMO_NO_GRUPO = 6;
+
+    @Autowired
+    private CadastroCompartilhadoRepository cadastroRepository;
+
+    @Autowired
+    private CadastroCompartilhadoService cadastroService;
 
     @Autowired
     private JuncaoClienteRepository repository;
@@ -87,16 +96,24 @@ public class AnaliseClienteService {
 
         AuditoriaService.Foto fotoMantido = auditoria.fotografar(Entidade.CLIENTE, manter);
         AuditoriaService.Foto fotoRemovido = auditoria.fotografar(Entidade.CLIENTE, remover);
-        repository.copiar(manter, remover, partes);
-        if (partes.contains(Parte.DOCUMENTO)) {
-            repository.trocarDocumentos(manter, remover, mantido.getCpf(), removido.getCpf());
+        Map<String, Integer> movidos = new LinkedHashMap<>();
+        Optional<Long> numeroMantido = cadastroRepository.porEmpresa(Tipo.CLIENTE)
+                ? Optional.empty() : cadastroRepository.numeroDe(Tipo.CLIENTE, manter);
+        Optional<Long> numeroRemovido = numeroMantido.isEmpty()
+                ? Optional.empty() : cadastroRepository.numeroDe(Tipo.CLIENTE, remover);
+        if (numeroMantido.isPresent() && numeroRemovido.isPresent()) {
+            // O cliente e um so em todas as empresas: cada uma junta o historico que e dela.
+            cadastroService.emCadaEmpresa(() -> {
+                Optional<Integer> aqui = cadastroRepository.idDe(Tipo.CLIENTE, numeroMantido.get());
+                Optional<Integer> outro = cadastroRepository.idDe(Tipo.CLIENTE, numeroRemovido.get());
+                if (aqui.isPresent() && outro.isPresent()) {
+                    passarTudo(clienteService.buscarPorId(aqui.get()), clienteService.buscarPorId(outro.get()), partes)
+                            .forEach((nome, quantidade) -> movidos.merge(nome, quantidade, Integer::sum));
+                }
+            });
+        } else {
+            movidos.putAll(passarTudo(mantido, removido, partes));
         }
-        repository.juntarObservacoes(manter, remover);
-        repository.juntarRelacionamento(manter, remover);
-        repository.juntarIndicacoes(manter, remover);
-        repository.passarCredito(manter, remover);
-        Map<String, Integer> movidos = repository.mover(manter, remover);
-        clienteRepository.deletar(remover);
 
         List<Alteracao> detalhes = new ArrayList<>();
         detalhes.add(new Alteracao("cliente_juntado", null, removido.getNome() + " (código " + remover + ")"));
@@ -107,6 +124,23 @@ public class AnaliseClienteService {
         auditoria.registrarJuncao(Entidade.CLIENTE, manter, detalhes);
         auditoria.registrar(fotoMantido);
         auditoria.registrar(fotoRemovido);
+    }
+
+    /** Na empresa em uso: o que e do removido passa para o mantido, e o cadastro dele vai para a Lixeira. */
+    private Map<String, Integer> passarTudo(Cliente mantido, Cliente removido, List<Parte> partes) {
+        int manter = mantido.getId();
+        int remover = removido.getId();
+        repository.copiar(manter, remover, partes);
+        if (partes.contains(Parte.DOCUMENTO)) {
+            repository.trocarDocumentos(manter, remover, mantido.getCpf(), removido.getCpf());
+        }
+        repository.juntarObservacoes(manter, remover);
+        repository.juntarRelacionamento(manter, remover);
+        repository.juntarIndicacoes(manter, remover);
+        repository.passarCredito(manter, remover);
+        Map<String, Integer> movidos = repository.mover(manter, remover);
+        clienteRepository.deletar(remover);
+        return movidos;
     }
 
     private static void conferirDois(int um, int outro) {

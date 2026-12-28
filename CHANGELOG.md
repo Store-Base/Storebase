@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.2.0] - 2026-12-28
+
+Primeira parte da v5.2. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M240 a M245).
+
+- Configurações, aba Geral: "Produto por empresa" e "Cliente por empresa", só para o administrador. Vêm marcadas,
+  como sempre foi.
+- Desmarcada, o cadastro é um só. Produto: nome, código, foto e dados fiscais valem em todas as empresas; estoque,
+  custo, preço e localização continuam de cada uma. Cliente: cadastro e endereços iguais; crédito, limite, grupo,
+  observações e histórico de cada uma.
+- Antes de juntar, a conferência mostra o mesmo código (ou CPF/CNPJ) com dados diferentes, para escolher de qual
+  empresa valem. Produtos diferentes com o mesmo código podem ser mantidos separados.
+- Marcar de novo não apaga nada: cada empresa fica com a cópia que tem.
+- Ficam por empresa: kits, categoria e o limite de desconto dela, ficha técnica, conversões de unidade, promoção e
+  estoque mínimo.
+
 ## [v5.1.7] - 2026-12-28
 
 Ordem de serviço, parte da v5.1. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M220 a M223,
