@@ -55,6 +55,9 @@ public class NfceService {
     private final SecureRandom sorteio = new SecureRandom();
 
     @Autowired
+    private com.storebase.repository.ClienteEnderecoRepository enderecoRepository;
+
+    @Autowired
     private NfceRepository nfceRepository;
     @Autowired
     private NfeRepository nfeRepository;
@@ -139,7 +142,8 @@ public class NfceService {
         }
 
         Cliente cliente = venda.getCliente() == null ? null
-                : clienteRepository.buscarPorId(venda.getCliente().getId()).orElse(null);
+                : enderecoRepository.aplicar(clienteRepository.buscarPorId(venda.getCliente().getId()).orElse(null),
+                        venda.getEnderecoId());
         Map<Integer, SimulacaoTributos.Item> tributos = tributosService.buscar(vendaId).itens().stream()
                 .collect(Collectors.toMap(SimulacaoTributos.Item::produtoId, Function.identity(), (a, b) -> a));
         return completar(montar(config, venda, vendaId, cliente, tributos, funcionarioId));
@@ -194,6 +198,9 @@ public class NfceService {
         if (!venda.getPagamentos().isEmpty()) {
             venda.getPagamentos().forEach(parte ->
                     pagamentos.add(pagamento(parte.formaPagamento(), parte.valor())));
+        } else if (venda.getSinal() != null) {
+            pagamentos.add(pagamento(venda.getSinal().formaPagamento(), venda.getSinal().valor()));
+            pagamentos.add(pagamento(venda.getFormaPagamento(), resto.subtract(venda.getSinal().valor())));
         } else if (resto.signum() > 0 || pagamentos.isEmpty()) {
             pagamentos.add(pagamento(venda.getFormaPagamento(), resto));
         }
@@ -201,7 +208,8 @@ public class NfceService {
     }
 
     private DadosNfce.Pagamento pagamento(String codigoForma, BigDecimal valor) {
-        Optional<FormaPagamento> forma = formaPagamentoRepository.buscar(codigoForma);
+        Optional<FormaPagamento> forma = FormaPagamento.SINAL.codigo().equals(codigoForma)
+                ? Optional.of(FormaPagamento.SINAL) : formaPagamentoRepository.buscar(codigoForma);
         boolean aPrazo = forma.map(FormaPagamento::aPrazo).orElse(false);
         String codigo = aPrazo ? "05" : CODIGOS_PAGAMENTO.getOrDefault(codigoForma, "99");
         return new DadosNfce.Pagamento(codigo, forma.map(FormaPagamento::nome).orElse(codigoForma), valor, aPrazo);

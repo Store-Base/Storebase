@@ -74,7 +74,8 @@ public class TributosVendaService {
                 venda.getDesconto(),
                 venda.getItens().stream().map(item -> new SimulacaoEntrada.Item(item.getProduto().getId(),
                         item.getQuantidade(), item.getPrecoUnitario(),
-                        item.getDescontoUnitario(), item.getCfop(), item.getCst())).toList());
+                        item.getDescontoUnitario(), item.getCfop(), item.getCst())).toList(),
+                venda.getEnderecoId());
     }
 
     public void gravar(int vendaId, List<SimulacaoTributos.Item> itens) {

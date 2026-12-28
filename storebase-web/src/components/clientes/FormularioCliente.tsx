@@ -1,4 +1,5 @@
 import { type ComponentProps, type FormEvent, useId, useRef, useState } from 'react'
+import { EnderecosCliente } from './EnderecosCliente'
 import { toast } from 'sonner'
 import { useBuscaCep } from '../../hooks/useBuscaCep'
 import { useConsulta } from '../../hooks/useConsulta'
@@ -433,6 +434,7 @@ export function FormularioCliente({ cliente, aoFechar, aoSalvar }: FormularioCli
           ]}
         />
       </form>
+      {cliente && <EnderecosCliente clienteId={cliente.id} />}
     </Modal>
   )
 }

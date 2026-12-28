@@ -364,6 +364,12 @@ export const TELAS: Tela[] = [
     grupo: FINANCEIRO,
   },
   {
+    caminho: '/adiantamentos',
+    titulo: 'Adiantamentos',
+    codigo: 'ADIANTAMENTOS',
+    grupo: FINANCEIRO,
+  },
+  {
     caminho: '/calendario-financeiro',
     titulo: 'Calendário financeiro',
     codigo: 'CALENDARIO_FINANCEIRO',

@@ -108,6 +108,11 @@ public class CaixaService {
 
     /** O que foi pago com credito do cliente nao passa pelo caixa. Roda na transacao da venda. */
     public void registrarVenda(Venda venda) {
+        if (venda.getSinal() != null) {
+            lancar(Tipo.VENDA, venda.getSinal().formaPagamento(), venda.getSinal().valor(), venda.getId(), null,
+                    venda.getFuncionario().getId(), "Sinal");
+            return; // O restante entra na baixa da conta.
+        }
         if (formaPagamentoService.buscarAPrazo(venda.getFormaPagamento()).isPresent()) {
             return; // O dinheiro da venda a prazo entra na baixa da conta.
         }

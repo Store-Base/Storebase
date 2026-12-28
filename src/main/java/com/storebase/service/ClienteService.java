@@ -1,5 +1,8 @@
 package com.storebase.service;
 
+import com.storebase.model.Endereco;
+import com.storebase.repository.ClienteEnderecoRepository;
+import com.storebase.util.TextoUtil;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +31,9 @@ import com.storebase.util.DocumentoUtil;
 
 @Service
 public class ClienteService {
+
+    @Autowired
+    private ClienteEnderecoRepository enderecoRepository;
 
     private static final int TAMANHO_ENDERECO = 255;
 
@@ -280,6 +286,61 @@ public class ClienteService {
             throw new IllegalArgumentException(campo + " do cliente inválido. Escolha uma opção da lista.");
         }
         return valor;
+    }
+
+    public List<Endereco> listarEnderecos(int clienteId) {
+        buscarPorId(clienteId);
+        return enderecoRepository.listar(clienteId);
+    }
+
+    /** @param id nulo cria */
+    @Transactional
+    public Endereco salvarEndereco(int clienteId, Integer id, Endereco dados) {
+        buscarPorId(clienteId);
+        if (id != null) {
+            endereco(clienteId, id);
+        }
+        Endereco limpo = conferir(dados);
+        int gravado = id == null ? enderecoRepository.inserir(clienteId, limpo) : id;
+        if (id != null) {
+            enderecoRepository.atualizar(id, limpo);
+        }
+        return endereco(clienteId, gravado);
+    }
+
+    @Transactional
+    public void excluirEndereco(int clienteId, int id) {
+        endereco(clienteId, id);
+        enderecoRepository.excluir(id);
+    }
+
+    private Endereco endereco(int clienteId, int id) {
+        return enderecoRepository.buscar(clienteId, id)
+                .orElseThrow(() -> new IllegalArgumentException("Endereço não encontrado para este cliente."));
+    }
+
+    /** As mesmas regras do endereco principal. */
+    private Endereco conferir(Endereco e) {
+        String nome = TextoUtil.limitar(e.nome(), 60);
+        if (nome == null) {
+            throw new IllegalArgumentException("Dê um nome ao endereço, como Casa ou Obra.");
+        }
+        Cliente campos = new Cliente();
+        campos.setCep(e.cep());
+        campos.setLogradouro(e.logradouro());
+        campos.setNumero(e.numero());
+        campos.setComplemento(e.complemento());
+        campos.setBairro(e.bairro());
+        campos.setCidade(e.cidade());
+        campos.setUf(e.uf());
+        campos.setCodigoIbge(e.codigoIbge());
+        prepararEndereco(campos, new Cliente());
+        if (campos.getLogradouro() == null) {
+            throw new IllegalArgumentException("Informe o logradouro.");
+        }
+        return new Endereco(null, nome, campos.getCep(), campos.getLogradouro(), campos.getNumero(),
+                campos.getComplemento(), campos.getBairro(), campos.getCidade(), campos.getUf(),
+                campos.getCodigoIbge());
     }
 
     private void prepararEndereco(Cliente cliente, Cliente existente) {

@@ -48,6 +48,9 @@ public class SimulacaoTributosService {
     static final LocalDate INICIO_COBRANCA = LocalDate.of(2027, 3, 1);
 
     @Autowired
+    private com.storebase.repository.ClienteEnderecoRepository enderecoRepository;
+
+    @Autowired
     private AuditoriaService auditoria;
 
     @Autowired
@@ -205,9 +208,9 @@ public class SimulacaoTributosService {
 
         Optional<Cliente> cliente = Optional.empty();
         if (entrada.clienteId() != null) {
-            cliente = Optional.of(clienteRepository.buscarPorId(entrada.clienteId())
+            cliente = Optional.of(enderecoRepository.aplicar(clienteRepository.buscarPorId(entrada.clienteId())
                     .orElseThrow(() -> new IllegalArgumentException(
-                            "Cliente não encontrado com id: " + entrada.clienteId())));
+                            "Cliente não encontrado com id: " + entrada.clienteId())), entrada.enderecoId()));
             if (Boolean.TRUE.equals(cliente.get().getOrgaoPublico())) {
                 avisos.add("O cliente é órgão público, e a simulação não aplica o redutor das compras públicas.");
             }

@@ -11,7 +11,12 @@ import java.util.List;
  * @param entrega   verdadeiro usa o municipio do cliente como destino; falso, o da loja (D18)
  * @param desconto  em reais, sobre a venda inteira. Ja inclui o desconto dado em cada item
  */
-public record SimulacaoEntrada(Integer clienteId, boolean entrega, BigDecimal desconto, List<Item> itens) {
+public record SimulacaoEntrada(Integer clienteId, boolean entrega, BigDecimal desconto, List<Item> itens,
+                              Integer enderecoId) {
+
+    public SimulacaoEntrada(Integer clienteId, boolean entrega, BigDecimal desconto, List<Item> itens) {
+        this(clienteId, entrega, desconto, itens, null);
+    }
 
     /**
      * @param precoUnitario    nulo usa o preco cadastrado

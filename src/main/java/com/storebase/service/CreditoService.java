@@ -62,6 +62,17 @@ public class CreditoService {
         auditoria.registrar(antes);
     }
 
+    /** Dinheiro que o cliente pagou adiantado. O limite de credito nao vale: o dinheiro e dele. */
+    public void adiantar(int clienteId, BigDecimal valor, int funcionarioId) {
+        somar(clienteId, valor, false);
+        creditoRepository.registrar(clienteId, Tipo.ADIANTAMENTO, valor, null, null, funcionarioId, null);
+    }
+
+    public void devolverSaldo(int clienteId, BigDecimal valor, int funcionarioId) {
+        baixar(clienteId, valor);
+        creditoRepository.registrar(clienteId, Tipo.SALDO_DEVOLVIDO, valor.negate(), null, null, funcionarioId, null);
+    }
+
     /** Paga uma venda. Roda na transacao dela. */
     public void usar(int clienteId, BigDecimal valor, int vendaId, int funcionarioId) {
         baixar(clienteId, valor);
