@@ -2800,3 +2800,26 @@ ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_inss DECIMAL(12,2) NOT NULL DEFAUL
 ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_iss DECIMAL(12,2) NOT NULL DEFAULT 0;
 -- A parte retida quita a conta sem passar pelo caixa nem pelo banco; o cancelamento da nota desfaz.
 ALTER TABLE baixa ADD COLUMN IF NOT EXISTS nfse_id INT REFERENCES nfse(id);
+
+-- M230 feature/conta-com-aprovacao: conta a pagar acima do limite de quem lanca so se paga depois de aprovada na
+-- Central de liberacoes. Sem a linha da regra, ou sem limite, nada muda.
+ALTER TABLE conta_pagar ADD COLUMN IF NOT EXISTS aprovacao VARCHAR(10)
+    CHECK (aprovacao IN ('PENDENTE', 'APROVADA', 'NEGADA'));
+CREATE TABLE IF NOT EXISTS regra_aprovacao_conta (
+    id INT PRIMARY KEY CHECK (id = 1),
+    limite DECIMAL(12,2) CHECK (limite >= 0),
+    propria_proibida BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE IF NOT EXISTS limite_aprovacao_conta (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id),
+    limite DECIMAL(12,2) NOT NULL CHECK (limite >= 0)
+);
+
+-- M231 feature/impressao-em-lote: o que ja foi impresso, para nao repetir sem querer.
+CREATE TABLE IF NOT EXISTS impressao (
+    tipo VARCHAR(20) NOT NULL,
+    referencia_id INT NOT NULL,
+    impresso_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    PRIMARY KEY (tipo, referencia_id)
+);

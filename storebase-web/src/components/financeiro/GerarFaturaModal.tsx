@@ -2,12 +2,12 @@ import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { gerarFatura, listarContasReceber } from '../../services/financeiro'
-import { descreverConta, erroVencimento, somarSaldos } from '../../utils/financeiro'
-import { formatarData, formatarMoeda } from '../../utils/formatadores'
+import { descreverConta, erroVencimento, porPedido, somarSaldos } from '../../utils/financeiro'
+import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { Botao, Campo, Modal } from '../ui'
 
-/** Uma fatura com as contas escolhidas de um cliente. */
+/** Fecha os pedidos e débitos escolhidos de um cliente em uma cobrança só. O pedido entra inteiro ou fica fora. */
 export function GerarFaturaModal({
   aoFechar,
   aoGerar,
@@ -28,6 +28,8 @@ export function GerarFaturaModal({
     (conta) => conta.clienteId === cliente?.id && conta.saldo > 0 && !conta.faturaId,
   )
   const escolhidas = abertas.filter(({ id }) => !fora.includes(id))
+  const grupos = porPedido(abertas)
+  const pedidos = porPedido(escolhidas).filter(({ vendaId }) => vendaId !== null).length
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -51,7 +53,7 @@ export function GerarFaturaModal({
   return (
     <Modal
       aberto
-      titulo="Nova fatura"
+      titulo="Nova fatura: fechar pedidos"
       aoFechar={aoFechar}
       rodape={
         <>
@@ -77,34 +79,44 @@ export function GerarFaturaModal({
         {cliente &&
           (abertas.length === 0 ? (
             <p className="text-sm text-texto-suave">
-              Este cliente não tem conta em aberto fora de fatura.
+              Este cliente não tem pedido nem conta em aberto fora de fatura.
             </p>
           ) : (
             <fieldset>
-              <legend className="mb-1 text-sm font-medium">Contas que entram</legend>
+              <legend className="mb-1 text-sm font-medium">
+                O que entra: {pedidos} pedido(s) e {escolhidas.length} conta(s)
+              </legend>
               <ul className="max-h-56 overflow-y-auto rounded-md border border-borda text-sm">
-                {abertas.map((conta) => (
-                  <li key={conta.id} className="border-b border-borda last:border-0">
-                    <label className="flex cursor-pointer items-center gap-2 px-3 py-2">
-                      <input
-                        type="checkbox"
-                        className="size-4 shrink-0 accent-primaria"
-                        checked={!fora.includes(conta.id)}
-                        onChange={(evento) =>
-                          setFora(
-                            evento.target.checked
-                              ? fora.filter((id) => id !== conta.id)
-                              : [...fora, conta.id],
-                          )
-                        }
-                      />
-                      <span className="flex-1">
-                        {descreverConta(conta)}, vence em {formatarData(conta.vencimento)}
-                      </span>
-                      <span className="tabular-nums">{formatarMoeda(conta.saldo)}</span>
-                    </label>
-                  </li>
-                ))}
+                {grupos.map((grupo) => {
+                  const ids = grupo.contas.map(({ id }) => id)
+                  const [primeira] = grupo.contas
+                  const nome =
+                    grupo.vendaId === null
+                      ? descreverConta(primeira)
+                      : `Pedido ${formatarCodigo(grupo.vendaId)}${ids.length > 1 ? `, ${ids.length} parcelas` : ''}`
+                  return (
+                    <li key={grupo.chave} className="border-b border-borda last:border-0">
+                      <label className="flex cursor-pointer items-center gap-2 px-3 py-2">
+                        <input
+                          type="checkbox"
+                          className="size-4 shrink-0 accent-primaria"
+                          checked={!ids.some((id) => fora.includes(id))}
+                          onChange={(evento) =>
+                            setFora(
+                              evento.target.checked
+                                ? fora.filter((id) => !ids.includes(id))
+                                : [...fora, ...ids],
+                            )
+                          }
+                        />
+                        <span className="flex-1">
+                          {nome}, vence em {formatarData(primeira.vencimento)}
+                        </span>
+                        <span className="tabular-nums">{formatarMoeda(somarSaldos(grupo.contas))}</span>
+                      </label>
+                    </li>
+                  )
+                })}
               </ul>
             </fieldset>
           ))}

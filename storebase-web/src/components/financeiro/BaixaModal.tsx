@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { useFormasPagamento } from '../../hooks/useFormasPagamento'
 import { useConsulta } from '../../hooks/useConsulta'
 import { opcoesDeConta } from '../../services/bancos'
+import { dataIso } from '../../utils/datas'
 import { darBaixa, type Lado } from '../../services/financeiro'
 import { type Conta, descreverConta, distribuir, somarSaldos } from '../../utils/financeiro'
 import { formatarMoeda } from '../../utils/formatadores'
@@ -31,6 +32,11 @@ export function BaixaModal({
   const saldo = somarSaldos(contas)
   const { dados: bancos } = useConsulta(opcoesDeConta)
   const [contaBancariaId, setContaBancariaId] = useState('')
+  const [hoje] = useState(() => dataIso(new Date()))
+  const [data, setData] = useState(hoje)
+  // Só o pagamento aceita outra data, e o dinheiro sai do caixa aberto, sempre hoje.
+  const aceitaData = lado === 'pagar' && forma !== 'DINHEIRO'
+  const erroData = aceitaData && (!data || data > hoje) ? 'Informe uma data até hoje.' : undefined
   const [valor, setValor] = useState(saldo.toFixed(2))
   const [juros, setJuros] = useState('')
   const [desconto, setDesconto] = useState('')
@@ -53,12 +59,13 @@ export function BaixaModal({
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
-    if (erroValor || !formaValida || total < 0) return
+    if (erroValor || erroData || !formaValida || total < 0) return
     setSalvando(true)
     try {
       await darBaixa(lado, {
         formaPagamento: forma,
         contaBancariaId: forma === 'DINHEIRO' ? null : Number(contaBancariaId) || null,
+        data: aceitaData && data !== hoje ? data : undefined,
         itens: unica
           ? [
               {
@@ -131,6 +138,17 @@ export function BaixaModal({
             opcoes={bancos.map((c) => ({ valor: String(c.id), texto: c.apelido }))}
             value={contaBancariaId}
             onChange={(evento) => setContaBancariaId(evento.target.value)}
+          />
+        )}
+        {aceitaData && (
+          <Campo
+            rotulo="Data do pagamento"
+            type="date"
+            max={hoje}
+            value={data}
+            onChange={(evento) => setData(evento.target.value)}
+            erro={tentou ? erroData : undefined}
+            dica="O sistema só registra: o pagamento em si é feito no banco."
           />
         )}
         <div className="grid gap-4 sm:grid-cols-3">

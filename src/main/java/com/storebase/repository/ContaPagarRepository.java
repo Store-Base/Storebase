@@ -29,7 +29,13 @@ public class ContaPagarRepository {
             rs.getObject("entrada_id", Integer.class), rs.getString("descricao"), rs.getInt("parcela"),
             rs.getInt("parcelas"), Dinheiro.ler(rs, "valor"), Dinheiro.ler(rs, "valor_pago"),
             rs.getDate("emissao").toLocalDate(), rs.getDate("vencimento").toLocalDate(),
-            rs.getTimestamp("cancelada_em") != null);
+            rs.getTimestamp("cancelada_em") != null,
+            rs.getString("aprovacao") == null ? null : ContaPagar.Aprovacao.valueOf(rs.getString("aprovacao")));
+
+    public void marcarAprovacao(List<Integer> ids, ContaPagar.Aprovacao aprovacao) {
+        jdbcTemplate.batchUpdate("UPDATE conta_pagar SET aprovacao = ? WHERE id = ?",
+                ids.stream().map(id -> new Object[] { aprovacao.name(), id }).toList());
+    }
 
     public List<ContaPagar> listar() {
         return jdbcTemplate.query(SELECT_BASE + "ORDER BY p.vencimento, p.id", MAPPER);
@@ -74,6 +80,17 @@ public class ContaPagarRepository {
     public void cancelar(int id) {
         jdbcTemplate.update("UPDATE conta_pagar SET cancelada_em = clock_timestamp() "
                 + "WHERE id = ? AND cancelada_em IS NULL", id);
+    }
+
+    /** @param data nula vale agora */
+    public void inserirBaixa(int contaId, Baixa.Item item, String forma, int funcionarioId, LocalDate data) {
+        if (data != null) {
+            jdbcTemplate.update("INSERT INTO baixa (conta_pagar_id, valor, juros, desconto, forma_pagamento, "
+                    + "usuario_id, data) VALUES (?, ?, ?, ?, ?, ?, ?)", contaId, item.valor(), item.juros(),
+                    item.desconto(), forma, funcionarioId, data.atTime(12, 0));
+            return;
+        }
+        inserirBaixa(contaId, item, forma, funcionarioId);
     }
 
     public void inserirBaixa(int contaId, Baixa.Item item, String forma, int funcionarioId) {

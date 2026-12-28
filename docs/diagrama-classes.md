@@ -309,6 +309,7 @@ classDiagram
         BigDecimal valor
         BigDecimal valorPago
         LocalDate vencimento
+        Aprovacao aprovacao
         saldo() BigDecimal
     }
     class Baixa {
@@ -598,4 +599,17 @@ classDiagram
     EquilibrioService --> EquilibrioRepository
     CentroCustoService --> CentroCustoRepository
     CentroCustoService --> DespesaFixaService
+```
+
+## v5.1 parte 4: faturamento e aprovações
+
+```mermaid
+classDiagram
+    ContaPagarService --> AprovacaoContaService
+    LiberacaoService --> AprovacaoContaService
+    AprovacaoContaService --> AprovacaoContaRepository
+    AcessoTemporarioController --> AcessoTemporarioService
+    AcessoTemporarioService --> AcessoTemporarioRepository
+    JwtAuthenticationFilter --> AcessoTemporarioRepository
+    ImpressaoController --> ImpressaoRepository
 ```

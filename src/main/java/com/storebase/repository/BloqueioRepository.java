@@ -187,6 +187,10 @@ public class BloqueioRepository {
         return jdbcTemplate.query("SELECT * FROM " + LIBERACOES + " WHERE id = ?", LIBERACAO, id).stream().findFirst();
     }
 
+    public String chave(int id) {
+        return jdbcTemplate.queryForObject("SELECT chave FROM liberacao WHERE id = ?", String.class, id);
+    }
+
     public int pedir(int id, String motivo) {
         return jdbcTemplate.update("UPDATE liberacao SET situacao = 'PENDENTE', motivo = ? "
                 + "WHERE id = ? AND situacao = 'BLOQUEADA'", motivo, id);

@@ -26,6 +26,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   EXPORTACAO: 'Exportação de dados',
   FORNECEDOR: 'Fornecedor',
   CONTA_RECEBER: 'Conta a receber',
+  ACESSO_TEMPORARIO: 'Acesso temporário',
   CONTA_PAGAR: 'Conta a pagar',
   FATURA: 'Fatura',
   PLANO_CONTA: 'Plano de contas',

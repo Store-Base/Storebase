@@ -25,7 +25,9 @@ export function AvisoLiberacoes() {
         if (minha.situacao === 'PENDENTE' || avisadas.current.has(minha.id)) continue
         avisadas.current.add(minha.id)
         if (minha.situacao === 'APROVADA') {
-          toast.success('Pedido aprovado: repita a ação.', { description: minha.descricao, duration: 15_000 })
+          const titulo =
+            minha.tipo === 'APROVACAO_CONTA' ? 'Conta aprovada: já pode ser paga.' : 'Pedido aprovado: repita a ação.'
+          toast.success(titulo, { description: minha.descricao, duration: 15_000 })
         } else {
           toast.error(`Pedido negado: ${minha.resposta ?? ''}`, { description: minha.descricao, duration: 15_000 })
         }

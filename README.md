@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.1.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.1.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -591,6 +591,9 @@ A autorização é por tela, e não por cargo (via `@PreAuthorize` em cada contr
 | `/pedidos-compra` | PEDIDOS_COMPRA; a lista também abre com ENTRADAS |
 | `/contas-receber` | a lista, com CONTAS_RECEBER, DEBITO_CLIENTE ou FATURAS; lançar débito, DEBITO_CLIENTE; baixar e estornar, CONTAS_RECEBER |
 | `/contas-pagar` | CONTAS_PAGAR |
+| `/liberacoes/contas` | só o administrador |
+| `/acessos-temporarios` | só o administrador; `/acessos-temporarios/meus`, qualquer pessoa |
+| `/impressoes` | IMPRESSAO_LOTE: guarda só o número do que já foi impresso |
 | `/faturas` | FATURAS; a lista também abre com CONTAS_RECEBER |
 | `/etiquetas/modelos` | ETIQUETAS |
 | `POST /vendas/{id}/nfce` | VENDAS; a consulta e o XML seguem a regra de ver a venda |
@@ -1016,6 +1019,10 @@ pedido como recebido por inteiro, e `parcelas`, com `vencimento` e `valor`, que 
 | GET e POST | `/faturas` | Junta as contas em aberto de um cliente com um vencimento só |
 | POST | `/faturas/lote` | Uma fatura por cliente com o que vence até a data |
 | POST | `/faturas/{id}/cancelar` | Solta as contas, que voltam aos vencimentos delas |
+
+Na baixa a pagar fora do dinheiro, `data` registra o dia em que o pagamento foi feito no banco (nunca no futuro).
+Com um limite definido na Central de liberações, a conta a pagar lançada acima dele só é paga depois de aprovada.
+Despesa fixa e fatura do cartão da empresa não passam por aprovação.
 
 A venda a prazo exige o cliente. Para criar uma, marque **Venda a prazo (fiado)** na forma de pagamento, em
 **Configurações**, e informe os dias de cada parcela. A devolução de uma venda a prazo abate primeiro o que o
