@@ -12,14 +12,15 @@ const LADO_QR = 36
 /** O DANFE NFC-e em bobina de 80 ou 58 mm. Sai com a altura que o conteúdo pede. */
 export function gerarDanfe(nfce: Nfce, papel: Papel = 'BOBINA_80'): jsPDF {
   const largura = papel === 'BOBINA_58' ? 58 : 80
-  const altura = desenhar(new jsPDF({ unit: 'mm', format: [largura, 2000] }), nfce)
+  const altura = desenharCupom(new jsPDF({ unit: 'mm', format: [largura, 2000] }), nfce)
   const doc = new jsPDF({ unit: 'mm', format: [largura, Math.max(altura + 4, largura + 1)] })
-  desenhar(doc, nfce)
+  desenharCupom(doc, nfce)
   doc.setProperties({ title: `DANFE NFC-e ${nfce.numero}` })
   return doc
 }
 
-function desenhar(doc: jsPDF, nfce: Nfce): number {
+/** Desenha o cupom na página atual e devolve onde terminou. */
+export function desenharCupom(doc: jsPDF, nfce: Nfce): number {
   const { cupom } = nfce
   // Largura e margem, em milímetros.
   const LARGURA = doc.internal.pageSize.getWidth()

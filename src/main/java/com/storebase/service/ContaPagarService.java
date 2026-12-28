@@ -15,7 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -57,6 +59,9 @@ public class ContaPagarService {
     @Autowired
     private DespesaFixaService despesaFixaService;
 
+    @Autowired
+    private AprovacaoContaService aprovacaoService;
+
     public List<ContaPagar> listar() {
         despesaFixaService.lancarPendentes();
         return contaRepository.listar();
@@ -81,12 +86,15 @@ public class ContaPagarService {
         planoService.conferirTipo(conta.planoContaId());
         LocalDate competencia = PlanoContaService.mes(conta.competencia());
         int primeira = 0;
+        List<Integer> ids = new ArrayList<>();
         for (int i = 0; i < plano.valores().size(); i++) {
             int id = contaRepository.inserir(conta.fornecedorId(), null, descricao, i + 1, plano.valores().size(),
                     plano.valores().get(i), feriados.diaUtil(plano.vencimento(i)), funcionarioId);
             planoService.classificarContaPagar(id, conta.planoContaId(), competencia);
             primeira = i == 0 ? id : primeira;
+            ids.add(id);
         }
+        aprovacaoService.aoLancar(ids, Dinheiro.arredondar(conta.valor()), descricao, funcionarioId);
         return primeira;
     }
 
@@ -99,14 +107,18 @@ public class ContaPagarService {
         if (parcelas.size() > Parcelas.MAXIMO) {
             throw new IllegalArgumentException("O número de parcelas deve ficar entre 1 e " + Parcelas.MAXIMO + ".");
         }
+        List<Integer> ids = new ArrayList<>();
+        BigDecimal total = Dinheiro.ZERO;
         for (int i = 0; i < parcelas.size(); i++) {
             ContaPagar.Parcela parcela = parcelas.get(i);
             if (parcela.vencimento() == null || Dinheiro.arredondar(parcela.valor()).signum() <= 0) {
                 throw new IllegalArgumentException("Informe o vencimento e o valor de cada parcela da nota.");
             }
-            contaRepository.inserir(fornecedorId, entradaId, "Nota " + numeroNota, i + 1, parcelas.size(),
-                    Dinheiro.arredondar(parcela.valor()), parcela.vencimento(), funcionarioId);
+            ids.add(contaRepository.inserir(fornecedorId, entradaId, "Nota " + numeroNota, i + 1, parcelas.size(),
+                    Dinheiro.arredondar(parcela.valor()), parcela.vencimento(), funcionarioId));
+            total = total.add(Dinheiro.arredondar(parcela.valor()));
         }
+        aprovacaoService.aoLancar(ids, total, "Nota " + numeroNota, funcionarioId);
     }
 
     @Transactional
@@ -118,19 +130,36 @@ public class ContaPagarService {
             }
             bancoService.ativa(pedido.contaBancariaId());
         }
+        LocalDate hoje = LocalDate.now();
+        LocalDate data = pedido.data() == null || pedido.data().equals(hoje) ? null : pedido.data();
+        if (data != null) {
+            if (data.isAfter(hoje)) {
+                throw new IllegalArgumentException("A data do pagamento não pode ser no futuro.");
+            }
+            if ("DINHEIRO".equals(pedido.formaPagamento())) {
+                throw new IllegalArgumentException("Dinheiro sai do caixa de hoje: não mude a data.");
+            }
+        }
         for (Baixa.Item item : Plano.conferirItens(pedido)) {
             ContaPagar conta = buscar(item.contaId());
+            aprovacaoService.conferirPagavel(conta);
             Baixa.Item baixa = Plano.completar(item, conta.saldo(), conta.descricao());
             if (contaRepository.pagar(conta.id(), baixa.valor()) == 0) {
                 throw new IllegalArgumentException("A conta \"" + conta.descricao() + "\" mudou. Atualize a lista.");
             }
-            contaRepository.inserirBaixa(conta.id(), baixa, pedido.formaPagamento(), funcionarioId);
+            contaRepository.inserirBaixa(conta.id(), baixa, pedido.formaPagamento(), funcionarioId, data);
             if (pedido.contaBancariaId() != null) {
                 bancoRepository.gravarContaDaUltimaBaixa("conta_pagar_id", conta.id(), pedido.contaBancariaId());
             }
-            caixaService.registrarBaixa(Caixa.Tipo.PAGAMENTO, pedido.formaPagamento(),
-                    baixa.valor().add(baixa.juros()).subtract(baixa.desconto()).negate(), funcionarioId,
-                    nome(conta), pedido.contaBancariaId());
+            BigDecimal dinheiro = baixa.valor().add(baixa.juros()).subtract(baixa.desconto()).negate();
+            if (data == null) {
+                caixaService.registrarBaixa(Caixa.Tipo.PAGAMENTO, pedido.formaPagamento(), dinheiro, funcionarioId,
+                        nome(conta), pedido.contaBancariaId());
+            } else {
+                // Pagamento de outro dia entra so no extrato do banco: o caixa de hoje nao participou dele.
+                bancoService.registrar(Caixa.Tipo.PAGAMENTO, pedido.formaPagamento(), Dinheiro.arredondar(dinheiro),
+                        null, pedido.contaBancariaId(), funcionarioId, TextoUtil.limitar(nome(conta), 255), data);
+            }
         }
     }
 

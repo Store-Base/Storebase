@@ -61,6 +61,9 @@ export type ContaNaTela = Conta & {
   podeCancelar: boolean
 }
 
+/** Conta a pagar esperando aprovação, ou negada, não se paga. */
+const travada = (conta: Conta) => 'aprovacao' in conta && (conta.aprovacao === 'PENDENTE' || conta.aprovacao === 'NEGADA')
+
 /** A baixa a receber e a baixa a pagar são a mesma tela. */
 export function TelaDeBaixa({
   lado,
@@ -110,7 +113,9 @@ export function TelaDeBaixa({
       combinaComBusca(busca, conta.id, [conta.pessoa, conta.descricao, conta.origem]),
   )
   // Uma conta marcada que sumiu do filtro não é paga sem aparecer.
-  const escolhidas = encontradas.filter(({ id, saldo }) => saldo > 0 && marcadas.includes(id))
+  const escolhidas = encontradas.filter(
+    (conta) => conta.saldo > 0 && marcadas.includes(conta.id) && !travada(conta),
+  )
 
   function concluir() {
     setABaixar(undefined)
@@ -147,7 +152,8 @@ export function TelaDeBaixa({
     {
       titulo: 'Marcar',
       celula: (conta) =>
-        conta.saldo > 0 && (
+        conta.saldo > 0 &&
+        !travada(conta) && (
           <input
             type="checkbox"
             className="size-4 accent-primaria"
@@ -181,7 +187,18 @@ export function TelaDeBaixa({
       titulo: 'Situação',
       celula: (conta) => {
         const { texto, tom } = etiquetaConta(conta)
-        return <Etiqueta tom={tom}>{texto}</Etiqueta>
+        return (
+          <>
+            <Etiqueta tom={tom}>{texto}</Etiqueta>
+            {travada(conta) && !conta.cancelada && 'aprovacao' in conta && (
+              <span className="mt-1 block">
+                <Etiqueta tom={conta.aprovacao === 'NEGADA' ? 'erro' : 'aviso'}>
+                  {conta.aprovacao === 'NEGADA' ? 'Negada' : 'Aguardando aprovação'}
+                </Etiqueta>
+              </span>
+            )}
+          </>
+        )
       },
     },
     {
@@ -190,7 +207,7 @@ export function TelaDeBaixa({
         const alvo = `${descreverConta(conta)} ${conta.pessoa}`
         return (
           <div className="flex gap-1">
-            {conta.saldo > 0 && (
+            {conta.saldo > 0 && !travada(conta) && (
               <BotaoIcone
                 icone={HandCoins}
                 dica={verbo}

@@ -47,6 +47,9 @@ public class LiberacaoService {
     @Autowired
     private AuditoriaService auditoria;
 
+    @Autowired
+    private AprovacaoContaService aprovacaoService;
+
     /** Grava o que foi barrado, depois de desfeita a transacao da acao. */
     @Transactional
     public Liberacao registrar(BloqueioException e) {
@@ -104,7 +107,9 @@ public class LiberacaoService {
             throw new AccessDeniedException("Só quem pode autorizar responde pedidos.");
         }
         Liberacao pedido = buscar(id);
-        conferirNaoEhOProprio(quem, pedido.solicitanteId());
+        if (pedido.tipo() != Bloqueio.Tipo.APROVACAO_CONTA || aprovacaoService.propriaProibida()) {
+            conferirNaoEhOProprio(quem, pedido.solicitanteId());
+        }
         if (pedido.situacao() != Situacao.PENDENTE) {
             throw new IllegalArgumentException("Este pedido já foi respondido.");
         }
@@ -246,6 +251,9 @@ public class LiberacaoService {
     private void responder(int id, boolean aprovada, int usuario, String motivo, String resposta) {
         if (repository.decidir(id, aprovada, usuario, motivo, resposta) != 1) {
             throw new IllegalArgumentException("Este pedido já foi respondido.");
+        }
+        if (buscar(id).tipo() == Bloqueio.Tipo.APROVACAO_CONTA) {
+            aprovacaoService.responder(repository.chave(id), aprovada);
         }
     }
 

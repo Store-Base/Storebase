@@ -43,6 +43,7 @@ public final class Acesso {
     public static final String VENDAS_REPETIDAS = "hasAuthority('TELA_VENDAS_REPETIDAS')";
     public static final String RETIRADAS = "hasAuthority('TELA_RETIRADAS')";
     public static final String ETIQUETAS_ENVIO = "hasAuthority('TELA_ETIQUETAS_ENVIO')";
+    public static final String IMPRESSAO_LOTE = "hasAuthority('TELA_IMPRESSAO_LOTE')";
     public static final String INDICACOES = "hasAuthority('TELA_INDICACOES')";
     public static final String PAINEL_TV = "hasAuthority('TELA_PAINEL_TV')";
     public static final String MAPA_CLIENTES = "hasAuthority('TELA_MAPA_CLIENTES')";

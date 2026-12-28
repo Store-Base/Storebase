@@ -1,6 +1,7 @@
 package com.storebase.security;
 
 import com.storebase.model.Funcionario;
+import com.storebase.repository.AcessoTemporarioRepository;
 import com.storebase.repository.FuncionarioRepository;
 import com.storebase.service.EmpresaService;
 import com.storebase.util.Contexto;
@@ -46,6 +47,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Autowired
     private EmpresaService empresaService;
+
+    @Autowired
+    private AcessoTemporarioRepository acessoTemporarioRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -95,8 +99,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (!funcionario.isTrocarSenha()) {
             Contexto.usar(empresaService.localDe(funcionario, request.getHeader("X-Empresa")));
         }
+        List<GrantedAuthority> papeis = papeis(funcionario);
+        // As telas emprestadas sao lidas a cada chamada: passou do tempo, a proxima ja e recusada.
+        if (!funcionario.isTrocarSenha()) {
+            acessoTemporarioRepository.valendo(funcionario.getId()).forEach(meu ->
+                    papeis.add(new SimpleGrantedAuthority(meu.tela().autoridade())));
+        }
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                String.valueOf(funcionario.getId()), null, papeis(funcionario)));
+                String.valueOf(funcionario.getId()), null, papeis));
     }
 
     /** O CorsFilter roda antes deste, entao o navegador ainda consegue ler a mensagem. */
@@ -124,7 +134,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static List<GrantedAuthority> papeis(Funcionario funcionario) {
         if (funcionario.isTrocarSenha()) {
-            return List.of();
+            return new ArrayList<>();
         }
         List<GrantedAuthority> papeis = new ArrayList<>();
         papeis.add(new SimpleGrantedAuthority("ROLE_" + funcionario.getCargo()));
