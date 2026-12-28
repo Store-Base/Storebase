@@ -613,3 +613,21 @@ classDiagram
     JwtAuthenticationFilter --> AcessoTemporarioRepository
     ImpressaoController --> ImpressaoRepository
 ```
+
+## v5.2.2: peças comuns dos nichos
+
+```mermaid
+classDiagram
+    ItemClienteController --> ItemClienteService
+    ItemClienteService --> ItemClienteRepository
+    VistoriaController --> VistoriaService
+    VistoriaService --> VistoriaRepository
+    VistoriaService --> OrdemServicoRepository
+    EtapaOrdemController --> EtapaOrdemService
+    EtapaOrdemService --> EtapaOrdemRepository
+    OrdemServicoService --> ItemClienteRepository
+    OrdemServicoService --> EtapaOrdemRepository
+    OrdemServico --> ItemCliente
+    OrdemServico --> EtapaOrdem
+    OrdemServico "1" --> "*" Vistoria
+```

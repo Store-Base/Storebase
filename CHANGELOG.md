@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.2.2] - 2026-12-28
+
+Terceira parte da v5.2: as primeiras peças comuns dos nichos. Antes de atualizar, faça o backup
+(`scripts\backup.ps1`): o banco muda (M247 a M249).
+
+### Adicionado
+- Itens do cliente: veículo, aparelho ou o que a empresa cadastrar, com campos próprios por tipo, histórico de
+  atendimentos, aviso de garantia e lembretes que aparecem nos Avisos 7 dias antes.
+- Vistoria na ordem de serviço, de entrada e de saída: lista por tipo de item, fotos, assinatura na tela e PDF.
+  Depois de assinada, não muda.
+- Etapas da ordem com os nomes da empresa e a visão em Quadro, de arrastar.
+
+### Alterado
+- Na ordem de serviço, o item do cliente preenche o equipamento, a marca, o modelo e a identificação.
+- A lista de ordens mostra as etapas no lugar das quatro situações fixas.
+- A tela Itens do cliente é nova no acesso por funcionário: quem já existe precisa recebê-la.
+
 ## [v5.2.1] - 2026-12-28
 
 Segunda parte da v5.2: módulos por empresa. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda

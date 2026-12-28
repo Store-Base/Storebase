@@ -253,6 +253,14 @@ export const TELAS: Tela[] = [
     modulo: 'SERVICOS',
   },
   {
+    caminho: '/itens-cliente',
+    titulo: 'Itens do cliente',
+    codigo: 'ITENS_CLIENTE',
+    grupo: ORDENS,
+    nomeNoGrupo: 'Itens do cliente',
+    modulo: 'SERVICOS',
+  },
+  {
     caminho: '/servicos',
     titulo: 'Serviços',
     codigo: 'SERVICOS',

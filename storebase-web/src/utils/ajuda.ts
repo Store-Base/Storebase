@@ -439,10 +439,23 @@ export const AJUDA: Record<string, AjudaTela> = {
       '"Abrir" mostra a ficha: aprovação do orçamento pelo cliente, histórico e as notas.',
       '"Entregar e receber" cobra o cliente: as peças viram um pedido de venda, que baixa o estoque, e a mão de obra vai para Baixa a receber. Na mesma janela dá para emitir a NF-e das peças e a NFS-e do serviço.',
       'O estoque das peças só sai na entrega.',
+      '"Item do cliente" liga a ordem ao veículo ou aparelho dele, com o histórico e a garantia que ainda vale.',
+      'Na ficha, a vistoria de entrada e a de saída guardam o que foi conferido, as fotos e a assinatura do cliente. Depois de assinada, não muda. A assinatura é o desenho feito na tela, não um certificado digital.',
+      '"Quadro" mostra as ordens por etapa: arraste o cartão ou use a lista dele. "Etapas" muda os nomes e cria passos; cada um pertence a uma das quatro situações.',
       'Na ordem nova, "Modelo de ordem" preenche peças, serviços e a lista de conferência; tudo continua ajustável.',
       'Na ficha, o relógio do serviço se inicia, se pausa com motivo e se termina. Cobrar o tempo é opcional.',
       'Faltando peça, "Pedir o que falta" cria o pedido de compra e deixa a ordem aguardando. Quando a mercadoria chega, a peça fica reservada e a ordem volta.',
       'A peça reservada não pode ser vendida nem transferida enquanto a ordem não é entregue ou cancelada.',
+    ],
+  },
+  '/itens-cliente': {
+    finalidade: 'Cadastrar o que o cliente traz para o atendimento, como veículo ou aparelho, e ver o histórico.',
+    passos: [
+      '"Novo item" escolhe o cliente e o tipo. Os campos pedidos são os do tipo.',
+      '"Abrir" mostra as ordens do item, a garantia que ainda vale e os lembretes.',
+      'O lembrete aparece em Avisos sete dias antes da data e continua até ser marcado como feito.',
+      '"Tipos de item" muda os nomes, os campos e a lista de vistoria, ou cria tipos novos.',
+      'Cada empresa tem os seus itens, mesmo com o cadastro de clientes único.',
     ],
   },
   '/agenda-tecnico': {

@@ -11,6 +11,7 @@ import { PRIORIDADES, SITUACOES_ORDEM } from '../../utils/ordem'
 import { NfseEmitida } from '../notas/NfseEmitida'
 import { NotasDaVenda } from '../notas/NotasDaVenda'
 import { Botao, Campo, Etiqueta, Modal } from '../ui'
+import { VistoriasDaOrdem } from './Vistorias'
 import { CompromissosDaOrdem, ConferenciaDaOrdem, PecasEmFalta, TempoDaOrdem } from './SecoesDaOrdem'
 import { formatarQuantidade } from '../../utils/quantidade'
 
@@ -79,6 +80,7 @@ export function FichaOrdem({
           Mão de obra {formatarMoeda(ordem.valorServico)} · Peças {formatarMoeda(ordem.totalPecas)} ·{' '}
           <strong>Total {formatarMoeda(ordem.total)}</strong>
         </p>
+        <VistoriasDaOrdem ordem={ordem} encerrada={encerrada} />
         <ConferenciaDaOrdem ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />
         <PecasEmFalta ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />
         <TempoDaOrdem ordem={ordem} encerrada={encerrada} aoMudar={aoMudar} />

@@ -1,13 +1,15 @@
 import { BotaoHistorico } from '../components/historico/BotaoHistorico'
 import { useRecente } from '../hooks/useRecente'
-import { Eye, HandCoins, Pencil, Plus, Printer, Send, Wrench, XCircle } from 'lucide-react'
+import { Eye, HandCoins, Kanban, List, Pencil, Plus, Printer, Send, Settings2, Wrench, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { OpcoesImpressao } from '../components/documentos/OpcoesImpressao'
 import { EnviarModal } from '../components/envio/EnviarModal'
 import { EntregarOrdem } from '../components/ordens/EntregarOrdem'
 import { FichaOrdem } from '../components/ordens/FichaOrdem'
+import { EtapasDaOrdem } from '../components/ordens/EtapasDaOrdem'
 import { FormularioOrdem } from '../components/ordens/FormularioOrdem'
+import { QuadroDeOrdens } from '../components/ordens/QuadroDeOrdens'
 import {
   Botao,
   BotaoIcone,
@@ -26,21 +28,26 @@ import { conteudoDaOrdem } from '../utils/pdf/documentos'
 import { useAcesso } from '../hooks/useAcesso'
 import { useConsulta } from '../hooks/useConsulta'
 import { useParametro } from '../hooks/useParametro'
+import { listarEtapas, mudarEtapa } from '../services/itens'
 import { listarOrdens, mudarStatusOrdem } from '../services/ordens'
 import type { OrdemServico, StatusOrdem } from '../types'
 import { combinaComBusca } from '../utils/busca'
 import { formatarCodigo, formatarData, formatarMoeda } from '../utils/formatadores'
-import { SITUACOES_ORDEM as SITUACOES } from '../utils/ordem'
+import { etapaDa, SITUACOES_ORDEM as SITUACOES } from '../utils/ordem'
 
-/** As que se escolhem na lista. Entregar e cancelar têm botão próprio. */
-const PASSOS: StatusOrdem[] = ['ABERTA', 'EM_ANDAMENTO', 'AGUARDANDO', 'PRONTA']
+/** A escolha entre lista e quadro fica neste navegador. */
+const CHAVE_VISAO = 'storebase.ordens.visao'
 
 const encerrada = ({ status }: OrdemServico) => status === 'ENTREGUE' || status === 'CANCELADA'
 
 export function OrdensServico() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarOrdens)
   const { pode } = useAcesso()
+  const etapasConsulta = useConsulta(listarEtapas)
+  const etapas = etapasConsulta.dados ?? []
+  const [editandoEtapas, setEditandoEtapas] = useState(false)
   const pedida = Number(useParametro('abrir'))
+  const [quadro, setQuadro] = useState(() => localStorage.getItem(CHAVE_VISAO) === 'quadro' && !pedida)
   const [busca, setBusca] = useState(pedida ? formatarCodigo(pedida) : '')
   /** Sem escolha, mostra o que ainda está na loja. A pedida pela busca geral aparece mesmo encerrada. */
   const [situacao, setSituacao] = useState<StatusOrdem | 'abertas' | 'todas'>(
@@ -70,6 +77,28 @@ export function OrdensServico() {
       setOcupado(false)
     }
   }
+
+  async function mover(ordem: OrdemServico, etapaId: number) {
+    setOcupado(true)
+    try {
+      await mudarEtapa(ordem.id, etapaId)
+      recarregar()
+    } catch {
+      // O http.ts já mostrou o aviso.
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  function escolherVisao(emQuadro: boolean) {
+    localStorage.setItem(CHAVE_VISAO, emQuadro ? 'quadro' : 'lista')
+    setQuadro(emQuadro)
+  }
+
+  // No quadro só entram as ordens em aberto, com a mesma busca.
+  const noQuadro = (dados ?? []).filter(
+    (ordem) => !encerrada(ordem) && combinaComBusca(busca, ordem.id, [ordem.cliente, ordem.equipamento, ordem.tecnico]),
+  )
 
   const encontradas = (dados ?? []).filter(
     (ordem) =>
@@ -105,15 +134,15 @@ export function OrdensServico() {
           <Etiqueta tom={SITUACOES[ordem.status].tom}>{SITUACOES[ordem.status].texto}</Etiqueta>
         ) : (
           <select
-            aria-label={`Situação da ordem ${formatarCodigo(ordem.id)}`}
+            aria-label={`Etapa da ordem ${formatarCodigo(ordem.id)}`}
             className={`${CLASSE_CONTROLE} min-w-40`}
-            value={ordem.status}
+            value={etapaDa(ordem, etapas)?.id ?? ''}
             disabled={ocupado}
-            onChange={(evento) => void mudar(ordem, evento.target.value as StatusOrdem)}
+            onChange={(evento) => void mover(ordem, Number(evento.target.value))}
           >
-            {PASSOS.map((passo) => (
-              <option key={passo} value={passo}>
-                {SITUACOES[passo].texto}
+            {etapas.map((etapa) => (
+              <option key={etapa.id} value={etapa.id}>
+                {etapa.nome}
               </option>
             ))}
           </select>
@@ -168,21 +197,41 @@ export function OrdensServico() {
             onChange={(evento) => setBusca(evento.target.value)}
           />
         </div>
-        <Selecao
-          rotulo="Situação"
-          opcoes={[
-            { valor: 'abertas', texto: 'Na loja' },
-            { valor: 'todas', texto: 'Todas' },
-            ...Object.entries(SITUACOES).map(([valor, { texto }]) => ({ valor, texto })),
-          ]}
-          value={situacao}
-          onChange={(evento) => setSituacao(evento.target.value as StatusOrdem | 'abertas' | 'todas')}
-        />
+        {!quadro && (
+          <Selecao
+            rotulo="Situação"
+            opcoes={[
+              { valor: 'abertas', texto: 'Na loja' },
+              { valor: 'todas', texto: 'Todas' },
+              ...Object.entries(SITUACOES).map(([valor, { texto }]) => ({ valor, texto })),
+            ]}
+            value={situacao}
+            onChange={(evento) => setSituacao(evento.target.value as StatusOrdem | 'abertas' | 'todas')}
+          />
+        )}
+        <Botao variante="secundario" aria-pressed={quadro} onClick={() => escolherVisao(!quadro)}>
+          {quadro ? <List aria-hidden className="size-4" /> : <Kanban aria-hidden className="size-4" />}
+          {quadro ? 'Lista' : 'Quadro'}
+        </Botao>
+        {pode('/modelos-ordem') && (
+          <Botao variante="secundario" onClick={() => setEditandoEtapas(true)}>
+            <Settings2 aria-hidden className="size-4" /> Etapas
+          </Botao>
+        )}
         <Botao onClick={() => setFormulario('nova')}>
           <Plus aria-hidden className="size-4" /> Nova ordem
         </Botao>
       </div>
 
+      {quadro ? (
+        <QuadroDeOrdens
+          ordens={noQuadro}
+          etapas={etapas}
+          ocupado={ocupado}
+          aoMover={(ordem, etapaId) => void mover(ordem, etapaId)}
+          aoAbrir={({ id }) => setAberta(id)}
+        />
+      ) : (
       <TabelaPaginada
         ajustavel
         key={`${busca} ${situacao}`}
@@ -206,6 +255,17 @@ export function OrdensServico() {
           )
         }
       />
+      )}
+      {editandoEtapas && (
+        <EtapasDaOrdem
+          etapas={etapas}
+          aoFechar={() => setEditandoEtapas(false)}
+          aoSalvar={() => {
+            setEditandoEtapas(false)
+            etapasConsulta.recarregar()
+          }}
+        />
+      )}
 
       {fichada && <FichaOrdem ordem={fichada} aoFechar={() => setAberta(undefined)} aoMudar={recarregar} />}
       {formulario && (
