@@ -4,6 +4,9 @@ import {
   Building2,
   CalendarDays,
   ChartColumn,
+  Factory,
+  HeartHandshake,
+  Plug,
   FileText,
   HandCoins,
   History,
@@ -23,7 +26,7 @@ import {
   Wrench,
   ShieldCheck,
 } from 'lucide-react'
-import type { CodigoTela, Sessao } from '../types'
+import type { CodigoTela, Modulo, Sessao } from '../types'
 import type { RecursosVenda } from '../types/recursos'
 
 export interface Tela {
@@ -42,6 +45,8 @@ export interface Tela {
   transferencia?: boolean
   /** Só existe com a função ligada em Configurações. */
   recurso?: 'telaCliente' | 'vendaRepetida' | 'indicacao' | 'leveJunto'
+  /** Só aparece nas empresas com o módulo ligado. Sem módulo, é padrão para todas. */
+  modulo?: Modulo
   /** Direto no menu. Sem ícone nem grupo, a tela existe mas não aparece nele. */
   icone?: LucideIcon
   /** Item do menu que abre os caminhos dentro dele. */
@@ -58,6 +63,8 @@ export interface GrupoMenu {
 const ORDENS: GrupoMenu = { titulo: 'Ordens de serviço', icone: Wrench }
 const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
 const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
+const RELACIONAMENTO: GrupoMenu = { titulo: 'Relacionamento', icone: HeartHandshake }
+const INTEGRACOES: GrupoMenu = { titulo: 'Integrações', icone: Plug }
 const ESTOQUE: GrupoMenu = { titulo: 'Estoque', icone: Boxes }
 const PRODUTOS: GrupoMenu = { titulo: 'Produtos', icone: Package }
 const FINANCEIRO: GrupoMenu = { titulo: 'Pagar/Receber', icone: HandCoins }
@@ -90,13 +97,6 @@ export const TELAS: Tela[] = [
     codigo: 'PRODUTOS',
     grupo: PRODUTOS,
     nomeNoGrupo: 'Repetidos',
-  },
-  {
-    caminho: '/servicos',
-    titulo: 'Serviços',
-    codigo: 'SERVICOS',
-    grupo: PRODUTOS,
-    nomeNoGrupo: 'Serviços',
   },
   {
     caminho: '/categorias',
@@ -143,36 +143,41 @@ export const TELAS: Tela[] = [
     caminho: '/clientes/relacionamento',
     titulo: 'Aniversariantes, sumidos e perfil',
     codigo: 'RELACIONAMENTO',
-    grupo: CLIENTES,
-    nomeNoGrupo: 'Relacionamento',
+    grupo: RELACIONAMENTO,
+    nomeNoGrupo: 'Aniversários e perfil',
+    modulo: 'RELACIONAMENTO',
   },
   {
     caminho: '/clientes/grupos',
     titulo: 'Grupos de clientes',
     codigo: 'GRUPOS_CLIENTES',
-    grupo: CLIENTES,
+    grupo: RELACIONAMENTO,
     nomeNoGrupo: 'Grupos',
+    modulo: 'RELACIONAMENTO',
   },
   {
     caminho: '/clientes/indicacoes',
     titulo: 'Indicação de clientes',
     codigo: 'INDICACOES',
     recurso: 'indicacao',
-    grupo: CLIENTES,
+    grupo: RELACIONAMENTO,
     nomeNoGrupo: 'Indicações',
+    modulo: 'RELACIONAMENTO',
   },
   {
     caminho: '/clientes/mapa',
     titulo: 'Mapa de clientes',
     codigo: 'MAPA_CLIENTES',
-    grupo: CLIENTES,
+    grupo: RELACIONAMENTO,
     nomeNoGrupo: 'Mapa',
+    modulo: 'RELACIONAMENTO',
   },
   {
     caminho: '/clientes/lucro',
     titulo: 'Lucro por cliente',
     codigo: 'LUCRO_CLIENTE',
-    grupo: CLIENTES,
+    grupo: RELACIONAMENTO,
+    modulo: 'RELACIONAMENTO',
   },
   {
     caminho: '/fornecedores',
@@ -229,6 +234,7 @@ export const TELAS: Tela[] = [
     codigo: 'ORDENS_SERVICO',
     grupo: ORDENS,
     nomeNoGrupo: 'Ordens',
+    modulo: 'SERVICOS',
   },
   {
     caminho: '/agenda-tecnico',
@@ -236,6 +242,7 @@ export const TELAS: Tela[] = [
     codigo: 'AGENDA_TECNICO',
     grupo: ORDENS,
     nomeNoGrupo: 'Agenda do técnico',
+    modulo: 'SERVICOS',
   },
   {
     caminho: '/modelos-ordem',
@@ -243,6 +250,15 @@ export const TELAS: Tela[] = [
     codigo: 'MODELOS_ORDEM',
     grupo: ORDENS,
     nomeNoGrupo: 'Modelos',
+    modulo: 'SERVICOS',
+  },
+  {
+    caminho: '/servicos',
+    titulo: 'Serviços',
+    codigo: 'SERVICOS',
+    grupo: ORDENS,
+    nomeNoGrupo: 'Serviços',
+    modulo: 'SERVICOS',
   },
   {
     caminho: '/vendas',
@@ -318,6 +334,7 @@ export const TELAS: Tela[] = [
     titulo: 'NFS-e',
     codigo: 'NFSE',
     grupo: VENDAS,
+    modulo: 'SERVICOS',
   },
   {
     caminho: '/notas',
@@ -380,13 +397,15 @@ export const TELAS: Tela[] = [
     caminho: '/boletos',
     titulo: 'Boletos',
     codigo: 'BOLETOS',
-    grupo: FINANCEIRO,
+    grupo: BANCOS,
+    modulo: 'BANCOS',
   },
   {
     caminho: '/cnab',
     titulo: 'Remessa e retorno',
     codigo: 'CNAB',
-    grupo: FINANCEIRO,
+    grupo: BANCOS,
+    modulo: 'BANCOS',
   },
   {
     caminho: '/centros-custo',
@@ -405,24 +424,28 @@ export const TELAS: Tela[] = [
     titulo: 'Contas bancárias',
     codigo: 'CONTAS_BANCARIAS',
     grupo: BANCOS,
+    modulo: 'BANCOS',
   },
   {
     caminho: '/conciliacao',
     titulo: 'Conciliação bancária',
     codigo: 'CONCILIACAO',
     grupo: BANCOS,
+    modulo: 'BANCOS',
   },
   {
     caminho: '/maquininhas',
     titulo: 'Maquininhas',
     codigo: 'MAQUININHAS',
     grupo: BANCOS,
+    modulo: 'BANCOS',
   },
   {
     caminho: '/cartao-empresa',
     titulo: 'Cartão da empresa',
     codigo: 'CARTAO_EMPRESA',
     grupo: BANCOS,
+    modulo: 'BANCOS',
   },
   {
     caminho: '/despesas-fixas',
@@ -447,72 +470,84 @@ export const TELAS: Tela[] = [
     titulo: 'Apuração do mês',
     codigo: 'APURACAO',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/sped',
     titulo: 'SPED simulado',
     codigo: 'SPED',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/retencoes',
     titulo: 'Retenções de serviço',
     codigo: 'RETENCOES',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/novidades',
     titulo: 'Novidades fiscais',
     codigo: 'NOVIDADES_FISCAIS',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/simulador-regime',
     titulo: 'Simulador de regime',
     codigo: 'SIMULADOR_REGIME',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/simulador-reforma',
     titulo: 'Simulador da reforma',
     codigo: 'SIMULADOR_REFORMA',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/preco-uf',
     titulo: 'Preço por estado',
     codigo: 'PRECO_UF',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/consulta',
     titulo: 'Consulta tributária',
     codigo: 'CONSULTA_TRIBUTARIA',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/beneficios',
     titulo: 'Benefícios fiscais',
     codigo: 'BENEFICIOS_FISCAIS',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/auditoria',
     titulo: 'Auditoria fiscal',
     codigo: 'AUDITORIA_FISCAL',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/importar',
     titulo: 'Importar tabelas fiscais',
     codigo: 'IMPORTACAO_FISCAL',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/fiscal/difal-compras',
     titulo: 'DIFAL das compras',
     codigo: 'DIFAL_COMPRAS',
     grupo: FISCAL,
+    modulo: 'FISCAL',
   },
   {
     caminho: '/estoque',
@@ -550,7 +585,8 @@ export const TELAS: Tela[] = [
     caminho: '/producao',
     titulo: 'Produção',
     codigo: 'PRODUCAO',
-    grupo: ESTOQUE,
+    icone: Factory,
+    modulo: 'PRODUCAO',
   },
   {
     caminho: '/pedidos-compra',
@@ -592,6 +628,7 @@ export const TELAS: Tela[] = [
     codigo: 'RELATORIO_VENDAS',
     grupo: RELATORIOS,
     nomeNoGrupo: 'Serviços',
+    modulo: 'SERVICOS',
   },
   {
     caminho: '/relatorios/faturamento',
@@ -717,10 +754,10 @@ export const TELAS: Tela[] = [
     codigo: 'EMPRESAS',
     icone: Building2,
   },
-  { caminho: '/avisos', titulo: 'Central de avisos', codigo: 'AVISOS', grupo: AVISOS },
-  { caminho: '/automacoes', titulo: 'Automações', codigo: 'AUTOMACOES', grupo: AVISOS },
-  { caminho: '/marcos', titulo: 'Marcos do negócio', codigo: 'MARCOS', grupo: AVISOS },
-  { caminho: '/datas-comerciais', titulo: 'Datas comerciais', codigo: 'DATAS_COMERCIAIS', grupo: AVISOS },
+  { caminho: '/avisos', titulo: 'Central de avisos', codigo: 'AVISOS', grupo: AVISOS, modulo: 'AVISOS' },
+  { caminho: '/automacoes', titulo: 'Automações', codigo: 'AUTOMACOES', grupo: AVISOS, modulo: 'AVISOS' },
+  { caminho: '/marcos', titulo: 'Marcos do negócio', codigo: 'MARCOS', grupo: AVISOS, modulo: 'AVISOS' },
+  { caminho: '/datas-comerciais', titulo: 'Datas comerciais', codigo: 'DATAS_COMERCIAIS', grupo: AVISOS, modulo: 'AVISOS' },
   { caminho: '/consumo', titulo: 'Contas de consumo', codigo: 'CONTAS_CONSUMO', grupo: FINANCEIRO },
   {
     caminho: '/calculadora-preco',
@@ -770,13 +807,15 @@ export const TELAS: Tela[] = [
     caminho: '/api-storebase',
     titulo: 'API do StoreBase',
     codigo: 'API',
-    grupo: UTILITARIOS,
+    grupo: INTEGRACOES,
+    modulo: 'INTEGRACOES',
   },
   {
     caminho: '/planilhas',
     titulo: 'Google Planilhas',
     codigo: 'PLANILHAS',
-    grupo: UTILITARIOS,
+    grupo: INTEGRACOES,
+    modulo: 'INTEGRACOES',
   },
   // A volta do Google depois de permitir o acesso.
   {
@@ -784,12 +823,14 @@ export const TELAS: Tela[] = [
     titulo: 'Google Planilhas',
     codigo: 'PLANILHAS',
     oculta: true,
+    modulo: 'INTEGRACOES',
   },
   {
     caminho: '/cobrancas-stripe',
     titulo: 'Cobranças Stripe (teste)',
     codigo: 'COBRANCAS_STRIPE',
-    grupo: UTILITARIOS,
+    grupo: INTEGRACOES,
+    modulo: 'INTEGRACOES',
   },
   {
     caminho: '/exportar-dados',
@@ -871,8 +912,15 @@ export const TELAS: Tela[] = [
 export function podeAbrir(
   tela: Tela,
   sessao: Sessao,
-  ligado: { regimeCaixa: boolean; transferenciaEmpresas: boolean; recursos?: RecursosVenda },
+  ligado: {
+    regimeCaixa: boolean
+    transferenciaEmpresas: boolean
+    recursos?: RecursosVenda
+    /** Os da empresa em uso; sem a lista, todos. */
+    modulos?: Modulo[]
+  },
 ): boolean {
+  if (tela.modulo && ligado.modulos && !ligado.modulos.includes(tela.modulo)) return false
   if (tela.recurso && !ligado.recursos?.[tela.recurso]) return false
   if (tela.regimeCaixa && !ligado.regimeCaixa) return false
   if (tela.transferencia && !ligado.transferenciaEmpresas) return false

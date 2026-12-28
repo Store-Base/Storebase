@@ -7,6 +7,14 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.2.1',
+    data: '2026-12-28',
+    itens: [
+      { caminho: '/empresas', texto: 'Escolha o ramo de cada empresa e ligue só os módulos que ela usa.' },
+      { texto: 'No menu, Produção, Relacionamento e Integrações agora são itens próprios; Boletos foi para Bancos e cartões.' },
+    ],
+  },
+  {
     versao: '5.2.0',
     data: '2026-12-28',
     itens: [

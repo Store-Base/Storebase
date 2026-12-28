@@ -1,0 +1,59 @@
+import type { Modulo, Ramo } from '../types'
+
+/** As partes opcionais. O que não está aqui é padrão: vale para todas as empresas. */
+export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
+  {
+    codigo: 'SERVICOS',
+    nome: 'Ordens de serviço',
+    descricao: 'Ordens, agenda do técnico, modelos, serviços, NFS-e e relatório de serviços.',
+  },
+  { codigo: 'PRODUCAO', nome: 'Produção', descricao: 'Fabricar o que você vende, com o custo calculado.' },
+  {
+    codigo: 'RELACIONAMENTO',
+    nome: 'Relacionamento',
+    descricao: 'Aniversariantes e sumidos, grupos, indicações, mapa e lucro por cliente.',
+  },
+  {
+    codigo: 'BANCOS',
+    nome: 'Bancos e cartões',
+    descricao: 'Contas bancárias, conciliação, maquininhas, cartão da empresa, boletos e remessa.',
+  },
+  {
+    codigo: 'FISCAL',
+    nome: 'Fiscal',
+    descricao: 'Apuração, SPED, retenções, simuladores e consultas. NF-e e NFC-e continuam em Vendas.',
+  },
+  {
+    codigo: 'AVISOS',
+    nome: 'Avisos e automação',
+    descricao: 'Central de avisos, automações, marcos e datas comerciais.',
+  },
+  {
+    codigo: 'INTEGRACOES',
+    nome: 'Integrações',
+    descricao: 'API do StoreBase, Google Planilhas e cobranças Stripe (teste).',
+  },
+]
+
+export const TODOS_OS_MODULOS: Modulo[] = MODULOS.map(({ codigo }) => codigo)
+
+/** O ramo só marca os módulos que combinam. "Personalizado" é qualquer outra combinação. */
+export const RAMOS: { codigo: Ramo; nome: string; modulos?: Modulo[] }[] = [
+  { codigo: 'TUDO', nome: 'Um pouco de tudo', modulos: TODOS_OS_MODULOS },
+  { codigo: 'LOJA', nome: 'Loja ou comércio', modulos: ['RELACIONAMENTO', 'BANCOS', 'FISCAL', 'AVISOS'] },
+  {
+    codigo: 'SERVICOS',
+    nome: 'Prestação de serviços',
+    modulos: ['SERVICOS', 'RELACIONAMENTO', 'BANCOS', 'FISCAL', 'AVISOS'],
+  },
+  {
+    codigo: 'FABRICACAO',
+    nome: 'Fabricação própria',
+    modulos: ['PRODUCAO', 'RELACIONAMENTO', 'BANCOS', 'FISCAL', 'AVISOS'],
+  },
+  { codigo: 'PERSONALIZADO', nome: 'Personalizado' },
+]
+
+export function nomeDoRamo(ramo: Ramo | null): string {
+  return RAMOS.find(({ codigo }) => codigo === (ramo ?? 'TUDO'))!.nome
+}

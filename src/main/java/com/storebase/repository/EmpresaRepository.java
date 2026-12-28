@@ -1,6 +1,8 @@
 package com.storebase.repository;
 
 import com.storebase.model.Empresa;
+import com.storebase.model.Modulo;
+import com.storebase.model.Ramo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.EncodedResource;
@@ -14,14 +16,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Repository
 public class EmpresaRepository {
 
     private static final RowMapper<Empresa> MAPPER = (rs, rowNum) -> new Empresa(rs.getInt("id"),
-            rs.getString("nome"), rs.getBoolean("ativa"), rs.getString("esquema"));
+            rs.getString("nome"), rs.getBoolean("ativa"), rs.getString("esquema"), ramo(rs.getString("ramo")),
+            modulos(rs.getString("modulos")));
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -40,6 +46,25 @@ public class EmpresaRepository {
 
     public void atualizar(int id, String nome, boolean ativa) {
         jdbcTemplate.update("UPDATE empresa SET nome = ?, ativa = ? WHERE id = ?", nome, ativa, id);
+    }
+
+    /** Grava o ramo e os modulos ligados. */
+    public void definirModulos(int id, Ramo ramo, Collection<Modulo> modulos) {
+        jdbcTemplate.update("UPDATE empresa SET ramo = ?, modulos = ? WHERE id = ?", ramo == null ? null : ramo.name(),
+                modulos.stream().map(Modulo::name).collect(Collectors.joining(",")), id);
+    }
+
+    private static Ramo ramo(String texto) {
+        return texto == null ? null : Ramo.valueOf(texto);
+    }
+
+    /** Nulo e tudo ligado; um nome que nao existe mais e ignorado. */
+    private static List<Modulo> modulos(String texto) {
+        if (texto == null) {
+            return List.of(Modulo.values());
+        }
+        List<String> ligados = List.of(texto.split(","));
+        return Arrays.stream(Modulo.values()).filter(modulo -> ligados.contains(modulo.name())).toList();
     }
 
     public void definirEsquema(int id, String esquema) {

@@ -1,6 +1,8 @@
 package com.storebase.controller;
 
 import com.storebase.model.Empresa;
+import com.storebase.model.Modulo;
+import com.storebase.model.Ramo;
 import com.storebase.security.Acesso;
 import com.storebase.service.EmpresaService;
 import com.storebase.service.FuncionarioService;
@@ -24,7 +26,7 @@ public class EmpresaController {
     @Autowired
     private FuncionarioService funcionarioService;
 
-    public record Dados(String nome, Boolean ativa) {
+    public record Dados(String nome, Boolean ativa, Ramo ramo, List<Modulo> modulos) {
     }
 
     @GetMapping
@@ -41,13 +43,15 @@ public class EmpresaController {
 
     @PostMapping
     public ResponseEntity<Map<String, Integer>> cadastrar(@RequestBody Dados dados, Authentication usuario) {
-        int id = empresaService.cadastrar(dados.nome(), Integer.parseInt(usuario.getName()));
+        int id = empresaService.cadastrar(dados.nome(), dados.ramo(), dados.modulos(),
+                Integer.parseInt(usuario.getName()));
         return ResponseEntity.status(201).body(Map.of("id", id));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Void> atualizar(@PathVariable int id, @RequestBody Dados dados) {
-        empresaService.atualizar(id, dados.nome(), !Boolean.FALSE.equals(dados.ativa()));
+        empresaService.atualizar(id, dados.nome(), !Boolean.FALSE.equals(dados.ativa()), dados.ramo(),
+                dados.modulos());
         return ResponseEntity.noContent().build();
     }
 }
