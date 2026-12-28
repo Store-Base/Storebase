@@ -3,13 +3,14 @@ import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
 import { abrirOrdem, atualizarOrdem, listarModelos, listarTecnicos } from '../../services/ordens'
-import type { OrdemServico, Produto } from '../../types'
+import type { ItemCliente, OrdemServico, Produto } from '../../types'
 import { formatarCodigo, formatarMoeda } from '../../utils/formatadores'
 import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { BuscaProduto } from '../produtos/BuscaProduto'
 import { LinhasDeServico } from '../notas/LinhasDeServico'
 import { itemDe, linhaDe, type LinhaServico, linhasValidas, totalDosServicos } from '../../utils/linhaServico'
 import { PRIORIDADES } from '../../utils/ordem'
+import { ItemDaOrdem } from './ItemDaOrdem'
 import type { Prioridade } from '../../types'
 import { AreaTexto, Botao, BotaoIcone, Campo, Modal, Selecao } from '../ui'
 import { formatarQuantidade, lerQuantidade, quantidadeValida } from '../../utils/quantidade'
@@ -55,6 +56,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
   const [pecas, setPecas] = useState<Linha[]>(
     ordem?.itens.map((peca) => ({ ...peca, quantidade: formatarQuantidade(peca.quantidade) })) ?? [],
   )
+  const [itemId, setItemId] = useState(ordem?.itemId ?? null)
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
@@ -116,6 +118,22 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
     setPecas(modelo.itens.map((p) => ({ ...p, quantidade: formatarQuantidade(p.quantidade) })))
   }
 
+  /** O item preenche o que a ordem pede sobre ele; tudo continua ajustável. */
+  function escolherItem(item: ItemCliente | null) {
+    setItemId(item?.id ?? null)
+    if (!item) return
+    const marcaModelo = item.campos
+      .filter((c) => ['Marca', 'Modelo'].includes(c.nome))
+      .map((c) => c.valor)
+      .join(' ')
+    setCampos((atuais) => ({
+      ...atuais,
+      equipamento: item.descricao,
+      numeroSerie: item.identificacao ?? '',
+      marcaModelo: marcaModelo || atuais.marcaModelo,
+    }))
+  }
+
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setTentou(true)
@@ -131,6 +149,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
       servicos: servicos.map(itemDe),
       itens: pecas.map(({ produtoId, quantidade }) => ({ produtoId, quantidade: lerQuantidade(quantidade) })),
       modeloId: modeloId ? Number(modeloId) : null,
+      itemId,
     }
     setSalvando(true)
     try {
@@ -175,8 +194,12 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
           autoFocus={!cliente}
           cliente={cliente}
           erro={visiveis.cliente}
-          aoMudar={setCliente}
+          aoMudar={(novo) => {
+            setCliente(novo)
+            if (novo?.id !== cliente?.id) setItemId(null)
+          }}
         />
+        {cliente && <ItemDaOrdem key={cliente.id} cliente={cliente} itemId={itemId} aoEscolher={escolherItem} />}
         <Campo
           rotulo="Equipamento ou serviço"
           required
@@ -187,7 +210,7 @@ export function FormularioOrdem({ ordem, aoFechar, aoSalvar }: FormularioOrdemPr
         />
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo rotulo="Marca e modelo" maxLength={120} {...campo('marcaModelo')} />
-          <Campo rotulo="Número de série" maxLength={60} {...campo('numeroSerie')} />
+          <Campo rotulo="Número de série ou placa" maxLength={60} {...campo('numeroSerie')} />
           <Selecao
             rotulo="Prioridade"
             opcoes={Object.entries(PRIORIDADES).map(([valor, texto]) => ({ valor, texto }))}

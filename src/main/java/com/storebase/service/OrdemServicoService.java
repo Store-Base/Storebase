@@ -5,12 +5,15 @@ import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Baixa;
 import com.storebase.model.Cliente;
 import com.storebase.model.ContaReceber;
+import com.storebase.model.EtapaOrdem;
 import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.OrdemServico;
 import com.storebase.model.Produto;
 import com.storebase.model.Venda;
+import com.storebase.repository.EtapaOrdemRepository;
 import com.storebase.repository.FuncionarioRepository;
+import com.storebase.repository.ItemClienteRepository;
 import com.storebase.repository.ModeloOrdemRepository;
 import com.storebase.repository.ReservaRepository;
 import com.storebase.repository.TempoOrdemRepository;
@@ -42,6 +45,12 @@ public class OrdemServicoService {
             OrdemServico.Status.ABERTA, "Aberta", OrdemServico.Status.EM_ANDAMENTO, "Em andamento",
             OrdemServico.Status.AGUARDANDO, "Aguardando", OrdemServico.Status.PRONTA, "Pronta",
             OrdemServico.Status.ENTREGUE, "Entregue", OrdemServico.Status.CANCELADA, "Cancelada");
+
+    @Autowired
+    private ItemClienteRepository itemRepository;
+
+    @Autowired
+    private EtapaOrdemRepository etapaRepository;
 
     @Autowired
     private ServicoRepository servicoRepository;
@@ -203,6 +212,20 @@ public class OrdemServicoService {
         }
     }
 
+    /** Muda para uma etapa da empresa; a situacao da ordem passa a ser a da etapa. */
+    @Transactional
+    public void mudarEtapa(int id, int etapaId, int funcionarioId) {
+        EtapaOrdem etapa = etapaRepository.listar().stream().filter(e -> e.id() == etapaId).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Etapa não encontrada."));
+        ordemRepository.travar(id);
+        OrdemServico ordem = buscarAberta(id);
+        if (ordem.status() != etapa.situacao()) {
+            mudarStatus(id, etapa.situacao(), funcionarioId);
+        }
+        ordemRepository.mudarEtapa(id, etapaId);
+        ordemRepository.anotar(id, funcionarioId, TextoUtil.limitar("Etapa: " + etapa.nome(), 200));
+    }
+
     /**
      * Entrega ao cliente: as pecas viram uma venda, que baixa o estoque e entra no caixa e nos relatorios, e a mao de
      * obra vira conta a receber. Tudo na mesma transacao: se uma parte falhar, nada muda.
@@ -285,6 +308,12 @@ public class OrdemServicoService {
             throw new IllegalArgumentException("Escolha o cliente.");
         }
         clienteService.buscarPorId(entrada.clienteId());
+        // Quem ja estava na ordem continua, mesmo que o item tenha sido excluido depois.
+        if (entrada.itemId() != null && (atual == null || !entrada.itemId().equals(atual.itemId())
+                || entrada.clienteId() != atual.clienteId())
+                && !itemRepository.doCliente(entrada.itemId(), entrada.clienteId())) {
+            throw new IllegalArgumentException("Este item não é do cliente escolhido.");
+        }
         String equipamento = TextoUtil.limitar(entrada.equipamento(), 160);
         if (equipamento == null) {
             throw new IllegalArgumentException("Informe o equipamento ou o serviço pedido.");
@@ -321,7 +350,8 @@ public class OrdemServicoService {
                 TextoUtil.limitar(entrada.marcaModelo(), 80), TextoUtil.limitar(entrada.numeroSerie(), 60),
                 TextoUtil.limitar(entrada.acessorios(), 500),
                 entrada.prioridade() == null ? OrdemServico.Prioridade.NORMAL : entrada.prioridade(),
-                garantia(entrada.garantiaDias()), TextoUtil.limitar(entrada.laudo(), 2000), servicos, entrada.modeloId());
+                garantia(entrada.garantiaDias()), TextoUtil.limitar(entrada.laudo(), 2000), servicos, entrada.modeloId(),
+                entrada.itemId());
     }
 
     static Integer garantia(Integer dias) {

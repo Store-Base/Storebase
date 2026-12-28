@@ -29,6 +29,7 @@ public enum Tela {
     ORDENS_SERVICO("VENDEDOR"),
     SERVICOS(null),
     MODELOS_ORDEM(null),
+    ITENS_CLIENTE("VENDEDOR"),
     AGENDA_TECNICO(null),
     VENDAS("VENDEDOR"),
     PDV("VENDEDOR"),

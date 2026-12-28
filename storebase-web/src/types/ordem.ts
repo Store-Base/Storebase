@@ -67,6 +67,10 @@ export interface OrdemServico {
   detalhes: DetalhesOrdem
   servicos: (ItemServico & { subtotal: number })[]
   itens: Peca[]
+  /** O item do cliente que veio para o atendimento. */
+  itemId: number | null
+  /** A etapa escolhida; só vale se for da situação atual. */
+  etapaId: number | null
   totalPecas: number
   total: number
 }
@@ -90,6 +94,14 @@ export interface OrdemEntrada {
   servicos: ItemServico[]
   /** Só na abertura: a ordem nova copia a lista de conferência deste modelo. */
   modeloId?: number | null
+  itemId: number | null
+}
+
+export interface EtapaOrdem {
+  /** Zero na etapa nova. */
+  id: number
+  nome: string
+  situacao: Exclude<StatusOrdem, 'ENTREGUE' | 'CANCELADA'>
 }
 
 export interface EntregaOrdem {

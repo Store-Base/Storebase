@@ -61,6 +61,10 @@ public final class Acesso {
     public static final String ORDENS_SERVICO = "hasAuthority('TELA_ORDENS_SERVICO')";
     public static final String MODELOS_ORDEM = "hasAuthority('TELA_MODELOS_ORDEM')";
     public static final String LER_MODELOS_ORDEM = MODELOS_ORDEM + " or " + ORDENS_SERVICO;
+    public static final String ITENS_CLIENTE = "hasAuthority('TELA_ITENS_CLIENTE')";
+    /** O item tambem se escolhe e se cadastra de dentro da ordem. */
+    public static final String USAR_ITENS_CLIENTE = ITENS_CLIENTE + " or " + ORDENS_SERVICO;
+    public static final String LER_ETAPAS_ORDEM = ORDENS_SERVICO + " or " + MODELOS_ORDEM;
     public static final String AGENDA_TECNICO = "hasAuthority('TELA_AGENDA_TECNICO')";
     public static final String AGENDAR_ORDEM = AGENDA_TECNICO + " or " + ORDENS_SERVICO;
     public static final String PEDIR_PECA = ORDENS_SERVICO + " and hasAuthority('TELA_PEDIDOS_COMPRA')";

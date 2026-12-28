@@ -5,7 +5,7 @@ export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
   {
     codigo: 'SERVICOS',
     nome: 'Ordens de serviço',
-    descricao: 'Ordens, agenda do técnico, modelos, serviços, NFS-e e relatório de serviços.',
+    descricao: 'Ordens, itens do cliente, agenda do técnico, modelos, serviços, NFS-e e relatório de serviços.',
   },
   { codigo: 'PRODUCAO', nome: 'Produção', descricao: 'Fabricar o que você vende, com o custo calculado.' },
   {

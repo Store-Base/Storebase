@@ -2997,3 +2997,111 @@ CREATE TRIGGER replicar_cadastro AFTER INSERT OR UPDATE ON cliente_endereco FOR 
 DROP TRIGGER IF EXISTS replicar_cadastro ON produto_foto;
 CREATE TRIGGER replicar_cadastro AFTER INSERT OR UPDATE OR DELETE ON produto_foto FOR EACH ROW
     EXECUTE FUNCTION replicar_cadastro();
+
+-- M247 feature/itens-do-cliente: o que o cliente traz para o atendimento (veiculo, aparelho e o que a empresa quiser),
+-- com os campos que ela escolher. Tipo e campo nao se apagam: ficam inativos, para nao perder o que ja foi anotado.
+-- vistoria e a lista de conferencia do tipo, um item por linha.
+CREATE TABLE IF NOT EXISTS tipo_item (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(40) NOT NULL,
+    identificacao VARCHAR(40) NOT NULL,
+    vistoria VARCHAR(2000),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_tipo_item_nome ON tipo_item (LOWER(nome)) WHERE ativo;
+CREATE TABLE IF NOT EXISTS tipo_item_campo (
+    id SERIAL PRIMARY KEY,
+    tipo_id INT NOT NULL REFERENCES tipo_item(id),
+    nome VARCHAR(40) NOT NULL,
+    posicao INT NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+-- Os tres primeiros tipos entram uma vez so: depois a empresa renomeia e inativa a vontade.
+WITH semente (nome, identificacao, vistoria, campos) AS (
+    VALUES ('Veículo', 'Placa', E'Lataria e pintura\nVidros e faróis\nPneus e rodas\nEstepe e ferramentas\nPainel e luzes de aviso\nNível de combustível\nObjetos dentro do veículo',
+            'Marca,Modelo,Ano,Cor,Quilometragem'),
+           ('Aparelho', 'Número de série', E'Carcaça\nTela\nLiga e desliga\nBotões e conectores\nAcessórios entregues',
+            'Marca,Modelo'),
+           ('Outro', 'Identificação', NULL, '')
+), novos AS (
+    INSERT INTO tipo_item (nome, identificacao, vistoria)
+    SELECT nome, identificacao, vistoria FROM semente WHERE NOT EXISTS (SELECT 1 FROM tipo_item)
+    RETURNING id, nome
+)
+INSERT INTO tipo_item_campo (tipo_id, nome, posicao)
+SELECT n.id, c.nome, c.posicao FROM novos n JOIN semente s ON s.nome = n.nome
+CROSS JOIN LATERAL unnest(string_to_array(s.campos, ',')) WITH ORDINALITY AS c (nome, posicao);
+
+CREATE TABLE IF NOT EXISTS item_cliente (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    tipo_id INT NOT NULL REFERENCES tipo_item(id),
+    descricao VARCHAR(120) NOT NULL,
+    identificacao VARCHAR(60),
+    observacoes VARCHAR(1000),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_item_cliente ON item_cliente (cliente_id);
+CREATE TABLE IF NOT EXISTS item_cliente_campo (
+    item_id INT NOT NULL REFERENCES item_cliente(id),
+    campo_id INT NOT NULL REFERENCES tipo_item_campo(id),
+    valor VARCHAR(120) NOT NULL,
+    PRIMARY KEY (item_id, campo_id)
+);
+CREATE TABLE IF NOT EXISTS lembrete_item (
+    id SERIAL PRIMARY KEY,
+    item_id INT NOT NULL REFERENCES item_cliente(id),
+    data DATE NOT NULL,
+    texto VARCHAR(200) NOT NULL,
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    feito_em TIMESTAMP,
+    feito_por INT REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_lembrete_item ON lembrete_item (data) WHERE feito_em IS NULL;
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS item_id INT REFERENCES item_cliente(id);
+
+-- M248 feature/vistoria: o estado em que a coisa estava, com fotos e a assinatura desenhada na tela. Assinada, nao
+-- muda mais. origem + origem_id deixam a mesma tabela servir a outros atendimentos.
+CREATE TABLE IF NOT EXISTS vistoria (
+    id SERIAL PRIMARY KEY,
+    origem VARCHAR(10) NOT NULL,
+    origem_id INT NOT NULL,
+    momento VARCHAR(8) NOT NULL CHECK (momento IN ('ENTRADA', 'SAIDA')),
+    observacoes VARCHAR(1000),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    criada_por INT NOT NULL REFERENCES usuario(id),
+    assinante VARCHAR(80),
+    assinatura TEXT,
+    assinada_em TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_vistoria_origem ON vistoria (origem, origem_id);
+CREATE TABLE IF NOT EXISTS vistoria_item (
+    id SERIAL PRIMARY KEY,
+    vistoria_id INT NOT NULL REFERENCES vistoria(id) ON DELETE CASCADE,
+    texto VARCHAR(120) NOT NULL,
+    situacao VARCHAR(10) NOT NULL DEFAULT 'NAO_VISTO' CHECK (situacao IN ('OK', 'PROBLEMA', 'NAO_VISTO')),
+    observacao VARCHAR(200)
+);
+CREATE TABLE IF NOT EXISTS vistoria_foto (
+    id SERIAL PRIMARY KEY,
+    vistoria_id INT NOT NULL REFERENCES vistoria(id) ON DELETE CASCADE,
+    imagem TEXT NOT NULL,
+    legenda VARCHAR(120)
+);
+
+-- M249 feature/etapas-da-ordem: os nomes que a empresa da aos passos. Cada etapa pertence a uma das quatro situacoes
+-- em aberto, que continuam decidindo o que o sistema faz. Ordem sem etapa, ou com etapa de outra situacao, aparece na
+-- primeira etapa da situacao dela.
+CREATE TABLE IF NOT EXISTS etapa_ordem (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(40) NOT NULL,
+    situacao VARCHAR(20) NOT NULL CHECK (situacao IN ('ABERTA', 'EM_ANDAMENTO', 'AGUARDANDO', 'PRONTA')),
+    posicao INT NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+INSERT INTO etapa_ordem (nome, situacao, posicao)
+SELECT nome, situacao, posicao FROM (VALUES ('Aberta', 'ABERTA', 1), ('Em andamento', 'EM_ANDAMENTO', 2),
+        ('Aguardando', 'AGUARDANDO', 3), ('Pronta', 'PRONTA', 4)) AS s (nome, situacao, posicao)
+WHERE NOT EXISTS (SELECT 1 FROM etapa_ordem);
+ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS etapa_id INT REFERENCES etapa_ordem(id);
