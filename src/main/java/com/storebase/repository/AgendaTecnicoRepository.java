@@ -3,6 +3,7 @@ package com.storebase.repository;
 import com.storebase.model.Agenda;
 import com.storebase.model.AgendaTecnico.Agendamento;
 import com.storebase.model.AgendaTecnico.Configuracao;
+import com.storebase.model.AgendaTecnico.Situacao;
 import com.storebase.model.OrdemServico;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,20 +24,24 @@ public class AgendaTecnicoRepository {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private static final String SELECT = "SELECT a.*, o.equipamento, o.status, c.nome AS cliente, u.nome AS tecnico "
-            + "FROM agendamento_ordem a JOIN ordem_servico o ON o.id = a.ordem_id "
-            + "JOIN cliente c ON c.id = o.cliente_id JOIN usuario u ON u.id = a.tecnico_id ";
+    /** Na reserva, o "equipamento" e o nome do servico e o cliente vem do proprio horario. */
+    private static final String SELECT = "SELECT a.*, COALESCE(o.equipamento, s.nome) AS equipamento, o.status, "
+            + "c.nome AS cliente, u.nome AS tecnico FROM agendamento_ordem a "
+            + "LEFT JOIN ordem_servico o ON o.id = a.ordem_id LEFT JOIN servico s ON s.id = a.servico_id "
+            + "JOIN cliente c ON c.id = COALESCE(o.cliente_id, a.cliente_id) JOIN usuario u ON u.id = a.tecnico_id ";
 
     private static final RowMapper<Agendamento> MAPPER = (rs, n) -> new Agendamento(rs.getInt("id"),
-            rs.getInt("ordem_id"), rs.getString("cliente"), rs.getString("equipamento"),
-            OrdemServico.Status.valueOf(rs.getString("status")), rs.getInt("tecnico_id"), rs.getString("tecnico"),
+            rs.getObject("ordem_id", Integer.class), rs.getString("cliente"), rs.getString("equipamento"),
+            rs.getString("status") == null ? null : OrdemServico.Status.valueOf(rs.getString("status")), rs.getInt("tecnico_id"), rs.getString("tecnico"),
             rs.getObject("data", LocalDate.class), rs.getObject("inicio", LocalTime.class), rs.getInt("minutos"),
             rs.getBoolean("visita"), rs.getString("endereco"), rs.getBigDecimal("km"),
-            Dinheiro.ler(rs, "valor_deslocamento"), rs.getBoolean("cobrado"), rs.getString("observacao"));
+            Dinheiro.ler(rs, "valor_deslocamento"), rs.getBoolean("cobrado"), rs.getString("observacao"),
+            rs.getObject("cliente_id", Integer.class), rs.getObject("servico_id", Integer.class),
+            Situacao.valueOf(rs.getString("situacao")));
 
     /** Sem as ordens canceladas. */
     public List<Agendamento> entre(LocalDate de, LocalDate ate) {
-        return jdbcTemplate.query(SELECT + "WHERE a.data BETWEEN ? AND ? AND o.status <> 'CANCELADA' "
+        return jdbcTemplate.query(SELECT + "WHERE a.data BETWEEN ? AND ? AND o.status IS DISTINCT FROM 'CANCELADA' "
                 + "ORDER BY a.data, a.inicio NULLS LAST, a.id", MAPPER, de, ate);
     }
 
@@ -51,17 +56,30 @@ public class AgendaTecnicoRepository {
 
     public int inserir(Agendamento a, int criadoPor) {
         return jdbcTemplate.queryForObject("INSERT INTO agendamento_ordem (ordem_id, tecnico_id, data, inicio, "
-                        + "minutos, visita, endereco, km, valor_deslocamento, observacao, criado_por) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class, a.ordemId(),
+                        + "minutos, visita, endereco, km, valor_deslocamento, observacao, criado_por, cliente_id, servico_id) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class, a.ordemId(),
                 a.tecnicoId(), a.data(), a.inicio(), a.minutos(), a.visita(), a.endereco(), a.km(),
-                a.valorDeslocamento(), a.observacao(), criadoPor);
+                a.valorDeslocamento(), a.observacao(), criadoPor, a.clienteId(), a.servicoId());
     }
 
     public void atualizar(int id, Agendamento a) {
         jdbcTemplate.update("UPDATE agendamento_ordem SET tecnico_id = ?, data = ?, inicio = ?, minutos = ?, "
-                        + "visita = ?, endereco = ?, km = ?, valor_deslocamento = ?, observacao = ? WHERE id = ?",
+                        + "visita = ?, endereco = ?, km = ?, valor_deslocamento = ?, observacao = ?, cliente_id = ?, servico_id = ? WHERE id = ?",
                 a.tecnicoId(), a.data(), a.inicio(), a.minutos(), a.visita(), a.endereco(), a.km(),
-                a.valorDeslocamento(), a.observacao(), id);
+                a.valorDeslocamento(), a.observacao(), a.clienteId(), a.servicoId(), id);
+    }
+
+    public void travar(int id) {
+        jdbcTemplate.queryForList("SELECT id FROM agendamento_ordem WHERE id = ? FOR UPDATE", id);
+    }
+
+    public void marcarSituacao(int id, Situacao situacao) {
+        jdbcTemplate.update("UPDATE agendamento_ordem SET situacao = ? WHERE id = ?", situacao.name(), id);
+    }
+
+    public void ligarOrdem(int id, int ordemId) {
+        jdbcTemplate.update("UPDATE agendamento_ordem SET ordem_id = ?, situacao = 'ATENDIDA' WHERE id = ?", ordemId,
+                id);
     }
 
     public void marcarCobrado(int id) {
@@ -83,13 +101,15 @@ public class AgendaTecnicoRepository {
 
     /** Os compromissos para a Agenda de sempre. */
     public List<Agenda.Evento> eventos(LocalDate de, LocalDate ate) {
-        return jdbcTemplate.query(SELECT + "WHERE a.data BETWEEN ? AND ? AND o.status NOT IN ('ENTREGUE', "
-                        + "'CANCELADA') ORDER BY a.data, a.inicio NULLS LAST, a.id",
+        return jdbcTemplate.query(SELECT + "WHERE a.data BETWEEN ? AND ? AND COALESCE(o.status, 'ABERTA') NOT IN ('ENTREGUE', "
+                        + "'CANCELADA') AND a.situacao <> 'FALTOU' ORDER BY a.data, a.inicio NULLS LAST, a.id",
                 (rs, n) -> {
                     LocalTime inicio = rs.getObject("inicio", LocalTime.class);
-                    return new Agenda.Evento(Agenda.Vinculo.ORDEM_SERVICO, rs.getInt("ordem_id"),
+                    Integer ordemId = rs.getObject("ordem_id", Integer.class);
+                    return new Agenda.Evento(ordemId == null ? Agenda.Vinculo.CLIENTE : Agenda.Vinculo.ORDEM_SERVICO,
+                            ordemId == null ? rs.getInt("cliente_id") : ordemId,
                             rs.getObject("data", LocalDate.class),
-                            (rs.getBoolean("visita") ? "Visita" : "Serviço") + (inicio == null ? "" : " " + inicio)
+                            (rs.getBoolean("visita") ? "Visita" : ordemId == null ? "Reserva" : "Serviço") + (inicio == null ? "" : " " + inicio)
                                     + ", " + rs.getString("tecnico") + ", " + rs.getString("cliente"));
                 }, de, ate);
     }

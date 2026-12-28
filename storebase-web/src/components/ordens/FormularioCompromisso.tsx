@@ -1,12 +1,14 @@
 import { type FormEvent, useCallback, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useConsulta } from '../../hooks/useConsulta'
+import { listarServicos } from '../../services/nfse'
 import { enderecoDaVisita, ordensParaAgendar, salvarCompromisso, tecnicosDaAgenda } from '../../services/ordens'
 import type { Compromisso } from '../../types'
 import { formatarCodigo } from '../../utils/formatadores'
+import { CampoCliente, type ClienteEscolhido } from '../clientes/CampoCliente'
 import { AreaTexto, Botao, CaixaMarcar, Campo, Modal, Selecao } from '../ui'
 
-/** Marca (ou remarca) quando um técnico faz a ordem, na loja ou no endereço do cliente. */
+/** Marca (ou remarca) o horário de um profissional: de uma ordem de serviço ou uma reserva de cliente. */
 export function FormularioCompromisso({
   compromisso,
   ordemId,
@@ -26,13 +28,22 @@ export function FormularioCompromisso({
   const idForm = useId()
   const ordemFixa = compromisso?.ordemId ?? ordemId
   const { dados: tecnicos } = useConsulta(tecnicosDaAgenda)
+  const [reserva, setReserva] = useState(!ordemFixa && !!compromisso)
+  const [cliente, setCliente] = useState<ClienteEscolhido | null>(
+    compromisso?.clienteId
+      ? { id: compromisso.clienteId, nome: compromisso.cliente, cpf: '' }
+      : null,
+  )
   const consultarOrdens = useCallback(
-    () => (ordemFixa ? Promise.resolve([]) : ordensParaAgendar()),
-    [ordemFixa],
+    () => (ordemFixa || reserva ? Promise.resolve([]) : ordensParaAgendar()),
+    [ordemFixa, reserva],
   )
   const { dados: ordens } = useConsulta(consultarOrdens)
+  const consultarServicos = useCallback(() => (reserva ? listarServicos() : Promise.resolve([])), [reserva])
+  const { dados: servicos } = useConsulta(consultarServicos)
   const [campos, setCampos] = useState({
     ordemId: String(ordemFixa ?? ''),
+    servicoId: String(compromisso?.servicoId ?? ''),
     tecnicoId: String(compromisso?.tecnicoId ?? tecnicoId ?? ''),
     data: compromisso?.data ?? data ?? '',
     inicio: compromisso?.inicio?.slice(0, 5) ?? '',
@@ -54,7 +65,7 @@ export function FormularioCompromisso({
   /** Ao virar visita, traz o endereço do cadastro do cliente, se ainda não houver um escrito. */
   async function marcarVisita(marcada: boolean, ordem = campos.ordemId) {
     setVisita(marcada)
-    if (!marcada || !ordem || campos.endereco.trim()) return
+    if (reserva || !marcada || !ordem || campos.endereco.trim()) return
     try {
       const endereco = await enderecoDaVisita(Number(ordem))
       setCampos((a) => (a.endereco.trim() ? a : { ...a, endereco }))
@@ -65,12 +76,18 @@ export function FormularioCompromisso({
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
+    if (reserva && !cliente) {
+      toast.error('Escolha o cliente.')
+      return
+    }
     setSalvando(true)
     const numero = (texto: string) => (texto === '' ? null : Number(texto.replace(',', '.')))
     try {
       const aviso = await salvarCompromisso(
         {
-          ordemId: Number(campos.ordemId),
+          ordemId: reserva ? null : Number(campos.ordemId),
+          clienteId: reserva ? cliente!.id : null,
+          servicoId: reserva ? Number(campos.servicoId) : null,
           tecnicoId: Number(campos.tecnicoId),
           data: campos.data,
           inicio: campos.inicio || null,
@@ -108,26 +125,61 @@ export function FormularioCompromisso({
       }
     >
       <form id={idForm} onSubmit={enviar} className="flex flex-col gap-4">
-        {!ordemFixa && (
+        {!ordemFixa && !compromisso && (
           <Selecao
-            rotulo="Ordem de serviço"
-            required
-            textoVazio="Escolha a ordem"
-            opcoes={(ordens ?? []).map((o) => ({
-              valor: String(o.id),
-              texto: `${formatarCodigo(o.id)}, ${o.cliente}, ${o.equipamento}`,
-            }))}
-            value={campos.ordemId}
+            rotulo="O que marcar"
+            opcoes={[
+              { valor: 'ordem', texto: 'Ordem de serviço' },
+              { valor: 'reserva', texto: 'Reserva de horário (sem ordem)' },
+            ]}
+            value={reserva ? 'reserva' : 'ordem'}
             onChange={(e) => {
-              setCampos((a) => ({ ...a, ordemId: e.target.value, endereco: '' }))
+              setReserva(e.target.value === 'reserva')
               setVisita(false)
             }}
           />
         )}
+        {reserva ? (
+          <>
+            <CampoCliente cliente={cliente} aoMudar={setCliente} />
+            <Selecao
+              rotulo="Serviço"
+              required
+              textoVazio="Escolha o serviço"
+              opcoes={(servicos ?? []).map((s) => ({ valor: String(s.id), texto: s.nome }))}
+              value={campos.servicoId}
+              onChange={(e) => {
+                const minutos = servicos?.find((s) => String(s.id) === e.target.value)?.minutos
+                setCampos((a) => ({
+                  ...a,
+                  servicoId: e.target.value,
+                  minutos: minutos ? String(minutos) : a.minutos,
+                }))
+              }}
+            />
+          </>
+        ) : (
+          !ordemFixa && (
+            <Selecao
+              rotulo="Ordem de serviço"
+              required
+              textoVazio="Escolha a ordem"
+              opcoes={(ordens ?? []).map((o) => ({
+                valor: String(o.id),
+                texto: `${formatarCodigo(o.id)}, ${o.cliente}, ${o.equipamento}`,
+              }))}
+              value={campos.ordemId}
+              onChange={(e) => {
+                setCampos((a) => ({ ...a, ordemId: e.target.value, endereco: '' }))
+                setVisita(false)
+              }}
+            />
+          )
+        )}
         <Selecao
-          rotulo="Técnico"
+          rotulo="Profissional"
           required
-          textoVazio="Escolha o técnico"
+          textoVazio="Escolha o profissional"
           opcoes={(tecnicos ?? []).map((t) => ({ valor: String(t.id), texto: t.nome }))}
           {...campo('tecnicoId')}
         />

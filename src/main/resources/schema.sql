@@ -3105,3 +3105,37 @@ SELECT nome, situacao, posicao FROM (VALUES ('Aberta', 'ABERTA', 1), ('Em andame
         ('Aguardando', 'AGUARDANDO', 3), ('Pronta', 'PRONTA', 4)) AS s (nome, situacao, posicao)
 WHERE NOT EXISTS (SELECT 1 FROM etapa_ordem);
 ALTER TABLE ordem_servico ADD COLUMN IF NOT EXISTS etapa_id INT REFERENCES etapa_ordem(id);
+
+-- M250 feature/reserva-por-profissional: a agenda do tecnico tambem guarda horario sem ordem de servico, para um
+-- cliente e um servico da tabela. A ordem pode ser aberta depois, a partir do horario.
+ALTER TABLE agendamento_ordem ALTER COLUMN ordem_id DROP NOT NULL;
+ALTER TABLE agendamento_ordem ADD COLUMN IF NOT EXISTS cliente_id INT REFERENCES cliente(id);
+ALTER TABLE agendamento_ordem ADD COLUMN IF NOT EXISTS servico_id INT REFERENCES servico(id);
+ALTER TABLE agendamento_ordem ADD COLUMN IF NOT EXISTS situacao VARCHAR(12) NOT NULL DEFAULT 'MARCADA'
+    CHECK (situacao IN ('MARCADA', 'CONFIRMADA', 'ATENDIDA', 'FALTOU'));
+
+-- M251 feature/comissao: percentual de cada profissional e, se quiser, um proprio por servico. O valor fica gravado na
+-- entrega da ordem; pagar gera a conta a pagar.
+CREATE TABLE IF NOT EXISTS comissao_regra (
+    usuario_id INT PRIMARY KEY REFERENCES usuario(id),
+    percentual_servico NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (percentual_servico BETWEEN 0 AND 100),
+    percentual_peca NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (percentual_peca BETWEEN 0 AND 100)
+);
+CREATE TABLE IF NOT EXISTS comissao_servico (
+    servico_id INT PRIMARY KEY REFERENCES servico(id),
+    percentual NUMERIC(5,2) NOT NULL CHECK (percentual BETWEEN 0 AND 100)
+);
+CREATE TABLE IF NOT EXISTS comissao (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL UNIQUE REFERENCES ordem_servico(id),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    base_servico DECIMAL(10,2) NOT NULL,
+    valor_servico DECIMAL(10,2) NOT NULL,
+    base_peca DECIMAL(10,2) NOT NULL,
+    valor_peca DECIMAL(10,2) NOT NULL,
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    conta_pagar_id INT REFERENCES conta_pagar(id),
+    cancelada_em TIMESTAMP,
+    motivo VARCHAR(200)
+);
+CREATE INDEX IF NOT EXISTS ix_comissao_usuario ON comissao (usuario_id);

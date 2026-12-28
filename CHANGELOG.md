@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.2.3] - 2026-12-28
+
+Quarta parte da v5.2: comissão e reserva de horário por profissional. Antes de atualizar, faça o backup
+(`scripts\backup.ps1`): o banco muda (M250 e M251).
+
+### Adicionado
+- Na agenda, reserva de horário sem ordem de serviço, com cliente e serviço da tabela, situação (marcada, confirmada,
+  atendida ou faltou) e "Abrir ordem de serviço" a partir dela.
+- Comissões: percentual de serviços e de peças por profissional, com percentual próprio por serviço se quiser. O valor
+  é calculado na entrega da ordem e vai para Contas a pagar, uma conta por profissional.
+
+### Alterado
+- "Agenda do técnico" passa a se chamar "Agenda por profissional".
+- A tela Comissões é nova no acesso por funcionário: quem já existe precisa recebê-la.
+
+### Limites
+- Comissão só de ordem de serviço, não de venda no balcão.
+- Devolução de peça depois da entrega não ajusta a comissão: cancele-a, se for o caso.
+- Comissão começa em zero por cento, então nada é calculado até informar os percentuais.
+
 ## [v5.2.2] - 2026-12-28
 
 Terceira parte da v5.2: as primeiras peças comuns dos nichos. Antes de atualizar, faça o backup

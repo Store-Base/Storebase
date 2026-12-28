@@ -631,3 +631,19 @@ classDiagram
     OrdemServico --> EtapaOrdem
     OrdemServico "1" --> "*" Vistoria
 ```
+
+## v5.2.3: comissão e reserva por profissional
+
+```mermaid
+classDiagram
+    ComissaoController --> ComissaoService
+    ComissaoService --> ComissaoRepository
+    ComissaoService --> ContaPagarService
+    ComissaoService --> ServicoService
+    OrdemServicoService --> ComissaoService
+    AgendaTecnicoService --> ClienteService
+    AgendaTecnicoService --> ServicoService
+    OrdemServico "1" --> "0..1" Comissao
+    Comissao "*" --> "0..1" ContaPagar
+    Agendamento "*" --> "0..1" OrdemServico
+```

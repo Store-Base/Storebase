@@ -67,6 +67,7 @@ import { Retiradas } from '../pages/Retiradas'
 import { TelaCliente } from '../pages/TelaCliente'
 import { VendasRepetidas } from '../pages/VendasRepetidas'
 import { Pdv } from '../pages/Pdv'
+import { Comissoes } from '../pages/Comissoes'
 import { ItensCliente } from '../pages/ItensCliente'
 import { OrdensServico } from '../pages/OrdensServico'
 import { AgendaTecnico } from '../pages/AgendaTecnico'
@@ -178,6 +179,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/funcionarios': Funcionarios,
   '/orcamentos': Orcamentos,
   '/ordens-servico': OrdensServico,
+  '/comissoes': Comissoes,
   '/itens-cliente': ItensCliente,
   '/agenda-tecnico': AgendaTecnico,
   '/modelos-ordem': ModelosOrdem,
