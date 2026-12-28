@@ -1,6 +1,7 @@
 import type {
   Compromisso,
   CompromissoEntrada,
+  SituacaoHorario,
   ConfiguracaoOrdem,
   EntregaOrdem,
   HistoricoOrdem,
@@ -159,4 +160,13 @@ export async function pedirPecas(ordemId: number, fornecedorId: number, previsao
   return (
     await http.post<{ pedidoCompraId: number }>(`/ordens-servico/${ordemId}/pecas-em-falta`, { fornecedorId, previsao })
   ).data.pedidoCompraId
+}
+
+export async function marcarSituacaoDoHorario(id: number, situacao: SituacaoHorario): Promise<void> {
+  await http.patch(`/agenda-tecnica/${id}/situacao`, null, { params: { situacao } })
+}
+
+/** Abre a ordem de uma reserva e devolve o número dela. */
+export async function abrirOrdemDaReserva(id: number): Promise<number> {
+  return (await http.post<{ id: number }>(`/agenda-tecnica/${id}/ordem`)).data.id
 }

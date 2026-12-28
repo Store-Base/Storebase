@@ -23,6 +23,7 @@ export type CodigoTela =
   | 'MODELOS_ORDEM'
   | 'ITENS_CLIENTE'
   | 'AGENDA_TECNICO'
+  | 'COMISSOES'
   | 'NFSE'
   | 'APURACAO'
   | 'SPED'

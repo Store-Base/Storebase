@@ -238,10 +238,18 @@ export const TELAS: Tela[] = [
   },
   {
     caminho: '/agenda-tecnico',
-    titulo: 'Agenda do técnico',
+    titulo: 'Agenda por profissional',
     codigo: 'AGENDA_TECNICO',
     grupo: ORDENS,
-    nomeNoGrupo: 'Agenda do técnico',
+    nomeNoGrupo: 'Agenda por profissional',
+    modulo: 'SERVICOS',
+  },
+  {
+    caminho: '/comissoes',
+    titulo: 'Comissões',
+    codigo: 'COMISSOES',
+    grupo: ORDENS,
+    nomeNoGrupo: 'Comissões',
     modulo: 'SERVICOS',
   },
   {

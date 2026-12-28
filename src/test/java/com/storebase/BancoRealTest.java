@@ -2036,6 +2036,57 @@ class BancoRealTest {
                 JsonPath.read(ler("/itens-cliente/" + item), "$.atendimentos[0].garantiaAte"));
     }
 
+    @Test
+    @Order(133)
+    void reservaPorProfissionalViraOrdemEGeraComissao() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        int dono = jdbc.queryForObject("SELECT id FROM usuario WHERE login = 'dono'", Integer.class);
+        int cliente = jdbc.queryForObject("SELECT id FROM cliente WHERE ativo ORDER BY id LIMIT 1", Integer.class);
+        criar("/servicos", "{\"nome\":\"Corte de teste\",\"preco\":80,\"minutos\":30}");
+        int servico = ultimo("servico");
+
+        // Horário sem ordem: exige cliente e serviço, e não aceita cobrar deslocamento.
+        String dia = LocalDate.now().plusDays(3).toString();
+        String base = "{\"tecnicoId\":" + dono + ",\"data\":\"" + dia + "\",\"inicio\":\"10:00\",\"minutos\":30";
+        chamar(HttpMethod.POST, "/agenda-tecnica", base + "}", 400);
+        chamar(HttpMethod.POST, "/agenda-tecnica", base + ",\"clienteId\":" + cliente + "}", 400);
+        criar("/agenda-tecnica", base + ",\"clienteId\":" + cliente + ",\"servicoId\":" + servico + "}");
+        int reserva = ultimo("agendamento_ordem");
+        String agenda = ler("/agenda-tecnica?data=" + dia);
+        assertEquals("Corte de teste", JsonPath.read(agenda, "$.agendamentos[0].equipamento"));
+        assertNull(JsonPath.read(agenda, "$.agendamentos[0].ordemId"));
+        chamar(HttpMethod.PATCH, "/agenda-tecnica/" + reserva + "/situacao?situacao=CONFIRMADA", null, 204);
+        chamar(HttpMethod.POST, "/agenda-tecnica/" + reserva + "/cobrar", null, 400);
+
+        chamar(HttpMethod.PUT, "/comissoes/regras", "{\"profissionais\":[{\"usuarioId\":" + dono
+                + ",\"percentualServico\":101,\"percentualPeca\":0}]}", 400);
+        chamar(HttpMethod.PUT, "/comissoes/regras", "{\"profissionais\":[{\"usuarioId\":" + dono
+                + ",\"percentualServico\":10,\"percentualPeca\":0}],\"servicos\":[{\"servicoId\":" + servico
+                + ",\"percentual\":25}]}", 204);
+
+        int ordem = JsonPath.read(criar("/agenda-tecnica/" + reserva + "/ordem", null), "$.id");
+        chamar(HttpMethod.POST, "/agenda-tecnica/" + reserva + "/ordem", null, 400);
+        chamar(HttpMethod.POST, "/ordens-servico/" + ordem + "/entrega",
+                "{\"formaPagamento\":\"PIX\",\"maoDeObraRecebida\":true}", 200);
+
+        String periodo = "/comissoes?de=" + LocalDate.now() + "&ate=" + LocalDate.now();
+        String lista = ler(periodo);
+        String filtro = "$[?(@.ordemId==" + ordem + ")]";
+        // O percentual do serviço (25%) vale no lugar do percentual da pessoa (10%).
+        assertEquals(20.0, JsonPath.<List<Double>>read(lista, filtro + ".total").get(0), 0.001);
+        int comissao = JsonPath.<List<Integer>>read(lista, filtro + ".id").get(0);
+        String pagamento = "{\"ids\":[" + comissao + "],\"vencimento\":\"" + LocalDate.now() + "\"}";
+        chamar(HttpMethod.POST, "/comissoes/pagar", pagamento, 200);
+        chamar(HttpMethod.POST, "/comissoes/pagar", pagamento, 400);
+        chamar(HttpMethod.POST, "/comissoes/" + comissao + "/cancelar", "{\"motivo\":\"teste\"}", 400);
+        int conta = JsonPath.<List<Integer>>read(ler(periodo), filtro + ".contaPagarId").get(0);
+        assertEquals(20.0, jdbc.queryForObject("SELECT valor FROM conta_pagar WHERE id = ?", Double.class, conta),
+                0.001);
+        chamar(HttpMethod.PUT, "/comissoes/regras", "{\"profissionais\":[{\"usuarioId\":" + dono
+                + ",\"percentualServico\":0,\"percentualPeca\":0}]}", 204);
+    }
+
     private int contar(String tabela) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM " + tabela, Integer.class);
     }

@@ -141,12 +141,19 @@ export interface ItemConferencia {
   feitoPor: string | null
 }
 
+export type SituacaoHorario = 'MARCADA' | 'CONFIRMADA' | 'ATENDIDA' | 'FALTOU'
+
 export interface Compromisso {
   id: number
-  ordemId: number
+  /** Nulo na reserva: tem cliente e serviço, sem ordem. */
+  ordemId: number | null
+  clienteId: number | null
+  servicoId: number | null
+  situacao: SituacaoHorario
   cliente: string
+  /** Na reserva, o nome do serviço. */
   equipamento: string
-  status: StatusOrdem
+  status: StatusOrdem | null
   tecnicoId: number
   tecnico: string
   data: string
@@ -162,7 +169,9 @@ export interface Compromisso {
 }
 
 export interface CompromissoEntrada {
-  ordemId: number
+  ordemId: number | null
+  clienteId?: number | null
+  servicoId?: number | null
   tecnicoId: number
   data: string
   inicio: string | null

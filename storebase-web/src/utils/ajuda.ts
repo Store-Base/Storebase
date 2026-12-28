@@ -459,12 +459,24 @@ export const AJUDA: Record<string, AjudaTela> = {
     ],
   },
   '/agenda-tecnico': {
-    finalidade: 'Ver o que cada técnico tem marcado por dia, na loja e nas visitas.',
+    finalidade: 'Ver o que cada profissional tem marcado por dia e reservar horários para clientes.',
     passos: [
-      '"Agendar" escolhe a ordem, o técnico, o dia e a duração. Passar das horas do dia ou chocar horário gera um aviso, sem bloquear.',
+      '"Agendar" marca o horário de uma ordem de serviço ou uma "Reserva de horário", com cliente e serviço da tabela. Passar das horas do dia ou chocar horário gera um aviso, sem bloquear.',
+      'Na reserva, escolha a situação (marcada, confirmada, atendida ou faltou). Quem faltou não conta nas horas do dia.',
+      '"Abrir ordem de serviço", na reserva, cria a ordem com o mesmo cliente, serviço e profissional.',
       'Marque "Visita externa" para informar o endereço e o deslocamento. O endereço abre a rota no Google Maps.',
-      'O deslocamento só entra na mão de obra quando se escolhe cobrar.',
+      'O deslocamento só entra na mão de obra quando se escolhe cobrar, e só em horário com ordem.',
       'O botão com as horas, ao lado do nome, muda o limite diário daquela pessoa.',
+    ],
+  },
+  '/comissoes': {
+    finalidade: 'Calcular o que cada profissional ganha pelas ordens entregues e mandar para Contas a pagar.',
+    passos: [
+      'Na aba "Percentuais", informe o percentual de serviços e de peças de cada profissional. Um serviço pode ter percentual próprio, que vale no lugar.',
+      'A comissão é calculada quando a ordem é entregue, para o responsável dela. Mudar o percentual não altera as já calculadas.',
+      'Marque as comissões abertas e use "Lançar em Contas a pagar": sai uma conta por profissional.',
+      'Comissão lançada vira "paga" quando a conta é quitada. Se a conta for cancelada, a comissão volta a ficar aberta.',
+      'Devolução de peça depois da entrega não muda a comissão sozinha: cancele a comissão, se for o caso.',
     ],
   },
   '/modelos-ordem': {

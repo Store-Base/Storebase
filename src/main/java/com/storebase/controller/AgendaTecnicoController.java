@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 public class AgendaTecnicoController {
@@ -70,6 +71,20 @@ public class AgendaTecnicoController {
     public ResponseEntity<Void> excluir(@PathVariable int id, Authentication usuario) {
         service.excluir(id, Integer.parseInt(usuario.getName()));
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/agenda-tecnica/{id}/situacao")
+    @PreAuthorize(Acesso.AGENDAR_ORDEM)
+    public ResponseEntity<Void> situacao(@PathVariable int id, @RequestParam AgendaTecnico.Situacao situacao) {
+        service.marcarSituacao(id, situacao);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/agenda-tecnica/{id}/ordem")
+    @PreAuthorize(Acesso.ORDENS_SERVICO)
+    public ResponseEntity<Map<String, Integer>> abrirOrdem(@PathVariable int id, Authentication usuario) {
+        return ResponseEntity.status(201)
+                .body(Map.of("id", service.abrirOrdem(id, Integer.parseInt(usuario.getName()))));
     }
 
     @PostMapping("/agenda-tecnica/{id}/cobrar")

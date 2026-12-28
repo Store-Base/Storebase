@@ -49,7 +49,7 @@ public class ExportarEmpresaService {
                 "modelo_ordem", "modelo_ordem_peca", "modelo_ordem_servico", "modelo_ordem_conferencia",
                 "conferencia_ordem", "agendamento_ordem", "apontamento_ordem", "espera_peca_ordem", "reserva_estoque",
                 "limite_tecnico", "configuracao_ordem",
-                "tipo_item", "tipo_item_campo", "item_cliente", "item_cliente_campo", "lembrete_item", "vistoria",
+                "comissao_regra", "comissao_servico", "comissao", "tipo_item", "tipo_item_campo", "item_cliente", "item_cliente_campo", "lembrete_item", "vistoria",
                 "vistoria_item", "vistoria_foto", "etapa_ordem",
                 "servico", "servico_ordem", "historico_ordem", "nfse", "nota_manual", "item_nota_manual",
                 "pedido_compra", "item_pedido_compra", "entrada_nota", "item_entrada_nota", "devolucao_fornecedor",

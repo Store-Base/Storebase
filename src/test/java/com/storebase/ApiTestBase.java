@@ -26,6 +26,7 @@ import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.AtendimentoRepository;
 import com.storebase.repository.OrdemServicoRepository;
 import com.storebase.repository.ItemClienteRepository;
+import com.storebase.repository.ComissaoRepository;
 import com.storebase.repository.VistoriaRepository;
 import com.storebase.repository.EtapaOrdemRepository;
 import com.storebase.repository.AuditoriaRepository;
@@ -102,6 +103,9 @@ public abstract class ApiTestBase {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @MockitoBean
+    protected ComissaoRepository comissaoRepository;
 
     @MockitoBean
     protected ItemClienteRepository itemClienteRepository;

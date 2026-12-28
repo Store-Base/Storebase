@@ -51,7 +51,7 @@ export function AgendaTecnico() {
             onChange={(e) => setDias(e.target.value)}
           />
           <Selecao
-            rotulo="Técnico"
+            rotulo="Profissional"
             textoVazio="Todos"
             opcoes={(periodo?.tecnicos ?? []).map((t) => ({ valor: String(t.id), texto: t.nome }))}
             value={tecnico}
@@ -89,7 +89,7 @@ export function AgendaTecnico() {
           <div className="flex flex-col gap-3">
             {listaDeDias.map((dia) => {
               const doDia = (periodo?.agendamentos ?? []).filter((a) => a.tecnicoId === pessoa.id && a.data === dia)
-              const ocupado = doDia.reduce((soma, a) => soma + a.minutos, 0)
+              const ocupado = doDia.reduce((soma, a) => soma + (a.situacao === 'FALTOU' ? 0 : a.minutos), 0)
               const passou = ocupado > pessoa.minutosDia
               return (
                 <section key={dia} aria-label={`${pessoa.nome}, ${formatarData(dia)}`}>

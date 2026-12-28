@@ -67,6 +67,7 @@ public final class Acesso {
     public static final String LER_ETAPAS_ORDEM = ORDENS_SERVICO + " or " + MODELOS_ORDEM;
     public static final String AGENDA_TECNICO = "hasAuthority('TELA_AGENDA_TECNICO')";
     public static final String AGENDAR_ORDEM = AGENDA_TECNICO + " or " + ORDENS_SERVICO;
+    public static final String COMISSOES = "hasAuthority('TELA_COMISSOES')";
     public static final String PEDIR_PECA = ORDENS_SERVICO + " and hasAuthority('TELA_PEDIDOS_COMPRA')";
     public static final String DEVOLUCOES = "hasAuthority('TELA_DEVOLUCOES')";
     public static final String SERVICOS = "hasAuthority('TELA_SERVICOS')";
@@ -173,7 +174,8 @@ public final class Acesso {
     public static final String LER_PEDIDOS_COMPRA = PEDIDOS_COMPRA + " or " + ENTRADAS;
     public static final String LER_CLIENTES = CLIENTES + " or " + VENDER + " or " + ORCAMENTOS + " or " + DEVOLUCOES
             + " or " + LER_CONTAS_RECEBER
-            + " or " + ORDENS_SERVICO + " or " + GRUPOS_CLIENTES + " or " + RETENCOES;
+            + " or " + ORDENS_SERVICO + " or " + GRUPOS_CLIENTES + " or " + RETENCOES
+            + " or hasAuthority('TELA_AGENDA_TECNICO')";
     public static final String LISTAR_VENDAS = VENDAS + " or " + DEVOLUCOES;
     /** A entrega da ordem de servico pode gerar uma venda: so com as duas telas. */
     public static final String ENTREGAR_ORDEM = ORDENS_SERVICO + " and " + VENDAS;

@@ -1,12 +1,24 @@
-import { HandCoins, MapPin, Pencil, Trash2 } from 'lucide-react'
+import { ClipboardPlus, HandCoins, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { cobrarDeslocamento, excluirCompromisso } from '../../services/ordens'
-import type { Compromisso } from '../../types'
+import {
+  abrirOrdemDaReserva,
+  cobrarDeslocamento,
+  excluirCompromisso,
+  marcarSituacaoDoHorario,
+} from '../../services/ordens'
+import type { Compromisso, SituacaoHorario } from '../../types'
 import { formatarCodigo, formatarData, formatarMoeda } from '../../utils/formatadores'
 import { formatarDuracao } from '../../utils/duracao'
 import { linkRota } from '../../utils/mapas'
-import { BotaoIcone, Confirmacao, Etiqueta } from '../ui'
+import { BotaoIcone, Confirmacao, Etiqueta, Selecao } from '../ui'
+
+const SITUACOES: { valor: SituacaoHorario; texto: string }[] = [
+  { valor: 'MARCADA', texto: 'Marcada' },
+  { valor: 'CONFIRMADA', texto: 'Confirmada' },
+  { valor: 'ATENDIDA', texto: 'Atendida' },
+  { valor: 'FALTOU', texto: 'Cliente faltou' },
+]
 
 /** Uma linha da agenda: hora, ordem, e na visita o endereço com a rota. */
 export function CartaoCompromisso({
@@ -26,7 +38,8 @@ export function CartaoCompromisso({
 }) {
   const [aExcluir, setAExcluir] = useState(false)
   const { id, ordemId, data, inicio, minutos, visita, endereco, valorDeslocamento, cobrado } = compromisso
-  const alvo = `ordem ${formatarCodigo(ordemId)}`
+  const reserva = ordemId === null
+  const alvo = reserva ? `reserva de ${compromisso.cliente}` : `ordem ${formatarCodigo(ordemId)}`
   const encerrada = compromisso.status === 'ENTREGUE' || compromisso.status === 'CANCELADA'
 
   async function executar(tarefa: () => Promise<void>, texto: string) {
@@ -49,8 +62,11 @@ export function CartaoCompromisso({
           {inicio ? inicio.slice(0, 5) : 'sem hora'} · {formatarDuracao(minutos)}
           {comTecnico && ` · ${compromisso.tecnico}`}
         </p>
-        <p>
-          {formatarCodigo(ordemId)}, {compromisso.cliente}, {compromisso.equipamento}
+        <p className="flex flex-wrap items-center gap-2">
+          {reserva ? <Etiqueta tom="neutro">Reserva</Etiqueta> : `${formatarCodigo(ordemId)},`}
+          <span>
+            {compromisso.cliente}, {compromisso.equipamento}
+          </span>
         </p>
         {visita && (
           <p className="flex flex-wrap items-center gap-2">
@@ -75,8 +91,33 @@ export function CartaoCompromisso({
         {compromisso.observacao && <p className="text-texto-suave">{compromisso.observacao}</p>}
       </div>
       {!encerrada && (
-        <div className="flex gap-1">
-          {podeCobrar && visita && !cobrado && !!valorDeslocamento && (
+        <div className="flex flex-wrap items-end gap-1">
+          {reserva && (
+            <Selecao
+              rotulo="Situação"
+              opcoes={SITUACOES}
+              value={compromisso.situacao}
+              onChange={(e) =>
+                void executar(
+                  () => marcarSituacaoDoHorario(id, e.target.value as SituacaoHorario),
+                  'Situação salva.',
+                )
+              }
+            />
+          )}
+          {reserva && podeCobrar && (
+            <BotaoIcone
+              icone={ClipboardPlus}
+              dica="Abrir ordem de serviço"
+              alvo={alvo}
+              onClick={() =>
+                void executar(async () => {
+                  await abrirOrdemDaReserva(id)
+                }, 'Ordem de serviço aberta.')
+              }
+            />
+          )}
+          {podeCobrar && !reserva && visita && !cobrado && !!valorDeslocamento && (
             <BotaoIcone
               icone={HandCoins}
               dica="Cobrar deslocamento na ordem"

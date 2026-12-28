@@ -23,6 +23,7 @@ import com.storebase.util.Contexto;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +55,11 @@ public class OrdemServicoService {
 
     @Autowired
     private ServicoRepository servicoRepository;
+
+    /** Preguicoso: a comissao tambem consulta este servico. */
+    @Autowired
+    @Lazy
+    private ComissaoService comissaoService;
 
     @Autowired
     private ModeloOrdemRepository modeloRepository;
@@ -241,7 +247,9 @@ public class OrdemServicoService {
         ordemRepository.ligarCobranca(id, vendaId, contaId);
         ordemRepository.mudarStatus(id, OrdemServico.Status.ENTREGUE, funcionarioId);
         ordemRepository.anotar(id, funcionarioId, "Entregue ao cliente");
-        return buscar(id);
+        OrdemServico entregue = buscar(id);
+        comissaoService.gerar(entregue);
+        return entregue;
     }
 
     private int venderPecas(OrdemServico ordem, OrdemServico.Entrega entrega, int funcionarioId) {

@@ -6,6 +6,8 @@ import com.storebase.model.AgendaTecnico.Entrada;
 import com.storebase.model.AgendaTecnico.Periodo;
 import com.storebase.model.AgendaTecnico.Pessoa;
 import com.storebase.model.AgendaTecnico.Salvo;
+import com.storebase.model.AgendaTecnico.Situacao;
+import com.storebase.model.Servico;
 import com.storebase.model.OrdemServico;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.AgendaTecnicoRepository;
@@ -44,6 +46,12 @@ public class AgendaTecnicoService {
     @Autowired
     private AuditoriaService auditoria;
 
+    @Autowired
+    private ServicoService servicoService;
+
+    @Autowired
+    private ClienteService clienteService;
+
     public Periodo periodo(LocalDate data, int dias) {
         if (dias < 1 || dias > 31) {
             throw new IllegalArgumentException("Escolha de 1 a 31 dias.");
@@ -69,11 +77,9 @@ public class AgendaTecnicoService {
 
     @Transactional
     public Salvo agendar(Entrada entrada, int funcionarioId) {
-        if (entrada.ordemId() == null) {
-            throw new IllegalArgumentException("Escolha a ordem de serviço.");
+        if (entrada.ordemId() != null) {
+            travarAberta(entrada.ordemId());
         }
-        ordemRepository.travar(entrada.ordemId());
-        ordemService.buscarAberta(entrada.ordemId());
         Agendamento novo = preparar(entrada, entrada.ordemId(), null);
         int id = repository.inserir(novo, funcionarioId);
         anotar(novo, funcionarioId, "marcado");
@@ -83,8 +89,9 @@ public class AgendaTecnicoService {
     @Transactional
     public Salvo atualizar(int id, Entrada entrada, int funcionarioId) {
         Agendamento atual = buscar(id);
-        ordemRepository.travar(atual.ordemId());
-        ordemService.buscarAberta(atual.ordemId());
+        if (atual.ordemId() != null) {
+            travarAberta(atual.ordemId());
+        }
         Agendamento novo = preparar(entrada, atual.ordemId(), atual);
         repository.atualizar(id, novo);
         anotar(novo, funcionarioId, "alterado");
@@ -94,16 +101,47 @@ public class AgendaTecnicoService {
     @Transactional
     public void excluir(int id, int funcionarioId) {
         Agendamento atual = buscar(id);
-        ordemRepository.travar(atual.ordemId());
-        ordemService.buscarAberta(atual.ordemId());
+        if (atual.ordemId() != null) {
+            travarAberta(atual.ordemId());
+        }
         repository.excluir(id);
         anotar(atual, funcionarioId, "desmarcado");
+    }
+
+    public void marcarSituacao(int id, Situacao situacao) {
+        buscar(id);
+        if (situacao == null) {
+            throw new IllegalArgumentException("Escolha a situação do horário.");
+        }
+        repository.marcarSituacao(id, situacao);
+    }
+
+    /** A reserva vira ordem de serviço, com o serviço da tabela e o mesmo profissional. */
+    @Transactional
+    public int abrirOrdem(int id, int funcionarioId) {
+        repository.travar(id);
+        Agendamento reserva = buscar(id);
+        if (reserva.ordemId() != null) {
+            throw new IllegalArgumentException("Este horário já está ligado a uma ordem de serviço.");
+        }
+        Servico servico = servico(reserva.servicoId());
+        List<OrdemServico.ItemServico> servicos = List.of(new OrdemServico.ItemServico(servico.id(), servico.nome(), 1,
+                servico.preco(), servico.codigo(), servico.aliquotaIss()));
+        int ordemId = ordemService.abrir(new OrdemServico.Entrada(reserva.clienteId(), servico.nome(),
+                reserva.observacao() == null ? servico.nome() : reserva.observacao(), null, null, reserva.tecnicoId(),
+                reserva.data(), null, List.of(), null, null, null, null, null, null, servicos, null, null),
+                funcionarioId);
+        repository.ligarOrdem(id, ordemId);
+        return ordemId;
     }
 
     /** O deslocamento da visita vira uma linha da mao de obra, uma vez so. */
     @Transactional
     public void cobrar(int id, int funcionarioId) {
-        int ordemId = buscar(id).ordemId();
+        Integer ordemId = buscar(id).ordemId();
+        if (ordemId == null) {
+            throw new IllegalArgumentException("Abra a ordem de serviço antes de lançar o deslocamento.");
+        }
         ordemRepository.travar(ordemId);
         Agendamento visita = buscar(id);
         if (visita.cobrado()) {
@@ -115,6 +153,16 @@ public class AgendaTecnicoService {
         ordemService.lancarServico(ordemId, "Deslocamento, visita de " + DIA.format(visita.data()),
                 visita.valorDeslocamento(), funcionarioId);
         repository.marcarCobrado(id);
+    }
+
+    private void travarAberta(int ordemId) {
+        ordemRepository.travar(ordemId);
+        ordemService.buscarAberta(ordemId);
+    }
+
+    private Servico servico(Integer id) {
+        return servicoService.listar().stream().filter(s -> id != null && s.id() == id).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Escolha um serviço da tabela."));
     }
 
     public void definirLimite(int tecnicoId, Integer minutos) {
@@ -165,7 +213,24 @@ public class AgendaTecnicoService {
     }
 
     /** @param atual nulo no compromisso novo */
-    private Agendamento preparar(Entrada e, int ordemId, Agendamento atual) {
+    private Agendamento preparar(Entrada e, Integer ordemId, Agendamento atual) {
+        Integer clienteId = null;
+        Integer servicoId = null;
+        if (ordemId == null) {
+            clienteId = e.clienteId() != null ? e.clienteId() : atual == null ? null : atual.clienteId();
+            servicoId = e.servicoId() != null ? e.servicoId() : atual == null ? null : atual.servicoId();
+            if (clienteId == null) {
+                throw new IllegalArgumentException("Escolha a ordem de serviço ou o cliente da reserva.");
+            }
+            clienteService.buscarPorId(clienteId);
+            // O serviço que já estava marcado continua valendo, mesmo que tenha saído da tabela.
+            if (atual == null || !java.util.Objects.equals(servicoId, atual.servicoId())) {
+                servico(servicoId);
+            }
+        } else if (atual != null) {
+            clienteId = atual.clienteId();
+            servicoId = atual.servicoId();
+        }
         if (e.tecnicoId() == null) {
             throw new IllegalArgumentException("Escolha o técnico.");
         }
@@ -197,7 +262,8 @@ public class AgendaTecnicoService {
         }
         return new Agendamento(atual == null ? 0 : atual.id(), ordemId, null, null, null, e.tecnicoId(), null,
                 e.data(), e.inicio(), e.minutos(), e.visita(), endereco, km, Dinheiro.arredondar(deslocamento),
-                atual != null && atual.cobrado(), TextoUtil.limitar(e.observacao(), 255));
+                atual != null && atual.cobrado(), TextoUtil.limitar(e.observacao(), 255), clienteId, servicoId,
+                atual == null ? Situacao.MARCADA : atual.situacao());
     }
 
     /** Ida cobrada: a taxa de visita mais o km, conforme o que estiver configurado. */
@@ -212,7 +278,7 @@ public class AgendaTecnicoService {
 
     private String aviso(Agendamento novo, int id) {
         List<Agendamento> doDia = repository.entre(novo.data(), novo.data()).stream()
-                .filter(a -> a.tecnicoId() == novo.tecnicoId()).toList();
+                .filter(a -> a.tecnicoId() == novo.tecnicoId() && a.situacao() != Situacao.FALTOU).toList();
         Pessoa pessoa = pessoas().stream().filter(p -> p.id() == novo.tecnicoId()).findFirst().orElse(null);
         int total = doDia.stream().mapToInt(Agendamento::minutos).sum();
         if (pessoa != null && total > pessoa.minutosDia()) {
@@ -222,7 +288,7 @@ public class AgendaTecnicoService {
         boolean choque = novo.inicio() != null && doDia.stream().anyMatch(a -> a.id() != id && a.inicio() != null
                 && minuto(a.inicio()) < minuto(novo.inicio()) + novo.minutos()
                 && minuto(novo.inicio()) < minuto(a.inicio()) + a.minutos());
-        return choque ? "Este horário bate com outro compromisso do técnico." : null;
+        return choque ? "Este horário bate com outro compromisso do profissional." : null;
     }
 
     private static int minuto(LocalTime hora) {
@@ -234,6 +300,10 @@ public class AgendaTecnicoService {
     }
 
     private void anotar(Agendamento a, int funcionarioId, String feito) {
+        // A reserva não tem ordem onde escrever o histórico.
+        if (a.ordemId() == null) {
+            return;
+        }
         ordemRepository.anotar(a.ordemId(), funcionarioId, (a.visita() ? "Visita " : "Horário ") + feito
                 + (a.visita() ? "a" : "") + ": " + DIA.format(a.data())
                 + (a.inicio() == null ? "" : " às " + a.inicio()));
