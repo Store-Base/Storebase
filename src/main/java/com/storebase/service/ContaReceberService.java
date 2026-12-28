@@ -160,6 +160,9 @@ public class ContaReceberService {
         Baixa baixa = contaRepository.buscarBaixa(baixaId)
                 .orElseThrow(() -> new IllegalArgumentException("Baixa não encontrada."));
         ContaReceber conta = buscar(baixa.contaId());
+        if ("Retenção na fonte".equals(baixa.formaPagamento())) {
+            throw new IllegalArgumentException("Esta baixa é a retenção de uma nota de serviço. Cancele a nota.");
+        }
         if (baixa.automatica()) {
             throw new IllegalArgumentException("Esta baixa é do próprio pedido de venda. Cancele ou devolva o pedido de venda.");
         }

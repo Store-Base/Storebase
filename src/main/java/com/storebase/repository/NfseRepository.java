@@ -1,6 +1,7 @@
 package com.storebase.repository;
 
 import com.storebase.model.NotaServico;
+import com.storebase.model.Retencao;
 import com.storebase.util.Dinheiro;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,7 +31,10 @@ public class NfseRepository {
                 rs.getBigDecimal("aliquota_iss"), Dinheiro.ler(rs, "valor"), Dinheiro.ler(rs, "valor_iss"),
                 avisos == null || avisos.isEmpty() ? List.of() : List.of(avisos.split("\n")), rs.getString("xml"),
                 rs.getObject("emitida_em", LocalDateTime.class), rs.getObject("cancelada_em", LocalDateTime.class),
-                rs.getString("motivo_cancelamento"), rs.getObject("conta_receber_id", Integer.class));
+                rs.getString("motivo_cancelamento"), rs.getObject("conta_receber_id", Integer.class),
+                new Retencao.Retido(Dinheiro.ler(rs, "ret_irrf"), Dinheiro.ler(rs, "ret_csll"),
+                        Dinheiro.ler(rs, "ret_pis"), Dinheiro.ler(rs, "ret_cofins"), Dinheiro.ler(rs, "ret_inss"),
+                        Dinheiro.ler(rs, "ret_iss")));
     };
 
     public NotaServico.Configuracao configuracao() {

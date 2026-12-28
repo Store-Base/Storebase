@@ -19,10 +19,27 @@ só tabelas novas).
 - Telas novas "Modelos de ordem" e "Agenda do técnico", liberadas por funcionário. Só o administrador vê até liberar.
 
 ### Observações
-- A peça reservada não sai em venda, transferência nem produção. O acerto de inventário continua livre. Kits não entram
+- A peça reservada não sai em venda, transferência nem produção. O acerto de inventário e a baixa de perda continuam livres. Kits não entram
   na reserva nem no pedido.
 - Tempo e deslocamento cobrados viram linhas da mão de obra, e por isso entram na NFS-e e no DRE como serviço. Se o
   deslocamento deve entrar na base do ISS não foi conferido; confirme com o contador.
+
+## [v5.1.3] - 2026-12-26
+
+Perdas, apuração do mês, SPED simulado e retenções, a terceira parte da v5.1. Antes de atualizar, faça o backup
+(`scripts\backup.ps1`): o banco muda (M210 a M212). Tudo o que é fiscal aqui é simulação, sem valor fiscal.
+
+### Adicionado
+- Perdas e quebras: baixa pelo custo com motivo e foto, senha do gerente acima de um valor, estorno, análise, linha
+  "Perdas" no DRE e falta de inventário lançada como perda.
+- Apuração do mês por imposto, com saldo credor que passa ao mês seguinte, ajustes manuais e o DIFAL das compras.
+- SPED simulado (EFD ICMS/IPI) com cada linha traduzida, conferência e download do arquivo.
+- Retenções na nota de serviço, por regras de serviço e cliente: bruto, retido e líquido. A parte retida abate a conta
+  a receber sem passar pelo caixa nem pelo banco.
+
+### Observações
+- Nenhum percentual de retenção vem cadastrado.
+- O SPED não foi validado no PVA e não gera os registros E111 e E116; o perfil e o tipo de atividade são fixos.
 
 ## [v5.1.2] - 2026-12-26
 

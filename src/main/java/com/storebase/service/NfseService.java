@@ -5,6 +5,7 @@ import com.storebase.model.Emitente;
 import com.storebase.model.NotaManual;
 import com.storebase.model.NotaServico;
 import com.storebase.model.OrdemServico;
+import com.storebase.model.Retencao;
 import com.storebase.repository.ClienteRepository;
 import com.storebase.repository.NfseRepository;
 import com.storebase.repository.OrdemServicoRepository;
@@ -51,6 +52,8 @@ public class NfseService {
     private ContaReceberService contaReceberService;
     @Autowired
     private NotaManualService notaManualService;
+    @Autowired
+    private RetencaoService retencaoService;
 
     public NotaServico.Configuracao configuracao() {
         return repository.configuracao();
@@ -123,6 +126,7 @@ public class NfseService {
         Map<Grupo, List<OrdemServico.ItemServico>> grupos = agrupar(config, itens);
         Cliente cliente = clienteRepository.buscarPorId(ordem.clienteId()).orElseThrow();
         List<NotaServico> notas = emitir(config, ordem, cliente, grupos, funcionarioId);
+        notas = notas.stream().map(nota -> abaterRetido(nota, ordem.contaReceberId(), funcionarioId)).toList();
         ordemRepository.anotar(ordemId, funcionarioId, "NFS-e emitida: " + notas.stream()
                 .map(n -> "nº " + n.numero()).reduce((a, b) -> a + ", " + b).orElse(""));
         return notas;
@@ -154,10 +158,20 @@ public class NfseService {
             return notas;
         }
         return notas.stream().map(nota -> {
-            repository.ligarConta(nota.id(), notaManualService.lancarConta(cliente.getId(),
-                    "NFS-e " + nota.numero() + ", nota manual", nota.valor(), pedido.vencimento(), funcionarioId));
-            return buscar(nota.id());
+            int conta = notaManualService.lancarConta(cliente.getId(),
+                    "NFS-e " + nota.numero() + ", nota manual", nota.valor(), pedido.vencimento(), funcionarioId);
+            repository.ligarConta(nota.id(), conta);
+            return abaterRetido(buscar(nota.id()), conta, funcionarioId);
         }).toList();
+    }
+
+    /** A conta continua com o valor cheio; a parte retida e quitada sem entrar no caixa nem no banco. */
+    private NotaServico abaterRetido(NotaServico nota, Integer contaId, int funcionarioId) {
+        BigDecimal retido = nota.retido().total();
+        if (contaId != null && retido.signum() > 0) {
+            retencaoService.abater(contaId, retido, nota.id(), funcionarioId);
+        }
+        return buscar(nota.id());
     }
 
     private NotaServico.Configuracao ativa() {
@@ -215,11 +229,17 @@ public class NfseService {
         if (cliente.getCpf() == null || cliente.getCpf().isBlank()) {
             avisos.add("Cliente sem CPF ou CNPJ no cadastro.");
         }
+        RetencaoService.Calculo retencao = retencaoService.calcular(emitente, cliente, itens, grupo.aliquota(), iss);
+        avisos.addAll(retencao.avisos());
         NotaServico nota = new NotaServico(0, ordem == null ? null : ordem.id(), cliente.getId(), cliente.getNome(), cliente.getCpf(),
                 config.serie(), numero, chave, descricao, grupo.codigo(), grupo.aliquota(), valor, iss, avisos,
-                xml(config, emitente, cliente, chave, numero, agora, grupo, descricao, valor, iss), null, null, null,
-                null);
-        return buscar(repository.inserir(nota, funcionarioId));
+                xml(config, emitente, cliente, chave, numero, agora, grupo, descricao, valor, iss, retencao.retido()),
+                null, null, null, null, retencao.retido());
+        int id = repository.inserir(nota, funcionarioId);
+        if (retencao.retido().total().signum() > 0) {
+            retencaoService.gravarNaNota(id, retencao.retido());
+        }
+        return buscar(id);
     }
 
     /**
@@ -241,7 +261,7 @@ public class NfseService {
 
     private static String xml(NotaServico.Configuracao config, Emitente emitente, Cliente cliente, String chave,
                               int numero, OffsetDateTime data, Grupo grupo, String descricao, BigDecimal valor,
-                              BigDecimal iss) {
+                              BigDecimal iss, Retencao.Retido retido) {
         StringBuilder x = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
                 + "<nfseSimulada aviso=\"SEM VALOR FISCAL\">");
         tag(x, "chave", chave);
@@ -262,7 +282,19 @@ public class NfseService {
         tag(x, "valor", valor.toPlainString());
         tag(x, "aliquotaIss", grupo.aliquota().toPlainString());
         tag(x, "valorIss", iss.toPlainString());
-        return x.append("</servico></nfseSimulada>").toString();
+        x.append("</servico>");
+        if (retido.total().signum() > 0) {
+            x.append("<retencoes>");
+            tag(x, "irrf", retido.irrf().toPlainString());
+            tag(x, "csll", retido.csll().toPlainString());
+            tag(x, "pis", retido.pis().toPlainString());
+            tag(x, "cofins", retido.cofins().toPlainString());
+            tag(x, "inss", retido.inss().toPlainString());
+            tag(x, "iss", retido.iss().toPlainString());
+            tag(x, "liquido", valor.subtract(retido.total()).toPlainString());
+            x.append("</retencoes>");
+        }
+        return x.append("</nfseSimulada>").toString();
     }
 
     private static void tag(StringBuilder x, String nome, String valor) {
@@ -286,6 +318,7 @@ public class NfseService {
         if (repository.cancelar(id, texto) == 0) {
             throw new IllegalArgumentException("Esta NFS-e já foi cancelada.");
         }
+        retencaoService.desfazerAbatimentos(id);
         if (nota.contaReceberId() != null) {
             contaReceberService.cancelar(nota.contaReceberId());
         }
