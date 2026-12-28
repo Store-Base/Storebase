@@ -79,6 +79,8 @@ export function NotasDeServico() {
     { titulo: 'Origem', celula: ({ ordemId }) => (ordemId ? `OS ${formatarCodigo(ordemId)}` : 'Manual') },
     { titulo: 'Valor', numerica: true, celula: ({ valor }) => formatarMoeda(valor) },
     { titulo: 'ISS', numerica: true, celula: ({ valorIss }) => formatarMoeda(valorIss) },
+    { titulo: 'Retido', numerica: true, celula: ({ valor, liquido }) => formatarMoeda(valor - liquido) },
+    { titulo: 'Líquido', numerica: true, celula: ({ liquido }) => formatarMoeda(liquido) },
     {
       titulo: 'Situação',
       celula: ({ canceladaEm }) =>

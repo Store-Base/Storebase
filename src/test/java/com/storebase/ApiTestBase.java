@@ -338,6 +338,14 @@ public abstract class ApiTestBase {
     protected com.storebase.repository.RecenteRepository recenteRepository;
     @MockitoBean
     protected com.storebase.repository.PassosRepository passosRepository;
+    @MockitoBean
+    protected com.storebase.repository.PerdaRepository perdaRepository;
+    @MockitoBean
+    protected com.storebase.repository.ApuracaoRepository apuracaoRepository;
+    @MockitoBean
+    protected com.storebase.repository.SpedRepository spedRepository;
+    @MockitoBean
+    protected com.storebase.repository.RetencaoRepository retencaoRepository;
 
     /** As mesmas formas que o schema.sql cadastra. */
     @BeforeEach

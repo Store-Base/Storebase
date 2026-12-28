@@ -142,6 +142,9 @@ class ImpostosRealTest {
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM conta_pagar WHERE descricao LIKE 'DIFAL%' "
                 + "AND cancelada_em IS NULL", Integer.class));
         ler("/impostos/difal-compras/meses");
+        // A apuracao do mes soma o DIFAL das compras.
+        String apuracao = ler("/apuracao?mes=" + java.time.LocalDate.now().withDayOfMonth(1));
+        assertTrue(apuracao.contains("Compras para uso, consumo ou ativo"), apuracao);
 
         // Importacao: previa nao grava; linha com erro fica de fora; desfazer volta
         int regras = contar("matriz_tributaria");

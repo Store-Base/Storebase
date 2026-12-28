@@ -263,6 +263,18 @@ export interface NotaServico {
   emitidaEm: string
   canceladaEm: string | null
   motivoCancelamento: string | null
+  retido: ValoresRetidos
+  /** O valor da nota menos o que o tomador reteve. */
+  liquido: number
+}
+
+export interface ValoresRetidos {
+  irrf: number
+  csll: number
+  pis: number
+  cofins: number
+  inss: number
+  iss: number
 }
 
 export interface ConfiguracaoNfse {

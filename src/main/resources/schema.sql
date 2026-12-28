@@ -2701,3 +2701,102 @@ CREATE TABLE IF NOT EXISTS importacao_fiscal_item (
     antes TEXT,
     depois TEXT
 );
+-- M210 feature/perdas-e-quebras: o que saiu do estoque sem venda, pelo custo do dia. O estorno nao apaga: marca.
+CREATE TABLE IF NOT EXISTS motivo_baixa (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    -- o motivo que a diferenca de inventario usa; o nome pode mudar
+    inventario BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_motivo_baixa_nome ON motivo_baixa (LOWER(nome));
+CREATE TABLE IF NOT EXISTS configuracao_perda (
+    id INT PRIMARY KEY CHECK (id = 1),
+    -- acima deste valor pede a senha do gerente; nulo nao pede
+    limite_senha DECIMAL(12,2) CHECK (limite_senha >= 0),
+    inventario_vira_perda BOOLEAN NOT NULL DEFAULT TRUE
+);
+-- Os motivos de partida entram so na primeira vez.
+INSERT INTO motivo_baixa (nome, inventario) SELECT v.nome, v.nome = 'Diferença de inventário' FROM (VALUES
+    ('Quebra'), ('Validade vencida'), ('Avaria'), ('Furto ou extravio'), ('Uso interno'),
+    ('Diferença de inventário'), ('Outro')) AS v (nome)
+WHERE NOT EXISTS (SELECT 1 FROM configuracao_perda) ON CONFLICT DO NOTHING;
+INSERT INTO configuracao_perda (id) VALUES (1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS perda (
+    id SERIAL PRIMARY KEY,
+    data TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade NUMERIC(14,3) NOT NULL CHECK (quantidade > 0),
+    custo_unitario DECIMAL(10,2) NOT NULL,
+    valor DECIMAL(12,2) NOT NULL,
+    motivo_id INT NOT NULL REFERENCES motivo_baixa(id),
+    observacao VARCHAR(255),
+    foto TEXT,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    autorizacao_id INT REFERENCES autorizacao(id),
+    -- preenchido quando a perda veio da diferenca de um inventario, que ja mexeu no estoque
+    inventario_id INT REFERENCES inventario(id),
+    estornada_em TIMESTAMP,
+    estornada_por INT REFERENCES usuario(id),
+    motivo_estorno VARCHAR(255)
+);
+CREATE INDEX IF NOT EXISTS ix_perda_data ON perda (data);
+DROP TRIGGER IF EXISTS fracao_perda ON perda;
+CREATE TRIGGER fracao_perda BEFORE INSERT ON perda FOR EACH ROW EXECUTE FUNCTION conferir_fracao('quantidade');
+DROP TRIGGER IF EXISTS periodo_perda ON perda;
+CREATE TRIGGER periodo_perda BEFORE INSERT OR UPDATE OR DELETE ON perda FOR EACH ROW EXECUTE FUNCTION
+    travar_periodo('data', 'data,valor,estornada_em');
+ALTER TABLE configuracao_plano ADD COLUMN IF NOT EXISTS perdas INT REFERENCES plano_conta(id);
+INSERT INTO plano_conta (codigo, nome, grupo, pai_id)
+SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM plano_conta WHERE codigo = 308) THEN 308
+            ELSE (SELECT MAX(codigo) + 1 FROM plano_conta) END,
+       'Perdas', FALSE, (SELECT id FROM plano_conta WHERE codigo = 300 AND grupo)
+WHERE EXISTS (SELECT 1 FROM configuracao_plano WHERE perdas IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM plano_conta WHERE nome = 'Perdas');
+UPDATE configuracao_plano SET perdas = (SELECT id FROM plano_conta WHERE nome = 'Perdas' AND NOT grupo
+    ORDER BY id LIMIT 1) WHERE perdas IS NULL;
+
+-- M211 feature/apuracao-do-mes: o que entra na apuracao a mao ou por outra parte do sistema. A origem diz quem
+-- gravou (MANUAL na tela); o DIFAL das compras pode gravar aqui com a sua origem e o id do documento.
+CREATE TABLE IF NOT EXISTS apuracao_ajuste (
+    id SERIAL PRIMARY KEY,
+    competencia DATE NOT NULL CHECK (EXTRACT(DAY FROM competencia) = 1),
+    imposto VARCHAR(20) NOT NULL,
+    tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('DEBITO', 'CREDITO')),
+    valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
+    descricao VARCHAR(200) NOT NULL,
+    origem VARCHAR(30) NOT NULL DEFAULT 'MANUAL',
+    origem_id INT,
+    usuario_id INT REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_apuracao_ajuste_origem ON apuracao_ajuste (origem, origem_id, imposto, tipo)
+    WHERE origem_id IS NOT NULL;
+DROP TRIGGER IF EXISTS periodo_apuracao_ajuste ON apuracao_ajuste;
+CREATE TRIGGER periodo_apuracao_ajuste BEFORE INSERT OR UPDATE OR DELETE ON apuracao_ajuste FOR EACH ROW
+    EXECUTE FUNCTION travar_periodo('competencia', 'competencia,imposto,tipo,valor');
+
+-- M212 feature/retencoes-na-nota-de-servico: o que o tomador retem, por servico e por cliente, e o que cada nota
+-- reteve. Percentuais em cada coluna; vazio nao retem.
+CREATE TABLE IF NOT EXISTS regra_retencao (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(80) NOT NULL,
+    servico_id INT REFERENCES servico(id) ON DELETE CASCADE,
+    cliente_id INT REFERENCES cliente(id) ON DELETE CASCADE,
+    irrf DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (irrf BETWEEN 0 AND 100),
+    csll DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (csll BETWEEN 0 AND 100),
+    pis DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (pis BETWEEN 0 AND 100),
+    cofins DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (cofins BETWEEN 0 AND 100),
+    inss DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (inss BETWEEN 0 AND 100),
+    iss BOOLEAN NOT NULL DEFAULT FALSE,
+    dispensa_minima BOOLEAN NOT NULL DEFAULT TRUE,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_irrf DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_csll DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_pis DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_cofins DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_inss DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE nfse ADD COLUMN IF NOT EXISTS ret_iss DECIMAL(12,2) NOT NULL DEFAULT 0;
+-- A parte retida quita a conta sem passar pelo caixa nem pelo banco; o cancelamento da nota desfaz.
+ALTER TABLE baixa ADD COLUMN IF NOT EXISTS nfse_id INT REFERENCES nfse(id);

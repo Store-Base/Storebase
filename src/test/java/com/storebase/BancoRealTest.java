@@ -1224,7 +1224,7 @@ class BancoRealTest {
 
         // O ponto de partida, que subir de novo nao repete.
         int contas = contar("plano_conta");
-        assertEquals(21, contas);
+        assertEquals(22, contas);
         subirDeNovo();
         assertEquals(contas, contar("plano_conta"));
         assertEquals(2, contar("dre_linha"));
@@ -3730,5 +3730,72 @@ class BancoRealTest {
         BigDecimal atual = jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id = ?", BigDecimal.class,
                 produto);
         assertEquals(0, new BigDecimal(esperada).compareTo(atual), () -> "estoque " + atual);
+    }
+
+    @Test
+    @Order(130)
+    void perdasApuracaoSpedERetencoesDaVersao513() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String mes = HOJE.substring(0, 7) + "-01";
+
+        // Perda: sai do estoque pelo custo, aparece no DRE e o estorno devolve.
+        criar("/produtos", produto("PD-1", 30, ""));
+        int produto = ultimo("produto");
+        jdbc.update("UPDATE produto SET custo = 4 WHERE id = ?", produto);
+        ler("/perdas/configuracao");
+        int motivo = JsonPath.read(ler("/perdas/motivos"), "$[0].id");
+        int antes = estoque(produto);
+        int perda = JsonPath.read(criar("/perdas", "{\"produtoId\":" + produto + ",\"quantidade\":3,\"motivoId\":"
+                + motivo + ",\"observacao\":\"caiu\"}"), "$.id");
+        assertEquals(antes - 3, estoque(produto));
+        assertTrue(ler("/perdas?inicio=" + HOJE + "&fim=" + HOJE).contains("caiu"));
+        ler("/perdas/analise?inicio=" + HOJE + "&fim=" + HOJE);
+        String dre = "/dre?de=" + HOJE.substring(0, 7) + "&ate=" + HOJE.substring(0, 7);
+        assertTrue(ler(dre).contains("Perdas"));
+        chamar(HttpMethod.POST, "/perdas/" + perda + "/estorno", "{\"motivo\":\"achado\"}", 204);
+        assertEquals(antes, estoque(produto));
+
+        // Retencoes: a regra do cliente vale na nota; a conta fica com o saldo liquido.
+        alterar("/emitente", "{\"razaoSocial\":\"Loja\",\"cnpj\":\"11222333000181\",\"uf\":\"PR\",\"codigoIbge\":\"4106407\","
+                + "\"regimeTributario\":\"LUCRO_PRESUMIDO\",\"regimeIbsCbs\":\"REGULAR\"}");
+        jdbc.update("UPDATE configuracao_nfce SET ativa = TRUE");
+        chamar(HttpMethod.PUT, "/nfse/configuracao",
+                "{\"ativa\":true,\"serie\":1,\"proximoNumero\":900,\"codigoPadrao\":\"14.01\",\"aliquotaPadrao\":2}", 204);
+        int cliente = jdbc.queryForObject("SELECT id FROM cliente WHERE cpf = '11444777000161'", Integer.class);
+        chamar(HttpMethod.POST, "/retencoes", "{\"nome\":\"Vazia\"}", 400);
+        chamar(HttpMethod.POST, "/retencoes", "{\"nome\":\"Geral\",\"irrf\":1.5,\"csll\":1,\"iss\":true,"
+                + "\"dispensaMinima\":false,\"ativo\":true,\"clienteId\":" + cliente + "}", 201);
+        ler("/retencoes");
+        String nota = chamar(HttpMethod.POST, "/nfse/manual", "{\"clienteId\":" + cliente + ",\"gerarConta\":true,"
+                + "\"servicos\":[{\"descricao\":\"Consultoria\",\"quantidade\":1,\"precoUnitario\":1000}]}", 201);
+        assertEquals(955.0, JsonPath.<Number>read(nota, "$[0].liquido").doubleValue()); // 1000 - 15 - 10 - 20
+        int conta = JsonPath.read(nota, "$[0].contaReceberId");
+        assertValor("45", "SELECT valor_pago FROM conta_receber WHERE id = " + conta);
+        long baixa = jdbc.queryForObject("SELECT id FROM baixa WHERE conta_receber_id = ?", Long.class, conta);
+        chamar(HttpMethod.POST, "/contas-receber/baixas/" + baixa + "/estornar", null, 400);
+
+        // Apuracao e SPED rodam com os dados de todos os testes anteriores.
+        String apurado = ler("/apuracao?mes=" + mes);
+        assertTrue(JsonPath.<Number>read(apurado, "$.retido.irrf").doubleValue() >= 15);
+        chamar(HttpMethod.POST, "/apuracao/ajustes", "{\"competencia\":\"" + mes + "\",\"imposto\":\"ICMS\","
+                + "\"credito\":false,\"valor\":12.34,\"descricao\":\"Teste\"}", 201);
+        assertTrue(ler("/apuracao?mes=" + mes).contains("12.34"));
+        chamar(HttpMethod.DELETE, "/apuracao/ajustes/" + ultimo("apuracao_ajuste"), null, 204);
+        String sped = ler("/sped?mes=" + mes);
+        String conteudo = JsonPath.read(sped, "$.conteudo");
+        assertTrue(conteudo.startsWith("|0000|"), conteudo.substring(0, 40));
+        assertTrue(conteudo.contains("|9999|" + conteudo.lines().count() + "|"));
+
+        chamar(HttpMethod.POST, "/nfse/" + JsonPath.<Integer>read(nota, "$[0].id") + "/cancelar",
+                "{\"texto\":\"Nota emitida por engano\"}", 204);
+        assertValor("0", "SELECT valor_pago FROM conta_receber WHERE id = " + conta);
+        assertValor("1", "SELECT COUNT(*) FROM conta_receber WHERE cancelada_em IS NOT NULL AND id = " + conta);
+        subirDeNovo();
+    }
+
+    private void assertValor(String esperado, String consulta) {
+        BigDecimal atual = jdbc.queryForObject(consulta, BigDecimal.class);
+        assertEquals(0, new BigDecimal(esperado).compareTo(atual), () -> consulta + " = " + atual);
     }
 }

@@ -7,6 +7,16 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.1.3',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/perdas', texto: 'Perdas e quebras: registre o que se perdeu, com motivo, foto e o custo no DRE.' },
+      { caminho: '/fiscal/apuracao', texto: 'Apuração do mês: quanto de cada imposto recolher (simulação).' },
+      { caminho: '/fiscal/sped', texto: 'SPED simulado, com cada linha traduzida e conferência.' },
+      { caminho: '/fiscal/retencoes', texto: 'Retenções na nota de serviço: bruto, retido e líquido.' },
+    ],
+  },
+  {
     versao: '5.1.2',
     data: '2026-12-26',
     itens: [

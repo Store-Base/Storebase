@@ -114,6 +114,10 @@ const PainelTv = lazy(() => import('../pages/PainelTv'))
 const MapaClientes = lazy(() => import('../pages/MapaClientes'))
 const LucroClientes = lazy(() => import('../pages/LucroClientes'))
 const MotivosDevolucao = lazy(() => import('../pages/MotivosDevolucao'))
+const Perdas = lazy(() => import('../pages/Perdas'))
+const Apuracao = lazy(() => import('../pages/Apuracao'))
+const Sped = lazy(() => import('../pages/Sped'))
+const Retencoes = lazy(() => import('../pages/Retencoes'))
 const Expectativas = lazy(() => import('../pages/Expectativas'))
 // Em pacote à parte, por causa da biblioteca de arrastar.
 const Quadro = lazy(() => import('../pages/Quadro'))
@@ -137,6 +141,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/importar-produtos': ImportarProdutos,
   '/reajuste-precos': ReajustePrecos,
   '/inventario': Inventario,
+  '/perdas': Perdas,
+  '/fiscal/apuracao': Apuracao,
+  '/fiscal/sped': Sped,
+  '/fiscal/retencoes': Retencoes,
   '/clientes': Clientes,
   '/clientes/ficha': FichaCliente,
   '/clientes/mapa': MapaClientes,

@@ -11,6 +11,18 @@ public final class ImagemUtil {
 
     private ImagemUtil() {}
 
+    /** Foto tirada na tela, como a de uma perda. */
+    public static String conferirFoto(String foto) {
+        if (foto == null || foto.isBlank()) {
+            return null;
+        }
+        try {
+            return conferirLogo(foto);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("A foto precisa ser uma imagem PNG ou JPEG de até 400 KB.");
+        }
+    }
+
     /** Devolve a mesma imagem, ou nulo quando nao veio nenhuma. */
     public static String conferirLogo(String logo) {
         if (logo == null || logo.isBlank()) {
