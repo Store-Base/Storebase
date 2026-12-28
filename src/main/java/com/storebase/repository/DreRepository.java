@@ -107,15 +107,20 @@ public class DreRepository {
             ajuste("PAGAR", "conta_pagar", "juros", "juros_pagos"),
             ajuste("PAGAR", "conta_pagar", "desconto", "desconto_obtido"));
 
+    /** Perda de estoque pelo custo. Nao mexe no caixa: a compra ja foi paga. */
+    private static final String PERDAS = "SELECT x.data::date, c.perdas, x.valor, 'PERDA', x.id, "
+            + "'Perda nº ' || x.id || ', ' || pr.nome FROM perda x JOIN produto pr ON pr.id = x.produto_id "
+            + "CROSS JOIN configuracao_plano c WHERE x.estornada_em IS NULL AND x.valor > 0 ";
+
     private static final String POR_FATURAMENTO = String.join("UNION ALL ", VENDAS, DEVOLUCOES, CUSTO_VENDIDO,
             CUSTO_DEVOLVIDO, RECEBER_AVULSAS, PAGAR, AJUSTES, compraNoCartao("<>"), BANCO,
-            taxaDeCartao("data_venda"));
+            taxaDeCartao("data_venda"), PERDAS);
 
     /** Recebimentos: a venda com conta entra pela baixa; a avulsa, que nao tem conta, pela propria venda. */
     private static final String RECEBIDO = "SELECT b.data::date, CASE WHEN r.pedido_id IS NULL THEN " + TIPO_RECEBER
             + " ELSE " + TIPO_VENDA + " END, b.valor, 'RECEBER', r.id, r.descricao FROM baixa b "
             + "JOIN conta_receber r ON r.id = b.conta_receber_id LEFT JOIN pedido p ON p.id = r.pedido_id "
-            + JUNTA_FORMA + "WHERE b.estornada_em IS NULL AND r.cancelada_em IS NULL ";
+            + JUNTA_FORMA + "WHERE b.estornada_em IS NULL AND r.cancelada_em IS NULL AND b.nfse_id IS NULL ";
 
     private static final String AVULSAS = "SELECT p.data::date, " + TIPO_VENDA + ", p.valor_total - p.credito_usado, "
             + "'VENDA', p.id, 'Pedido de venda ' || lpad(p.id::text, 6, '0') FROM pedido p " + JUNTA_FORMA
@@ -162,7 +167,8 @@ public class DreRepository {
                 + marcar(VENDAS, "V") + " UNION ALL " + marcar(DEVOLUCOES, "D") + " UNION ALL "
                 + marcar(RECEBER_AVULSAS, "A") + " UNION ALL " + marcar(CUSTO_VENDIDO, "C") + " UNION ALL "
                 + marcar(CUSTO_DEVOLVIDO, "C") + " UNION ALL " + marcar(PAGAR, "P") + " UNION ALL "
-                + marcar(compraNoCartao("<>"), "P") + ") t WHERE data BETWEEN ? AND ?";
+                + marcar(compraNoCartao("<>"), "P") + " UNION ALL "
+                + marcar(PERDAS, "P") + ") t WHERE data BETWEEN ? AND ?";
         return jdbcTemplate.queryForObject(sql, (rs, rowNum) -> new BaseSimulacao(
                 Dinheiro.ler(rs, "receita"), Dinheiro.ler(rs, "avulsas"), Dinheiro.ler(rs, "custo"),
                 Dinheiro.ler(rs, "despesas"), rs.getInt("meses")), Date.valueOf(inicio), Date.valueOf(fim));

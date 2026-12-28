@@ -35,6 +35,9 @@ public class InventarioService {
     @Autowired
     private CategoriaService categoriaService;
 
+    @Autowired
+    private PerdaService perdaService;
+
     public record Abertura(String categoria, String observacao) {
     }
 
@@ -112,6 +115,9 @@ public class InventarioService {
                     OrigemEstoque.de(OrigemEstoque.Tipo.AJUSTE, "Inventário nº " + id)) == 0) {
                 throw new IllegalArgumentException("O estoque de " + item.nome()
                         + " ficaria negativo. Conte esse produto de novo.");
+            }
+            if (diferenca.signum() < 0) {
+                perdaService.registrarDoInventario(id, item.produtoId(), diferenca.negate(), funcionarioId);
             }
             ajustados++;
         }

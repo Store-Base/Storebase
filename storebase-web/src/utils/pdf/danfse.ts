@@ -35,6 +35,14 @@ export function gerarDanfse(nota: NotaServico): jsPDF {
     head: [['Valor do serviço', 'Alíquota do ISS', 'ISS']],
     body: [[formatarMoeda(nota.valor), `${nota.aliquotaIss}%`, formatarMoeda(nota.valorIss)]],
   })
+  if (nota.liquido < nota.valor) {
+    const { irrf, csll, pis, cofins, inss, iss } = nota.retido
+    autoTable(doc, {
+      startY: fimDaTabela(doc) + 4,
+      head: [['IRRF retido', 'CSLL', 'PIS', 'Cofins', 'INSS', 'ISS', 'Líquido a pagar']],
+      body: [[irrf, csll, pis, cofins, inss, iss, nota.liquido].map(formatarMoeda)],
+    })
+  }
   doc.setProperties({ title: `NFS-e ${nota.numero}` })
   return doc
 }

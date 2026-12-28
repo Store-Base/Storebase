@@ -421,6 +421,24 @@ export const TELAS: Tela[] = [
     grupo: FINANCEIRO,
   },
   {
+    caminho: '/fiscal/apuracao',
+    titulo: 'Apuração do mês',
+    codigo: 'APURACAO',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/sped',
+    titulo: 'SPED simulado',
+    codigo: 'SPED',
+    grupo: FISCAL,
+  },
+  {
+    caminho: '/fiscal/retencoes',
+    titulo: 'Retenções de serviço',
+    codigo: 'RETENCOES',
+    grupo: FISCAL,
+  },
+  {
     caminho: '/fiscal/novidades',
     titulo: 'Novidades fiscais',
     codigo: 'NOVIDADES_FISCAIS',
@@ -498,6 +516,12 @@ export const TELAS: Tela[] = [
     caminho: '/inventario',
     titulo: 'Inventário',
     codigo: 'INVENTARIO',
+    grupo: ESTOQUE,
+  },
+  {
+    caminho: '/perdas',
+    titulo: 'Perdas e quebras',
+    codigo: 'PERDAS',
     grupo: ESTOQUE,
   },
   {
