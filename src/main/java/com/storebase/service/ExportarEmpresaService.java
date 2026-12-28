@@ -27,7 +27,7 @@ public class ExportarEmpresaService {
 
     /** O que fica de fora de proposito: acesso, chaves, integracoes, chat, ajustes da maquina e tabelas publicas. */
     public static final Set<String> FORA = Set.of("usuario", "empresa", "mensagem_chat", "layout_lista", "perfil_acesso",
-            "favorito_relatorio", "configuracao_backup", "execucao_backup", "configuracao_teste_restauracao",
+            "favorito_relatorio", "configuracao_cadastro", "configuracao_backup", "execucao_backup", "configuracao_teste_restauracao",
             "teste_restauracao", "configuracao_google", "conta_google", "configuracao_integracoes",
             "configuracao_telegram", "chave_api", "acesso_api", "integracao_notion", "tarefa_notion",
             "tarefa_google", "configuracao_stripe", "planilha_google", "configuracao_nfce", "autorizador",

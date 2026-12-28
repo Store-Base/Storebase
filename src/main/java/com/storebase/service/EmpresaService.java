@@ -30,6 +30,9 @@ public class EmpresaService {
     @Autowired
     private AuditoriaService auditoria;
 
+    @Autowired
+    private CadastroCompartilhadoService cadastroCompartilhado;
+
     public List<Empresa> listar() {
         return empresaRepository.listar();
     }
@@ -90,6 +93,7 @@ public class EmpresaService {
         String esquema = empresaRepository.nomeDoEsquema(id);
         empresaRepository.definirEsquema(id, esquema);
         empresaRepository.montarEsquema(esquema);
+        cadastroCompartilhado.preencher(esquema);
         auditoria.registrarCadastro(Entidade.EMPRESA, id);
         // Quem nao e administrador passa a entrar na empresa que criou.
         funcionarioRepository.buscarPorId(funcionarioId)

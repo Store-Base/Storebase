@@ -12,6 +12,8 @@ import { ConfiguracaoBackup } from '../components/configuracoes/ConfiguracaoBack
 import { ConfiguracaoPreferencias } from '../components/configuracoes/ConfiguracaoPreferencias'
 import { ConfiguracaoLocalizacao } from '../components/configuracoes/ConfiguracaoLocalizacao'
 import { ConfiguracaoMotivosPerda } from '../components/configuracoes/ConfiguracaoMotivosPerda'
+import { ConfiguracaoCadastroCompartilhado } from '../components/configuracoes/ConfiguracaoCadastroCompartilhado'
+import { buscarCadastroCompartilhado } from '../services/cadastroCompartilhado'
 import { ConfiguracaoAgenda } from '../components/configuracoes/ConfiguracaoAgenda'
 import { ConfiguracaoOrdemServico } from '../components/configuracoes/ConfiguracaoOrdemServico'
 import { buscarConfiguracaoOrdem } from '../services/ordens'
@@ -114,6 +116,18 @@ function AvisoDeEstoque() {
 }
 
 const BLOCOS: Bloco[] = [
+  {
+    id: 'cadastro',
+    aba: 'geral',
+    titulo: 'Cadastro entre as empresas',
+    administrador: true,
+    campos: ['Produto por empresa', 'Cliente por empresa', 'Cadastro único'],
+    conteudo: () => (
+      <ResultadoConsulta consultar={buscarCadastroCompartilhado}>
+        {(inicial) => <ConfiguracaoCadastroCompartilhado inicial={inicial} />}
+      </ResultadoConsulta>
+    ),
+  },
   {
     id: 'aparencia',
     aba: 'geral',

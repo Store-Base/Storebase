@@ -120,6 +120,7 @@ class BancoRealTest {
         FORA.parar();
         // O da empresa 2 comeca pelo mesmo nome.
         executar("DROP SCHEMA IF EXISTS " + SCHEMA + "_empresa_2 CASCADE");
+        executar("DROP SCHEMA IF EXISTS " + SCHEMA + "_empresa_3 CASCADE");
         executar("DROP SCHEMA " + SCHEMA + " CASCADE");
     }
 
@@ -4062,5 +4063,118 @@ class BancoRealTest {
 
         token = dono;
         alterar("/liberacoes/contas/regra", "{\"limite\":null,\"propriaProibida\":true}");
+    }
+
+    @Test
+    @Order(5000)
+    void cadastroUnicoEntreAsEmpresas() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String um = SCHEMA;
+        String dois = SCHEMA + "_empresa_2";
+        assertEquals(true, JsonPath.read(ler("/configuracoes/cadastro"), "$.produtoPorEmpresa"));
+
+        // Antes: o mesmo codigo com nomes diferentes, um so de cada lado e um repetido que e outro produto.
+        criar("/categorias", "{\"nome\":\"Unico\",\"limiteDesconto\":10}");
+        criar("/produtos", produtoUnico("U-1", "Arroz", 10));
+        int arroz = ultimo("produto");
+        criar("/produtos", produtoUnico("U-2", "Feijao", 8));
+        criar("/produtos", produtoUnico("U-3", "Martelo", 30));
+        criar("/clientes", "{\"nome\":\"Ana Unica\",\"cpf\":\"94580730224\",\"email\":\"ana@teste.com\"}");
+        empresa = 2;
+        criar("/categorias", "{\"nome\":\"unico\",\"limiteDesconto\":5}");
+        criar("/produtos", produtoUnico("U-1", "Arroz tipo 1", 12));
+        criar("/produtos", produtoUnico("U-3", "Parafuso", 1));
+        criar("/clientes", "{\"nome\":\"Ana U.\",\"cpf\":\"94580730224\",\"email\":\"ana@teste.com\"}");
+        empresa = null;
+
+        String conferencia = ler("/configuracoes/cadastro/PRODUTO/conferencia");
+        List<String> chaves = JsonPath.read(conferencia, "$.conflitos[*].chave");
+        assertTrue(chaves.containsAll(List.of("U-1", "U-3")), chaves.toString());
+        // Sem escolher, nada muda.
+        chamar(HttpMethod.POST, "/configuracoes/cadastro/PRODUTO/unificar", "{\"escolhas\":[]}", 400);
+        assertEquals(0, contar(um + ".produto WHERE cadastro_id IS NOT NULL"));
+
+        List<String> escolhas = chaves.stream().map(chave -> "{\"chave\":\"" + chave + "\",\"empresaId\":"
+                + ("U-3".equals(chave) ? "1,\"separar\":true}" : "1}")).toList();
+        chamar(HttpMethod.POST, "/configuracoes/cadastro/PRODUTO/unificar",
+                "{\"escolhas\":[" + String.join(",", escolhas) + "]}", 204);
+        assertEquals(false, JsonPath.read(ler("/configuracoes/cadastro"), "$.produtoPorEmpresa"));
+        assertEquals(contar(um + ".produto WHERE NOT kit"), contar(dois + ".produto WHERE NOT kit"));
+        assertEquals("Arroz", texto(dois, "nome", "U-1"));
+        assertEquals("12.00", texto(dois, "preco_venda", "U-1")); // o preco continua o dela
+        assertEquals("8.00", texto(dois, "preco_venda", "U-2")); // nasceu la com o de ca
+        assertEquals("0.000", texto(dois, "quantidade_estoque", "U-2"));
+        assertEquals("unico", texto(dois, "categoria", "U-2"));
+        assertEquals("Martelo", texto(dois, "nome", "U-3"));
+        assertEquals("Parafuso", texto(um, "nome", "U-3-2"));
+        assertEquals("Parafuso", texto(dois, "nome", "U-3-2"));
+
+        // Depois: o que muda numa vale na outra; preco e estoque, nao.
+        jdbc.update("UPDATE " + um + ".produto SET preco_venda = 99 WHERE codigo = 'U-1'");
+        alterar("/produtos/" + arroz, produtoUnico("U-1", "Arroz agulhinha", 11));
+        assertEquals("Arroz agulhinha", texto(dois, "nome", "U-1"));
+        assertEquals("12.00", texto(dois, "preco_venda", "U-1"));
+        empresa = 2;
+        criar("/produtos", produtoUnico("U-4", "Oleo", 7));
+        empresa = null;
+        assertEquals("Oleo", texto(um, "nome", "U-4"));
+        jdbc.update("INSERT INTO " + um + ".produto_foto (produto_id, imagem) VALUES (?, 'foto')", arroz);
+        assertEquals(1, contar(dois + ".produto_foto f JOIN " + dois + ".produto p ON p.id = f.produto_id "
+                + "WHERE p.codigo = 'U-1'"));
+
+        // Clientes, com chave propria
+        chamar(HttpMethod.POST, "/configuracoes/cadastro/CLIENTE/unificar", "{\"escolhas\":"
+                + escolhasDosClientes() + "}", 204);
+        assertEquals(contar(um + ".cliente"), contar(dois + ".cliente"));
+        jdbc.update("UPDATE " + dois + ".cliente SET telefone = '1133334444' WHERE cpf = '94580730224'");
+        assertEquals("1133334444", jdbc.queryForObject("SELECT telefone FROM " + um + ".cliente "
+                + "WHERE cpf = '94580730224'", String.class));
+        jdbc.update("INSERT INTO " + um + ".cliente_endereco (cliente_id, nome, logradouro) SELECT id, 'Galpao unico', "
+                + "'Rua A' FROM " + um + ".cliente WHERE cpf = '94580730224'");
+        assertEquals(1, contar(dois + ".cliente_endereco WHERE nome = 'Galpao unico'"));
+
+        // Juntar dois clientes vale nas duas
+        criar("/clientes", "{\"nome\":\"Ana Repetida\",\"cpf\":\"15736819384\",\"email\":\"r@teste.com\"}");
+        int repetida = ultimo("cliente");
+        int ana = jdbc.queryForObject("SELECT id FROM " + um + ".cliente WHERE cpf = '94580730224'", Integer.class);
+        chamar(HttpMethod.POST, "/analise-clientes/juntar", "{\"manterId\":" + ana + ",\"removerId\":" + repetida
+                + ",\"usarDoOutro\":[\"NOME\"]}", 2);
+        for (String esquema : List.of(um, dois)) {
+            assertEquals("Ana Repetida", jdbc.queryForObject("SELECT nome FROM " + esquema + ".cliente "
+                    + "WHERE cpf = '94580730224'", String.class));
+            assertEquals(1, contar(esquema + ".cliente WHERE cpf = '15736819384' AND NOT ativo"));
+        }
+
+        // Empresa nova nasce com os cadastros de todas
+        criar("/empresas", "{\"nome\":\"Empresa 3\"}");
+        String tres = SCHEMA + "_empresa_3";
+        assertEquals(contar(um + ".produto WHERE cadastro_id IS NOT NULL"), contar(tres + ".produto"));
+        assertEquals(contar(um + ".cliente"), contar(tres + ".cliente"));
+        assertEquals("Arroz agulhinha", texto(tres, "nome", "U-1"));
+        assertEquals(1, contar(tres + ".produto_foto"));
+        subirDeNovo();
+
+        // Voltar a ser por empresa: nada some, e para de copiar
+        int antes = contar(dois + ".produto");
+        chamar(HttpMethod.POST, "/configuracoes/cadastro/PRODUTO/separar", null, 204);
+        assertEquals(antes, contar(dois + ".produto"));
+        alterar("/produtos/" + arroz, produtoUnico("U-1", "So na um", 11));
+        assertEquals("Arroz agulhinha", texto(dois, "nome", "U-1"));
+    }
+
+    private String escolhasDosClientes() throws Exception {
+        List<String> chaves = JsonPath.read(ler("/configuracoes/cadastro/CLIENTE/conferencia"), "$.conflitos[*].chave");
+        return chaves.stream().map(chave -> "{\"chave\":\"" + chave + "\",\"empresaId\":1}").toList().toString();
+    }
+
+    private String texto(String esquema, String coluna, String codigo) {
+        return jdbc.queryForObject("SELECT CAST(" + coluna + " AS text) FROM " + esquema + ".produto WHERE codigo = ?",
+                String.class, codigo);
+    }
+
+    private static String produtoUnico(String codigo, String nome, int preco) {
+        return "{\"nome\":\"" + nome + "\",\"codigo\":\"" + codigo + "\",\"precoVenda\":" + preco
+                + ",\"custo\":1,\"categoria\":\"Unico\",\"quantidadeEstoque\":5}";
     }
 }

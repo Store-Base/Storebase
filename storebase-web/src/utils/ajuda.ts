@@ -748,7 +748,10 @@ export const AJUDA: Record<string, AjudaTela> = {
   },
   '/empresas': {
     finalidade: 'Separar os negócios.',
-    passos: ['Cada empresa tem os próprios produtos, clientes, vendas e configurações.'],
+    passos: [
+      'Cada empresa tem as próprias vendas, estoque e configurações.',
+      'Produtos e clientes são de cada empresa, ou um cadastro só para todas: a escolha fica em Configurações, aba Geral.',
+    ],
   },
   '/configuracoes': {
     finalidade: 'Ajustar o sistema ao jeito da loja.',

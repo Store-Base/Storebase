@@ -1,5 +1,6 @@
 package com.storebase.service;
 
+import com.storebase.model.CadastroCompartilhado.Tipo;
 import com.storebase.model.Empresa;
 import com.storebase.model.OrigemEstoque;
 import com.storebase.model.Produto;
@@ -8,6 +9,7 @@ import com.storebase.model.Transferencia;
 import com.storebase.repository.ConfiguracaoVendaRepository;
 import com.storebase.repository.ProdutoRepository;
 import com.storebase.repository.TransferenciaRepository;
+import com.storebase.repository.CadastroCompartilhadoRepository;
 import com.storebase.util.Contexto;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +29,9 @@ import java.util.function.Supplier;
  */
 @Service
 public class TransferenciaService {
+
+    @Autowired
+    private CadastroCompartilhadoRepository cadastroRepository;
 
     @Autowired
     private TransferenciaRepository transferenciaRepository;
@@ -66,7 +71,8 @@ public class TransferenciaService {
         conferirLigada();
         Empresa destino = destino(destinoId, funcionarioId);
         Produto produto = semKit(produtoService.buscarAtivoPorId(produtoId));
-        Transferencia.Produto correspondente = na(destino, () -> doMesmoCodigo(produto)
+        Long cadastro = cadastroRepository.numeroDe(Tipo.PRODUTO, produtoId).orElse(null);
+        Transferencia.Produto correspondente = na(destino, () -> doMesmoCodigo(produto, cadastro)
                 .filter(Produto::isAtivo)
                 .filter(outro -> !outro.isKit())
                 .map(outro -> new Transferencia.Produto(outro.getId(), outro.getNome(), outro.getCodigo()))
@@ -82,7 +88,7 @@ public class TransferenciaService {
         return limpa == null ? List.of() : na(destino, () -> transferenciaRepository.buscarProdutos(limpa));
     }
 
-    private record Saida(Produto produto, Transferencia.ItemPedido item) {
+    private record Saida(Produto produto, Long cadastro, Transferencia.ItemPedido item) {
     }
 
     @Transactional
@@ -117,7 +123,8 @@ public class TransferenciaService {
                 throw new IllegalArgumentException("Estoque insuficiente de " + produto.getNome() + ".");
             }
             transferenciaRepository.inserirItem(id, produto.getId(), item.quantidade());
-            saidas.add(new Saida(produto, item));
+            saidas.add(new Saida(produto, cadastroRepository.numeroDe(Tipo.PRODUTO, produto.getId()).orElse(null),
+                    item));
         }
 
         na(destino, () -> {
@@ -157,7 +164,7 @@ public class TransferenciaService {
         if (escolhido != null) {
             return semKit(produtoService.buscarAtivoPorId(escolhido)).getId();
         }
-        Optional<Produto> igual = doMesmoCodigo(origem);
+        Optional<Produto> igual = doMesmoCodigo(origem, saida.cadastro());
         if (igual.isPresent()) {
             if (!igual.get().isAtivo()) {
                 throw new IllegalArgumentException("Na empresa de destino, " + igual.get().getNome()
@@ -172,7 +179,14 @@ public class TransferenciaService {
         return copiar(origem);
     }
 
-    private Optional<Produto> doMesmoCodigo(Produto produto) {
+    /** Com o cadastro unico, e a copia do mesmo cadastro; por empresa, o produto com o mesmo codigo de barras. */
+    private Optional<Produto> doMesmoCodigo(Produto produto, Long cadastro) {
+        if (cadastro != null) {
+            Optional<Integer> mesmo = cadastroRepository.idDe(Tipo.PRODUTO, cadastro);
+            if (mesmo.isPresent()) {
+                return mesmo.map(produtoService::buscarPorId);
+            }
+        }
         return produto.getCodigoBarras() == null || produto.getCodigoBarras().isBlank()
                 ? Optional.empty()
                 : produtoRepository.buscarPorCodigoBarras(produto.getCodigoBarras());

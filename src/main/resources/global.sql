@@ -261,3 +261,182 @@ CREATE TABLE IF NOT EXISTS acesso_temporario (
     encerrado_por INT REFERENCES usuario(id)
 );
 CREATE INDEX IF NOT EXISTS ix_acesso_temporario ON acesso_temporario (usuario_id, fim);
+
+-- M240 feature/cadastro-compartilhado: a chave "Produto por empresa" (e a dos clientes). Marcada, cada empresa tem o
+-- seu cadastro, como sempre. Desmarcada, o cadastro e um so: o que muda numa empresa vale nas outras, e estoque, custo,
+-- preco e localizacao continuam de cada uma. A linha liga as copias pelo mesmo cadastro_id.
+CREATE TABLE IF NOT EXISTS configuracao_cadastro (
+    id INT PRIMARY KEY CHECK (id = 1),
+    produto_por_empresa BOOLEAN NOT NULL DEFAULT TRUE,
+    cliente_por_empresa BOOLEAN NOT NULL DEFAULT TRUE
+);
+INSERT INTO configuracao_cadastro (id) VALUES (1) ON CONFLICT DO NOTHING;
+CREATE SEQUENCE IF NOT EXISTS cadastro_compartilhado_seq;
+
+-- M241 feature/cadastro-compartilhado: o que e do cadastro, e por isso igual em todas as empresas.
+CREATE OR REPLACE FUNCTION colunas_do_cadastro(tabela TEXT) RETURNS TEXT[] LANGUAGE sql IMMUTABLE AS '
+    SELECT CASE tabela
+        WHEN ''produto'' THEN ARRAY[''nome'', ''codigo'', ''categoria'', ''codigo_barras'', ''marca'',
+            ''unidade_tributavel'', ''casas_quantidade'', ''ncm'', ''cfop'', ''cst'', ''cest'', ''origem'', ''icms'',
+            ''ipi'', ''pis'', ''cofins'', ''incide_imposto_seletivo'', ''nome_modelo'', ''tamanho'', ''cor'']
+        WHEN ''cliente'' THEN ARRAY[''nome'', ''cpf'', ''email'', ''endereco'', ''telefone'', ''celular'', ''cep'',
+            ''logradouro'', ''numero'', ''complemento'', ''bairro'', ''cidade'', ''uf'', ''codigo_ibge'',
+            ''indicador_ie'', ''inscricao_estadual'', ''orgao_publico'', ''atividade'', ''cnae'',
+            ''regime_tributario'', ''finalidade_compra'', ''inscricao_municipal'', ''data_nascimento'',
+            ''aceita_mensagens'']
+        ELSE ARRAY[''nome'', ''cep'', ''logradouro'', ''numero'', ''complemento'', ''bairro'', ''cidade'', ''uf'',
+            ''codigo_ibge'', ''ativo'']
+    END
+';
+
+-- M242 feature/cadastro-compartilhado: leva um cadastro do esquema de uma empresa para o de outra, criando o que faltar.
+-- Preco, custo, estoque minimo e situacao so vao quando o registro nasce na outra empresa.
+CREATE OR REPLACE FUNCTION copiar_cadastro(tabela TEXT, origem TEXT, destino TEXT, chave BIGINT) RETURNS VOID
+    LANGUAGE plpgsql AS '
+DECLARE
+    colunas TEXT[] := colunas_do_cadastro(tabela);
+    iniciais TEXT[] := CASE tabela WHEN ''produto'' THEN ARRAY[''preco_venda'', ''custo'', ''estoque_minimo'', ''ativo'']
+        WHEN ''cliente'' THEN ARRAY[''ativo''] ELSE ARRAY[]::TEXT[] END;
+    lista TEXT;
+    valores TEXT;
+    todas TEXT;
+    todos TEXT;
+    dono INT;
+    alterados INT;
+BEGIN
+    IF tabela = ''produto'' THEN
+        EXECUTE format(''INSERT INTO %1$I.categoria (nome) SELECT o.categoria FROM %2$I.produto o
+            WHERE o.cadastro_id = $1 AND o.categoria IS NOT NULL AND NOT EXISTS
+            (SELECT 1 FROM %1$I.categoria d WHERE LOWER(d.nome) = LOWER(o.categoria))'', destino, origem) USING chave;
+    END IF;
+    SELECT string_agg(quote_ident(c), '', ''),
+           string_agg(CASE WHEN c = ''categoria''
+               THEN format(''COALESCE((SELECT d.nome FROM %I.categoria d WHERE LOWER(d.nome) = LOWER(o.categoria)
+                    LIMIT 1), o.categoria)'', destino)
+               ELSE ''o.'' || quote_ident(c) END, '', '')
+        INTO lista, valores FROM unnest(colunas) AS c;
+    todas := lista;
+    todos := valores;
+    IF array_length(iniciais, 1) > 0 THEN
+        SELECT todas || '', '' || string_agg(quote_ident(c), '', ''), todos || '', '' || string_agg(''o.'' || quote_ident(c), '', '')
+            INTO todas, todos FROM unnest(iniciais) AS c;
+    END IF;
+    IF tabela = ''cliente_endereco'' THEN
+        EXECUTE format(''SELECT d.id FROM %1$I.cliente_endereco e JOIN %1$I.cliente c ON c.id = e.cliente_id
+            JOIN %2$I.cliente d ON d.cadastro_id = c.cadastro_id WHERE e.cadastro_id = $1'', origem, destino)
+            INTO dono USING chave;
+        IF dono IS NULL THEN
+            RETURN;
+        END IF;
+    END IF;
+    EXECUTE format(''UPDATE %I.%I d SET (%s) = (SELECT %s FROM %I.%I o WHERE o.cadastro_id = $1)
+        WHERE d.cadastro_id = $1'', destino, tabela, lista, valores, origem, tabela) USING chave;
+    GET DIAGNOSTICS alterados = ROW_COUNT;
+    IF alterados = 0 THEN
+        IF tabela = ''cliente_endereco'' THEN
+            EXECUTE format(''INSERT INTO %I.cliente_endereco (cadastro_id, cliente_id, %s)
+                SELECT o.cadastro_id, $2, %s FROM %I.cliente_endereco o WHERE o.cadastro_id = $1'',
+                destino, todas, todos, origem) USING chave, dono;
+        ELSE
+            EXECUTE format(''INSERT INTO %I.%I (cadastro_id, %s) SELECT o.cadastro_id, %s FROM %I.%I o
+                WHERE o.cadastro_id = $1'', destino, tabela, todas, todos, origem, tabela) USING chave;
+        END IF;
+    END IF;
+    IF tabela = ''produto'' THEN
+        EXECUTE format(''UPDATE %1$I.produto d SET modelo_id = (SELECT m.id FROM %2$I.produto o
+            JOIN %2$I.produto om ON om.id = o.modelo_id JOIN %1$I.produto m ON m.cadastro_id = om.cadastro_id
+            WHERE o.cadastro_id = $1) WHERE d.cadastro_id = $1'', destino, origem) USING chave;
+    END IF;
+END
+';
+
+CREATE OR REPLACE FUNCTION copiar_foto_do_cadastro(origem TEXT, destino TEXT, chave BIGINT) RETURNS VOID
+    LANGUAGE plpgsql AS '
+BEGIN
+    EXECUTE format(''DELETE FROM %1$I.produto_foto WHERE produto_id IN
+        (SELECT id FROM %1$I.produto WHERE cadastro_id = $1)'', destino) USING chave;
+    EXECUTE format(''INSERT INTO %1$I.produto_foto (produto_id, imagem) SELECT d.id, f.imagem FROM %2$I.produto o
+        JOIN %2$I.produto_foto f ON f.produto_id = o.id JOIN %1$I.produto d ON d.cadastro_id = o.cadastro_id
+        WHERE o.cadastro_id = $1'', destino, origem) USING chave;
+END
+';
+
+CREATE OR REPLACE FUNCTION cadastro_compartilhado(tabela TEXT) RETURNS BOOLEAN LANGUAGE plpgsql STABLE AS '
+BEGIN
+    RETURN COALESCE((SELECT NOT CASE WHEN tabela IN (''produto'', ''produto_foto'') THEN produto_por_empresa
+        ELSE cliente_por_empresa END FROM configuracao_cadastro WHERE id = 1), FALSE);
+END
+';
+
+-- M243 feature/cadastro-compartilhado: numera o registro novo para ele poder ser o mesmo nas outras empresas. O kit
+-- fica de cada empresa, porque a composicao dele aponta para produtos dela.
+CREATE OR REPLACE FUNCTION numerar_cadastro() RETURNS TRIGGER LANGUAGE plpgsql AS '
+DECLARE
+    numerar BOOLEAN := TRUE;
+BEGIN
+    IF NEW.cadastro_id IS NOT NULL OR NOT cadastro_compartilhado(TG_TABLE_NAME::TEXT) THEN
+        RETURN NEW;
+    END IF;
+    IF TG_TABLE_NAME = ''produto'' THEN
+        numerar := NOT NEW.kit;
+    ELSIF TG_TABLE_NAME = ''cliente_endereco'' THEN
+        EXECUTE format(''SELECT cadastro_id IS NOT NULL FROM %I.cliente WHERE id = $1'', TG_TABLE_SCHEMA)
+            INTO numerar USING NEW.cliente_id;
+    END IF;
+    IF numerar THEN
+        NEW.cadastro_id := nextval(''cadastro_compartilhado_seq'');
+    END IF;
+    RETURN NEW;
+END
+';
+
+-- M244 feature/cadastro-compartilhado: o que muda numa empresa vai para as outras na mesma transacao, venha da tela,
+-- da planilha, da entrada de nota ou de onde for. storebase.replicando evita que a copia dispare outra copia.
+CREATE OR REPLACE FUNCTION replicar_cadastro() RETURNS TRIGGER LANGUAGE plpgsql AS '
+DECLARE
+    base TEXT;
+    destino TEXT;
+    chave BIGINT;
+    produto INT;
+    mudou BOOLEAN;
+BEGIN
+    IF current_setting(''storebase.replicando'', TRUE) = ''sim'' OR NOT cadastro_compartilhado(TG_TABLE_NAME::TEXT) THEN
+        RETURN NULL;
+    END IF;
+    IF TG_TABLE_NAME = ''produto_foto'' THEN
+        IF TG_OP = ''DELETE'' THEN
+            produto := OLD.produto_id;
+        ELSE
+            produto := NEW.produto_id;
+        END IF;
+        EXECUTE format(''SELECT cadastro_id FROM %I.produto WHERE id = $1'', TG_TABLE_SCHEMA) INTO chave USING produto;
+    ELSE
+        chave := NEW.cadastro_id;
+        IF TG_OP = ''UPDATE'' THEN
+            SELECT COALESCE(bool_or(to_jsonb(NEW) -> c IS DISTINCT FROM to_jsonb(OLD) -> c), FALSE) INTO mudou
+                FROM unnest(CASE WHEN TG_TABLE_NAME = ''produto''
+                    THEN colunas_do_cadastro(''produto'') || ARRAY[''modelo_id'']
+                    ELSE colunas_do_cadastro(TG_TABLE_NAME::TEXT) END) AS c;
+            IF NOT mudou THEN
+                RETURN NULL;
+            END IF;
+        END IF;
+    END IF;
+    IF chave IS NULL THEN
+        RETURN NULL;
+    END IF;
+    SELECT n.nspname INTO base FROM pg_class t JOIN pg_namespace n ON n.oid = t.relnamespace
+        WHERE t.oid = ''empresa''::regclass;
+    PERFORM set_config(''storebase.replicando'', ''sim'', TRUE);
+    FOR destino IN SELECT COALESCE(e.esquema, base) FROM empresa e WHERE COALESCE(e.esquema, base) <> TG_TABLE_SCHEMA
+            ORDER BY e.id LOOP
+        IF TG_TABLE_NAME = ''produto_foto'' THEN
+            PERFORM copiar_foto_do_cadastro(TG_TABLE_SCHEMA::TEXT, destino, chave);
+        ELSE
+            PERFORM copiar_cadastro(TG_TABLE_NAME::TEXT, TG_TABLE_SCHEMA::TEXT, destino, chave);
+        END IF;
+    END LOOP;
+    PERFORM set_config(''storebase.replicando'', '''', TRUE);
+    RETURN NULL;
+END
+';
