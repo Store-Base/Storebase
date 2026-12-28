@@ -29,6 +29,8 @@ public class AgendadorAvisos {
     private NegocioService negocio;
     @Autowired
     private AgendadosService agendados;
+    @Autowired
+    private AssinaturaService assinaturas;
 
     @Scheduled(initialDelay = 60_000, fixedDelay = 300_000)
     public void rodar() {
@@ -45,6 +47,10 @@ public class AgendadorAvisos {
     /** Na empresa que estiver em uso. */
     public void rodarEmpresa(LocalDateTime agora) {
         LocalDate hoje = agora.toLocalDate();
+        passo("cobranças de assinaturas", () -> {
+            assinaturas.gerarCobrancasPendentes();
+            assinaturas.sincronizarInadimplencia();
+        });
         passo("automações", () -> automacoes.executar(hoje));
         passo("tarefas repetidas", () -> automacoes.gerarRepetidas(hoje));
         passo("datas comerciais", () -> negocio.prepararDatas(hoje));

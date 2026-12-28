@@ -84,6 +84,8 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONFIGURACAO_RECURSOS_VENDA: 'Recursos de venda',
   VENDA_REPETIDA: 'Venda que se repete',
   ACESSO: 'Abertura de dados sensíveis',
+  PLANO_ASSINATURA: 'Plano de assinatura',
+  ASSINATURA: 'Assinatura',
 }
 
 export const NOME_ACAO: Record<AcaoAuditoria, string> = {

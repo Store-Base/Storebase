@@ -38,9 +38,13 @@ public class DreService {
     @Autowired
     private DespesaFixaService despesaFixaService;
 
+    @Autowired
+    private AssinaturaService assinaturaService;
+
     public Dre montar(String de, String ate, boolean porPagamento) {
         List<YearMonth> meses = meses(de, ate);
         despesaFixaService.lancarPendentes();
+        assinaturaService.gerarCobrancasPendentes();
         LocalDate inicio = meses.get(0).atDay(1);
         LocalDate fim = meses.get(meses.size() - 1).atEndOfMonth();
 

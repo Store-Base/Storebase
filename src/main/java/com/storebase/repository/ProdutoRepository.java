@@ -197,7 +197,8 @@ public class ProdutoRepository {
 
     private static boolean respeitaReserva(BigDecimal quantidade, OrigemEstoque origem) {
         return quantidade.signum() < 0 && (origem.tipo() == OrigemEstoque.Tipo.VENDA
-                || origem.tipo() == OrigemEstoque.Tipo.TRANSFERENCIA || origem.tipo() == OrigemEstoque.Tipo.PRODUCAO);
+                || origem.tipo() == OrigemEstoque.Tipo.TRANSFERENCIA || origem.tipo() == OrigemEstoque.Tipo.PRODUCAO
+                || origem.tipo() == OrigemEstoque.Tipo.ASSINATURA);
     }
 
     private boolean ehKit(int produtoId) {

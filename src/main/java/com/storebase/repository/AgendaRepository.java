@@ -44,6 +44,9 @@ public class AgendaRepository {
                     "'Pedido de venda ' || lpad(c.id::text, 6, '0') || ', ' || k.nome", "c.cancelada_em IS NULL");
             case PEDIDO_COMPRA -> new Fonte("pedido_compra c JOIN fornecedor f ON f.id = c.fornecedor_id",
                     "'Pedido ' || lpad(c.id::text, 6, '0') || ', ' || f.nome", "c.status = 'ABERTO'");
+            case ASSINATURA -> new Fonte("assinatura c JOIN cliente k ON k.id = c.cliente_id "
+                    + "JOIN plano_assinatura p ON p.id = c.plano_id",
+                    "'Assinatura ' || k.nome || ', ' || p.nome", "c.situacao <> 'CANCELADA'");
         };
     }
 

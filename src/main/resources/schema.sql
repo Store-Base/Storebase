@@ -3139,3 +3139,119 @@ CREATE TABLE IF NOT EXISTS comissao (
     motivo VARCHAR(200)
 );
 CREATE INDEX IF NOT EXISTS ix_comissao_usuario ON comissao (usuario_id);
+
+-- M252 feature/assinaturas: planos de assinatura (N296) e itens padrao da caixa do mes (N304).
+-- A multa de cancelamento comeca nula (em branco) para a empresa definir conforme o contrato.
+CREATE TABLE IF NOT EXISTS plano_assinatura (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    descricao VARCHAR(400),
+    valor DECIMAL(10,2) NOT NULL CHECK (valor > 0),
+    periodicidade VARCHAR(20) NOT NULL DEFAULT 'MENSAL'
+        CHECK (periodicidade IN ('MENSAL', 'BIMESTRAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL')),
+    limite_usos INT CHECK (limite_usos IS NULL OR limite_usos > 0),
+    dias_tolerancia INT NOT NULL DEFAULT 5 CHECK (dias_tolerancia BETWEEN 0 AND 90),
+    fidelidade_meses INT CHECK (fidelidade_meses IS NULL OR fidelidade_meses > 0),
+    multa_cancelamento DECIMAL(10,2) CHECK (multa_cancelamento IS NULL OR multa_cancelamento >= 0),
+    multa_tipo VARCHAR(15) CHECK (multa_tipo IS NULL OR multa_tipo IN ('PERCENTUAL', 'FIXO')),
+    plano_conta_id INT REFERENCES plano_conta(id),
+    inclui_caixa BOOLEAN NOT NULL DEFAULT FALSE,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS plano_assinatura_item (
+    plano_id INT NOT NULL REFERENCES plano_assinatura(id) ON DELETE CASCADE,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade NUMERIC(14,3) NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (plano_id, produto_id)
+);
+DROP TRIGGER IF EXISTS fracao_plano_assinatura_item ON plano_assinatura_item;
+CREATE TRIGGER fracao_plano_assinatura_item BEFORE INSERT OR UPDATE ON plano_assinatura_item FOR EACH ROW
+    EXECUTE FUNCTION conferir_fracao('quantidade');
+
+-- M253 feature/assinaturas: adesoes de clientes (N297), pausas (N301), trocas (N300), inadimplencia (N302) e
+-- cancelamentos (N303), mais o historico de eventos da assinatura.
+CREATE TABLE IF NOT EXISTS assinatura (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    plano_id INT NOT NULL REFERENCES plano_assinatura(id),
+    situacao VARCHAR(20) NOT NULL DEFAULT 'ATIVA'
+        CHECK (situacao IN ('ATIVA', 'PAUSADA', 'INADIMPLENTE', 'CANCELADA')),
+    valor DECIMAL(10,2) NOT NULL CHECK (valor > 0),
+    periodicidade VARCHAR(20) NOT NULL DEFAULT 'MENSAL'
+        CHECK (periodicidade IN ('MENSAL', 'BIMESTRAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL')),
+    dia_vencimento INT NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31),
+    inicio DATE NOT NULL,
+    proxima_cobranca DATE,
+    forma_pagamento VARCHAR(40),
+    observacao VARCHAR(400),
+    pausada_em DATE,
+    retorno_previsto DATE,
+    motivo_pausa VARCHAR(200),
+    cancelada_em DATE,
+    motivo_cancelamento VARCHAR(200),
+    multa_cancelamento DECIMAL(10,2) CHECK (multa_cancelamento IS NULL OR multa_cancelamento >= 0),
+    conta_multa_id INT REFERENCES conta_receber(id),
+    usuario_id INT REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_assinatura_cliente ON assinatura (cliente_id);
+CREATE INDEX IF NOT EXISTS ix_assinatura_situacao ON assinatura (situacao, proxima_cobranca);
+CREATE TABLE IF NOT EXISTS assinatura_evento (
+    id BIGSERIAL PRIMARY KEY,
+    assinatura_id INT NOT NULL REFERENCES assinatura(id) ON DELETE CASCADE,
+    tipo VARCHAR(25) NOT NULL CHECK (tipo IN ('ADESAO', 'COBRANCA', 'USO', 'TROCA_PLANO', 'PAUSA', 'RETOMADA',
+        'INADIMPLENCIA', 'REGULARIZACAO', 'CANCELAMENTO', 'CAIXA_ENTREGUE', 'CAIXA_ESTORNADA')),
+    descricao VARCHAR(300) NOT NULL,
+    usuario_id INT REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_assinatura_evento_ass ON assinatura_evento (assinatura_id, criado_em DESC);
+
+-- M254 feature/assinaturas: cobrancas automaticas ligadas a conta_receber (N298) e registro de uso por ciclo (N299).
+CREATE TABLE IF NOT EXISTS assinatura_cobranca (
+    id SERIAL PRIMARY KEY,
+    assinatura_id INT NOT NULL REFERENCES assinatura(id) ON DELETE CASCADE,
+    competencia DATE NOT NULL,
+    conta_receber_id INT NOT NULL REFERENCES conta_receber(id),
+    valor DECIMAL(10,2) NOT NULL CHECK (valor > 0),
+    vencimento DATE NOT NULL,
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (assinatura_id, competencia)
+);
+CREATE INDEX IF NOT EXISTS ix_assinatura_cobranca_conta ON assinatura_cobranca (conta_receber_id);
+CREATE TABLE IF NOT EXISTS assinatura_uso (
+    id SERIAL PRIMARY KEY,
+    assinatura_id INT NOT NULL REFERENCES assinatura(id) ON DELETE CASCADE,
+    competencia DATE NOT NULL,
+    data DATE NOT NULL DEFAULT CURRENT_DATE,
+    quantidade INT NOT NULL DEFAULT 1 CHECK (quantidade > 0),
+    observacao VARCHAR(200),
+    usuario_id INT REFERENCES usuario(id),
+    estornado_em TIMESTAMP,
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_assinatura_uso_ciclo ON assinatura_uso (assinatura_id, competencia);
+
+-- M255 feature/assinaturas: caixa do mes por competencia (N304), baixando estoque na entrega.
+CREATE TABLE IF NOT EXISTS assinatura_entrega (
+    id SERIAL PRIMARY KEY,
+    assinatura_id INT NOT NULL REFERENCES assinatura(id) ON DELETE CASCADE,
+    competencia DATE NOT NULL,
+    situacao VARCHAR(20) NOT NULL DEFAULT 'PENDENTE'
+        CHECK (situacao IN ('PENDENTE', 'ENTREGUE', 'CANCELADA')),
+    entregue_em TIMESTAMP,
+    observacao VARCHAR(250),
+    usuario_id INT REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (assinatura_id, competencia)
+);
+CREATE TABLE IF NOT EXISTS assinatura_entrega_item (
+    entrega_id INT NOT NULL REFERENCES assinatura_entrega(id) ON DELETE CASCADE,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    quantidade NUMERIC(14,3) NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (entrega_id, produto_id)
+);
+DROP TRIGGER IF EXISTS fracao_assinatura_entrega_item ON assinatura_entrega_item;
+CREATE TRIGGER fracao_assinatura_entrega_item BEFORE INSERT OR UPDATE ON assinatura_entrega_item FOR EACH ROW
+    EXECUTE FUNCTION conferir_fracao('quantidade');

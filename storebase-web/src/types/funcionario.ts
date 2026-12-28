@@ -121,6 +121,10 @@ export type CodigoTela =
   | 'MOTIVOS_DEVOLUCAO'
   | 'LUCRO_CLIENTE'
   | 'EXPECTATIVAS'
+  | 'PLANOS_ASSINATURA'
+  | 'ASSINATURAS'
+  | 'CAIXA_ASSINATURA'
+  | 'PAINEL_ASSINATURAS'
 
 /** A senha nunca volta da API. */
 export interface Funcionario {

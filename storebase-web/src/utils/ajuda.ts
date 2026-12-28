@@ -859,6 +859,41 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Trata pedido de venda abaixo do custo, cliente com conta vencida e limites de cancelamento, desconto e sangria.',
     ],
   },
+  '/assinaturas': {
+    finalidade: 'Gerenciar adesões, cobranças recorrentes, uso do plano, trocas, pausas, atrasos e cancelamentos.',
+    passos: [
+      'Clique em "Nova adesão" para vincular um cliente a um plano ativo. As cobranças vencidas/do mês entram automaticamente em Contas a receber e no DRE.',
+      'O sistema nunca cobra cartão sozinho: as contas ficam em aberto em Contas a receber para baixa manual, boleto simulado ou link Stripe (teste).',
+      'Abra os detalhes da assinatura para registrar uso no ciclo, trocar de plano, pausar (sem cobrar os meses em pausa), acompanhar atrasos ou cancelar.',
+      'A aba "Inadimplentes" lista cobranças vencidas e se integra automaticamente ao bloqueio por inadimplência (Central de liberações).',
+      'No cancelamento, a multa começa em branco. Pelo Código de Defesa do Consumidor (Lei nº 8.078/1990), há arrependimento em 7 dias fora do estabelecimento (art. 49) e exigência de clareza/proporcionalidade (arts. 51 e 54).',
+    ],
+  },
+  '/assinaturas/planos': {
+    finalidade: 'Cadastrar planos recorrentes de serviços, pacotes ou caixas mensais de produtos.',
+    passos: [
+      'Defina nome, valor, periodicidade (mensal a anual), limite opcional de usos por ciclo e dias de tolerância de atraso.',
+      'A multa de cancelamento vem sempre em branco; preencha apenas se prevista em contrato.',
+      'Marque "Inclui caixa do mês" e escolha os produtos individuais se o plano entregar mercadorias periodicamente.',
+      'Escolha o tipo no plano de contas para classificar a receita no DRE.',
+    ],
+  },
+  '/assinaturas/caixa-mes': {
+    finalidade: 'Separar e entregar os produtos mensais dos planos com caixa do mês, dando baixa no estoque.',
+    passos: [
+      'Escolha o mês e clique em "Gerar caixas do mês" para criar a lista dos assinantes ativos com plano de caixa.',
+      'Antes de confirmar, ajuste os itens ou observações de cada cliente se necessário.',
+      'Ao confirmar a entrega, o sistema dá baixa no estoque e registra a saída no Kardex como "Assinatura (caixa do mês)".',
+      'Se precisar desfazer, use "Estornar entrega" para devolver os produtos ao estoque.',
+    ],
+  },
+  '/assinaturas/painel': {
+    finalidade: 'Acompanhar a saúde das assinaturas: receita mensal recorrente (MRR), churn, atrasos e renovações.',
+    passos: [
+      'Planos bimestrais, trimestrais, semestrais e anuais são convertidos para o equivalente mensal na receita recorrente.',
+      'Confira o gráfico de adesões x cancelamentos dos últimos 6 meses, a distribuição por plano e as renovações dos próximos 15 dias (também visíveis na Agenda).',
+    ],
+  },
 }
 
 /** Os relatórios funcionam do mesmo jeito. */

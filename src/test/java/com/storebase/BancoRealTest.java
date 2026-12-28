@@ -4191,6 +4191,67 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(150)
+    void moduloDeAssinaturas() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        // Produto e cliente para o clube mensal com caixa
+        criar("/produtos", "{\"nome\":\"Cafe Assinatura\",\"codigo\":\"ASS-1\",\"precoVenda\":50,\"custo\":20,"
+                + "\"categoria\":\"\",\"quantidadeEstoque\":10}");
+        int prod = ultimo("produto");
+        criar("/clientes", "{\"nome\":\"Assinante Teste\",\"cpf\":\"74185296355\",\"email\":\"ass@teste.com\"}");
+        int cli = ultimo("cliente");
+
+        // N296: plano com limite de usos, multa em branco e caixa do mes
+        String plano1 = chamar(HttpMethod.POST, "/assinaturas/planos", "{\"nome\":\"Clube Cafe\",\"valor\":120,"
+                + "\"periodicidade\":\"MENSAL\",\"limiteUsos\":2,\"diasTolerancia\":5,\"incluiCaixa\":true,"
+                + "\"itensCaixa\":[{\"produtoId\":" + prod + ",\"quantidade\":2}]}", 201);
+        int idPlano1 = JsonPath.read(plano1, "$.id");
+        String plano2 = chamar(HttpMethod.POST, "/assinaturas/planos", "{\"nome\":\"Clube Premium\",\"valor\":200,"
+                + "\"periodicidade\":\"MENSAL\",\"diasTolerancia\":5,\"incluiCaixa\":false,\"itensCaixa\":[]}", 201);
+        int idPlano2 = JsonPath.read(plano2, "$.id");
+
+        // N297 + N298: adesao com primeira cobranca em Contas a receber
+        String hoje = java.time.LocalDate.now().toString();
+        String criada = chamar(HttpMethod.POST, "/assinaturas", "{\"clienteId\":" + cli + ",\"planoId\":" + idPlano1
+                + ",\"diaVencimento\":10,\"inicio\":\"" + hoje + "\",\"formaPagamento\":\"PIX\","
+                + "\"gerarPrimeiraCobranca\":true}", 201);
+        int assId = JsonPath.read(criada, "$.assinatura.id");
+        assertEquals(1, ((List<?>) JsonPath.read(criada, "$.cobrancas")).size());
+
+        // N299: uso no ciclo e limite respeitado
+        chamar(HttpMethod.POST, "/assinaturas/" + assId + "/usos", "{\"data\":\"" + hoje + "\",\"quantidade\":2,"
+                + "\"observacao\":\"Degustacao\"}", 201);
+        chamar(HttpMethod.POST, "/assinaturas/" + assId + "/usos", "{\"data\":\"" + hoje + "\",\"quantidade\":1}", 400);
+
+        // N304: caixa do mes baixa estoque e estorna
+        String mes = hoje.substring(0, 7);
+        String geradas = chamar(HttpMethod.POST, "/assinaturas/caixas/gerar?mes=" + mes, null, 200);
+        assertEquals(1, (Integer) JsonPath.read(geradas, "$.criadas"));
+        int entregaId = JsonPath.read(ler("/assinaturas/caixas?mes=" + mes), "$[0].id");
+        chamar(HttpMethod.POST, "/assinaturas/caixas/" + entregaId + "/entregar", null, 200);
+        assertEquals(0, new BigDecimal("8").compareTo(jdbc.queryForObject(
+                "SELECT quantidade_estoque FROM produto WHERE id = ?", BigDecimal.class, prod)));
+        chamar(HttpMethod.POST, "/assinaturas/caixas/" + entregaId + "/estornar", null, 200);
+        assertEquals(0, new BigDecimal("10").compareTo(jdbc.queryForObject(
+                "SELECT quantidade_estoque FROM produto WHERE id = ?", BigDecimal.class, prod)));
+
+        // N300: troca de plano + N301: pausa e retomada + N305: painel
+        chamar(HttpMethod.POST, "/assinaturas/" + assId + "/trocar-plano", "{\"novoPlanoId\":" + idPlano2
+                + ",\"aplicarProximoCiclo\":true}", 200);
+        chamar(HttpMethod.POST, "/assinaturas/" + assId + "/pausar", "{\"motivo\":\"Ferias\"}", 200);
+        assertEquals("PAUSADA", JsonPath.read(ler("/assinaturas/" + assId), "$.assinatura.situacao"));
+        chamar(HttpMethod.POST, "/assinaturas/" + assId + "/retomar", null, 200);
+        assertEquals("ATIVA", JsonPath.read(ler("/assinaturas/" + assId), "$.assinatura.situacao"));
+        assertTrue(((Number) JsonPath.read(ler("/assinaturas/painel"), "$.receitaMensalRecorrente")).doubleValue() >= 200.0);
+
+        // N303: cancelamento com motivo e multa opcional
+        chamar(HttpMethod.POST, "/assinaturas/" + assId + "/cancelar",
+                "{\"motivo\":\"Encerramento teste\",\"cancelarCobrancasAbertas\":true,\"multa\":null}", 200);
+        assertEquals("CANCELADA", JsonPath.read(ler("/assinaturas/" + assId), "$.assinatura.situacao"));
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

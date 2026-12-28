@@ -58,6 +58,9 @@ public class AgendaService {
     @Autowired
     private FeriadoService feriadoService;
 
+    @Autowired
+    private AssinaturaService assinaturaService;
+
     public Mes mes(YearMonth mes, Integer pessoa) {
         LocalDate de = mes.atDay(1);
         LocalDate ate = mes.atEndOfMonth();
@@ -157,6 +160,9 @@ public class AgendaService {
             eventos.addAll(repository.ordens(de, ate));
             eventos.addAll(tecnicos.eventos(de, ate));
         }
+        if (tem(Tela.ASSINATURAS)) {
+            eventos.addAll(assinaturaService.eventosAgenda(de, ate));
+        }
         return eventos;
     }
 
@@ -200,6 +206,7 @@ public class AgendaService {
             case CONTA_RECEBER -> Tela.CONTAS_RECEBER;
             case VENDA -> Tela.VENDAS;
             case PEDIDO_COMPRA -> Tela.PEDIDOS_COMPRA;
+            case ASSINATURA -> Tela.ASSINATURAS;
         };
         if (!tem(tela)) {
             throw new IllegalArgumentException("Você não tem acesso a esse tipo de registro.");

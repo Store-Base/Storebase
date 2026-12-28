@@ -53,7 +53,11 @@ public class ContaReceberService {
     @Autowired
     private FeriadoRepository feriados;
 
+    @Autowired
+    private AssinaturaService assinaturaService;
+
     public List<ContaReceber> listar() {
+        assinaturaService.gerarCobrancasPendentes();
         return contaRepository.listar();
     }
 

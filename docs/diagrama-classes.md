@@ -647,3 +647,24 @@ classDiagram
     Comissao "*" --> "0..1" ContaPagar
     Agendamento "*" --> "0..1" OrdemServico
 ```
+
+## v5.2.4: módulo de assinaturas
+
+```mermaid
+classDiagram
+    AssinaturaController --> AssinaturaService
+    AssinaturaService --> AssinaturaRepository
+    AssinaturaService --> ContaReceberRepository
+    AssinaturaService --> PlanoContaService
+    AssinaturaService --> ProdutoRepository
+    AssinaturaService --> BloqueioService
+    AgendaService --> AssinaturaService
+    DreService --> AssinaturaService
+    ContaReceberService --> AssinaturaService
+    AgendadorAvisos --> AssinaturaService
+    PlanoAssinatura "1" --> "*" Assinatura
+    Assinatura "1" --> "*" CobrancaAssinatura
+    CobrancaAssinatura "1" --> "1" ContaReceber
+    Assinatura "1" --> "*" UsoAssinatura
+    Assinatura "1" --> "*" EntregaCaixa
+```

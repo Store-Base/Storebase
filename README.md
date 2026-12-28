@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.2.3.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.2.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -279,10 +279,17 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
-cartões, Fiscal, Avisos e automação e Integrações. O restante é de todas. Cada módulo ligado é um item do menu
+cartões, Fiscal, Avisos e automação, Integrações e Assinaturas. O restante é de todas. Cada módulo ligado é um item do menu
 lateral. Desligar só esconde as telas: nada é apagado, o servidor continua aceitando as chamadas e o que já roda
 sozinho (automações, avisos, API) continua. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
+
+**Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
+**Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas
+automaticamente em Contas a receber e no DRE (sem cobrar cartão sozinho), uso por ciclo, troca de plano, pausa sem
+cobrança nos meses parados, inadimplência ligada ao bloqueio da Central de liberações, cancelamento com multa em branco
+por padrão (conforme o CDC, Lei nº 8.078/1990), caixa do mês com baixa no estoque e no Kardex, renovações na Agenda e
+painel com MRR e cancelamentos.
 
 **Transferência de estoque entre empresas** é opcional: liga-se em Configurações e aparece em **Estoque,
 Transferência**, para quem entra nas duas. O produto é ligado pelo código de barras; sem ele, escolhe-se o

@@ -87,6 +87,9 @@ import { Fechamento } from '../pages/Fechamento'
 import { Novidades } from '../pages/Novidades'
 import { Producao } from '../pages/Producao'
 import { Saude } from '../pages/Saude'
+import { Assinaturas } from '../pages/Assinaturas'
+import { CaixaAssinatura } from '../pages/CaixaAssinatura'
+import { PlanosAssinatura } from '../pages/PlanosAssinatura'
 import { PrimeiroRelatorio } from './PrimeiroRelatorio'
 import { RotaPorTela } from './RotaPorTela'
 import { RotaProtegida } from './RotaProtegida'
@@ -97,6 +100,7 @@ const Componentes = import.meta.env.DEV ? lazy(() => import('../pages/Componente
 
 // Em pacotes à parte, por causa da biblioteca de gráficos.
 const Dashboard = lazy(() => import('../pages/Dashboard'))
+const PainelAssinaturas = lazy(() => import('../pages/PainelAssinaturas'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
 const Comparativo = lazy(() => import('../pages/Comparativo'))
 const Dre = lazy(() => import('../pages/Dre'))
@@ -252,6 +256,10 @@ const PAGINAS: Record<string, ComponentType> = {
   '/planilhas': PlanilhasGoogle,
   '/planilhas/google': PlanilhasRetorno,
   '/cobrancas-stripe': CobrancasStripe,
+  '/assinaturas': Assinaturas,
+  '/assinaturas/planos': PlanosAssinatura,
+  '/assinaturas/caixa-mes': CaixaAssinatura,
+  '/assinaturas/painel': PainelAssinaturas,
   '/lixeira': Lixeira,
   '/fechamento': Fechamento,
   '/producao': Producao,

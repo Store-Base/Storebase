@@ -33,6 +33,11 @@ export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
     nome: 'Integrações',
     descricao: 'API do StoreBase, Google Planilhas e cobranças Stripe (teste).',
   },
+  {
+    codigo: 'ASSINATURAS',
+    nome: 'Assinaturas',
+    descricao: 'Planos recorrentes, adesão, cobranças, uso por ciclo, pausa, inadimplência, caixa do mês e painel.',
+  },
 ]
 
 export const TODOS_OS_MODULOS: Modulo[] = MODULOS.map(({ codigo }) => codigo)
@@ -44,7 +49,7 @@ export const RAMOS: { codigo: Ramo; nome: string; modulos?: Modulo[] }[] = [
   {
     codigo: 'SERVICOS',
     nome: 'Prestação de serviços',
-    modulos: ['SERVICOS', 'RELACIONAMENTO', 'BANCOS', 'FISCAL', 'AVISOS'],
+    modulos: ['SERVICOS', 'ASSINATURAS', 'RELACIONAMENTO', 'BANCOS', 'FISCAL', 'AVISOS'],
   },
   {
     codigo: 'FABRICACAO',
