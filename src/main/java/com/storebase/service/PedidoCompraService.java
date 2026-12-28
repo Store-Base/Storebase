@@ -3,11 +3,13 @@ package com.storebase.service;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Fornecedor;
 import com.storebase.model.PedidoCompra;
+import com.storebase.model.PedidoCompraEncerrado;
 import com.storebase.model.Produto;
 import com.storebase.repository.PedidoCompraRepository;
 import com.storebase.util.Dinheiro;
 import com.storebase.util.TextoUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,9 @@ public class PedidoCompraService {
 
     @Autowired
     private PedidoCompraRepository pedidoRepository;
+
+    @Autowired
+    private ApplicationEventPublisher eventos;
 
     @Autowired
     private FornecedorService fornecedorService;
@@ -126,6 +131,7 @@ public class PedidoCompraService {
         if (!pedidoRepository.encerrar(id, status, entradaId)) {
             throw new IllegalArgumentException("O pedido de compra " + id + " não está em aberto.");
         }
+        eventos.publishEvent(new PedidoCompraEncerrado(id, status));
         auditoria.registrar(antes);
     }
 }

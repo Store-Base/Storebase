@@ -13,6 +13,8 @@ import { ConfiguracaoPreferencias } from '../components/configuracoes/Configurac
 import { ConfiguracaoLocalizacao } from '../components/configuracoes/ConfiguracaoLocalizacao'
 import { ConfiguracaoMotivosPerda } from '../components/configuracoes/ConfiguracaoMotivosPerda'
 import { ConfiguracaoAgenda } from '../components/configuracoes/ConfiguracaoAgenda'
+import { ConfiguracaoOrdemServico } from '../components/configuracoes/ConfiguracaoOrdemServico'
+import { buscarConfiguracaoOrdem } from '../services/ordens'
 import { ConfiguracaoAtendimento } from '../components/configuracoes/ConfiguracaoAtendimento'
 import { ConfiguracaoAvisoEstoque } from '../components/configuracoes/ConfiguracaoAvisoEstoque'
 import { ConfiguracaoDesconto } from '../components/configuracoes/ConfiguracaoDesconto'
@@ -198,6 +200,17 @@ const BLOCOS: Bloco[] = [
         {({ inicial, funcionarios }) => (
           <ConfiguracaoSenhaGerente inicial={inicial} funcionarios={funcionarios} />
         )}
+      </ResultadoConsulta>
+    ),
+  },
+  {
+    id: 'ordem-servico',
+    aba: 'vendas',
+    titulo: 'Ordem de serviço: agenda, hora e visita',
+    campos: ['Horas por dia de cada técnico', 'Valor da hora de serviço', 'Deslocamento por km', 'Taxa fixa de visita'],
+    conteudo: () => (
+      <ResultadoConsulta consultar={buscarConfiguracaoOrdem}>
+        {(inicial) => <ConfiguracaoOrdemServico inicial={inicial} />}
       </ResultadoConsulta>
     ),
   },

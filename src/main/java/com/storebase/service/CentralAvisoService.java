@@ -145,7 +145,8 @@ public class CentralAvisoService {
                         + " vence em " + DIA.format(p.data()), p.nome() + " · " + reais(p.valor()))).toList());
         substituir(Tipo.ORDEM_SERVICO, repository.ordens(hoje).stream()
                 .map(p -> new Novo(Tipo.ORDEM_SERVICO, p.id() + ":" + p.situacao(), "Ordem de serviço "
-                        + numero(p.id()) + ("pronta".equals(p.situacao()) ? " pronta para entregar" : " atrasada"),
+                        + numero(p.id()) + ("pronta".equals(p.situacao()) ? " pronta para entregar"
+                        : "chegou".equals(p.situacao()) ? ": a peça chegou" : " atrasada"),
                         p.nome())).toList());
         substituir(Tipo.ESTOQUE, produtos.listarEstoqueBaixo(null).stream().limit(200)
                 .map(p -> new Novo(Tipo.ESTOQUE, p.getId() + ":" + p.getSituacaoEstoque(), (p.getSituacaoEstoque()

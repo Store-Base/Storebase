@@ -181,13 +181,23 @@ public class ProdutoRepository {
 
     private int movimentarProduto(int produtoId, BigDecimal quantidade, OrigemEstoque origem) {
         return jdbcTemplate.update("WITH p AS (UPDATE produto SET quantidade_estoque = quantidade_estoque + ? "
-                        + "WHERE id = ? AND quantidade_estoque + ? >= 0 RETURNING id, quantidade_estoque, custo) "
+                        + "WHERE id = ? AND quantidade_estoque + ? >= 0 "
+                        // Venda, transferencia e producao nao levam o que esta reservado; o acerto de estoque pode.
+                        + "AND (NOT ? OR quantidade_estoque + ? >= (SELECT COALESCE(SUM(r.quantidade), 0) "
+                        + "FROM reserva_estoque r WHERE r.produto_id = produto.id)) "
+                        + "RETURNING id, quantidade_estoque, custo) "
                         + "INSERT INTO movimentacao_estoque (produto_id, tipo, quantidade, saldo, custo_unitario, "
                         + "pedido_id, devolucao_id, entrada_id, usuario_id, motivo) "
                         + "SELECT p.id, ?, ?, p.quantidade_estoque, COALESCE(CAST(? AS NUMERIC), p.custo), "
                         + "CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), CAST(? AS INT), ? FROM p",
-                quantidade, produtoId, quantidade, origem.tipo().name(), quantidade, origem.custo(),
+                quantidade, produtoId, quantidade, respeitaReserva(quantidade, origem), quantidade,
+                origem.tipo().name(), quantidade, origem.custo(),
                 origem.vendaId(), origem.devolucaoId(), origem.entradaId(), UsuarioAtual.id(), origem.motivo());
+    }
+
+    private static boolean respeitaReserva(BigDecimal quantidade, OrigemEstoque origem) {
+        return quantidade.signum() < 0 && (origem.tipo() == OrigemEstoque.Tipo.VENDA
+                || origem.tipo() == OrigemEstoque.Tipo.TRANSFERENCIA || origem.tipo() == OrigemEstoque.Tipo.PRODUCAO);
     }
 
     private boolean ehKit(int produtoId) {

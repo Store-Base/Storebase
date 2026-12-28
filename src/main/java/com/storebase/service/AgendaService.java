@@ -9,6 +9,7 @@ import com.storebase.model.Agenda.Vinculo;
 import com.storebase.model.Funcionario;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.AgendaRepository;
+import com.storebase.repository.AgendaTecnicoRepository;
 import com.storebase.repository.FuncionarioRepository;
 import com.storebase.security.Tela;
 import com.storebase.util.Contexto;
@@ -38,6 +39,9 @@ public class AgendaService {
 
     @Autowired
     private AgendaRepository repository;
+
+    @Autowired
+    private AgendaTecnicoRepository tecnicos;
 
     @Autowired
     private FuncionarioRepository funcionarioRepository;
@@ -151,6 +155,7 @@ public class AgendaService {
         }
         if (configuracao.mostrarOrdens() && tem(Tela.ORDENS_SERVICO)) {
             eventos.addAll(repository.ordens(de, ate));
+            eventos.addAll(tecnicos.eventos(de, ate));
         }
         return eventos;
     }
