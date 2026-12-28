@@ -1,6 +1,7 @@
 package com.storebase;
 
 import com.jayway.jsonpath.JsonPath;
+import com.storebase.model.Modulo;
 import com.storebase.config.PreparacaoInicial;
 import com.storebase.repository.AvisoEstoqueRepository;
 import org.junit.jupiter.api.AfterAll;
@@ -769,6 +770,14 @@ class BancoRealTest {
         int vendas = contar("pedido");
         criar("/empresas", "{\"nome\":\"Empresa 2\"}");
         chamar(HttpMethod.POST, "/empresas", "{\"nome\":\"empresa 2\"}", 400);
+        // Sem escolha, todos os modulos; o ramo e os modulos gravados voltam, na ordem do sistema
+        assertEquals(Modulo.values().length, ((List<?>) JsonPath.read(ler("/empresas/minhas"), "$[0].modulos")).size());
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"SERVICOS\",\"modulos\":[\"BANCOS\",\"SERVICOS\"]}");
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\"}"); // sem a lista, ficam como estao
+        assertEquals("SERVICOS", JsonPath.read(ler("/empresas"), "$[1].ramo"));
+        assertEquals(List.of("SERVICOS", "BANCOS"), JsonPath.read(ler("/empresas"), "$[1].modulos"));
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+        assertEquals(List.of(), JsonPath.read(ler("/empresas"), "$[1].modulos"));
         chamar(HttpMethod.PUT, "/empresas/1", "{\"nome\":\"Empresa 1\",\"ativa\":false}", 400);
         empresa = 2;
         assertEquals("[]", ler("/produtos"));

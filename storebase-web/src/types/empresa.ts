@@ -3,7 +3,22 @@ export interface Empresa {
   id: number
   nome: string
   ativa: boolean
+  /** Nulo nas empresas anteriores aos módulos. */
+  ramo: Ramo | null
+  /** Os ligados nesta empresa. */
+  modulos: Modulo[]
 }
+
+export type Modulo =
+  | 'SERVICOS'
+  | 'PRODUCAO'
+  | 'RELACIONAMENTO'
+  | 'BANCOS'
+  | 'FISCAL'
+  | 'AVISOS'
+  | 'INTEGRACOES'
+
+export type Ramo = 'LOJA' | 'SERVICOS' | 'FABRICACAO' | 'TUDO' | 'PERSONALIZADO'
 
 export interface ItemTransferencia {
   produtoId: number

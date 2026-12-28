@@ -440,3 +440,8 @@ BEGIN
     RETURN NULL;
 END
 ';
+
+-- M246 feature/modulos-por-empresa: o ramo escolhido ao criar a empresa e os modulos ligados, separados por virgula.
+-- Modulos nulo e tudo ligado, como nas empresas que ja existiam; vazio, nenhum.
+ALTER TABLE empresa ADD COLUMN IF NOT EXISTS ramo VARCHAR(30);
+ALTER TABLE empresa ADD COLUMN IF NOT EXISTS modulos VARCHAR(300);

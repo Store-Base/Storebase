@@ -2,6 +2,8 @@ package com.storebase.service;
 
 import com.storebase.model.Empresa;
 import com.storebase.model.Funcionario;
+import com.storebase.model.Modulo;
+import com.storebase.model.Ramo;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.FuncionarioRepository;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -86,10 +89,14 @@ public class EmpresaService {
         return Integer.parseInt(texto);
     }
 
-    /** Nasce vazia, so com as formas de pagamento. */
+    /** Nasce vazia, so com as formas de pagamento. Sem a lista de modulos, com todos ligados. */
     @Transactional
-    public int cadastrar(String nome, int funcionarioId) {
+    public int cadastrar(String nome, Ramo ramo, List<Modulo> modulos, int funcionarioId) {
         int id = empresaRepository.inserir(conferirNome(nome, null));
+        if (ramo != null || modulos != null) {
+            empresaRepository.definirModulos(id, ramo,
+                    modulos == null ? List.of(Modulo.values()) : semRepetir(modulos));
+        }
         String esquema = empresaRepository.nomeDoEsquema(id);
         empresaRepository.definirEsquema(id, esquema);
         empresaRepository.montarEsquema(esquema);
@@ -102,8 +109,9 @@ public class EmpresaService {
         return id;
     }
 
+    /** Sem a lista de modulos, o ramo e os modulos ficam como estao. */
     @Transactional
-    public void atualizar(int id, String nome, boolean ativa) {
+    public void atualizar(int id, String nome, boolean ativa, Ramo ramo, List<Modulo> modulos) {
         empresaRepository.buscar(id)
                 .orElseThrow(() -> new IllegalArgumentException("Empresa não encontrada com id: " + id));
         if (!ativa && id == Contexto.EMPRESA_PRINCIPAL) {
@@ -114,7 +122,15 @@ public class EmpresaService {
         }
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.EMPRESA, id);
         empresaRepository.atualizar(id, conferirNome(nome, id), ativa);
+        if (modulos != null) {
+            empresaRepository.definirModulos(id, ramo, semRepetir(modulos));
+        }
         auditoria.registrar(antes);
+    }
+
+    /** Na ordem do sistema, para a Auditoria nao acusar mudanca so de ordem. */
+    private static List<Modulo> semRepetir(List<Modulo> modulos) {
+        return Arrays.stream(Modulo.values()).filter(modulos::contains).toList();
     }
 
     private String conferirNome(String nome, Integer id) {

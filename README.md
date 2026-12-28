@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.2.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.2.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -276,6 +276,13 @@ Produtos e clientes também podem ser um cadastro só: em **Configurações**, a
 "Produto por empresa" ou "Cliente por empresa", confere os repetidos e junta. Nome, código, foto e dados fiscais do
 produto (e o cadastro e os endereços do cliente) passam a valer em todas; estoque, custo, preço, localização, crédito e
 histórico continuam de cada uma. Marcar de novo não apaga nada.
+
+**Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
+de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
+cartões, Fiscal, Avisos e automação e Integrações. O restante é de todas. Cada módulo ligado é um item do menu
+lateral. Desligar só esconde as telas: nada é apagado, o servidor continua aceitando as chamadas e o que já roda
+sozinho (automações, avisos, API) continua. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
+tudo ligado.
 
 **Transferência de estoque entre empresas** é opcional: liga-se em Configurações e aparece em **Estoque,
 Transferência**, para quem entra nas duas. O produto é ligado pelo código de barras; sem ele, escolhe-se o
@@ -891,7 +898,7 @@ A diferença é calculada contra o estoque do momento da última contagem de cad
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/empresas/minhas` | As que aparecem na troca do alto da tela |
-| GET, POST, PUT | `/empresas`, `/empresas/{id}` | Cadastro de empresas (não há exclusão: desativa) |
+| GET, POST, PUT | `/empresas`, `/empresas/{id}` | Cadastro de empresas, com `ramo` e `modulos` opcionais (não há exclusão: desativa) |
 | GET, POST | `/transferencias` | Transferências desta empresa, e uma nova |
 | GET | `/transferencias/destinos` | Empresas para onde dá para mandar |
 | GET | `/transferencias/correspondente?destinoId=&produtoId=` | Quanto há aqui e qual é o produto de lá |

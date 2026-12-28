@@ -3,10 +3,11 @@ import { Fragment, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Carregando, Vazio } from '../components/ui'
 import { useAcesso } from '../hooks/useAcesso'
+import { MODULOS } from '../utils/modulos'
 import type { Tela } from './telas'
 
 export function RotaPorTela({ tela, children }: { tela: Tela; children: ReactNode }) {
-  const { pode, carregandoRegime } = useAcesso()
+  const { pode, modulos, carregandoRegime } = useAcesso()
   const [parametros] = useSearchParams()
   // Um novo pedido da busca geral recomeça a tela, mesmo que ela já esteja aberta.
   if (pode(tela.caminho)) {
@@ -15,6 +16,16 @@ export function RotaPorTela({ tela, children }: { tela: Tela; children: ReactNod
     )
   }
   if ((tela.regimeCaixa || tela.transferencia) && carregandoRegime) return <Carregando />
+  const modulo = MODULOS.find(({ codigo }) => codigo === tela.modulo)
+  if (modulo && modulos && !modulos.includes(modulo.codigo)) {
+    return (
+      <Vazio
+        icone={Lock}
+        titulo={`O módulo ${modulo.nome} está desligado nesta empresa`}
+        descricao="Nada foi apagado. Para voltar a usar, ligue o módulo em Empresas."
+      />
+    )
+  }
   return (
     <Vazio
       icone={Lock}

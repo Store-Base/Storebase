@@ -1,7 +1,9 @@
 import type {
   Correspondencia,
   Empresa,
+  Modulo,
   ProdutoDoDestino,
+  Ramo,
   Transferencia,
   TransferenciaEntrada,
 } from '../types'
@@ -16,12 +18,15 @@ export async function listarEmpresas(): Promise<Empresa[]> {
   return (await http.get<Empresa[]>('/empresas')).data
 }
 
-export async function cadastrarEmpresa(nome: string): Promise<void> {
-  await http.post('/empresas', { nome })
+export async function cadastrarEmpresa(nome: string, ramo: Ramo, modulos: Modulo[]): Promise<void> {
+  await http.post('/empresas', { nome, ramo, modulos })
 }
 
-export async function atualizarEmpresa(id: number, nome: string, ativa: boolean): Promise<void> {
-  await http.put(`/empresas/${id}`, { nome, ativa })
+export async function atualizarEmpresa(
+  id: number,
+  dados: Pick<Empresa, 'nome' | 'ativa' | 'ramo' | 'modulos'>,
+): Promise<void> {
+  await http.put(`/empresas/${id}`, dados)
 }
 
 export async function listarTransferencias(): Promise<Transferencia[]> {

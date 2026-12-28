@@ -751,6 +751,8 @@ export const AJUDA: Record<string, AjudaTela> = {
     passos: [
       'Cada empresa tem as próprias vendas, estoque e configurações.',
       'Produtos e clientes são de cada empresa, ou um cadastro só para todas: a escolha fica em Configurações, aba Geral.',
+      'O ramo marca os módulos que combinam com a empresa. Cada módulo ligado aparece no menu ao lado.',
+      'Desligar um módulo só esconde as telas dele: nada é apagado.',
     ],
   },
   '/configuracoes': {

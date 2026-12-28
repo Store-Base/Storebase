@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.2.1] - 2026-12-28
+
+Segunda parte da v5.2: módulos por empresa. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M246, duas colunas na tabela de empresas).
+
+### Adicionado
+- Em Empresas, o ramo (Loja ou comércio, Prestação de serviços, Fabricação própria, Um pouco de tudo, Personalizado)
+  e os módulos ligados: Ordens de serviço, Produção, Relacionamento, Bancos e cartões, Fiscal, Avisos e automação e
+  Integrações. O que não é módulo vale para todas as empresas.
+
+### Alterado
+- Menu: Produção, Relacionamento e Integrações passam a ser itens próprios. Serviços vai para Ordens de serviço;
+  Boletos e Remessa e retorno vão para Bancos e cartões.
+- As empresas que já existiam ficam com tudo ligado. Desligar um módulo só esconde as telas, sem apagar nada.
+
 ## [v5.2.0] - 2026-12-28
 
 Primeira parte da v5.2. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M240 a M245).

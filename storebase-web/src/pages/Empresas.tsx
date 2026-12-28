@@ -10,13 +10,15 @@ import {
   type Coluna,
   Etiqueta,
   Modal,
+  Selecao,
   Tabela,
   Vazio,
 } from '../components/ui'
 import { useConsulta } from '../hooks/useConsulta'
 import { useLocal } from '../hooks/useLocal'
 import { atualizarEmpresa, cadastrarEmpresa, listarEmpresas } from '../services/empresas'
-import type { Empresa } from '../types'
+import type { Empresa, Modulo, Ramo } from '../types'
+import { MODULOS, nomeDoRamo, RAMOS, TODOS_OS_MODULOS } from '../utils/modulos'
 
 export function Empresas() {
   const { dados, carregando, falhou, recarregar } = useConsulta(listarEmpresas)
@@ -33,6 +35,17 @@ export function Empresas() {
           {id === local.empresaId && (
             <span className="ml-2 font-normal text-texto-suave">você está nesta</span>
           )}
+        </span>
+      ),
+    },
+    {
+      titulo: 'Ramo',
+      celula: ({ ramo, modulos }) => (
+        <span>
+          {nomeDoRamo(ramo)}
+          <span className="block text-sm text-texto-suave">
+            {modulos.length} de {MODULOS.length} módulos
+          </span>
         </span>
       ),
     },
@@ -119,6 +132,19 @@ function FormularioEmpresa({
   const idForm = useId()
   const [nome, setNome] = useState(empresa?.nome ?? '')
   const [ativa, setAtiva] = useState(empresa?.ativa ?? true)
+  const [ramo, setRamo] = useState<Ramo>(empresa?.ramo ?? 'TUDO')
+  const [modulos, setModulos] = useState<Modulo[]>(empresa?.modulos ?? TODOS_OS_MODULOS)
+
+  function escolherRamo(escolhido: Ramo) {
+    setRamo(escolhido)
+    const sugeridos = RAMOS.find(({ codigo }) => codigo === escolhido)?.modulos
+    if (sugeridos) setModulos(sugeridos)
+  }
+
+  function alternar(modulo: Modulo, ligado: boolean) {
+    setRamo('PERSONALIZADO')
+    setModulos(TODOS_OS_MODULOS.filter((codigo) => (codigo === modulo ? ligado : modulos.includes(codigo))))
+  }
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
@@ -128,8 +154,8 @@ function FormularioEmpresa({
     if (!nome.trim()) return
     setSalvando(true)
     try {
-      if (empresa) await atualizarEmpresa(empresa.id, nome.trim(), ativa)
-      else await cadastrarEmpresa(nome.trim())
+      if (empresa) await atualizarEmpresa(empresa.id, { nome: nome.trim(), ativa, ramo, modulos })
+      else await cadastrarEmpresa(nome.trim(), ramo, modulos)
       toast.success(empresa ? 'Empresa atualizada.' : 'Empresa cadastrada.')
       aoSalvar()
     } catch {
@@ -140,7 +166,6 @@ function FormularioEmpresa({
   return (
     <Modal
       aberto
-      largura="pequena"
       titulo={empresa ? 'Editar empresa' : 'Nova empresa'}
       aoFechar={aoFechar}
       rodape={
@@ -164,6 +189,31 @@ function FormularioEmpresa({
           erro={tentou && !nome.trim() ? 'Informe o nome.' : undefined}
           dica={empresa ? undefined : 'Começa vazia. Cadastre os dados dela em Configurações.'}
         />
+        <Selecao
+          rotulo="Ramo"
+          value={ramo}
+          onChange={(evento) => escolherRamo(evento.target.value as Ramo)}
+          opcoes={RAMOS.map(({ codigo, nome }) => ({ valor: codigo, texto: nome }))}
+          dica="Só marca os módulos que combinam. Dá para mudar quando quiser."
+        />
+        <fieldset>
+          <legend className="text-sm font-semibold">Módulos desta empresa</legend>
+          <p className="mb-2 text-sm text-texto-suave">
+            Vendas, orçamentos, clientes, produtos, estoque, financeiro e relatórios são de todas. Desligar um
+            módulo só esconde as telas dele: nada é apagado, e o que já roda sozinho continua.
+          </p>
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            {MODULOS.map(({ codigo, nome, descricao }) => (
+              <CaixaMarcar
+                key={codigo}
+                rotulo={nome}
+                dica={descricao}
+                checked={modulos.includes(codigo)}
+                onChange={(evento) => alternar(codigo, evento.target.checked)}
+              />
+            ))}
+          </div>
+        </fieldset>
         {/* A primeira empresa e a que está em uso não podem ser desativadas. */}
         {empresa && empresa.id !== 1 && !atual && (
           <CaixaMarcar
