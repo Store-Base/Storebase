@@ -163,6 +163,12 @@ public class BancoService {
      */
     public void registrar(Caixa.Tipo tipo, String forma, BigDecimal valor, Integer vendaId, Integer contaId,
                           int usuarioId, String motivo) {
+        registrar(tipo, forma, valor, vendaId, contaId, usuarioId, motivo, LocalDate.now());
+    }
+
+    /** @param data o dia do movimento no extrato */
+    public void registrar(Caixa.Tipo tipo, String forma, BigDecimal valor, Integer vendaId, Integer contaId,
+                          int usuarioId, String motivo, LocalDate data) {
         if (forma == null || valor.signum() == 0) {
             return;
         }
@@ -181,7 +187,7 @@ public class BancoService {
         if (conta == null || (contaId == null && tipo == Caixa.Tipo.PAGAMENTO && !destino.cartao().equals("NAO"))) {
             return;
         }
-        repository.movimentar(conta, LocalDate.now(), valor, tipo.name(), descricao, forma, vendaId, null, null, null,
+        repository.movimentar(conta, data, valor, tipo.name(), descricao, forma, vendaId, null, null, null,
                 null, usuarioId);
     }
 

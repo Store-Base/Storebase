@@ -15,6 +15,7 @@ import {
 import type { Cliente, LimiteFuncionario, RegrasBloqueio } from '../../types'
 import { formatarMoeda } from '../../utils/formatadores'
 import { Botao, BuscaComLista, Campo, CaixaMarcar, Cartao, Carregando, Selecao } from '../ui'
+import { AprovacaoContas } from './AprovacaoContas'
 
 /** Vazio no campo é "sem limite". */
 const paraNumero = (texto: string): number | null => (texto.trim() === '' ? null : Number(texto.replace(',', '.')))
@@ -26,6 +27,7 @@ export function Regras() {
     <div className="flex flex-col gap-4">
       <Gerais />
       <Limites />
+      <AprovacaoContas />
       <Excecoes />
     </div>
   )

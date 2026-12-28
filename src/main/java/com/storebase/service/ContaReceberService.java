@@ -117,6 +117,9 @@ public class ContaReceberService {
 
     @Transactional
     public void baixar(Baixa.Pedido pedido, int funcionarioId) {
+        if (pedido.data() != null) {
+            throw new IllegalArgumentException("Só o pagamento aceita outra data.");
+        }
         formaPagamentoService.validarBaixa(pedido.formaPagamento());
         if (pedido.contaBancariaId() != null) {
             if ("DINHEIRO".equals(pedido.formaPagamento())) {

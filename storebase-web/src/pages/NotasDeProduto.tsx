@@ -1,6 +1,7 @@
-import { FileInput, FilePlus2 } from 'lucide-react'
+import { FileInput, FilePlus2, FileStack } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { EmitirVariasModal } from '../components/notas/EmitirVariasModal'
 import { NfeDaVenda } from '../components/notas/NfeDaVenda'
 import { NotaManualModal } from '../components/notas/NotaManualModal'
 import { NfceDaVenda } from '../components/vendas/NfceDaVenda'
@@ -24,14 +25,32 @@ function Tela({ modelo }: { modelo: 55 | 65 }) {
   const [importada, setImportada] = useState<VendaSemNota>()
   const [manual, setManual] = useState(false)
   const [versao, setVersao] = useState(0)
+  const [marcadas, setMarcadas] = useState<number[]>([])
+  const [lote, setLote] = useState<VendaSemNota[]>()
   const consultar = useCallback(
     () => vendasSemNota(modelo, busca).then((vendas) => ({ vendas, versao })),
     [modelo, busca, versao],
   )
   const { ultimosDados, carregando, falhou } = useConsulta(consultar)
   const mudou = () => setVersao((v) => v + 1)
+  const vendas = ultimosDados?.vendas ?? []
+  // Pedido marcado que saiu da busca não é emitido sem aparecer.
+  const escolhidas = vendas.filter(({ id }) => marcadas.includes(id))
+  const todas = vendas.length > 0 && escolhidas.length === vendas.length
 
   const colunas: Coluna<VendaSemNota>[] = [
+    {
+      titulo: 'Marcar',
+      celula: ({ id }) => (
+        <input
+          type="checkbox"
+          className="size-4 accent-primaria"
+          aria-label={`Marcar o pedido ${formatarCodigo(id)}`}
+          checked={marcadas.includes(id)}
+          onChange={(e) => setMarcadas(e.target.checked ? [...marcadas, id] : marcadas.filter((outro) => outro !== id))}
+        />
+      ),
+    },
     { titulo: 'Pedido', celula: ({ id }) => <span className="tabular-nums">{formatarCodigo(id)}</span> },
     { titulo: 'Data', celula: ({ data }) => formatarData(data) },
     { titulo: 'Cliente', celula: ({ cliente }) => cliente ?? 'Avulso' },
@@ -60,6 +79,16 @@ function Tela({ modelo }: { modelo: 55 | 65 }) {
               onChange={(e) => setBusca(e.target.value)}
             />
           </div>
+          <Botao
+            variante="secundario"
+            disabled={vendas.length === 0}
+            onClick={() => setMarcadas(todas ? [] : vendas.map(({ id }) => id))}
+          >
+            {todas ? 'Desmarcar todos' : `Marcar todos (${vendas.length})`}
+          </Botao>
+          <Botao variante="secundario" disabled={escolhidas.length === 0} onClick={() => setLote(escolhidas)}>
+            <FileStack aria-hidden className="size-4" /> Emitir várias ({escolhidas.length})
+          </Botao>
           <Botao onClick={() => setManual(true)}>
             <FilePlus2 aria-hidden className="size-4" /> {nome} manual
           </Botao>
@@ -68,7 +97,7 @@ function Tela({ modelo }: { modelo: 55 | 65 }) {
           key={busca}
           legenda={`Pedidos de venda sem ${nome}`}
           colunas={colunas}
-          linhas={ultimosDados?.vendas ?? []}
+          linhas={vendas}
           chave={({ id }) => id}
           carregando={carregando && !ultimosDados}
           vazio={<Vazio titulo={falhou ? 'Não foi possível carregar os pedidos' : 'Nenhum pedido esperando nota'} />}
@@ -96,6 +125,17 @@ function Tela({ modelo }: { modelo: 55 | 65 }) {
             <NfceDaVenda vendaId={importada.id} cancelada={false} aoMudar={mudou} />
           )}
         </Modal>
+      )}
+      {lote && (
+        <EmitirVariasModal
+          modelo={modelo}
+          vendas={lote}
+          aoFechar={() => {
+            setLote(undefined)
+            setMarcadas([])
+            mudou()
+          }}
+        />
       )}
       {manual && (
         <NotaManualModal

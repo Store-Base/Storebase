@@ -7,6 +7,7 @@ export type EntidadeAuditoria =
   | 'CATEGORIA'
   | 'FORNECEDOR'
   | 'CONTA_RECEBER'
+  | 'ACESSO_TEMPORARIO'
   | 'CONTA_PAGAR'
   | 'FATURA'
   | 'PLANO_CONTA'

@@ -2,7 +2,7 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
-## [v5.1.4] - 2026-12-26
+## [v5.1.7] - 2026-12-28
 
 Ordem de serviço, parte da v5.1. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda (M220 a M223,
 só tabelas novas).
@@ -23,6 +23,24 @@ só tabelas novas).
   na reserva nem no pedido.
 - Tempo e deslocamento cobrados viram linhas da mão de obra, e por isso entram na NFS-e e no DRE como serviço. Se o
   deslocamento deve entrar na base do ISS não foi conferido; confirme com o contador.
+
+## [v5.1.5] - 2026-12-26
+
+Faturamento e aprovações, a parte 4 da v5.1. Antes de atualizar, faça o backup (`scripts\backup.ps1`): o banco muda
+(M230 a M232).
+
+### Adicionado
+- Várias NF-e ou NFC-e de uma vez, com revisão antes e a lista do que falhou e por quê.
+- Nova fatura fecha os pedidos do cliente em uma cobrança, com os pedidos listados na tela e no PDF.
+- Aprovação de conta a pagar acima de um valor, geral e por pessoa, na Central de liberações.
+- Pagamento em lote com a data em que foi feito no banco. O sistema só registra.
+- Acesso temporário a uma tela, que fecha sozinho, com aviso 5 minutos antes (em Funcionários).
+- Impressão em lote de pedidos, ordens e notas em um PDF, na ordem escolhida, com marca do que já saiu. Etiquetas de envio e de produto em abas próprias, em arquivo separado. Acesso próprio por funcionário.
+
+### Observações
+- A NF-e emitida em lote sai sem frete e como venda com entrega. Venda sem cliente fica de fora.
+- Etiquetas saem em arquivo próprio, porque usam papel diferente.
+- Acesso temporário não vale para a Central de liberações nem para o Chat.
 
 ## [v5.1.3] - 2026-12-26
 

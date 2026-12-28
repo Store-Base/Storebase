@@ -218,7 +218,7 @@ public class BloqueioService {
                 : chave.substring(0, 1900) + "|" + Integer.toHexString(chave.hashCode()) + "|" + chave.length();
     }
 
-    private static boolean isento() {
+    static boolean isento() {
         Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
         return autenticacao == null || UsuarioAtual.id() == null || UsuarioAtual.ehAdministrador(autenticacao);
     }
