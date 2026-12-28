@@ -7,12 +7,22 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
-    versao: '5.1.3',
-    data: '2026-12-26',
+    versao: '5.1.6',
+    data: '2026-12-27',
     itens: [
       { caminho: '/vendas/nova', texto: 'Sinal, data de entrega e escolha do endereço no próprio pedido de venda.' },
       { caminho: '/clientes', texto: 'Mais de um endereço por cliente, cada um com um nome.' },
       { caminho: '/adiantamentos', texto: 'Adiantamentos de clientes e a fornecedores, com devolução do saldo.' },
+    ],
+  },
+  {
+    versao: '5.1.3',
+    data: '2026-12-26',
+    itens: [
+      { caminho: '/perdas', texto: 'Perdas e quebras: registre o que se perdeu, com motivo, foto e o custo no DRE.' },
+      { caminho: '/fiscal/apuracao', texto: 'Apuração do mês: quanto de cada imposto recolher (simulação).' },
+      { caminho: '/fiscal/sped', texto: 'SPED simulado, com cada linha traduzida e conferência.' },
+      { caminho: '/fiscal/retencoes', texto: 'Retenções na nota de serviço: bruto, retido e líquido.' },
     ],
   },
   {

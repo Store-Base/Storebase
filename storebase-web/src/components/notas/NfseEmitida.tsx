@@ -9,6 +9,15 @@ import { formatarDataHora, formatarMoeda } from '../../utils/formatadores'
 import { imprimirOuBaixar } from '../../utils/imprimir'
 import { AreaTexto, Botao, Confirmacao } from '../ui'
 
+const RETENCOES = [
+  ['irrf', 'IRRF'],
+  ['csll', 'CSLL'],
+  ['pis', 'PIS'],
+  ['cofins', 'Cofins'],
+  ['inss', 'INSS'],
+  ['iss', 'ISS'],
+] as const
+
 /** Uma NFS-e simulada, com o que dá para fazer com ela. */
 export function NfseEmitida({ nota, aoMudar }: { nota: NotaServico; aoMudar: () => void }) {
   const { pode } = useAcesso()
@@ -47,6 +56,21 @@ export function NfseEmitida({ nota, aoMudar }: { nota: NotaServico; aoMudar: () 
         {formatarMoeda(nota.valor)}, ISS de {nota.aliquotaIss}% = {formatarMoeda(nota.valorIss)} (código{' '}
         {nota.codigo}).
       </p>
+      {nota.liquido < nota.valor && (
+        <div>
+          <p>
+            Retido pelo cliente:{' '}
+            {RETENCOES.filter(([campo]) => nota.retido[campo] > 0)
+              .map(([campo, nome]) => `${nome} ${formatarMoeda(nota.retido[campo])}`)
+              .join(', ')}
+            .
+          </p>
+          <p className="font-medium">
+            Bruto {formatarMoeda(nota.valor)}, retido {formatarMoeda(nota.valor - nota.liquido)}, líquido{' '}
+            {formatarMoeda(nota.liquido)}.
+          </p>
+        </div>
+      )}
       <p className="break-all text-texto-suave">Chave {nota.chave}</p>
       {nota.avisos.length > 0 && (
         <ul className="list-disc pl-5 text-aviso-texto">
