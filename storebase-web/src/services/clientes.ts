@@ -1,3 +1,4 @@
+import type { EnderecoExtra } from '../types/cliente'
 import type {
   Cliente,
   ClienteEntrada,
@@ -60,4 +61,14 @@ export async function definirLimiteCredito(
   limite: number | null,
 ): Promise<CreditoCliente> {
   return (await http.put<CreditoCliente>(`/clientes/${id}/credito/limite`, { limite })).data
+}
+
+export const listarEnderecos = async (clienteId: number) =>
+  (await http.get<EnderecoExtra[]>(`/clientes/${clienteId}/enderecos`)).data
+export const salvarEndereco = async (clienteId: number, id: number | null, dados: Omit<EnderecoExtra, 'id'>) => {
+  if (id === null) await http.post(`/clientes/${clienteId}/enderecos`, dados)
+  else await http.put(`/clientes/${clienteId}/enderecos/${id}`, dados)
+}
+export const excluirEndereco = async (clienteId: number, id: number) => {
+  await http.delete(`/clientes/${clienteId}/enderecos/${id}`)
 }

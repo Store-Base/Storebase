@@ -11,6 +11,7 @@ const NOMES_PADRAO: Record<string, string> = {
   BOLETO: 'Boleto',
   CREDITO_DO_CLIENTE: 'Crédito do cliente',
   VARIAS: 'Várias formas',
+  SINAL: 'Sinal e restante na entrega',
   CREDITO_FORNECEDOR: 'Crédito com o fornecedor',
 }
 

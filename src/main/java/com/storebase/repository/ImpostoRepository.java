@@ -24,8 +24,11 @@ public class ImpostoRepository {
     }
 
     public Optional<DadosVenda> venda(int id) {
-        return jdbc.query("SELECT p.data, c.uf, c.codigo_ibge FROM pedido p LEFT JOIN cliente c ON c.id = p.cliente_id "
-                + "WHERE p.id = ?", (rs, n) -> new DadosVenda(rs.getTimestamp("data").toLocalDateTime(),
+        // O destino e o endereco escolhido no pedido; sem escolha, o do cadastro.
+        return jdbc.query("SELECT p.data, CASE WHEN e.id IS NULL THEN c.uf ELSE e.uf END AS uf, "
+                + "CASE WHEN e.id IS NULL THEN c.codigo_ibge ELSE e.codigo_ibge END AS codigo_ibge "
+                + "FROM pedido p LEFT JOIN cliente c ON c.id = p.cliente_id "
+                + "LEFT JOIN cliente_endereco e ON e.id = p.endereco_id WHERE p.id = ?", (rs, n) -> new DadosVenda(rs.getTimestamp("data").toLocalDateTime(),
                 rs.getString("uf"), rs.getString("codigo_ibge")), id).stream().findFirst();
     }
 

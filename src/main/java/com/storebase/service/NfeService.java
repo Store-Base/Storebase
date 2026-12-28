@@ -61,6 +61,9 @@ public class NfeService {
     private final SecureRandom sorteio = new SecureRandom();
 
     @Autowired
+    private com.storebase.repository.ClienteEnderecoRepository enderecoRepository;
+
+    @Autowired
     private NfeRepository repository;
     @Autowired
     private NfceRepository nfceRepository;
@@ -590,7 +593,8 @@ public class NfeService {
 
     private Cliente cliente(Venda venda, Integer escolhido) {
         Integer id = venda.getCliente() != null ? Integer.valueOf(venda.getCliente().getId()) : escolhido;
-        return id == null ? null : clienteRepository.buscarPorId(id).orElse(null);
+        return id == null ? null
+                : enderecoRepository.aplicar(clienteRepository.buscarPorId(id).orElse(null), venda.getEnderecoId());
     }
 
     private List<Produto> produtos(Venda venda) {

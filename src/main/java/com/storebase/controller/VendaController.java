@@ -19,6 +19,7 @@ import com.storebase.model.Funcionario;
 import com.storebase.model.ItemVenda;
 import com.storebase.model.LinhaDoTempo;
 import com.storebase.service.LinhaDoTempoService;
+import com.storebase.model.PrecoPago;
 import com.storebase.model.Produto;
 import com.storebase.model.TributosVenda;
 import com.storebase.model.Venda;
@@ -78,6 +79,12 @@ public class VendaController {
         resp.put("totalVendas", filtradas.stream().filter(v -> !v.isCancelada()).count());
         resp.put("receitaPeriodo", receita);
         return resp;
+    }
+
+    @GetMapping("/cliente/{clienteId}/precos")
+    @PreAuthorize(Acesso.HISTORICO_PRECO)
+    public List<PrecoPago> precosPagos(@PathVariable int clienteId, @RequestParam List<Integer> produtos) {
+        return vendaService.precosPagos(clienteId, produtos);
     }
 
     @GetMapping("/{id}")
@@ -151,6 +158,11 @@ public class VendaController {
             venda.setRepeticao(repeticao.intValue(), data(body.get("repeticaoData")));
         }
         venda.setRetiradaPosterior(Boolean.TRUE.equals(body.get("retiradaPosterior")));
+        venda.setDataEntrega(data(body.get("dataEntrega")));
+        venda.setEnderecoId(body.get("enderecoId") instanceof Number endereco ? endereco.intValue() : null);
+        if (body.get("sinal") instanceof Map<?, ?> sinal && sinal.get("valor") != null) {
+            venda.setSinal(new Venda.Pagamento((String) sinal.get("formaPagamento"), Dinheiro.ler(sinal.get("valor"))));
+        }
         venda.setPlanoContaId(body.get("planoContaId") instanceof Number tipo ? tipo.intValue() : null);
         venda.setValorRecebido(Dinheiro.ler(body.get("valorRecebido")));
         if (body.get("pagamentos") instanceof List<?> partes) {

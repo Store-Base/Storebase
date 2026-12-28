@@ -30,6 +30,7 @@ import { GruposClientes } from '../pages/GruposClientes'
 import { Montador } from '../pages/Montador'
 import { Relacionamento } from '../pages/Relacionamento'
 import { Configuracoes } from '../pages/Configuracoes'
+import { Adiantamentos } from '../pages/Adiantamentos'
 import { ContasPagar } from '../pages/ContasPagar'
 import { ContasReceber } from '../pages/ContasReceber'
 import { Debitos } from '../pages/Debitos'
@@ -195,6 +196,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/receber': ContasReceber,
   '/debitos': Debitos,
   '/pagar': ContasPagar,
+  '/adiantamentos': Adiantamentos,
   '/faturas': Faturas,
   '/impressao-lote': ImpressaoEmLote,
   '/despesas-fixas': DespesasFixas,

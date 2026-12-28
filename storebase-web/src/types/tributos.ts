@@ -71,6 +71,8 @@ export type RegraTributariaEntrada = Omit<RegraTributaria, 'id'>
 
 export interface SimulacaoEntrada {
   clienteId: number | null
+  /** O endereço do pedido; sem ele, o principal. */
+  enderecoId?: number | null
   /** Verdadeiro usa o município do cliente como destino; falso, o da loja. */
   entrega: boolean
   /** Total, já com o desconto de cada item. */

@@ -39,7 +39,7 @@ public class FormaPagamentoService {
         if (codigo.equals(FormaPagamento.CREDITO_DO_CLIENTE.codigo())) {
             throw new IllegalArgumentException("O crédito do cliente já é usado na própria venda. Use outro nome.");
         }
-        if (codigo.equals(FormaPagamento.VARIAS)) {
+        if (codigo.equals(FormaPagamento.VARIAS) || codigo.equals(FormaPagamento.SINAL.codigo())) {
             throw new IllegalArgumentException("Este nome é usado pelo sistema. Use outro.");
         }
         formaRepository.buscar(codigo).ifPresent(outra -> {
@@ -77,11 +77,17 @@ public class FormaPagamentoService {
         if (FormaPagamento.VARIAS.equals(codigo)) {
             return "Várias formas";
         }
+        if (FormaPagamento.SINAL.codigo().equals(codigo)) {
+            return FormaPagamento.SINAL.nome();
+        }
         return formaRepository.buscar(codigo).map(FormaPagamento::nome).orElse(codigo);
     }
 
     /** A forma a prazo, ou vazio para a forma a vista e para o que nao esta no cadastro. */
     public Optional<FormaPagamento> buscarAPrazo(String codigo) {
+        if (FormaPagamento.SINAL.codigo().equals(codigo)) {
+            return Optional.of(FormaPagamento.SINAL);
+        }
         return Optional.ofNullable(codigo).flatMap(formaRepository::buscar)
                 .filter(forma -> Boolean.TRUE.equals(forma.aPrazo()));
     }

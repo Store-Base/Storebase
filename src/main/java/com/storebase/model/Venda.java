@@ -18,6 +18,9 @@ public class Venda {
     private LocalDate repeticaoData;
     /** O cliente vai levar depois, em partes. So na entrada. */
     private boolean retiradaPosterior;
+    private LocalDate dataEntrega; // opcional
+    private Integer enderecoId;    // nulo e o endereco principal do cliente
+    private Pagamento sinal;       // pago na hora; o restante fica a receber na entrega
 
     private int id;
     private Cliente cliente;
@@ -143,6 +146,9 @@ public class Venda {
             return Dinheiro.somar(pagamentos.stream().filter(p -> "DINHEIRO".equals(p.formaPagamento())).toList(),
                     Pagamento::valor);
         }
+        if (sinal != null) {
+            return "DINHEIRO".equals(sinal.formaPagamento()) ? sinal.valor() : Dinheiro.ZERO;
+        }
         return "DINHEIRO".equals(formaPagamento) ? Dinheiro.arredondar(valorTotal.subtract(creditoUsado))
                 : Dinheiro.ZERO;
     }
@@ -192,6 +198,15 @@ public class Venda {
         this.repeticaoId = id;
         this.repeticaoData = data;
     }
+
+    public LocalDate getDataEntrega() { return dataEntrega; }
+    public void setDataEntrega(LocalDate dataEntrega) { this.dataEntrega = dataEntrega; }
+
+    public Integer getEnderecoId() { return enderecoId; }
+    public void setEnderecoId(Integer enderecoId) { this.enderecoId = enderecoId; }
+
+    public Pagamento getSinal() { return sinal; }
+    public void setSinal(Pagamento sinal) { this.sinal = sinal; }
 
     public boolean isRetiradaPosterior() { return retiradaPosterior; }
     public void setRetiradaPosterior(boolean retiradaPosterior) { this.retiradaPosterior = retiradaPosterior; }

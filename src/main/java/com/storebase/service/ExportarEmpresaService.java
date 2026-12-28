@@ -38,7 +38,7 @@ public class ExportarEmpresaService {
 
     static {
         String[] tabelas = {
-                "cliente", "grupo_cliente", "campo_preferencia", "cliente_preferencia", "clientes_diferentes",
+                "cliente", "cliente_endereco", "grupo_cliente", "campo_preferencia", "cliente_preferencia", "clientes_diferentes",
                 "movimento_credito", "produto", "categoria", "componente_kit", "conversao_unidade", "produto_foto",
                 "historico_preco_produto", "produto_ficha", "preco_horario", "curva_produto", "configuracao_curva",
                 "fornecedor", "pedido", "item_pedido", "item_pedido_imposto",
