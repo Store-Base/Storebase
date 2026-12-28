@@ -25,6 +25,9 @@ import com.storebase.repository.ModeloDocumentoRepository;
 import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.AtendimentoRepository;
 import com.storebase.repository.OrdemServicoRepository;
+import com.storebase.repository.ItemClienteRepository;
+import com.storebase.repository.VistoriaRepository;
+import com.storebase.repository.EtapaOrdemRepository;
 import com.storebase.repository.AuditoriaRepository;
 import com.storebase.repository.AvisoEstoqueRepository;
 import com.storebase.repository.CaixaRepository;
@@ -100,6 +103,12 @@ public abstract class ApiTestBase {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @MockitoBean
+    protected ItemClienteRepository itemClienteRepository;
+    @MockitoBean
+    protected VistoriaRepository vistoriaRepository;
+    @MockitoBean
+    protected EtapaOrdemRepository etapaOrdemRepository;
     @MockitoBean protected com.storebase.repository.CadastroCompartilhadoRepository cadastroCompartilhadoRepository;
     @MockitoBean protected com.storebase.repository.DadoPublicoRepository dadoPublicoRepository;
     @MockitoBean protected com.storebase.repository.PaineisRepository paineisRepository;

@@ -18,7 +18,7 @@ public record OrdemServico(int id, int clienteId, String cliente, String equipam
                            String defeito, String servico, String observacoes, Integer tecnicoId, String tecnico,
                            LocalDate previsao, BigDecimal valorServico, Status status, LocalDateTime abertaEm,
                            LocalDateTime encerradaEm, Integer pedidoId, Integer contaReceberId, Detalhes detalhes,
-                           List<ItemServico> servicos, List<Peca> itens) {
+                           List<ItemServico> servicos, List<Peca> itens, Integer itemId, Integer etapaId) {
 
     /** O que se anota do que entrou na loja, o que se achou nele e a resposta do cliente ao orcamento. */
     public record Detalhes(String marcaModelo, String numeroSerie, String acessorios, Prioridade prioridade,
@@ -65,7 +65,8 @@ public record OrdemServico(int id, int clienteId, String cliente, String equipam
     public record Entrada(Integer clienteId, String equipamento, String defeito, String servico, String observacoes,
                           Integer tecnicoId, LocalDate previsao, BigDecimal valorServico, List<ItemEntrada> itens,
                           String marcaModelo, String numeroSerie, String acessorios, Prioridade prioridade,
-                          Integer garantiaDias, String laudo, List<ItemServico> servicos, Integer modeloId) {
+                          Integer garantiaDias, String laudo, List<ItemServico> servicos, Integer modeloId,
+                          Integer itemId) {
     }
 
     /** O preco nao vem da tela: e o do cadastro no dia em que a peca entrou na ordem. */
@@ -95,6 +96,6 @@ public record OrdemServico(int id, int clienteId, String cliente, String equipam
     public OrdemServico com(List<ItemServico> lista, List<Peca> pecas) {
         return new OrdemServico(id, clienteId, cliente, equipamento, defeito, servico, observacoes,
                 tecnicoId, tecnico, previsao, valorServico, status, abertaEm, encerradaEm, pedidoId, contaReceberId,
-                detalhes, lista, pecas);
+                detalhes, lista, pecas, itemId, etapaId);
     }
 }

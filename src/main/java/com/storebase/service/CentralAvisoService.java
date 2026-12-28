@@ -47,6 +47,8 @@ import java.util.stream.Collectors;
 @Service
 public class CentralAvisoService {
 
+    private static final int DIAS_LEMBRETE = 7;
+
     private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
     private static final int LINHAS = 8;
 
@@ -153,6 +155,10 @@ public class CentralAvisoService {
                         == SituacaoEstoque.CRITICO ? "Estoque crítico: " : "Estoque baixo: ") + p.getNome(),
                         Quantidade.formatar(p.getQuantidadeEstoque()) + " em estoque, mínimo de "
                                 + Quantidade.formatar(p.getEstoqueMinimo()))).toList());
+        substituir(Tipo.LEMBRETE_ITEM, repository.lembretes(hoje.plusDays(DIAS_LEMBRETE), hoje).stream()
+                .map(p -> new Novo(Tipo.LEMBRETE_ITEM, p.id() + ":" + p.situacao(), "Lembrete "
+                        + ("atrasado".equals(p.situacao()) ? "atrasado desde " : "para ") + DIA.format(p.data()),
+                        p.nome())).toList());
         substituir(Tipo.VENDA_REPETIDA, repetidas.avisos(hoje));
         substituir(Tipo.CONSUMO, negocio.avisosDeConsumo());
         substituir(Tipo.DATA_COMERCIAL, negocio.avisosDeDatas(hoje));

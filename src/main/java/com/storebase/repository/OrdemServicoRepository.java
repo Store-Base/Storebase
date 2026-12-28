@@ -38,7 +38,8 @@ public class OrdemServicoRepository {
                 OrdemServico.Status.valueOf(rs.getString("status")),
                 rs.getTimestamp("aberta_em").toLocalDateTime(),
                 encerrada == null ? null : encerrada.toLocalDateTime(), rs.getObject("pedido_id", Integer.class),
-                rs.getObject("conta_receber_id", Integer.class), detalhes(rs), List.of(), List.of());
+                rs.getObject("conta_receber_id", Integer.class), detalhes(rs), List.of(), List.of(),
+                rs.getObject("item_id", Integer.class), rs.getObject("etapa_id", Integer.class));
     };
 
     private static OrdemServico.Detalhes detalhes(ResultSet rs) throws SQLException {
@@ -129,22 +130,22 @@ public class OrdemServicoRepository {
     public int inserir(OrdemServico.Entrada ordem, int funcionarioId) {
         return jdbcTemplate.queryForObject("INSERT INTO ordem_servico (cliente_id, equipamento, defeito, "
                         + "servico, observacoes, tecnico_id, previsao, valor_servico, marca_modelo, numero_serie, "
-                        + "acessorios, prioridade, garantia_dias, laudo, aberta_por) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
+                        + "acessorios, prioridade, garantia_dias, laudo, item_id, aberta_por) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Integer.class,
                 ordem.clienteId(), ordem.equipamento(), ordem.defeito(), ordem.servico(),
                 ordem.observacoes(), ordem.tecnicoId(), data(ordem), ordem.valorServico(), ordem.marcaModelo(),
                 ordem.numeroSerie(), ordem.acessorios(), ordem.prioridade().name(), ordem.garantiaDias(),
-                ordem.laudo(), funcionarioId);
+                ordem.laudo(), ordem.itemId(), funcionarioId);
     }
 
     public void atualizar(int id, OrdemServico.Entrada ordem) {
         jdbcTemplate.update("UPDATE ordem_servico SET cliente_id = ?, equipamento = ?, defeito = ?, servico = ?, "
                         + "observacoes = ?, tecnico_id = ?, previsao = ?, valor_servico = ?, marca_modelo = ?, "
-                        + "numero_serie = ?, acessorios = ?, prioridade = ?, garantia_dias = ?, laudo = ? "
+                        + "numero_serie = ?, acessorios = ?, prioridade = ?, garantia_dias = ?, laudo = ?, item_id = ? "
                         + "WHERE id = ?",
                 ordem.clienteId(), ordem.equipamento(), ordem.defeito(), ordem.servico(), ordem.observacoes(),
                 ordem.tecnicoId(), data(ordem), ordem.valorServico(), ordem.marcaModelo(), ordem.numeroSerie(),
-                ordem.acessorios(), ordem.prioridade().name(), ordem.garantiaDias(), ordem.laudo(), id);
+                ordem.acessorios(), ordem.prioridade().name(), ordem.garantiaDias(), ordem.laudo(), ordem.itemId(), id);
     }
 
     private static Date data(OrdemServico.Entrada ordem) {
@@ -165,9 +166,13 @@ public class OrdemServicoRepository {
     }
 
     public void mudarStatus(int id, OrdemServico.Status status, int funcionarioId) {
-        jdbcTemplate.update("UPDATE ordem_servico SET status = ?, "
+        jdbcTemplate.update("UPDATE ordem_servico SET status = ?, etapa_id = NULL, "
                         + "encerrada_em = CASE WHEN ? THEN clock_timestamp() END, encerrada_por = ? WHERE id = ?",
                 status.name(), status.encerrada(), status.encerrada() ? funcionarioId : null, id);
+    }
+
+    public void mudarEtapa(int id, int etapaId) {
+        jdbcTemplate.update("UPDATE ordem_servico SET etapa_id = ? WHERE id = ?", etapaId, id);
     }
 
     public void ligarCobranca(int id, Integer pedidoId, Integer contaReceberId) {

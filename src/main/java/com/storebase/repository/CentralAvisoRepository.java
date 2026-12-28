@@ -146,6 +146,13 @@ public class CentralAvisoRepository {
                 + LIMITE, hoje);
     }
 
+    public List<Pendencia> lembretes(LocalDate ate, LocalDate hoje) {
+        return pendencias("SELECT l.id, k.nome || ', ' || i.descricao || ': ' || l.texto AS nome, 0 AS valor, l.data, "
+                + "CASE WHEN l.data < ? THEN 'atrasado' ELSE 'chegando' END AS situacao FROM lembrete_item l "
+                + "JOIN item_cliente i ON i.id = l.item_id JOIN cliente k ON k.id = i.cliente_id "
+                + "WHERE l.feito_em IS NULL AND i.ativo AND l.data <= ? ORDER BY l.data LIMIT " + LIMITE, hoje, ate);
+    }
+
     private List<Pendencia> pendencias(String sql, Object... parametros) {
         return jdbcTemplate.query(sql, (rs, n) -> new Pendencia(rs.getInt("id"), rs.getString("nome"),
                 rs.getBigDecimal("valor"), rs.getObject("data", LocalDate.class), rs.getString("situacao")),

@@ -1971,6 +1971,71 @@ class BancoRealTest {
         preparacao.run(null);
     }
 
+    @Test
+    @Order(132)
+    void itensDoClienteVistoriaEEtapasDaOrdem() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        criar("/clientes", "{\"nome\":\"Dono do Carro\",\"cpf\":\"27182818205\",\"email\":\"d@teste.com\"}");
+        int dono = ultimo("cliente");
+        int outro = jdbc.queryForObject("SELECT id FROM cliente WHERE ativo AND id <> ? LIMIT 1", Integer.class, dono);
+
+        String tipos = ler("/tipos-item");
+        assertEquals("Placa", JsonPath.<List<String>>read(tipos, "$[?(@.nome=='Veículo')].identificacao").get(0));
+        int veiculo = JsonPath.<List<Integer>>read(tipos, "$[?(@.nome=='Veículo')].id").get(0);
+        int marca = JsonPath.<List<Integer>>read(tipos, "$[?(@.nome=='Veículo')].campos[0].id").get(0);
+        criar("/itens-cliente", "{\"clienteId\":" + dono + ",\"tipoId\":" + veiculo + ",\"descricao\":\"Uno 2010\","
+                + "\"identificacao\":\"ABC1D23\",\"campos\":[{\"campoId\":" + marca + ",\"valor\":\"Fiat\"}]}");
+        int item = ultimo("item_cliente");
+        // Renomear o campo mantem o que foi anotado.
+        alterar("/tipos-item/" + veiculo, "{\"nome\":\"Veículo\",\"identificacao\":\"Placa\",\"campos\":[{\"id\":" + marca
+                + ",\"nome\":\"Montadora\"}]}");
+        assertEquals("Fiat", JsonPath.read(ler("/itens-cliente/" + item), "$.item.campos[0].valor"));
+
+        String ordem = "{\"clienteId\":%d,\"equipamento\":\"Uno 2010\",\"defeito\":\"Revisão\",\"garantiaDias\":30,"
+                + "\"itemId\":" + item + "}";
+        chamar(HttpMethod.POST, "/ordens-servico", ordem.formatted(outro), 400);
+        criar("/ordens-servico", ordem.formatted(dono));
+        int id = ultimo("ordem_servico");
+
+        // Etapa propria muda a situacao; mudar a situacao esquece a etapa.
+        chamar(HttpMethod.PUT, "/etapas-ordem", "[{\"nome\":\"Só esta\",\"situacao\":\"ABERTA\"}]", 400);
+        String etapas = ler("/etapas-ordem");
+        List<String> linhas = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            linhas.add("{\"id\":" + JsonPath.<Integer>read(etapas, "$[" + i + "].id") + ",\"nome\":\""
+                    + JsonPath.<String>read(etapas, "$[" + i + "].nome") + "\",\"situacao\":\""
+                    + JsonPath.<String>read(etapas, "$[" + i + "].situacao") + "\"}");
+        }
+        linhas.add("{\"id\":0,\"nome\":\"Teste na pista\",\"situacao\":\"EM_ANDAMENTO\"}");
+        chamar(HttpMethod.PUT, "/etapas-ordem", linhas.toString(), 204);
+        int pista = ultimo("etapa_ordem");
+        chamar(HttpMethod.PATCH, "/ordens-servico/" + id + "/etapa?etapaId=" + pista, null, 204);
+        assertEquals("EM_ANDAMENTO", JsonPath.read(ler("/ordens-servico/" + id), "$.status"));
+        assertEquals(pista, JsonPath.<Integer>read(ler("/ordens-servico/" + id), "$.etapaId"));
+        chamar(HttpMethod.PATCH, "/ordens-servico/" + id + "/status?status=PRONTA", null, 204);
+        assertNull(JsonPath.read(ler("/ordens-servico/" + id), "$.etapaId"));
+
+        String foto = "data:image/png;base64,iVBORw0KGgo=";
+        String vistorias = "/ordens-servico/" + id + "/vistorias";
+        criar(vistorias, "{\"momento\":\"ENTRADA\",\"itens\":[{\"texto\":\"Pneus\",\"situacao\":\"PROBLEMA\"}]}");
+        int vistoria = ultimo("vistoria");
+        chamar(HttpMethod.POST, vistorias + "/" + vistoria + "/fotos", "{\"imagem\":\"data:text/html;base64,PA==\"}", 400);
+        chamar(HttpMethod.POST, vistorias + "/" + vistoria + "/fotos", "{\"imagem\":\"" + foto + "\"}", 204);
+        chamar(HttpMethod.POST, vistorias + "/" + vistoria + "/assinatura",
+                "{\"assinante\":\"Dono\",\"assinatura\":\"" + foto + "\"}", 204);
+        chamar(HttpMethod.POST, vistorias + "/" + vistoria + "/fotos", "{\"imagem\":\"" + foto + "\"}", 400);
+        chamar(HttpMethod.DELETE, vistorias + "/" + vistoria, null, 400);
+        assertEquals(1, JsonPath.<List<Object>>read(ler(vistorias), "$[0].fotos").size());
+
+        chamar(HttpMethod.POST, "/itens-cliente/" + item + "/lembretes",
+                "{\"data\":\"" + LocalDate.now() + "\",\"texto\":\"Trocar óleo\"}", 204);
+        chamar(HttpMethod.POST, "/avisos/atualizar", null, 2);
+        chamar(HttpMethod.POST, "/ordens-servico/" + id + "/entrega", "{\"formaPagamento\":\"PIX\"}", 200);
+        assertEquals(LocalDate.now().plusDays(30).toString(),
+                JsonPath.read(ler("/itens-cliente/" + item), "$.atendimentos[0].garantiaAte"));
+    }
+
     private int contar(String tabela) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM " + tabela, Integer.class);
     }

@@ -68,6 +68,12 @@ public class OrdemServicoController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{id}/etapa")
+    public ResponseEntity<Void> mudarEtapa(@PathVariable int id, @RequestParam int etapaId, Authentication usuario) {
+        ordemService.mudarEtapa(id, etapaId, Integer.parseInt(usuario.getName()));
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Entrega a ordem e cobra o cliente",
             description = "As pecas viram um pedido de venda e a mao de obra, uma conta a receber.")
     @PostMapping("/{id}/entrega")
