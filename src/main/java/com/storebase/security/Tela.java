@@ -131,7 +131,11 @@ public enum Tela {
     EXPECTATIVAS(null),
     MARCOS(null),
     DATAS_COMERCIAIS(null),
-    LIXEIRA(null);
+    LIXEIRA(null),
+    PLANOS_ASSINATURA(null),
+    ASSINATURAS(null),
+    CAIXA_ASSINATURA(null),
+    PAINEL_ASSINATURAS(null);
 
     private final String cargoSugerido;
 

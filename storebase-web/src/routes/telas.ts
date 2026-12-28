@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Package,
   ReceiptText,
+  Repeat,
   Settings,
   ShoppingCart,
   SquareKanban,
@@ -61,6 +62,7 @@ export interface GrupoMenu {
 }
 
 const ORDENS: GrupoMenu = { titulo: 'Ordens de serviço', icone: Wrench }
+const ASSINATURAS: GrupoMenu = { titulo: 'Assinaturas', icone: Repeat }
 const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
 const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
 const RELACIONAMENTO: GrupoMenu = { titulo: 'Relacionamento', icone: HeartHandshake }
@@ -847,6 +849,38 @@ export const TELAS: Tela[] = [
     codigo: 'COBRANCAS_STRIPE',
     grupo: INTEGRACOES,
     modulo: 'INTEGRACOES',
+  },
+  {
+    caminho: '/assinaturas',
+    titulo: 'Assinaturas',
+    codigo: 'ASSINATURAS',
+    grupo: ASSINATURAS,
+    nomeNoGrupo: 'Assinaturas',
+    modulo: 'ASSINATURAS',
+  },
+  {
+    caminho: '/assinaturas/planos',
+    titulo: 'Planos de assinatura',
+    codigo: 'PLANOS_ASSINATURA',
+    grupo: ASSINATURAS,
+    nomeNoGrupo: 'Planos',
+    modulo: 'ASSINATURAS',
+  },
+  {
+    caminho: '/assinaturas/caixa-mes',
+    titulo: 'Caixa do mês',
+    codigo: 'CAIXA_ASSINATURA',
+    grupo: ASSINATURAS,
+    nomeNoGrupo: 'Caixa do mês',
+    modulo: 'ASSINATURAS',
+  },
+  {
+    caminho: '/assinaturas/painel',
+    titulo: 'Painel de assinaturas',
+    codigo: 'PAINEL_ASSINATURAS',
+    grupo: ASSINATURAS,
+    nomeNoGrupo: 'Painel',
+    modulo: 'ASSINATURAS',
   },
   {
     caminho: '/exportar-dados',

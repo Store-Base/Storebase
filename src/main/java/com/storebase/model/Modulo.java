@@ -8,5 +8,6 @@ public enum Modulo {
     BANCOS,
     FISCAL,
     AVISOS,
-    INTEGRACOES
+    INTEGRACOES,
+    ASSINATURAS
 }

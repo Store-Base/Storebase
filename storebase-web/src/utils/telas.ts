@@ -156,6 +156,15 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['CONTAS_CONSUMO', 'Contas de consumo'],
     ],
   },
+  {
+    titulo: 'Assinaturas',
+    telas: [
+      ['PLANOS_ASSINATURA', 'Planos de assinatura'],
+      ['ASSINATURAS', 'Assinaturas (adesão, uso, pausa, inadimplência)'],
+      ['CAIXA_ASSINATURA', 'Caixa do mês (entregas de produtos)'],
+      ['PAINEL_ASSINATURAS', 'Painel de assinaturas'],
+    ],
+  },
 ]
 
 /** Ponto de partida no cadastro, igual ao do servidor. O administrador tem sempre todas. */

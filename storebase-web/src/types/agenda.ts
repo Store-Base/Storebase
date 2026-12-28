@@ -1,7 +1,15 @@
 import type { EntidadeAuditoria } from './auditoria'
 import type { Feriado } from './integracoes'
 
-export type TipoVinculo = 'CLIENTE' | 'FORNECEDOR' | 'ORDEM_SERVICO' | 'CONTA_PAGAR' | 'CONTA_RECEBER' | 'VENDA' | 'PEDIDO_COMPRA'
+export type TipoVinculo =
+  | 'CLIENTE'
+  | 'FORNECEDOR'
+  | 'ORDEM_SERVICO'
+  | 'CONTA_PAGAR'
+  | 'CONTA_RECEBER'
+  | 'VENDA'
+  | 'PEDIDO_COMPRA'
+  | 'ASSINATURA'
 
 export interface Tarefa {
   id: number

@@ -17,6 +17,7 @@ export type Modulo =
   | 'FISCAL'
   | 'AVISOS'
   | 'INTEGRACOES'
+  | 'ASSINATURAS'
 
 export type Ramo = 'LOJA' | 'SERVICOS' | 'FABRICACAO' | 'TUDO' | 'PERSONALIZADO'
 

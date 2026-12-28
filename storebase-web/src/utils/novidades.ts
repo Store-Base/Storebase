@@ -7,6 +7,15 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.2.4',
+    data: '2026-12-28',
+    itens: [
+      { caminho: '/assinaturas', texto: 'Módulo de Assinaturas (opcional por empresa): planos, adesão, cobranças automáticas em Contas a receber e DRE, uso por ciclo, troca, pausa, inadimplência e cancelamento.' },
+      { caminho: '/assinaturas/caixa-mes', texto: 'Caixa do mês: entregue produtos recorrentes dos assinantes com baixa automática no estoque e no Kardex.' },
+      { caminho: '/assinaturas/painel', texto: 'Painel de assinaturas com receita mensal recorrente (MRR), cancelamentos, atrasos e renovações (também na Agenda).' },
+    ],
+  },
+  {
     versao: '5.2.1',
     data: '2026-12-28',
     itens: [

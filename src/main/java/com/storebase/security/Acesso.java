@@ -151,13 +151,21 @@ public final class Acesso {
     public static final String DESPESAS_FIXAS = "hasAuthority('TELA_DESPESAS_FIXAS')";
     public static final String DRE = "hasAuthority('TELA_DRE')";
 
+    public static final String PLANOS_ASSINATURA = "hasAuthority('TELA_PLANOS_ASSINATURA')";
+    public static final String ASSINATURAS = "hasAuthority('TELA_ASSINATURAS')";
+    public static final String CAIXA_ASSINATURA = "hasAuthority('TELA_CAIXA_ASSINATURA')";
+    public static final String PAINEL_ASSINATURAS = "hasAuthority('TELA_PAINEL_ASSINATURAS')";
+    public static final String LER_PLANOS_ASSINATURA = PLANOS_ASSINATURA + " or " + ASSINATURAS + " or " + CAIXA_ASSINATURA
+            + " or " + PAINEL_ASSINATURAS;
+
     /** Converter faz uma venda: so com as duas telas. */
     public static final String CONVERTER_ORCAMENTO = ORCAMENTOS + " and " + VENDAS;
     /** Buscar e consultar produtos. */
     public static final String LER_PRODUTOS = PRODUTOS + " or " + CONSULTA_TRIBUTARIA + " or " + VENDER + " or " + ORCAMENTOS + " or " + ESTOQUE
             + " or " + ENTRADAS + " or " + PEDIDOS_COMPRA + " or " + RELATORIO_KARDEX + " or " + ETIQUETAS
             + " or " + TRANSFERENCIAS + " or " + KITS + " or " + INVENTARIO + " or " + ORDENS_SERVICO
-            + " or " + PRODUCAO + " or " + PERDAS + " or hasAuthority('TELA_CALCULADORA_PRECO') or "
+            + " or " + PRODUCAO + " or " + PERDAS + " or " + PLANOS_ASSINATURA + " or " + CAIXA_ASSINATURA
+            + " or hasAuthority('TELA_CALCULADORA_PRECO') or "
             + "hasAuthority('TELA_SIMULADOR_PARCELAMENTO')";
     public static final String LER_ESTOQUE_BAIXO = PRODUTOS + " or " + ESTOQUE;
     /** O limite de desconto da categoria vale na venda e no orcamento. */
@@ -175,6 +183,7 @@ public final class Acesso {
     public static final String LER_CLIENTES = CLIENTES + " or " + VENDER + " or " + ORCAMENTOS + " or " + DEVOLUCOES
             + " or " + LER_CONTAS_RECEBER
             + " or " + ORDENS_SERVICO + " or " + GRUPOS_CLIENTES + " or " + RETENCOES
+            + " or " + ASSINATURAS
             + " or hasAuthority('TELA_AGENDA_TECNICO')";
     public static final String LISTAR_VENDAS = VENDAS + " or " + DEVOLUCOES;
     /** A entrega da ordem de servico pode gerar uma venda: so com as duas telas. */
@@ -191,7 +200,8 @@ public final class Acesso {
     /** Os tipos do plano de contas sao escolhidos em varias telas. */
     public static final String LER_PLANO = PLANO_CONTAS + " or " + CONFIGURACOES + " or " + VENDER + " or " + VENDAS + " or "
             + DEVOLUCOES + " or " + CONTAS_PAGAR + " or " + CONTAS_RECEBER + " or " + DEBITO_CLIENTE + " or "
-            + DESPESAS_FIXAS + " or " + DRE + " or " + CARTAO_EMPRESA + " or " + CONTAS_BANCARIAS + " or " + CONCILIACAO;
+            + DESPESAS_FIXAS + " or " + DRE + " or " + CARTAO_EMPRESA + " or " + CONTAS_BANCARIAS + " or " + CONCILIACAO
+            + " or " + PLANOS_ASSINATURA + " or " + ASSINATURAS;
 
     public static final String SIMULADOR_REGIME = "hasAuthority('TELA_SIMULADOR_REGIME')";
     public static final String SIMULADOR_REFORMA = "hasAuthority('TELA_SIMULADOR_REFORMA')";

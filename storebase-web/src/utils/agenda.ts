@@ -11,6 +11,7 @@ export const VINCULOS: Record<TipoVinculo, { nome: string; tela: CodigoTela; cam
   CONTA_RECEBER: { nome: 'Conta a receber', tela: 'CONTAS_RECEBER', caminho: '/receber' },
   VENDA: { nome: 'Pedido de venda', tela: 'VENDAS', caminho: '/vendas' },
   PEDIDO_COMPRA: { nome: 'Pedido de compra', tela: 'PEDIDOS_COMPRA', caminho: '/pedidos-compra' },
+  ASSINATURA: { nome: 'Assinatura', tela: 'ASSINATURAS', caminho: '/assinaturas' },
 }
 
 export const AVISOS = [

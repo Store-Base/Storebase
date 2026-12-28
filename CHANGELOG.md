@@ -2,6 +2,33 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.2.4] - 2026-12-28
+
+Quarta parte da v5.2 (N296 a N305): módulo de Assinaturas, opcional por empresa. Antes de atualizar, faça o backup
+(`scripts\backup.ps1`): o banco muda (M252 a M255).
+
+### Adicionado
+- Módulo **Assinaturas** (`ASSINATURAS`) ligável por empresa em **Empresas**, com item próprio no menu lateral e quatro
+  telas liberadas por funcionário: **Assinaturas**, **Planos de assinatura**, **Caixa do mês** e **Painel de assinaturas**.
+- **Planos (N296):** nome, valor, periodicidade (mensal a anual), limite opcional de usos por ciclo, tolerância de
+  atraso, fidelidade opcional, multa de cancelamento (começa sempre em branco), tipo no plano de contas (DRE) e produtos
+  padrão da caixa do mês.
+- **Adesão e cobrança automática (N297, N298):** gera `conta_receber` por ciclo (com dia útil e classificação no DRE),
+  sem cobrar cartão sozinho. As renovações também aparecem na **Agenda**.
+- **Uso por ciclo, troca de plano, pausa e cancelamento (N299, N300, N301, N303):** controle de saldo de uso, upgrade/downgrade
+  com ajuste proporcional opcional, pausa sem cobrar meses parados e cancelamento com motivo, cancelamento opcional de
+  cobranças futuras abertas, multa em branco por padrão e aviso baseado no CDC (Lei nº 8.078/1990, arts. 49, 51 e 54).
+- **Inadimplência (N302):** aba dedicada, marcação automática após a tolerância do plano, regularização automática ao
+  quitar e integração direta com o bloqueio por inadimplência (`N54`) em vendas e novas adesões.
+- **Caixa do mês (N304):** geração das entregas mensais de planos com produtos, ajuste de itens antes da saída e baixa
+  automática no estoque e no Kardex (com estorno).
+- **Painel (N305):** receita mensal recorrente (MRR), ativas, pausadas, inadimplentes, canceladas e churn do mês,
+  gráfico de 6 meses, distribuição por plano e renovações dos próximos 15 dias.
+
+### Limites
+- Não cobra cartão automaticamente: gera a conta em Contas a receber para baixa manual, boleto simulado ou link Stripe (teste).
+- As quatro telas novas precisam ser liberadas no cadastro de quem já existe; o administrador já as tem.
+
 ## [v5.2.3] - 2026-12-28
 
 Quarta parte da v5.2: comissão e reserva de horário por profissional. Antes de atualizar, faça o backup
