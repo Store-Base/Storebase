@@ -707,3 +707,17 @@ classDiagram
     Veiculo "1" --> "0..*" Abastecimento
     Motorista "0..1" --> "0..*" Abastecimento
 ```
+
+
+## v5.3.3 — Manutenções da frota
+
+```mermaid
+classDiagram
+    ManutencaoFrotaController --> ManutencaoFrotaService
+    ManutencaoFrotaService --> EmpresaService
+    ManutencaoFrotaService --> ManutencaoFrotaRepository
+    ManutencaoFrotaService --> VeiculoRepository
+    ManutencaoFrotaService --> AuditoriaService
+    ManutencaoFrotaRepository --> ManutencaoFrota
+    Veiculo "1" --> "0..*" ManutencaoFrota
+```

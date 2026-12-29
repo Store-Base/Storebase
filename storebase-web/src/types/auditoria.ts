@@ -84,6 +84,7 @@ export type EntidadeAuditoria =
   | 'VEICULO'
   | 'MOTORISTA'
   | 'ABASTECIMENTO'
+  | 'MANUTENCAO_FROTA'
   | 'PLANO_ASSINATURA'
   | 'ASSINATURA'
 

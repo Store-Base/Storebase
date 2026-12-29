@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.3.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -280,7 +280,7 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
 cartões, Fiscal, Avisos e automação, Integrações, Assinaturas e Frota. O restante é de todas. Cada módulo ligado é um item do menu
-lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas e abastecimentos.
+lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas, abastecimentos e manutenções.
 Nos demais módulos as chamadas e rotinas automáticas continuam. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
 
@@ -331,6 +331,28 @@ A API exige `FROTA` e `ABASTECIMENTOS`: consulte opções em `GET /frota/abastec
 o histórico com veículo e datas em `GET /frota/abastecimentos` e registre com `POST /frota/abastecimentos`.
 O cancelamento exige motivo e preserva o autor e o registro na auditoria. Ele não retrocede o hodômetro.
 A exportação da empresa inclui `frota_abastecimento` para quem tem a permissão com Frota ativa.
+
+**Manutenções da frota.** Ative Frota e libere **Manutenções** em **Funcionários**. Em **Frota → Manutenções**,
+escolha uma manutenção preventiva ou corretiva, o veículo da própria empresa, o serviço e, opcionalmente,
+a oficina, o valor previsto, o comprovante e observações. Programe o serviço por data ou quilometragem.
+O primeiro limite que chegar conta como prazo atingido (inclusive a própria data ou o km previsto).
+O destaque de proximidade considera até 30 dias ou 500 km restantes. A leitura é informativa, recalculada ao consultar a tela.
+
+Edite para iniciar e concluir, informando as datas reais, o km da realização e os custos de peças,
+mão de obra e outras despesas. É possível cadastrar uma manutenção já concluída. O hodômetro só aumenta.
+A situação do veículo é manual. Conclusões não podem ser editadas: cancele com motivo e registre novamente,
+se necessário. O cancelamento preserva os dados e não reduz a quilometragem.
+
+Filtre o histórico por veículo e data, usando hoje, últimos sete dias, mês, ano ou período personalizado.
+As pendências (programadas e em andamento) aparecem independentemente do período. Conclusões entram pela data de
+conclusão e cancelamentos pela data de cancelamento. Os indicadores de custos somam somente as conclusões não
+canceladas do período; os filtros de texto, tipo, prazo e situação afetam apenas a lista.
+Não há geração automática de manutenção recorrente, notificação, movimentação de estoque ou lançamento financeiro.
+
+A API exige `FROTA` e `MANUTENCOES_FROTA`. Consulte opções em `GET /frota/manutencoes/opcoes` e o painel em
+`GET /frota/manutencoes?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` (com `veiculoId` opcional).
+Cadastre com POST, altere com PUT no ID e cancele por POST no ID seguido de `/cancelar`.
+Edição e cancelamento exigem a revisão atual. A exportação administrativa inclui `frota_manutencao` com a permissão e o módulo ativos.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas

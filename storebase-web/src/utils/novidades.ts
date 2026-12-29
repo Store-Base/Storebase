@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.3.3',
+    data: '2026-12-28',
+    itens: [
+      { caminho: '/frota/manutencoes', texto: 'Manutenções preventivas e corretivas, programação por data ou km, acompanhamento e custos por período.' },
+    ],
+  },
+  {
     versao: '5.3.2',
     data: '2026-12-28',
     itens: [

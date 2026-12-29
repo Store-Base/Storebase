@@ -3322,3 +3322,36 @@ CREATE TABLE IF NOT EXISTS frota_abastecimento (
 CREATE INDEX IF NOT EXISTS ix_abastecimento_veiculo_data ON frota_abastecimento (veiculo_id, data, km, id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_abastecimento_ativo ON frota_abastecimento
     (veiculo_id, data, km, combustivel, litros, preco_litro, posto) WHERE cancelado_em IS NULL;
+
+-- M259: programacao, execucao e historico de manutencoes da propria frota.
+CREATE TABLE IF NOT EXISTS frota_manutencao (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    tipo VARCHAR(12) NOT NULL CHECK (tipo IN ('PREVENTIVA','CORRETIVA')),
+    situacao VARCHAR(15) NOT NULL CHECK (situacao IN ('PROGRAMADA','EM_ANDAMENTO','CONCLUIDA','CANCELADA')),
+    servico VARCHAR(120) NOT NULL,
+    oficina VARCHAR(120),
+    data_prevista DATE,
+    km_previsto INTEGER CHECK (km_previsto >= 0),
+    data_inicio DATE,
+    data_conclusao DATE,
+    km_realizado INTEGER CHECK (km_realizado >= 0),
+    valor_previsto NUMERIC(14,2) CHECK (valor_previsto >= 0),
+    pecas NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (pecas >= 0),
+    mao_obra NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (mao_obra >= 0),
+    outros NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (outros >= 0),
+    comprovante VARCHAR(80),
+    observacoes VARCHAR(500),
+    usuario_id INTEGER REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    cancelado_em TIMESTAMP,
+    cancelado_por INTEGER REFERENCES usuario(id),
+    motivo_cancelamento VARCHAR(250),
+    revisao INTEGER NOT NULL DEFAULT 1,
+    CHECK (situacao <> 'PROGRAMADA' OR (data_prevista IS NOT NULL OR km_previsto IS NOT NULL)),
+    CHECK (situacao NOT IN ('EM_ANDAMENTO','CONCLUIDA') OR data_inicio IS NOT NULL),
+    CHECK (situacao <> 'CONCLUIDA' OR (data_conclusao IS NOT NULL AND km_realizado IS NOT NULL)),
+    CHECK (data_conclusao >= data_inicio),
+    CHECK ((situacao = 'CANCELADA') = (cancelado_em IS NOT NULL AND motivo_cancelamento IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_frota_manutencao_veiculo ON frota_manutencao (veiculo_id, situacao, data_conclusao);
