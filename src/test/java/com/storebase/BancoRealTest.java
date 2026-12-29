@@ -4514,6 +4514,63 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(156)
+    void saidasERetornosDaFrotaComTravasDeVeiculoEMotorista() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/saidas";
+        LocalDate hoje = LocalDate.now();
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
+                {"placa":"SAI1A23","numeroFrota":"S01","tipo":"Van","marcaModelo":"Van teste","km":1000,"situacao":"DISPONIVEL"}
+                """, 201), "$.id");
+        String motorista = """
+                {"nome":"%s","cpf":"%s","cnh":"%s","categoria":"B","validade":"%s","ear":false,"ativo":true,"documentos":[]}
+                """;
+        int apto = JsonPath.read(chamar(HttpMethod.POST, "/frota/motoristas",
+                motorista.formatted("Motorista apto", "12345678909", "98765432100", hoje.plusMonths(6)), 201), "$.id");
+        int vencido = JsonPath.read(chamar(HttpMethod.POST, "/frota/motoristas",
+                motorista.formatted("Motorista vencido", "11144477735", "98765432101", hoje.minusDays(1)), 201), "$.id");
+        assertEquals(2, JsonPath.<java.util.List<?>>read(ler(rota + "/opcoes"), "$.motoristas").size() - 
+                JsonPath.<java.util.List<?>>read(ler(rota + "/opcoes"), "$.motoristas[?(@.nome=='Motorista teste')]").size());
+        String saida = """
+                {"veiculoId":%d,"motoristaId":%d,"destino":"Cliente A","finalidade":"Entrega","kmSaida":%d,
+                 "combustivelSaida":"CHEIO","avariasSaida":"Risco no para-choque"}
+                """;
+        chamar(HttpMethod.POST, rota, saida.formatted(veiculo, apto, 900), 400);
+        chamar(HttpMethod.POST, rota, saida.formatted(veiculo, vencido, 1000), 400);
+        String criada = chamar(HttpMethod.POST, rota, saida.formatted(veiculo, apto, 1000), 201);
+        int id = JsonPath.read(criada, "$.id");
+        assertEquals("EM_VIAGEM", JsonPath.read(criada, "$.situacao"));
+        chamar(HttpMethod.POST, rota, saida.formatted(veiculo, apto, 1000), 400);
+        String filtro = rota + "?veiculoId=" + veiculo + "&inicio=" + hoje + "&fim=" + hoje;
+        assertEquals(1, JsonPath.<Integer>read(ler(filtro), "$.resumo.emViagem"));
+        String edicao = "{\"destino\":\"Cliente B\",\"finalidade\":\"Entrega\",\"revisao\":%d}";
+        chamar(HttpMethod.PUT, rota + "/" + id, edicao.formatted(1), 200);
+        chamar(HttpMethod.PUT, rota + "/" + id, edicao.formatted(1), 400);
+        String retorno = "{\"kmRetorno\":%d,\"combustivelRetorno\":\"MEIO\",\"avariasRetorno\":\"Farol trincado\",\"revisao\":%d}";
+        chamar(HttpMethod.POST, rota + "/" + id + "/retorno", retorno.formatted(999, 2), 400);
+        String retornada = chamar(HttpMethod.POST, rota + "/" + id + "/retorno", retorno.formatted(1250, 2), 200);
+        assertEquals("RETORNADA", JsonPath.read(retornada, "$.situacao"));
+        assertEquals(250, JsonPath.<Integer>read(retornada, "$.kmRodados"));
+        assertEquals(1250, JsonPath.<java.util.List<Integer>>read(ler("/frota/veiculos"), "$[?(@.placa=='SAI1A23')].km").get(0));
+        chamar(HttpMethod.POST, rota + "/" + id + "/retorno", retorno.formatted(1300, 3), 400);
+        String painel = ler(filtro);
+        assertEquals(0, JsonPath.<Integer>read(painel, "$.resumo.emViagem"));
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.retornadas"));
+        assertEquals(250, JsonPath.<Integer>read(painel, "$.resumo.kmRodados"));
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.comAvarias"));
+        int engano = JsonPath.read(chamar(HttpMethod.POST, rota, saida.formatted(veiculo, apto, 1250), 201), "$.id");
+        chamar(HttpMethod.POST, rota + "/" + engano + "/cancelar", "{\"motivo\":\"Registro por engano\",\"revisao\":1}", 200);
+        chamar(HttpMethod.POST, rota + "/" + engano + "/cancelar", "{\"motivo\":\"Repetido\",\"revisao\":2}", 400);
+        assertTrue(contar("auditoria WHERE entidade = 'SAIDA_VEICULO'") >= 4);
+        String planilha = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
+        assertTrue(planilha.contains("Frota saida"));
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + "/opcoes", null, 403);
+        empresa = null;
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

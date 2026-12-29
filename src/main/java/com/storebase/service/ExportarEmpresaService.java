@@ -81,7 +81,7 @@ public class ExportarEmpresaService {
                 "data_comercial", "beneficio_fiscal", "difal_compra",
                 "plano_assinatura", "plano_assinatura_item", "assinatura", "assinatura_evento",
                 "assinatura_cobranca", "assinatura_uso", "assinatura_entrega", "assinatura_entrega_item", "frota_veiculo",
-                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo"};
+                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo", "frota_saida"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
@@ -116,12 +116,14 @@ public class ExportarEmpresaService {
         funcionarios.conferirSenha(usuarioId, senha);
         List<Aba> abas = new ArrayList<>();
         int linhas = 0;
+        boolean saidas = Permissao.tem(Tela.SAIDAS_FROTA) && empresas.frotaHabilitada();
         boolean vencimentos = Permissao.tem(Tela.VENCIMENTOS_FROTA) && empresas.frotaHabilitada();
         boolean manutencoes = Permissao.tem(Tela.MANUTENCOES_FROTA) && empresas.frotaHabilitada();
         boolean abastecimentos = Permissao.tem(Tela.ABASTECIMENTOS) && empresas.frotaHabilitada();
         boolean motoristas = Permissao.tem(Tela.MOTORISTAS) && empresas.frotaHabilitada();
         for (Map.Entry<String, String> tabela : DENTRO.entrySet()) {
             String chave = tabela.getKey();
+            if (!saidas && chave.equals("frota_saida")) continue;
             if (!vencimentos && chave.equals("frota_documento_veiculo")) continue;
             if (!manutencoes && chave.equals("frota_manutencao")) continue;
             if (!abastecimentos && chave.equals("frota_abastecimento")) continue;

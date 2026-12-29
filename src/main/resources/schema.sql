@@ -3385,3 +3385,38 @@ CREATE TABLE IF NOT EXISTS frota_documento_veiculo (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_documento_veiculo_atual ON frota_documento_veiculo
     (veiculo_id, tipo, chave_nome) WHERE arquivado_em IS NULL;
 CREATE INDEX IF NOT EXISTS ix_frota_documento_veiculo_prazo ON frota_documento_veiculo (veiculo_id, vencimento);
+
+-- M261: saida e retorno de veiculos, com motorista, hodometro, combustivel e avarias.
+CREATE TABLE IF NOT EXISTS frota_saida (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    motorista_id INTEGER NOT NULL REFERENCES frota_motorista(id),
+    situacao VARCHAR(10) NOT NULL CHECK (situacao IN ('EM_VIAGEM','RETORNADA','CANCELADA')),
+    destino VARCHAR(120) NOT NULL,
+    finalidade VARCHAR(120),
+    saida_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    retorno_previsto TIMESTAMP,
+    km_saida INTEGER NOT NULL CHECK (km_saida >= 0),
+    combustivel_saida VARCHAR(12) NOT NULL CHECK (combustivel_saida IN ('VAZIO','UM_QUARTO','MEIO','TRES_QUARTOS','CHEIO')),
+    avarias_saida VARCHAR(500),
+    retorno_em TIMESTAMP,
+    km_retorno INTEGER CHECK (km_retorno >= 0),
+    combustivel_retorno VARCHAR(12) CHECK (combustivel_retorno IN ('VAZIO','UM_QUARTO','MEIO','TRES_QUARTOS','CHEIO')),
+    avarias_retorno VARCHAR(500),
+    observacoes VARCHAR(500),
+    usuario_id INTEGER REFERENCES usuario(id),
+    retorno_usuario_id INTEGER REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    cancelado_em TIMESTAMP,
+    cancelado_por INTEGER REFERENCES usuario(id),
+    motivo_cancelamento VARCHAR(250),
+    revisao INTEGER NOT NULL DEFAULT 1,
+    CHECK (retorno_previsto IS NULL OR retorno_previsto > saida_em),
+    CHECK ((situacao = 'RETORNADA') = (retorno_em IS NOT NULL AND km_retorno IS NOT NULL AND combustivel_retorno IS NOT NULL)),
+    CHECK (km_retorno >= km_saida),
+    CHECK (retorno_em >= saida_em),
+    CHECK ((situacao = 'CANCELADA') = (cancelado_em IS NOT NULL AND motivo_cancelamento IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_saida_veiculo_aberta ON frota_saida (veiculo_id) WHERE situacao = 'EM_VIAGEM';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_saida_motorista_aberta ON frota_saida (motorista_id) WHERE situacao = 'EM_VIAGEM';
+CREATE INDEX IF NOT EXISTS ix_frota_saida_veiculo ON frota_saida (veiculo_id, situacao, saida_em);

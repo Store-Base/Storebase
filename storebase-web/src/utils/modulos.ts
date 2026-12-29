@@ -36,7 +36,7 @@ export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
   {
     codigo: 'FROTA',
     nome: 'Frota',
-    descricao: 'Veículos, motoristas, combustível, manutenções e vencimentos de documentos.',
+    descricao: 'Veículos, motoristas, combustível, manutenções, vencimentos e saídas e retornos.',
   },
   {
     codigo: 'ASSINATURAS',

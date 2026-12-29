@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.3.5',
+    data: '2026-12-29',
+    itens: [
+      { caminho: '/frota/saidas', texto: 'Saída e retorno de veículos com motorista, km, combustível, avarias e previsão de volta.' },
+    ],
+  },
+  {
     versao: '5.3.4',
     data: '2026-12-28',
     itens: [
