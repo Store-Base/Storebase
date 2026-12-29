@@ -1,13 +1,9 @@
 package com.storebase.service;
 
-import com.storebase.model.Modulo;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.Veiculo;
-import com.storebase.repository.EmpresaRepository;
 import com.storebase.repository.VeiculoRepository;
-import com.storebase.util.Contexto;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,29 +15,23 @@ import java.util.Objects;
 @Service
 public class VeiculoService {
     private final VeiculoRepository veiculos;
-    private final EmpresaRepository empresas;
+    private final EmpresaService empresas;
     private final AuditoriaService auditoria;
 
-    public VeiculoService(VeiculoRepository veiculos, EmpresaRepository empresas, AuditoriaService auditoria) {
+    public VeiculoService(VeiculoRepository veiculos, EmpresaService empresas, AuditoriaService auditoria) {
         this.veiculos = veiculos;
         this.empresas = empresas;
         this.auditoria = auditoria;
     }
 
-    private void conferirModulo() {
-        if (empresas.buscar(Contexto.empresa()).filter(e -> e.ativa() && e.modulos().contains(Modulo.FROTA)).isEmpty()) {
-            throw new AccessDeniedException("Frota não está habilitada nesta empresa.");
-        }
-    }
-
     public List<Veiculo> listar() {
-        conferirModulo();
+        empresas.conferirFrota();
         return veiculos.listar();
     }
 
     @Transactional
     public Veiculo cadastrar(Veiculo entrada) {
-        conferirModulo();
+        empresas.conferirFrota();
         Veiculo novo = gravar(validar(null, entrada));
         auditoria.registrarCadastro(Entidade.VEICULO, novo.id());
         return novo;
@@ -49,7 +39,7 @@ public class VeiculoService {
 
     @Transactional
     public Veiculo atualizar(int id, Veiculo entrada) {
-        conferirModulo();
+        empresas.conferirFrota();
         Veiculo atual = veiculos.travar(id).orElseThrow(() -> new IllegalArgumentException("Veículo não encontrado."));
         if (!Objects.equals(atual.revisao(), entrada.revisao())) {
             throw new IllegalArgumentException("O veículo mudou. Atualize a lista antes de editar novamente.");

@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.1] - 2026-12-28
+
+Segunda parte de Frota. Faça backup antes da atualização. A migração M257 cria as tabelas de motoristas e documentos.
+
+### Adicionado
+- **Frota → Motoristas** com cadastro, edição, inativação, reativação e consulta por nome ou final da CNH.
+- Categoria, EAR, validade da CNH e documentos adicionais por nome e vencimento. Indicadores de documentos vencidos ou a vencer em até 30 dias.
+- Permissão **Motoristas** independente da tela de veículos. Confira o módulo Frota em Empresas e os acessos em Funcionários.
+- Controle de revisões, auditoria e exportação restrita das duas novas tabelas.
+
+### Limites
+- A CNH é conferida pelo formato, sem consulta oficial. O controle de documentos usa nomes e datas, sem anexos.
+- Os prazos aparecem na tela. Não há envio de notificações nem bloqueio automático de motoristas nesta etapa.
+
 ## [v5.3.0] - 2026-12-28
 
 Primeira parte de Frota. Faça backup antes de atualizar. A migração M256 cria a tabela de veículos por empresa.

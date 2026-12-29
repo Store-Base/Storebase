@@ -159,4 +159,15 @@ public class EmpresaService {
         empresaRepository.listar().stream().filter(Empresa::ativa).forEach(empresa -> locais.add(local(empresa)));
         return locais;
     }
+
+    public boolean frotaHabilitada() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.FROTA)).isPresent();
+    }
+
+    public void conferirFrota() {
+        if (!frotaHabilitada()) {
+            throw new AccessDeniedException("Frota não está habilitada nesta empresa.");
+        }
+    }
 }

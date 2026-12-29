@@ -3278,3 +3278,23 @@ CREATE TABLE IF NOT EXISTS frota_veiculo (
     revisao INTEGER NOT NULL DEFAULT 1,
     CHECK (ano_modelo >= ano_fabricacao)
 );
+
+-- M257: motoristas e controle de documentos da empresa.
+CREATE TABLE IF NOT EXISTS frota_motorista (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    cpf VARCHAR(11) NOT NULL UNIQUE CHECK (cpf ~ '^[0-9]{11}$'),
+    telefone VARCHAR(11) CHECK (telefone ~ '^[0-9]{10,11}$'),
+    cnh VARCHAR(11) NOT NULL UNIQUE CHECK (cnh ~ '^[0-9]{11}$'),
+    categoria VARCHAR(2) NOT NULL CHECK (categoria IN ('A','B','C','D','E','AB','AC','AD','AE')),
+    validade DATE NOT NULL,
+    ear BOOLEAN NOT NULL,
+    ativo BOOLEAN NOT NULL,
+    revisao INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS frota_documento (
+    motorista_id INTEGER NOT NULL REFERENCES frota_motorista(id),
+    nome VARCHAR(80) NOT NULL,
+    validade DATE NOT NULL,
+    PRIMARY KEY (motorista_id, nome)
+);

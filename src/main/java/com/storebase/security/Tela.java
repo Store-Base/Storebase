@@ -136,7 +136,8 @@ public enum Tela {
     ASSINATURAS(null),
     CAIXA_ASSINATURA(null),
     PAINEL_ASSINATURAS(null),
-    VEICULOS(null);
+    VEICULOS(null),
+    MOTORISTAS(null);
 
     private final String cargoSugerido;
 
