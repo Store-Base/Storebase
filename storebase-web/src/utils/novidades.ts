@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.3.0',
+    data: '2026-12-28',
+    itens: [
+      { caminho: '/frota/veiculos', texto: 'Frota da empresa com cadastro de veículos, busca, quilometragem, carga útil e situação.' },
+    ],
+  },
+  {
     versao: '5.2.5',
     data: '2026-12-28',
     itens: [

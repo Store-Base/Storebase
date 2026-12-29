@@ -81,6 +81,7 @@ export type EntidadeAuditoria =
   | 'VENDA_REPETIDA'
   | 'LIBERACAO'
   | 'ACESSO'
+  | 'VEICULO'
   | 'PLANO_ASSINATURA'
   | 'ASSINATURA'
 

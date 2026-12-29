@@ -3255,3 +3255,26 @@ CREATE TABLE IF NOT EXISTS assinatura_entrega_item (
 DROP TRIGGER IF EXISTS fracao_assinatura_entrega_item ON assinatura_entrega_item;
 CREATE TRIGGER fracao_assinatura_entrega_item BEFORE INSERT OR UPDATE ON assinatura_entrega_item FOR EACH ROW
     EXECUTE FUNCTION conferir_fracao('quantidade');
+
+-- M256: veiculos da propria empresa, independentes dos itens de clientes.
+CREATE TABLE IF NOT EXISTS frota_veiculo (
+    id SERIAL PRIMARY KEY,
+    placa VARCHAR(7) NOT NULL UNIQUE CHECK (placa ~ '^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$'),
+    numero_frota VARCHAR(25) NOT NULL UNIQUE,
+    tipo VARCHAR(40) NOT NULL,
+    marca_modelo VARCHAR(90) NOT NULL,
+    ano_fabricacao INTEGER,
+    ano_modelo INTEGER,
+    chassi VARCHAR(17) UNIQUE,
+    renavam VARCHAR(11) UNIQUE,
+    localizacao VARCHAR(100),
+    combustivel VARCHAR(40),
+    tanque_litros INTEGER CHECK (tanque_litros > 0),
+    pbt_kg INTEGER CHECK (pbt_kg > 0),
+    tara_kg INTEGER CHECK (tara_kg >= 0 AND tara_kg <= pbt_kg),
+    km INTEGER NOT NULL CHECK (km >= 0),
+    situacao VARCHAR(16) NOT NULL CHECK (situacao IN ('DISPONIVEL', 'MANUTENCAO', 'INATIVO')),
+    observacoes VARCHAR(500),
+    revisao INTEGER NOT NULL DEFAULT 1,
+    CHECK (ano_modelo >= ano_fabricacao)
+);

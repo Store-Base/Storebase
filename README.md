@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.2.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -279,10 +279,22 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
-cartões, Fiscal, Avisos e automação, Integrações e Assinaturas. O restante é de todas. Cada módulo ligado é um item do menu
-lateral. Desligar só esconde as telas: nada é apagado, o servidor continua aceitando as chamadas e o que já roda
-sozinho (automações, avisos, API) continua. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
+cartões, Fiscal, Avisos e automação, Integrações, Assinaturas e Frota. O restante é de todas. Cada módulo ligado é um item do menu
+lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso ao cadastro de veículos.
+Nos demais módulos as chamadas e rotinas automáticas continuam. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
+
+**Frota.** Habilite em **Empresas → Módulos** e libere **Veículos** em **Funcionários** para quem precisar.
+Em **Frota → Veículos**, cadastre a placa brasileira (ABC1234 ou ABC1D23), o número de frota, tipo, marca e modelo,
+quilometragem e situação. Cada empresa tem seus próprios veículos, separados dos itens de clientes nas ordens de serviço.
+Placa, número de frota, chassi e Renavam são únicos por empresa, inclusive para veículos inativos. O chassi de 17
+caracteres e o Renavam de 9 ou 11 dígitos são opcionais e têm validação de formato, sem consulta externa.
+O sistema calcula a carga útil em kg pela diferença entre PBT e tara. A situação é manual. Selecione **Inativo** para
+retirar o veículo de operação e edite novamente para reativar. O histórico permanece na auditoria.
+
+A API de veículos usa `GET` e `POST /frota/veiculos` e `PUT /frota/veiculos/{id}`. Na edição, envie o cadastro com
+a `revisao` da última leitura. Uma revisão antiga ou redução de quilometragem retorna 400. A tela exige a permissão
+`VEICULOS` e o módulo `FROTA` na empresa atual. A exportação administrativa inclui a tabela `frota_veiculo`.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas

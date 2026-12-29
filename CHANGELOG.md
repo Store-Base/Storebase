@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.0] - 2026-12-28
+
+Primeira parte de Frota. Faça backup antes de atualizar. A migração M256 cria a tabela de veículos por empresa.
+
+### Adicionado
+- **Frota → Veículos** com cadastro, edição, pesquisa, filtro por situação e totais de disponíveis, em manutenção e inativos.
+- Placa, número de frota, localização, tipo, marca e modelo, anos, chassi, Renavam, km, combustível, tanque, pesos e carga útil.
+- Verificação do módulo e da permissão individual na API, controle de edições simultâneas, auditoria e exportação da empresa.
+
+### Ativação
+- Confira **Empresas → Módulos → Frota**. Empresas com todos os módulos por padrão já recebem a opção.
+- Libere **Veículos** no cadastro dos funcionários que precisam da tela. Administradores já têm a permissão.
+- A situação é definida manualmente. Ordens de manutenção, abastecimentos e alertas de vencimento ficam para outras versões.
+
 ## [v5.2.5] - 2026-12-28
 
 Quinta e última parte da v5.2 (`N9`): tradução da interface por funcionário. Sem mudança estrutural no banco
