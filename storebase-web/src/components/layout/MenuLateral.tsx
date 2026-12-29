@@ -5,6 +5,7 @@ import { AparenciaContext } from '../../contexts/AparenciaContext'
 import { FavoritosContext } from '../../contexts/FavoritosContext'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
+import { useIdioma } from '../../hooks/useIdioma'
 import { useLocal } from '../../hooks/useLocal'
 import { type GrupoMenu, type Tela, TELAS } from '../../routes/telas'
 import { buscarTelas } from '../../utils/buscaMenu'
@@ -30,6 +31,7 @@ interface MenuLateralProps {
 
 export function MenuLateral({ id, aberto, recolhido, aoNavegar }: MenuLateralProps) {
   const { sessao, sair } = useAuth()
+  const { idioma, tForaFiscal, tTela } = useIdioma()
   const { telas: liberadas } = useAcesso()
   const { logo } = use(AparenciaContext)
   const { empresas, empresaId } = useLocal()
@@ -39,7 +41,7 @@ export function MenuLateral({ id, aberto, recolhido, aoNavegar }: MenuLateralPro
   if (!sessao) return null
 
   const telas = liberadas.filter((tela) => tela.icone || tela.grupo)
-  const achadas = busca.trim() ? buscarTelas(telas, busca) : null
+  const achadas = busca.trim() ? buscarTelas(telas, busca, idioma) : null
   const navegar = () => {
     setBusca('')
     aoNavegar()
@@ -53,7 +55,7 @@ export function MenuLateral({ id, aberto, recolhido, aoNavegar }: MenuLateralPro
       <Link
         to="/dashboard"
         onClick={aoNavegar}
-        title="Voltar ao Dashboard"
+        title={tForaFiscal('Voltar ao Dashboard')}
         className="flex min-h-15 items-center gap-2 px-5 py-2 text-lg font-bold hover:bg-barra-realce focus-visible:-outline-offset-2 focus-visible:outline-white"
       >
         {logo ? (
@@ -82,7 +84,7 @@ export function MenuLateral({ id, aberto, recolhido, aoNavegar }: MenuLateralPro
                 <li key={caminho}>
                   <NavLink to={caminho} onClick={aoNavegar} className={classeDoLink}>
                     {Icone && <Icone aria-hidden className="size-5" />}
-                    {titulo}
+                    {tTela(caminho, titulo)}
                   </NavLink>
                 </li>
               )
@@ -104,14 +106,14 @@ export function MenuLateral({ id, aberto, recolhido, aoNavegar }: MenuLateralPro
 
       <div className="border-t border-white/20 p-3">
         <p className="px-3 text-sm font-semibold break-words">{sessao.nome}</p>
-        <p className="mb-2 px-3 text-xs">{NOME_CARGO[sessao.cargo]}</p>
+        <p className="mb-2 px-3 text-xs">{tForaFiscal(NOME_CARGO[sessao.cargo])}</p>
         <button type="button" onClick={() => setTrocandoSenha(true)} className={ITEM}>
           <KeyRound aria-hidden className="size-5" />
-          Trocar senha
+          {tForaFiscal('Trocar senha')}
         </button>
         <button type="button" onClick={sair} className={ITEM}>
           <LogOut aria-hidden className="size-5" />
-          Sair
+          {tForaFiscal('Sair')}
         </button>
       </div>
       {trocandoSenha && <TrocarSenhaModal aoFechar={() => setTrocandoSenha(false)} />}
@@ -130,6 +132,7 @@ function Grupo({
   aoNavegar: () => void
 }) {
   const { pathname, search } = useLocation()
+  const { tForaFiscal, tTela } = useIdioma()
   const favorito = new URLSearchParams(search).get('favorito')
   const { favoritos } = use(FavoritosContext)
   // Só os de relatórios que a pessoa continua podendo abrir.
@@ -153,7 +156,7 @@ function Grupo({
         className={ITEM}
       >
         <Icone aria-hidden className="size-5" />
-        {titulo}
+        {tForaFiscal(titulo)}
         <ChevronDown
           aria-hidden
           className={`ml-auto size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
@@ -176,7 +179,7 @@ function Grupo({
         {telas.map(({ caminho, titulo: tituloTela, nomeNoGrupo }) => (
           <li key={caminho}>
             <NavLink to={caminho} onClick={aoNavegar} className={classeDoLink}>
-              {nomeNoGrupo ?? tituloTela}
+              {tTela(caminho, nomeNoGrupo ?? tituloTela)}
             </NavLink>
           </li>
         ))}

@@ -1,5 +1,6 @@
 import { LoaderCircle } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import { type ComponentProps, type ReactNode } from 'react'
+import { useIdioma } from '../../hooks/useIdioma'
 
 const VARIANTES = {
   primario: 'bg-primaria text-white hover:bg-primaria-forte',
@@ -14,6 +15,19 @@ interface BotaoProps extends ComponentProps<'button'> {
   carregando?: boolean
 }
 
+function traduzirFilhos(filhos: ReactNode, t: (texto: string) => string): ReactNode {
+  if (typeof filhos === 'string') {
+    const limpo = filhos.trim()
+    if (!limpo) return filhos
+    const traduzido = t(limpo)
+    return traduzido === limpo ? filhos : filhos.replace(limpo, traduzido)
+  }
+  if (Array.isArray(filhos)) {
+    return filhos.map((item) => traduzirFilhos(item, t))
+  }
+  return filhos
+}
+
 export function Botao({
   variante = 'primario',
   carregando = false,
@@ -23,6 +37,7 @@ export function Botao({
   children,
   ...resto
 }: BotaoProps) {
+  const { t } = useIdioma()
   return (
     <button
       type={type}
@@ -32,7 +47,7 @@ export function Botao({
       {...resto}
     >
       {carregando && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
-      {children}
+      {traduzirFilhos(children, t)}
     </button>
   )
 }

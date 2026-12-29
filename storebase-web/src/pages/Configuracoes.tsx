@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { AreaFiscalContext, useIdioma } from '../hooks/useIdioma'
 import { buscarConfiguracaoAutorizacao } from '../services/autorizacoes'
 import { listarFuncionarios } from '../services/funcionarios'
 import { ConfiguracaoFeriados } from '../components/configuracoes/ConfiguracaoFeriados'
@@ -449,7 +450,22 @@ const BLOCOS: Bloco[] = [
     id: 'preferencias',
     aba: 'preferencias',
     titulo: 'Minhas preferências',
-    campos: ['Claro ou escuro', 'Cores', 'Tamanho das letras', 'Alto contraste', 'Letra grande', 'Modo escuro', 'Leitura fácil', 'Botões e linhas mais espaçados', 'Calculadora'],
+    campos: [
+      'Idioma da interface',
+      'Idioma',
+      'Tradução',
+      'Inglês',
+      'Espanhol',
+      'Claro ou escuro',
+      'Cores',
+      'Tamanho das letras',
+      'Alto contraste',
+      'Letra grande',
+      'Modo escuro',
+      'Leitura fácil',
+      'Botões e linhas mais espaçados',
+      'Calculadora',
+    ],
     conteudo: () => (
       <MinhasPreferencias />
     ),
@@ -515,6 +531,7 @@ function irAte({ bloco, campo }: Alvo): () => void {
 
 export function Configuracoes() {
   const { sessao } = useAuth()
+  const { idioma, avisoFiscal } = useIdioma()
   const administrador = sessao?.cargo === 'ADMINISTRADOR'
   // Sem o acesso, a pessoa só tem as próprias preferências.
   const daEmpresa = administrador || (sessao?.telas.includes('CONFIGURACOES') ?? false)
@@ -614,15 +631,25 @@ export function Configuracoes() {
           ...aba,
           // Só a aba aberta é montada: cada uma consulta o servidor quando é vista.
           conteudo: aba.id === ativa && (
-            <div className="flex flex-col gap-4">
-              {blocos
-                .filter((bloco) => bloco.aba === ativa)
-                .map((bloco) => (
-                  <div key={bloco.id} id={`config-${bloco.id}`} className="scroll-mt-20">
-                    <Cartao titulo={bloco.titulo}>{bloco.conteudo()}</Cartao>
-                  </div>
-                ))}
-            </div>
+            <AreaFiscalContext value={aba.id === 'fiscal'}>
+              <div className="flex flex-col gap-4">
+                {aba.id === 'fiscal' && idioma !== 'pt-BR' && (
+                  <p
+                    role="note"
+                    className="rounded-md border border-borda bg-info-fundo px-3 py-2 text-xs text-info-texto print:hidden"
+                  >
+                    {avisoFiscal}
+                  </p>
+                )}
+                {blocos
+                  .filter((bloco) => bloco.aba === ativa)
+                  .map((bloco) => (
+                    <div key={bloco.id} id={`config-${bloco.id}`} className="scroll-mt-20">
+                      <Cartao titulo={bloco.titulo}>{bloco.conteudo()}</Cartao>
+                    </div>
+                  ))}
+              </div>
+            </AreaFiscalContext>
           ),
         }))}
       />

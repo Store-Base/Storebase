@@ -39,9 +39,12 @@ const RECENTES: Record<TipoRegistro, { nome: string; destino: (recente: Recente)
 
 const ITEM = 'w-full rounded-md px-3 py-2 text-left text-sm hover:bg-realce'
 
+import { useIdioma } from '../../hooks/useIdioma'
+
 /** Botão no alto de todas as telas. A tecla dela, de fábrica Ctrl+K, também abre. */
 export function BuscaGeral() {
   const [aberta, setAberta] = useState(false)
+  const { tForaFiscal } = useIdioma()
   const tecla = useAtalhos().tecla('BUSCA_GERAL')
 
   useAtalho(tecla, () => {
@@ -54,12 +57,12 @@ export function BuscaGeral() {
       <button
         type="button"
         onClick={() => setAberta(true)}
-        title={`Buscar em tudo (${tecla})`}
-        aria-label="Buscar em tudo"
+        title={`${tForaFiscal('Buscar em tudo')} (${tecla})`}
+        aria-label={tForaFiscal('Buscar em tudo')}
         className="inline-flex items-center gap-2 rounded-md p-2 text-sm hover:bg-realce"
       >
         <Search aria-hidden className="size-5" />
-        <span className="max-md:hidden">Buscar</span>
+        <span className="max-md:hidden">{tForaFiscal('Buscar')}</span>
       </button>
       {aberta && <Janela aoFechar={() => setAberta(false)} />}
     </>

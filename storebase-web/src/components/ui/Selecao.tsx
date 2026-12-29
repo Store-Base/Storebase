@@ -1,4 +1,5 @@
 import { type ComponentProps, useId } from 'react'
+import { useIdioma } from '../../hooks/useIdioma'
 import { atributosDeAjuda, CLASSE_CONTROLE, type RotuladoProps } from './controle'
 import { Rotulado } from './Rotulado'
 
@@ -20,6 +21,7 @@ export function Selecao({
 }: SelecaoProps) {
   const idGerado = useId()
   const idCampo = id ?? idGerado
+  const { t } = useIdioma()
   return (
     <Rotulado id={idCampo} rotulo={rotulo} erro={erro} dica={dica} obrigatorio={resto.required}>
       <select
@@ -28,10 +30,10 @@ export function Selecao({
         {...atributosDeAjuda(idCampo, { erro, dica })}
         {...resto}
       >
-        {textoVazio !== undefined && <option value="">{textoVazio}</option>}
+        {textoVazio !== undefined && <option value="">{t(textoVazio)}</option>}
         {opcoes.map((opcao) => (
           <option key={opcao.valor} value={opcao.valor}>
-            {opcao.texto}
+            {t(opcao.texto)}
           </option>
         ))}
       </select>

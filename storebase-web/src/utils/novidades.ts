@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.2.5',
+    data: '2026-12-28',
+    itens: [
+      { texto: 'Tradução por funcionário: escolha Português, English ou Español em Configurações → Minhas preferências (ou no ícone de globo no alto e na tela de entrada). Telas e documentos fiscais permanecem em português.' },
+    ],
+  },
+  {
     versao: '5.2.4',
     data: '2026-12-28',
     itens: [

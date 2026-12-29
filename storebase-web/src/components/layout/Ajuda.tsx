@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { useAcesso } from '../../hooks/useAcesso'
 import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useIdioma } from '../../hooks/useIdioma'
 import { listarNotasAjuda, salvarNotaAjuda } from '../../services/atendimento'
 import { ajudaDaTela } from '../../utils/ajuda'
 import { combinaComBusca } from '../../utils/busca'
@@ -13,6 +14,8 @@ import { AreaTexto, Botao, Campo, Carregando } from '../ui'
 /** Painel ao lado que explica a tela aberta, sem tampar o trabalho. A loja pode acrescentar as próprias anotações. */
 export function Ajuda({ titulo }: { titulo: string }) {
   const [aberta, setAberta] = useState(false)
+  const { tForaFiscal } = useIdioma()
+  const rotulo = tForaFiscal('Ajuda desta tela')
 
   useEffect(() => {
     if (!aberta) return
@@ -29,8 +32,8 @@ export function Ajuda({ titulo }: { titulo: string }) {
       <button
         type="button"
         onClick={() => setAberta(!aberta)}
-        title="Ajuda desta tela"
-        aria-label="Ajuda desta tela"
+        title={rotulo}
+        aria-label={rotulo}
         aria-expanded={aberta}
         className="rounded-md p-2 hover:bg-realce"
       >
@@ -46,6 +49,7 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
   const navegar = useNavigate()
   const { telas } = useAcesso()
   const { sessao } = useAuth()
+  const { tForaFiscal, tTela } = useIdioma()
   const acessaConfiguracoes =
     sessao?.cargo === 'ADMINISTRADOR' || (sessao?.telas.includes('CONFIGURACOES') ?? false)
   const { dados: notas, carregando, recarregar } = useConsulta(listarNotasAjuda)
@@ -61,6 +65,7 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
           !tela.oculta &&
           combinaComBusca(busca, indice, [
             tela.titulo,
+            tTela(tela.caminho, tela.titulo),
             daTela?.finalidade,
             ...(daTela?.passos ?? []),
             ...(daTela?.campos?.flat() ?? []),
@@ -72,12 +77,19 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
 
   return (
     <aside
-      aria-label="Ajuda"
+      aria-label={tForaFiscal('Ajuda')}
       className="fixed inset-y-0 right-0 z-20 flex w-full max-w-sm flex-col border-l border-borda bg-superficie text-sm font-normal shadow-xl"
     >
       <div className="flex items-center justify-between gap-2 border-b border-borda px-4 py-3">
-        <h2 className="text-lg font-semibold">Ajuda: {titulo}</h2>
-        <button type="button" onClick={aoFechar} aria-label="Fechar a ajuda" className="rounded-md p-2 hover:bg-realce">
+        <h2 className="text-lg font-semibold">
+          {tForaFiscal('Ajuda')}: {titulo}
+        </h2>
+        <button
+          type="button"
+          onClick={aoFechar}
+          aria-label={tForaFiscal('Fechar a ajuda')}
+          className="rounded-md p-2 hover:bg-realce"
+        >
           <X aria-hidden className="size-5" />
         </button>
       </div>
@@ -91,7 +103,9 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
         />
         {busca.trim() ? (
           <ul className="mt-3 flex flex-col gap-1">
-            {achadas.length === 0 && <li className="text-texto-suave">Nada encontrado nas telas que você abre.</li>}
+            {achadas.length === 0 && (
+              <li className="text-texto-suave">{tForaFiscal('Nada encontrado nas telas que você abre.')}</li>
+            )}
             {achadas.map((tela) => (
               <li key={tela.caminho}>
                 <button
@@ -102,7 +116,7 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
                   }}
                   className="w-full rounded-md px-3 py-2 text-left hover:bg-realce"
                 >
-                  <span className="block font-medium">{tela.titulo}</span>
+                  <span className="block font-medium">{tTela(tela.caminho, tela.titulo)}</span>
                   <span className="block text-texto-suave">{ajudaDaTela(tela.caminho)?.finalidade}</span>
                 </button>
               </li>
@@ -112,9 +126,9 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
           <>
             {ajuda && (
               <>
-                <h3 className="mt-4 font-semibold">Para que serve</h3>
+                <h3 className="mt-4 font-semibold">{tForaFiscal('Para que serve')}</h3>
                 <p>{ajuda.finalidade}</p>
-                <h3 className="mt-4 font-semibold">Passo a passo</h3>
+                <h3 className="mt-4 font-semibold">{tForaFiscal('Passo a passo')}</h3>
                 <ul className="flex list-disc flex-col gap-2 pl-5">
                   {ajuda.passos.map((passo) => (
                     <li key={passo}>{passo}</li>
@@ -122,7 +136,7 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
                 </ul>
                 {ajuda.campos && (
                   <>
-                    <h3 className="mt-4 font-semibold">Campos</h3>
+                    <h3 className="mt-4 font-semibold">{tForaFiscal('Campos')}</h3>
                     <dl className="flex flex-col gap-2">
                       {ajuda.campos.map(([nome, explicacao]) => (
                         <div key={nome}>
@@ -135,7 +149,7 @@ function Painel({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) 
                 )}
               </>
             )}
-            <p className="mt-4 text-texto-suave">Ctrl+K abre a busca em tudo.</p>
+            <p className="mt-4 text-texto-suave">{tForaFiscal('Ctrl+K abre a busca em tudo.')}</p>
             {carregando && !notas ? (
               <Carregando />
             ) : (
@@ -168,6 +182,7 @@ function Nota({
   podeEditar: boolean
   aoSalvar: () => void
 }) {
+  const { tForaFiscal } = useIdioma()
   /** Nulo enquanto não está editando. */
   const [texto, setTexto] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -176,7 +191,7 @@ function Nota({
     setSalvando(true)
     try {
       await salvarNotaAjuda({ tela, texto: texto ?? '' })
-      toast.success('Anotação salva.')
+      toast.success(tForaFiscal('Anotação salva.'))
       setTexto(null)
       aoSalvar()
     } catch {
@@ -191,7 +206,7 @@ function Nota({
       <>
         {salva && (
           <p className="mt-4 rounded-md bg-info-fundo p-3 whitespace-pre-line text-info-texto">
-            <strong>Anotação da loja:</strong> {salva}
+            <strong>{tForaFiscal('Anotação da loja:')}</strong> {salva}
           </p>
         )}
         {podeEditar && (

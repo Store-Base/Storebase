@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react'
 import { type KeyboardEvent, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useIdioma } from '../../hooks/useIdioma'
 import type { Tela } from '../../routes/telas'
 
 interface BuscaMenuProps {
@@ -13,6 +14,7 @@ interface BuscaMenuProps {
 
 /** Campo do menu que filtra as telas. Setas escolhem, Enter abre, Esc limpa. */
 export function BuscaMenu({ busca, aoMudar, achadas, aoNavegar }: BuscaMenuProps) {
+  const { tForaFiscal, tTela } = useIdioma()
   const [marcada, setMarcada] = useState(0)
   const navegar = useNavigate()
   const id = useId()
@@ -43,11 +45,11 @@ export function BuscaMenu({ busca, aoMudar, achadas, aoNavegar }: BuscaMenuProps
         <input
           type="search"
           role="combobox"
-          aria-label="Buscar no menu"
+          aria-label={tForaFiscal('Buscar no menu')}
           aria-expanded={achadas !== null}
           aria-controls={id}
           aria-activedescendant={achadas?.length ? `${id}-${marcada}` : undefined}
-          placeholder="Buscar no menu"
+          placeholder={tForaFiscal('Buscar no menu')}
           value={busca}
           onChange={(evento) => {
             aoMudar(evento.target.value)
@@ -58,7 +60,7 @@ export function BuscaMenu({ busca, aoMudar, achadas, aoNavegar }: BuscaMenuProps
         />
       </div>
       {achadas && (
-        <ul id={id} role="listbox" aria-label="Telas encontradas" className="mt-2 flex flex-col gap-1">
+        <ul id={id} role="listbox" aria-label={tForaFiscal('Telas encontradas')} className="mt-2 flex flex-col gap-1">
           {achadas.map(({ caminho, titulo, grupo }, i) => (
             <li key={caminho} id={`${id}-${i}`} role="option" aria-selected={i === marcada}>
               <Link
@@ -67,8 +69,10 @@ export function BuscaMenu({ busca, aoMudar, achadas, aoNavegar }: BuscaMenuProps
                 onClick={aoNavegar}
                 className={`block rounded-md px-3 py-2 text-sm font-medium text-white hover:bg-barra-realce ${i === marcada ? 'bg-barra-realce' : ''}`}
               >
-                {titulo}
-                {grupo && <span className="block text-xs font-normal text-white/70">{grupo.titulo}</span>}
+                {tTela(caminho, titulo)}
+                {grupo && (
+                  <span className="block text-xs font-normal text-white/70">{tForaFiscal(grupo.titulo)}</span>
+                )}
               </Link>
             </li>
           ))}
@@ -76,7 +80,7 @@ export function BuscaMenu({ busca, aoMudar, achadas, aoNavegar }: BuscaMenuProps
       )}
       {achadas?.length === 0 && (
         <p role="status" className="px-3 py-2 text-sm">
-          Nenhuma tela com esse nome.
+          {tForaFiscal('Nenhuma tela com esse nome.')}
         </p>
       )}
     </div>

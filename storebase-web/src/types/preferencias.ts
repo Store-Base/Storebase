@@ -1,3 +1,4 @@
+import type { Idioma } from '../utils/idioma'
 import type { Leitura } from '../utils/leitura'
 import type { NomePaleta } from '../utils/paletas'
 import type { Tema } from '../utils/tema'
@@ -8,4 +9,5 @@ export interface Preferencias extends Leitura {
   /** Nulo: as cores da empresa. */
   paleta: NomePaleta | null
   calculadora: boolean
+  idioma: Idioma
 }

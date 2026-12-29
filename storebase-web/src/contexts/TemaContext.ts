@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import type { Idioma } from '../utils/idioma'
 import type { Leitura } from '../utils/leitura'
 import type { NomePaleta } from '../utils/paletas'
 import type { Tema } from '../utils/tema'
@@ -17,6 +18,9 @@ export interface ValorTema {
   /** Tamanho das letras, espaços e contraste. */
   leitura: Leitura
   mudarLeitura: (leitura: Leitura) => void
+  /** Idioma da interface por funcionário (fiscal continua em português). */
+  idioma: Idioma
+  mudarIdioma: (idioma: Idioma) => void
 }
 
 export const TemaContext = createContext<ValorTema | null>(null)

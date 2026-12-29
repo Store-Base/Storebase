@@ -4,6 +4,7 @@ import { useAtalho } from '../../hooks/useAtalho'
 import { useAtalhos } from '../../hooks/useAtalhos'
 import { useAuth } from '../../hooks/useAuth'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useIdioma } from '../../hooks/useIdioma'
 import { useNomesLocalizacao } from '../../hooks/useNomesLocalizacao'
 import { buscarFotoProduto } from '../../services/produtos'
 import type { Produto } from '../../types'
@@ -34,6 +35,7 @@ const LEEM_PRODUTOS = [
 export function ConsultaPreco({ grande = false }: { grande?: boolean }) {
   const [aberta, setAberta] = useState(false)
   const { sessao } = useAuth()
+  const { tForaFiscal } = useIdioma()
   const tecla = useAtalhos().tecla('CONSULTA_PRECO')
   const pode =
     sessao?.cargo === 'ADMINISTRADOR' ||
@@ -47,12 +49,14 @@ export function ConsultaPreco({ grande = false }: { grande?: boolean }) {
       <button
         type="button"
         onClick={() => setAberta(true)}
-        title={`Consultar preço (${tecla})`}
-        aria-label="Consultar preço"
+        title={`${tForaFiscal('Consultar preço')} (${tecla})`}
+        aria-label={tForaFiscal('Consultar preço')}
         className="inline-flex items-center gap-2 rounded-md p-2 text-sm hover:bg-realce"
       >
         <Tag aria-hidden className="size-5" />
-        <span className={grande ? '' : 'max-xl:hidden'}>Preço ({tecla})</span>
+        <span className={grande ? '' : 'max-xl:hidden'}>
+          {tForaFiscal('Preço')} ({tecla})
+        </span>
       </button>
       {aberta && <Janela aoFechar={() => setAberta(false)} />}
     </>

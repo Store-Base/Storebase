@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useIdioma } from '../../hooks/useIdioma'
+import { formatarRegistrosPaginacao } from '../../utils/traducoes'
 import { Botao } from './Botao'
 
 interface PaginacaoProps {
@@ -10,11 +12,11 @@ interface PaginacaoProps {
 }
 
 export function Paginacao({ pagina, totalPaginas, totalItens, aoMudar }: PaginacaoProps) {
+  const { idioma, ehFiscal, t } = useIdioma()
   return (
-    <nav aria-label="Paginação" className="mt-4 flex flex-wrap items-center justify-between gap-2">
+    <nav aria-label={t('Paginação')} className="mt-4 flex flex-wrap items-center justify-between gap-2">
       <p role="status" className="text-sm text-texto-suave">
-        {totalItens} {totalItens === 1 ? 'registro' : 'registros'}
-        {totalPaginas > 1 && `, página ${pagina + 1} de ${totalPaginas}`}
+        {formatarRegistrosPaginacao(idioma, totalItens, pagina, totalPaginas, ehFiscal)}
       </p>
       {totalPaginas > 1 && (
         <div className="flex gap-2">

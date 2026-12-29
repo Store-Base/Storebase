@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useIdioma } from '../../hooks/useIdioma'
 
 const TONS = {
   neutro: 'bg-realce text-texto',
@@ -12,11 +13,12 @@ const TONS = {
 export type TomEtiqueta = keyof typeof TONS
 
 export function Etiqueta({ tom = 'neutro', children }: { tom?: TomEtiqueta; children: ReactNode }) {
+  const { t } = useIdioma()
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${TONS[tom]}`}
     >
-      {children}
+      {typeof children === 'string' ? t(children) : children}
     </span>
   )
 }

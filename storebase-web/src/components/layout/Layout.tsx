@@ -7,7 +7,9 @@ import { FormasPagamentoProvider } from '../../contexts/FormasPagamentoProvider'
 import { LayoutListasProvider } from '../../contexts/LayoutListasProvider'
 import { LocalProvider } from '../../contexts/LocalProvider'
 import { RegimeCaixaProvider } from '../../contexts/RegimeCaixaProvider'
+import { AreaFiscalContext, useIdioma } from '../../hooks/useIdioma'
 import { TELAS } from '../../routes/telas'
+import { ehRotaFiscal } from '../../utils/idioma'
 import { ResumoDoDia } from '../avisos/ResumoDoDia'
 import { Cabecalho } from './Cabecalho'
 import { Calculadora } from './Calculadora'
@@ -39,10 +41,13 @@ export function Provedores({ children }: { children: ReactNode }) {
 
 export function Layout() {
   const { pathname } = useLocation()
+  const { idioma, avisoFiscal, tForaFiscal, tTela } = useIdioma()
   const [menuAberto, setMenuAberto] = useState(false)
   const telaDividida = dividida.useLigado()
   const refBotaoMenu = useRef<HTMLButtonElement>(null)
-  const titulo = TELAS.find((tela) => tela.caminho === pathname)?.titulo ?? 'Página não encontrada'
+  const fiscal = ehRotaFiscal(pathname)
+  const telaAtual = TELAS.find((tela) => tela.caminho === pathname)
+  const titulo = telaAtual ? tTela(telaAtual.caminho, telaAtual.titulo) : tForaFiscal('Página não encontrada')
 
   useEffect(() => {
     if (!menuAberto) return
@@ -55,6 +60,16 @@ export function Layout() {
     return () => document.removeEventListener('keydown', aoTeclar)
   }, [menuAberto])
 
+  const avisoAreaFiscal =
+    fiscal && idioma !== 'pt-BR' ? (
+      <p
+        role="note"
+        className="mb-4 rounded-md border border-borda bg-info-fundo px-3 py-2 text-xs text-info-texto print:hidden"
+      >
+        {avisoFiscal}
+      </p>
+    ) : null
+
   // Dentro da tela dividida, só o conteúdo: menu e cabeçalho são os de fora.
   if (window.name === NOME_DO_PAINEL) {
     return (
@@ -62,9 +77,12 @@ export function Layout() {
         <FavoritosProvider>
           <LayoutListasProvider>
             <title>{`${titulo} | StoreBase`}</title>
-            <main id="conteudo" tabIndex={-1} className="p-3 outline-none">
-              <Outlet />
-            </main>
+            <AreaFiscalContext value={fiscal}>
+              <main id="conteudo" tabIndex={-1} className="p-3 outline-none">
+                {avisoAreaFiscal}
+                <Outlet />
+              </main>
+            </AreaFiscalContext>
           </LayoutListasProvider>
         </FavoritosProvider>
       </Provedores>
@@ -81,7 +99,7 @@ export function Layout() {
           href="#conteudo"
           className="sr-only z-30 rounded-md bg-superficie px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
-          Ir para o conteúdo
+          {tForaFiscal('Ir para o conteúdo')}
         </a>
 
         <MenuLateral id={ID_MENU} aberto={menuAberto} recolhido={telaDividida} aoNavegar={() => setMenuAberto(false)} />
@@ -102,9 +120,12 @@ export function Layout() {
             aoAlternarMenu={() => setMenuAberto((aberto) => !aberto)}
             refBotaoMenu={refBotaoMenu}
           />
-          <main id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-6">
-            <Outlet />
-          </main>
+          <AreaFiscalContext value={fiscal}>
+            <main id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-6">
+              {avisoAreaFiscal}
+              <Outlet />
+            </main>
+          </AreaFiscalContext>
         </div>
         <PainelDividido />
         <ResumoDoDia />
