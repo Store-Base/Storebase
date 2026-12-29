@@ -869,6 +869,15 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/custos': {
+    finalidade: 'Consolidar o custo operacional de cada veículo e acompanhar o valor de referência e a desvalorização FIPE separadamente.',
+    passos: [
+      'Escolha o veículo (ou Todos) e o período para ver combustível, manutenções concluídas, km rodados, custo por km, ranking e evolução mensal.',
+      'Os km rodados consideram a maior distância entre as viagens retornadas e a diferença de hodômetro registrada no período, sem somar em dobro.',
+      'Em Registrar avaliação FIPE, consulte pelo código FIPE na BrasilAPI ou informe o valor manualmente quando estiver sem internet.',
+      'A referência e a desvalorização FIPE aparecem sempre separadas do custo operacional e não alteram contas a pagar nem o DRE.',
+    ],
+  },
   '/frota/saidas': {
     finalidade: 'Registrar quem saiu com cada veículo da frota e conferir o retorno.',
     passos: [
