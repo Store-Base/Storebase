@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.3] - 2026-12-28
+
+Quarta parte de Frota. Faça backup antes de atualizar. A migração M259 cria a tabela de manutenções da empresa.
+
+### Adicionado
+- **Frota → Manutenções** preventivas e corretivas, com veículo, serviço, oficina, programação por data ou km e etapas programada, em andamento, concluída e cancelada.
+- Destaque de prazo atingido ou próximo (30 dias ou 500 km). O primeiro limite atingido vale como prazo.
+- Custos previstos e realizados separados em peças, mão de obra e outras despesas, com totais das conclusões por dia, últimos sete dias, mês, ano ou período personalizado.
+- Histórico e filtros por veículo, tipo, situação, prazo e busca. Pendências permanecem visíveis independentemente do período do histórico.
+- Conclusão com atualização crescente do hodômetro, proteção contra edições simultâneas, cancelamento com motivo, auditoria, exportação e permissão **Manutenções**.
+
+### Limites
+- Prazos são informativos na tela, sem envio automático de avisos nem criação recorrente de serviços.
+- A situação do veículo continua manual. A manutenção não movimenta estoque, caixa ou contas a pagar.
+- O comprovante é uma referência textual. O cancelamento não diminui o hodômetro.
+
 ## [v5.3.2] - 2026-12-28
 
 Terceira parte de Frota. Faça backup antes de atualizar. A migração M258 cria a tabela de abastecimentos.

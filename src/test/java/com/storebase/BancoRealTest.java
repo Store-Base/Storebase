@@ -4404,6 +4404,59 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(154)
+    void manutencoesDaFrotaComPrazosCustosERevisao() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/manutencoes";
+        int veiculo = JsonPath.read(ler("/frota/veiculos"), "$[0].id");
+        LocalDate hoje = LocalDate.now();
+        String base = """
+                {"veiculoId":%d,"tipo":"PREVENTIVA","servico":"Troca de óleo","oficina":"Oficina teste",
+                 "dataPrevista":"%s","kmPrevisto":2100,"valorPrevisto":350,"situacao":
+                """.formatted(veiculo, hoje.plusDays(40));
+        String programada = chamar(HttpMethod.POST, rota, base + "\"PROGRAMADA\"}", 201);
+        int id = JsonPath.read(programada, "$.id");
+        String filtro = rota + "?veiculoId=" + veiculo + "&inicio=" + hoje + "&fim=" + hoje;
+        String painel = ler(filtro);
+        assertEquals("PROXIMA", JsonPath.read(painel, "$.registros[0].prazo"));
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.programadas"));
+        String andamento = base + "\"EM_ANDAMENTO\",\"dataInicio\":\"" + hoje + "\",\"revisao\":1}";
+        chamar(HttpMethod.PUT, rota + "/" + id, andamento, 200);
+        chamar(HttpMethod.PUT, rota + "/" + id, andamento, 400);
+        String concluida = base + """
+                "CONCLUIDA","dataInicio":"%s","dataConclusao":"%s","kmRealizado":2500,
+                "pecas":200.50,"maoObra":100.25,"outros":12.75,"revisao":2}
+                """.formatted(hoje, hoje);
+        String finalizada = chamar(HttpMethod.PUT, rota + "/" + id, concluida, 200);
+        assertEquals(313.50, JsonPath.<Number>read(finalizada, "$.total").doubleValue(), 0.001);
+        assertEquals(2500, JsonPath.<Integer>read(ler("/frota/veiculos"), "$[0].km"));
+        painel = ler(filtro);
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.concluidas"));
+        assertEquals(313.50, JsonPath.<Number>read(painel, "$.resumo.total").doubleValue(), 0.001);
+        assertEquals(0, JsonPath.<Integer>read(ler(rota + "?inicio=" + hoje.minusDays(2) + "&fim=" + hoje.minusDays(1)), "$.resumo.concluidas"));
+        chamar(HttpMethod.PUT, rota + "/" + id, concluida.replace("\"revisao\":2", "\"revisao\":3"), 400);
+        chamar(HttpMethod.POST, rota + "/" + id + "/cancelar", "{\"motivo\":\"\",\"revisao\":3}", 400);
+        chamar(HttpMethod.POST, rota + "/" + id + "/cancelar", "{\"motivo\":\"Lançamento incorreto\",\"revisao\":3}", 200);
+        painel = ler(filtro);
+        assertEquals(0, JsonPath.<Integer>read(painel, "$.resumo.concluidas"));
+        assertEquals(0.0, JsonPath.<Number>read(painel, "$.resumo.total").doubleValue(), 0.001);
+        assertEquals("CANCELADA", JsonPath.read(painel, "$.registros[0].manutencao.situacao"));
+        assertEquals(1, contar("auditoria WHERE entidade = 'MANUTENCAO_FROTA' AND acao='CANCELADA'"));
+        // Todas as pendências aparecem inclusive em um período encerrado no passado.
+        chamar(HttpMethod.POST, rota, base + "\"PROGRAMADA\"}", 201);
+        assertEquals(1, JsonPath.<Integer>read(ler(rota + "?inicio=" + hoje.minusDays(2) + "&fim=" + hoje.minusDays(1)), "$.resumo.vencidas"));
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + "/opcoes", null, 403);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
+        empresa = 2;
+        assertEquals(0, JsonPath.<Integer>read(ler(rota + "?inicio=" + hoje + "&fim=" + hoje), "$.resumo.programadas"));
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

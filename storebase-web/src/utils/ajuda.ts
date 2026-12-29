@@ -869,6 +869,15 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/manutencoes': {
+    finalidade: 'Programar e acompanhar manutenções preventivas e corretivas da frota.',
+    passos: [
+      'Cadastre o serviço, veículo, oficina e prazo por data ou quilometragem. O primeiro limite atingido gera destaque na tela.',
+      'Edite a manutenção para iniciar e concluir. Informe as datas reais, o km e os custos de peças, mão de obra e outras despesas.',
+      'Selecione o veículo e o período para consultar o histórico e os gastos. As pendências aparecem mesmo fora do período.',
+      'Cancele com motivo se houver lançamento incorreto. O histórico fica preservado e o hodômetro não retrocede.',
+    ],
+  },
   '/frota/abastecimentos': {
     finalidade: 'Registrar abastecimentos e acompanhar consumo e gastos de cada veículo.',
     passos: [
