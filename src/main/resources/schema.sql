@@ -3420,3 +3420,25 @@ CREATE TABLE IF NOT EXISTS frota_saida (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_saida_veiculo_aberta ON frota_saida (veiculo_id) WHERE situacao = 'EM_VIAGEM';
 CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_saida_motorista_aberta ON frota_saida (motorista_id) WHERE situacao = 'EM_VIAGEM';
 CREATE INDEX IF NOT EXISTS ix_frota_saida_veiculo ON frota_saida (veiculo_id, situacao, saida_em);
+
+-- M262: avaliacoes FIPE e valor de referencia dos veiculos, separadas do custo operacional.
+CREATE TABLE IF NOT EXISTS frota_fipe_veiculo (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    codigo_fipe VARCHAR(8) CHECK (codigo_fipe ~ '^[0-9]{6}-[0-9]$'),
+    mes_referencia VARCHAR(40) NOT NULL,
+    data_referencia DATE NOT NULL,
+    valor NUMERIC(14,2) NOT NULL CHECK (valor > 0),
+    origem VARCHAR(10) NOT NULL CHECK (origem IN ('MANUAL','BRASILAPI')),
+    observacoes VARCHAR(500),
+    usuario_id INTEGER REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    cancelado_em TIMESTAMP,
+    cancelado_por INTEGER REFERENCES usuario(id),
+    motivo_cancelamento VARCHAR(250),
+    revisao INTEGER NOT NULL DEFAULT 1,
+    CHECK ((cancelado_em IS NULL) = (motivo_cancelamento IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_fipe_veiculo_data
+    ON frota_fipe_veiculo (veiculo_id, data_referencia) WHERE cancelado_em IS NULL;
+CREATE INDEX IF NOT EXISTS ix_frota_fipe_veiculo ON frota_fipe_veiculo (veiculo_id, data_referencia DESC, id DESC);

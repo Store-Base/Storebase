@@ -4571,6 +4571,62 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(157)
+    void custosPorVeiculoComRankingEvolucaoEFipeSeparada() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/custos";
+        LocalDate hoje = LocalDate.now();
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
+                {"placa":"CST1A23","numeroFrota":"C01","tipo":"Furgão","marcaModelo":"Fiorino 1.4","anoFabricacao":2023,"anoModelo":2023,"km":5000,"situacao":"DISPONIVEL"}
+                """, 201), "$.id");
+        chamar(HttpMethod.POST, "/frota/abastecimentos", """
+                {"veiculoId":%d,"data":"%s","km":5000,"combustivel":"GASOLINA","litros":40,"precoLitro":6.00,"tanqueCheio":true,"posto":"Posto A"}
+                """.formatted(veiculo, hoje.minusDays(10)), 201);
+        chamar(HttpMethod.POST, "/frota/abastecimentos", """
+                {"veiculoId":%d,"data":"%s","km":5500,"combustivel":"GASOLINA","litros":45,"precoLitro":6.00,"tanqueCheio":true,"posto":"Posto B"}
+                """.formatted(veiculo, hoje.minusDays(2)), 201);
+        chamar(HttpMethod.POST, "/frota/manutencoes", """
+                {"veiculoId":%d,"tipo":"PREVENTIVA","situacao":"CONCLUIDA","servico":"Revisão 5.500 km",
+                 "dataInicio":"%s","dataConclusao":"%s","kmRealizado":5500,"pecas":300,"maoObra":190,"outros":0}
+                """.formatted(veiculo, hoje.minusDays(1), hoje.minusDays(1)), 201);
+
+        String cotacoes = ler(rota + "/fipe/consulta?codigo=0010049&ano=2023");
+        assertEquals("001004-9", JsonPath.read(cotacoes, "$[0].codigoFipe"));
+        assertEquals(76400.0, JsonPath.<Number>read(cotacoes, "$[0].valor").doubleValue(), 0.01);
+
+        chamar(HttpMethod.POST, rota + "/fipe", """
+                {"veiculoId":%d,"codigoFipe":"001004-9","mesReferencia":"junho de 2026","dataReferencia":"%s","valor":80000,"origem":"MANUAL"}
+                """.formatted(veiculo, hoje.minusDays(40)), 201);
+        String fipeAtual = chamar(HttpMethod.POST, rota + "/fipe", """
+                {"veiculoId":%d,"codigoFipe":"001004-9","mesReferencia":"dezembro de 2026","dataReferencia":"%s","valor":76400,"origem":"BRASILAPI"}
+                """.formatted(veiculo, hoje), 201);
+        int idFipe = JsonPath.read(fipeAtual, "$.id");
+        chamar(HttpMethod.POST, rota + "/fipe", """
+                {"veiculoId":%d,"codigoFipe":"001004-9","mesReferencia":"duplicada","dataReferencia":"%s","valor":75000,"origem":"MANUAL"}
+                """.formatted(veiculo, hoje), 400);
+
+        String painel = ler(rota + "?veiculoId=" + veiculo + "&inicio=" + hoje.minusDays(15) + "&fim=" + hoje);
+        assertEquals(510.0, JsonPath.<Number>read(painel, "$.resumo.combustivel").doubleValue(), 0.01);
+        assertEquals(490.0, JsonPath.<Number>read(painel, "$.resumo.manutencao").doubleValue(), 0.01);
+        assertEquals(1000.0, JsonPath.<Number>read(painel, "$.resumo.operacional").doubleValue(), 0.01);
+        assertEquals(500, JsonPath.<Integer>read(painel, "$.resumo.kmRodados"));
+        assertEquals(2.0, JsonPath.<Number>read(painel, "$.resumo.custoPorKm").doubleValue(), 0.01);
+        // A desvalorização FIPE (80.000 - 76.400 = 3.600) permanece separada do custo operacional (1.000).
+        assertEquals(76400.0, JsonPath.<Number>read(painel, "$.resumo.fipeAtualTotal").doubleValue(), 0.01);
+        assertEquals(3600.0, JsonPath.<Number>read(painel, "$.resumo.desvalorizacaoFipe").doubleValue(), 0.01);
+
+        chamar(HttpMethod.POST, rota + "/fipe/" + idFipe + "/cancelar", "{\"motivo\":\"Teste\",\"revisao\":0}", 400);
+        chamar(HttpMethod.POST, rota + "/fipe/" + idFipe + "/cancelar", "{\"motivo\":\"Correção\",\"revisao\":1}", 200);
+        assertTrue(contar("auditoria WHERE entidade = 'AVALIACAO_FIPE'") >= 3);
+        String planilha = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
+        assertTrue(planilha.contains("Frota fipe veiculo"));
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + "/opcoes", null, 403);
+        empresa = null;
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.6.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -280,7 +280,7 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
 cartões, Fiscal, Avisos e automação, Integrações, Assinaturas e Frota. O restante é de todas. Cada módulo ligado é um item do menu
-lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas, abastecimentos, manutenções, vencimentos e saídas e retornos.
+lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas, abastecimentos, manutenções, vencimentos, saídas e retornos e custos por veículo.
 Nos demais módulos as chamadas e rotinas automáticas continuam. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
 
@@ -390,6 +390,19 @@ O hodômetro do veículo é atualizado quando o km de retorno é maior. Saídas 
 com motivo, preservando o histórico sem alterar o hodômetro. A API exige `FROTA` e `SAIDAS_FROTA` em `/frota/saidas`
 (`GET /opcoes`, `GET`, `POST`, `PUT /{id}`, `POST /{id}/retorno` e `POST /{id}/cancelar`), com controle de revisão.
 A exportação inclui `frota_saida` quando Frota e a permissão estão ativas.
+
+**Custo por veículo e FIPE.** Ative Frota e libere **Custo por veículo** em **Funcionários**. Em **Frota → Custo por veículo**,
+acompanhe por período (até 60 meses) o gasto operacional de cada veículo ou de toda a frota, somando abastecimentos ativos
+e manutenções concluídas (peças, mão de obra e outras despesas), participação no total, evolução mensal em gráfico e tabela,
+ranking de custo e custo operacional por km. Os km rodados usam a maior distância entre as viagens retornadas e a diferença
+de hodômetro observada no período, evitando contagem dupla.
+
+A referência de mercado e a **desvalorização FIPE** ficam sempre separadas do custo operacional e não alteram contas a pagar
+nem o DRE. Ao registrar uma avaliação FIPE, é possível consultar gratuitamente e sem conta na **BrasilAPI** pelo código FIPE
+(`000000-0`) ou informar mês e valor manualmente quando sem internet. Com duas ou mais avaliações em datas distintas, o sistema
+calcula a variação e a desvalorização no período. A API exige `FROTA` e `CUSTOS_FROTA` em `/frota/custos` (`GET /opcoes`,
+`GET`, `GET /fipe/consulta`, `POST /fipe` e `POST /fipe/{id}/cancelar`). A exportação inclui `frota_fipe_veiculo` quando
+Frota e a permissão estão ativas.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas

@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.6] - 2026-12-29
+
+Sétima parte de Frota. Faça backup antes de atualizar. A migração M262 cria a tabela de avaliações FIPE dos veículos.
+
+### Adicionado
+- **Frota → Custo por veículo** consolidando abastecimentos ativos e manutenções concluídas por período, com detalhamento de peças, mão de obra e outras despesas.
+- Cálculo de quilômetros rodados no período (maior distância entre viagens retornadas e variação de hodômetro observada, sem somar em dobro), custo operacional por km, ranking entre veículos e evolução mensal com gráfico e tabela.
+- Registro de avaliações **FIPE** com consulta gratuita e sem conta pela **BrasilAPI** (`/api/fipe/preco/v1/{codigo}`) ou preenchimento manual offline, exibindo valor atual e **desvalorização FIPE separada** do custo operacional.
+- Cancelamento de avaliação FIPE com motivo e revisão, auditoria, exportação e permissão individual **Custo por veículo**.
+
+### Limites
+- A referência e a desvalorização FIPE são informativas e não geram lançamentos em contas a pagar, caixa ou DRE.
+- Quando houver apenas uma leitura isolada de hodômetro e nenhuma viagem retornada no período, os km rodados e o custo por km ficam sem medição (`—`).
+- Sem internet ou caso a BrasilAPI esteja indisponível, o valor e o mês de referência da FIPE devem ser informados manualmente.
+
 ## [v5.3.5] - 2026-12-29
 
 Sexta parte de Frota. Faça backup antes de atualizar. A migração M261 cria a tabela de saídas e retornos de veículos.

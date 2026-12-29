@@ -94,6 +94,9 @@ class ServicosDeFora {
             resposta = List.of(Map.of("codigo", "8471.30.12", "descricao", "Computadores portateis"),
                     Map.of("codigo", "9608.10.00", "descricao", "Canetas esferograficas"),
                     Map.of("codigo", "96.08", "descricao", "Capitulo que nao conta"));
+        } else if (caminho.startsWith("/api/fipe/preco/v1/")) {
+            resposta = List.of(Map.of("valor", "R$ 76.400,00", "marca", "Fiat", "modelo", "Fiorino 1.4 Flex",
+                    "anoModelo", 2023, "combustivel", "Flex", "codigoFipe", ultimo, "mesReferencia", "dezembro de 2026 "));
         } else if (caminho.startsWith("/api/isbn/v1/")) {
             resposta = Map.of("title", "Dom Casmurro", "authors", List.of("Machado de Assis"), "publisher",
                     "Editora Teste", "year", 1899, "page_count", 256, "synopsis", "Bentinho e Capitu.");

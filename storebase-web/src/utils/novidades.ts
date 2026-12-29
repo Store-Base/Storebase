@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.3.6',
+    data: '2026-12-29',
+    itens: [
+      { caminho: '/frota/custos', texto: 'Custo operacional por veículo e por km, ranking, evolução mensal e desvalorização FIPE separada (com consulta pela BrasilAPI ou valor manual).' },
+    ],
+  },
+  {
     versao: '5.3.5',
     data: '2026-12-29',
     itens: [

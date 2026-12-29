@@ -751,3 +751,18 @@ classDiagram
     Veiculo "1" --> "0..*" SaidaVeiculo
     Motorista "1" --> "0..*" SaidaVeiculo
 ```
+
+
+## v5.3.6 — Custo por veículo e avaliações FIPE
+
+```mermaid
+classDiagram
+    CustoVeiculoController --> CustoVeiculoService
+    CustoVeiculoService --> EmpresaService
+    CustoVeiculoService --> CustoVeiculoRepository
+    CustoVeiculoService --> VeiculoRepository
+    CustoVeiculoService --> ClienteHttp
+    CustoVeiculoService --> AuditoriaService
+    CustoVeiculoRepository --> CustoVeiculo
+    Veiculo "1" --> "0..*" AvaliacaoFipe
+```
