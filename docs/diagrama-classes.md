@@ -721,3 +721,18 @@ classDiagram
     ManutencaoFrotaRepository --> ManutencaoFrota
     Veiculo "1" --> "0..*" ManutencaoFrota
 ```
+
+
+## v5.3.4 — Vencimentos veiculares
+
+```mermaid
+classDiagram
+    DocumentoVeiculoController --> DocumentoVeiculoService
+    DocumentoVeiculoService --> EmpresaService
+    DocumentoVeiculoService --> DocumentoVeiculoRepository
+    DocumentoVeiculoService --> VeiculoRepository
+    DocumentoVeiculoService --> AuditoriaService
+    DocumentoVeiculoRepository --> DocumentoVeiculo
+    Veiculo "1" --> "0..*" DocumentoVeiculo
+    DocumentoVeiculo "0..1" --> "0..1" DocumentoVeiculo : renovação
+```

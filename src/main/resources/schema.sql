@@ -3355,3 +3355,33 @@ CREATE TABLE IF NOT EXISTS frota_manutencao (
     CHECK ((situacao = 'CANCELADA') = (cancelado_em IS NOT NULL AND motivo_cancelamento IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS ix_frota_manutencao_veiculo ON frota_manutencao (veiculo_id, situacao, data_conclusao);
+
+-- M260: documentos e vencimentos dos veiculos, com historico de renovacoes.
+CREATE TABLE IF NOT EXISTS frota_documento_veiculo (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    tipo VARCHAR(24) NOT NULL CHECK (tipo IN ('CRLV','LICENCIAMENTO','CRONOTACOGRAFO','EXTINTOR','SEGURO','OUTRO')),
+    nome VARCHAR(100) NOT NULL,
+    chave_nome VARCHAR(200) NOT NULL,
+    situacao VARCHAR(16) NOT NULL CHECK (situacao IN ('PENDENTE','REGISTRADO','NAO_APLICAVEL')),
+    pagamento VARCHAR(16) NOT NULL CHECK (pagamento IN ('NAO_INFORMADO','PENDENTE','PAGO','NAO_APLICAVEL')),
+    referencia VARCHAR(100),
+    emissao DATE,
+    vencimento DATE,
+    link VARCHAR(1000),
+    observacoes VARCHAR(500),
+    usuario_id INTEGER REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    arquivado_em TIMESTAMP,
+    arquivado_por INTEGER REFERENCES usuario(id),
+    motivo_arquivamento VARCHAR(250),
+    renovado_de INTEGER UNIQUE REFERENCES frota_documento_veiculo(id),
+    revisao INTEGER NOT NULL DEFAULT 1,
+    CHECK (vencimento >= emissao),
+    CHECK (situacao <> 'NAO_APLICAVEL' OR
+        (emissao IS NULL AND vencimento IS NULL AND pagamento='NAO_APLICAVEL' AND referencia IS NULL AND link IS NULL)),
+    CHECK ((arquivado_em IS NULL) = (motivo_arquivamento IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_documento_veiculo_atual ON frota_documento_veiculo
+    (veiculo_id, tipo, chave_nome) WHERE arquivado_em IS NULL;
+CREATE INDEX IF NOT EXISTS ix_frota_documento_veiculo_prazo ON frota_documento_veiculo (veiculo_id, vencimento);
