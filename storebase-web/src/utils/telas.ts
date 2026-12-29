@@ -156,7 +156,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['CONTAS_CONSUMO', 'Contas de consumo'],
     ],
   },
-  { titulo: 'Frota', telas: [['VEICULOS', 'Veículos'], ['MOTORISTAS', 'Motoristas'], ['ABASTECIMENTOS', 'Abastecimentos'], ['MANUTENCOES_FROTA', 'Manutenções'], ['VENCIMENTOS_FROTA', 'Vencimentos']] },
+  { titulo: 'Frota', telas: [['VEICULOS', 'Veículos'], ['MOTORISTAS', 'Motoristas'], ['ABASTECIMENTOS', 'Abastecimentos'], ['MANUTENCOES_FROTA', 'Manutenções'], ['VENCIMENTOS_FROTA', 'Vencimentos'], ['SAIDAS_FROTA', 'Saídas e retornos']] },
   {
     titulo: 'Assinaturas',
     telas: [

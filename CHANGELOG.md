@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.5] - 2026-12-29
+
+Sexta parte de Frota. Faça backup antes de atualizar. A migração M261 cria a tabela de saídas e retornos de veículos.
+
+### Adicionado
+- **Frota → Saídas e retornos** com veículo, motorista, destino, finalidade, previsão de retorno, quilometragem, nível de combustível e avarias na saída e no retorno.
+- Trava que impede duas saídas abertas para o mesmo veículo ou motorista, saída com veículo indisponível, motorista inativo, CNH vencida ou km menor que o hodômetro atual.
+- Destaque de viagens atrasadas além da previsão, tempo fora, km rodados, retornos com avarias e totais por dia, últimos sete dias, mês, ano ou período personalizado; viagens em aberto aparecem em qualquer período.
+- Registro de retorno com atualização crescente do hodômetro do veículo, edição de saídas em viagem, cancelamento com motivo, controle de revisão, auditoria, exportação e permissão individual **Saídas e retornos**.
+
+### Limites
+- Os horários de saída e de retorno são os do momento do registro. A situação do veículo continua manual.
+- A compatibilidade entre a categoria da CNH e o tipo do veículo não é verificada automaticamente, pois o tipo do veículo é texto livre.
+- Avarias são descritas em texto, sem envio ou armazenamento de fotos.
+
 ## [v5.3.4] - 2026-12-28
 
 Quinta parte de Frota. Faça backup antes de atualizar. A migração M260 cria a tabela de documentos veiculares.

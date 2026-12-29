@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -280,7 +280,7 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
 cartões, Fiscal, Avisos e automação, Integrações, Assinaturas e Frota. O restante é de todas. Cada módulo ligado é um item do menu
-lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas, abastecimentos, manutenções e vencimentos.
+lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas, abastecimentos, manutenções, vencimentos e saídas e retornos.
 Nos demais módulos as chamadas e rotinas automáticas continuam. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
 
@@ -378,6 +378,18 @@ em `GET /frota/vencimentos` (opções `veiculoId`, `dias` de 1 a 365 e `historic
 Cadastre via POST, edite via PUT no ID e use POST no ID seguido de `/renovar` ou `/arquivar`.
 Edições, renovações e arquivamentos exigem a revisão atual. A exportação inclui a tabela
 `frota_documento_veiculo` somente com Frota ativa e a permissão Vencimentos.
+
+**Saídas e retornos.** Ative Frota e libere **Saídas e retornos** em **Funcionários**. Em **Frota → Saídas e retornos**,
+registre quem saiu com cada veículo disponível, informando motorista ativo com CNH dentro da validade, destino,
+finalidade opcional, previsão de volta opcional, quilometragem (igual ou maior ao hodômetro), nível de combustível
+e avarias observadas na saída. O sistema impede duas viagens simultâneas do mesmo veículo ou do mesmo motorista.
+Viagens além da previsão aparecem como atrasadas, e as saídas abertas permanecem visíveis em qualquer período.
+
+Ao voltar, use **Registrar retorno** com quilometragem (igual ou maior à da saída), nível de combustível e avarias.
+O hodômetro do veículo é atualizado quando o km de retorno é maior. Saídas em viagem podem ser ajustadas ou canceladas
+com motivo, preservando o histórico sem alterar o hodômetro. A API exige `FROTA` e `SAIDAS_FROTA` em `/frota/saidas`
+(`GET /opcoes`, `GET`, `POST`, `PUT /{id}`, `POST /{id}/retorno` e `POST /{id}/cancelar`), com controle de revisão.
+A exportação inclui `frota_saida` quando Frota e a permissão estão ativas.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas

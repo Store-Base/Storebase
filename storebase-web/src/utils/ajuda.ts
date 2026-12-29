@@ -869,6 +869,15 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/saidas': {
+    finalidade: 'Registrar quem saiu com cada veículo da frota e conferir o retorno.',
+    passos: [
+      'Em Registrar saída, escolha um veículo disponível e um motorista ativo com CNH em dia. Informe destino, km e nível de combustível.',
+      'Anote avarias já existentes na saída e, se quiser, a previsão de retorno. Saídas além da previsão aparecem como atrasadas.',
+      'Ao voltar, use Registrar retorno com km, combustível e avarias. O hodômetro do veículo é atualizado se o km de retorno for maior.',
+      'Uma saída em viagem pode ser corrigida ou cancelada com motivo. O histórico fica preservado e os km rodados contam só retornos.',
+    ],
+  },
   '/frota/vencimentos': {
     finalidade: 'Acompanhar datas de vencimento e situação cadastral dos documentos veiculares.',
     passos: [

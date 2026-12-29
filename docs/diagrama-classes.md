@@ -736,3 +736,18 @@ classDiagram
     Veiculo "1" --> "0..*" DocumentoVeiculo
     DocumentoVeiculo "0..1" --> "0..1" DocumentoVeiculo : renovação
 ```
+
+
+## v5.3.5 — Saídas e retornos da frota
+
+```mermaid
+classDiagram
+    SaidaVeiculoController --> SaidaVeiculoService
+    SaidaVeiculoService --> EmpresaService
+    SaidaVeiculoService --> SaidaVeiculoRepository
+    SaidaVeiculoService --> VeiculoRepository
+    SaidaVeiculoService --> AuditoriaService
+    SaidaVeiculoRepository --> SaidaVeiculo
+    Veiculo "1" --> "0..*" SaidaVeiculo
+    Motorista "1" --> "0..*" SaidaVeiculo
+```
