@@ -869,6 +869,15 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/vencimentos': {
+    finalidade: 'Acompanhar datas de vencimento e situação cadastral dos documentos veiculares.',
+    passos: [
+      'Cadastre um documento do veículo, o tipo, a situação de registro, o pagamento e as datas aplicáveis.',
+      'Escolha a antecedência para destacar vencimentos próximos. As datas são cadastradas manualmente, sem consulta oficial.',
+      'Use Renovar documento para registrar novo vencimento e arquivar o anterior. Ative Exibir arquivados para consultar o histórico.',
+      'Cadastre um link HTTPS para consultar o arquivo fora do sistema. Utilize Não se aplica somente quando confirmado pela empresa.',
+    ],
+  },
   '/frota/manutencoes': {
     finalidade: 'Programar e acompanhar manutenções preventivas e corretivas da frota.',
     passos: [

@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.4] - 2026-12-28
+
+Quinta parte de Frota. Faça backup antes de atualizar. A migração M260 cria a tabela de documentos veiculares.
+
+### Adicionado
+- **Frota → Vencimentos** para CRLV, licenciamento, cronotacógrafo, extintor, seguro e documentos personalizados por veículo.
+- Referência, emissão, vencimento, link HTTPS, situação do registro, pagamento e observações.
+- Dias restantes e indicadores de vencidos, vencem hoje, próximos, em dia, sem data e pendências. Antecedência de 7, 15, 30, 60 ou 90 dias.
+- Renovação com arquivamento do documento anterior, consulta do histórico, arquivamento manual com motivo e controle de revisão.
+- Validação de datas, links e duplicidade de documentos atuais, auditoria, exportação e permissão individual **Vencimentos**.
+
+### Limites
+- Datas e estados são informados pelo funcionário. Não há consulta oficial, cálculo de calendário por placa/UF, notificação automática ou verificação de aplicabilidade.
+- Em dia significa somente prazo cadastrado. Não comprova regularidade legal. O link abre o arquivo externo; não há upload ou verificação do conteúdo.
+- Pagamento é um registro informativo e não altera contas a pagar ou caixa.
+
 ## [v5.3.3] - 2026-12-28
 
 Quarta parte de Frota. Faça backup antes de atualizar. A migração M259 cria a tabela de manutenções da empresa.

@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.3.4',
+    data: '2026-12-28',
+    itens: [
+      { caminho: '/frota/vencimentos', texto: 'Documentos veiculares, status de pagamento, prazos e histórico de renovação.' },
+    ],
+  },
+  {
     versao: '5.3.3',
     data: '2026-12-28',
     itens: [

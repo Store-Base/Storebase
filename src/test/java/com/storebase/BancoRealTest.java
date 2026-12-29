@@ -4457,6 +4457,63 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(155)
+    void documentosVeicularesComVencimentosRenovacaoEHistorico() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/vencimentos";
+        int veiculo = JsonPath.read(ler("/frota/veiculos"), "$[0].id");
+        LocalDate hoje = LocalDate.now();
+        String base = """
+                {"veiculoId":%d,"tipo":"LICENCIAMENTO","situacao":"REGISTRADO","pagamento":"PAGO",
+                 "referencia":"2026","emissao":"%s","vencimento":"%%s","link":"https://example.com/documento","revisao":%%d}
+                """.formatted(veiculo, hoje.minusDays(60));
+        String anterior = base.formatted(hoje.minusDays(2), 1);
+        String criado = chamar(HttpMethod.POST, rota, anterior, 201);
+        int id = JsonPath.read(criado, "$.id");
+        chamar(HttpMethod.POST, rota, anterior, 400);
+        String filtro = rota + "?veiculoId=" + veiculo + "&dias=30";
+        String painel = ler(filtro);
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.vencidos"));
+        assertEquals(-2, JsonPath.<Integer>read(painel, "$.registros[0].diasRestantes"));
+        chamar(HttpMethod.PUT, rota + "/" + id, anterior.replace("\"revisao\":1", "\"revisao\":0"), 400);
+        chamar(HttpMethod.POST, rota + "/" + id + "/renovar", anterior, 400);
+        String renovado = chamar(HttpMethod.POST, rota + "/" + id + "/renovar", base.formatted(hoje.plusDays(20), 1), 201);
+        int novo = JsonPath.read(renovado, "$.id");
+        assertEquals(id, JsonPath.<Integer>read(renovado, "$.renovadoDe"));
+        painel = ler(filtro);
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.atuais"));
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.aVencer"));
+        assertEquals(1, JsonPath.<Integer>read(ler(rota + "?dias=7"), "$.resumo.emDia"));
+        assertEquals(2, JsonPath.<java.util.List<?>>read(ler(filtro + "&historico=true"), "$.registros").size());
+        chamar(HttpMethod.POST, rota + "/" + id + "/arquivar", "{\"motivo\":\"Teste\",\"revisao\":2}", 400);
+        chamar(HttpMethod.POST, rota + "/" + novo + "/arquivar", "{\"motivo\":\"Registro incorreto\",\"revisao\":1}", 200);
+        assertEquals(0, JsonPath.<Integer>read(ler(filtro), "$.resumo.atuais"));
+        String outro = """
+                {"veiculoId":%d,"tipo":"OUTRO","nome":"Autorização","situacao":"PENDENTE","pagamento":"PENDENTE"}
+                """.formatted(veiculo);
+        chamar(HttpMethod.POST, rota, outro, 201);
+        chamar(HttpMethod.POST, rota, outro.replace("Autorização", "AUTORIZAÇÃO"), 400);
+        String extintor = """
+                {"veiculoId":%d,"tipo":"EXTINTOR","situacao":"NAO_APLICAVEL","pagamento":"NAO_APLICAVEL"}
+                """.formatted(veiculo);
+        chamar(HttpMethod.POST, rota, extintor, 201);
+        painel = ler(filtro);
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.semData"));
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.pagamentoPendente"));
+        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.naoAplicaveis"));
+        assertEquals(2, contar("auditoria WHERE entidade = 'DOCUMENTO_VEICULO' AND acao='INATIVACAO'"));
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + "/opcoes", null, 403);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
+        empresa = 2;
+        assertEquals(0, JsonPath.<Integer>read(ler(rota + "?historico=true"), "$.resumo.atuais"));
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

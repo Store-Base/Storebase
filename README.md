@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.3.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -280,7 +280,7 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
 cartões, Fiscal, Avisos e automação, Integrações, Assinaturas e Frota. O restante é de todas. Cada módulo ligado é um item do menu
-lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas, abastecimentos e manutenções.
+lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas, abastecimentos, manutenções e vencimentos.
 Nos demais módulos as chamadas e rotinas automáticas continuam. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
 
@@ -353,6 +353,31 @@ A API exige `FROTA` e `MANUTENCOES_FROTA`. Consulte opções em `GET /frota/manu
 `GET /frota/manutencoes?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` (com `veiculoId` opcional).
 Cadastre com POST, altere com PUT no ID e cancele por POST no ID seguido de `/cancelar`.
 Edição e cancelamento exigem a revisão atual. A exportação administrativa inclui `frota_manutencao` com a permissão e o módulo ativos.
+
+**Vencimentos veiculares.** Ative Frota e libere **Vencimentos** em **Funcionários**. Cadastre os documentos do
+veículo em **Frota → Vencimentos**: CRLV, licenciamento, cronotacógrafo, extintor, seguro ou outro documento
+com nome personalizado. Há um documento atual por veículo e tipo (por nome no tipo Outro). Registre a referência,
+as datas de emissão e vencimento, a situação de registro (pendente, registrado ou não se aplica), o pagamento
+(não informado, pendente, pago ou não se aplica), o link HTTPS do documento e observações, quando aplicável.
+O arquivo não é carregado nem armazenado pelo sistema.
+
+A quantidade de dias restantes é negativa se vencido, zero no vencimento e positiva antes dele.
+Escolha a antecedência do destaque: 7, 15, 30, 60 ou 90 dias. Por padrão são 30. Os indicadores consideram
+documentos atuais dos veículos selecionados, inclusive inativos, e excluem arquivados. Os filtros de texto, tipo,
+prazo e pagamento afetam somente a lista. Sem data e não se aplica são situações separadas. A contagem de registro
+pendente e pagamento pendente não depende do vencimento.
+
+Use **Editar documento** para corrigir um cadastro ou **Renovar documento** para cadastrar um vencimento posterior.
+A renovação arquiva o anterior e vincula o novo registro. Utilize **Exibir arquivados** para verificar o histórico.
+Também é possível arquivar manualmente com motivo, sem apagar dados. Não há consulta de sistema oficial, definição
+automática de datas por placa/UF, verificação de aplicabilidade ou envio de avisos. Em dia indica apenas o prazo informado,
+não regularidade legal. O status de pagamento é informativo, sem integração financeira.
+
+A API exige `FROTA` e `VENCIMENTOS_FROTA`. Consulte opções em `GET /frota/vencimentos/opcoes` e o painel
+em `GET /frota/vencimentos` (opções `veiculoId`, `dias` de 1 a 365 e `historico`).
+Cadastre via POST, edite via PUT no ID e use POST no ID seguido de `/renovar` ou `/arquivar`.
+Edições, renovações e arquivamentos exigem a revisão atual. A exportação inclui a tabela
+`frota_documento_veiculo` somente com Frota ativa e a permissão Vencimentos.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas
