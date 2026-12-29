@@ -53,6 +53,11 @@ public class SaidaVeiculoRepository {
                 """, DataClassRowMapper.newInstance(MotoristaOpcao.class), id).stream().findFirst();
     }
 
+    public boolean temEntregaEmRota(int id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM frota_entrega WHERE saida_id=? AND situacao='EM_ROTA')", Boolean.class, id));
+    }
+
     public boolean veiculoEmViagem(int veiculo) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM frota_saida WHERE veiculo_id=? AND situacao='EM_VIAGEM')", Boolean.class, veiculo));

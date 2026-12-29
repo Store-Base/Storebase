@@ -783,3 +783,22 @@ classDiagram
 ```
 
 Em Preços ANP, o navegador lê o CSV em um Web Worker. Não há tabela de preços no banco.
+
+## v5.4.0 — Entregas
+
+```mermaid
+classDiagram
+    EntregaFrotaController --> EntregaFrotaService
+    EntregaFrotaService --> EntregaFrotaRepository
+    EntregaFrotaService --> SaidaVeiculoRepository
+    EntregaFrotaService --> EmpresaService
+    EntregaFrotaService --> AuditoriaService
+    EntregaFrotaRepository --> EntregaFrota
+    EntregaFrota "0..*" --> "0..1" SaidaVeiculo
+    EntregaFrota "0..*" --> "0..1" Venda
+    EntregaFrota "1" --> "1..*" Evento
+    SaidaVeiculoService --> SaidaVeiculoRepository
+```
+
+A entrega conserva a cópia do destino e o histórico de ações, sem movimentar estoque ou financeiro.
+O despacho e a resolução de entregas em rota travam a saída para coordenar com o retorno e o cancelamento.

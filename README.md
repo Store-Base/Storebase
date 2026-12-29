@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.7.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.4.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -432,6 +432,26 @@ A API exige `FROTA` e `MAPA_FROTA`: `GET /frota/mapa`, `GET /frota/mapa/malha` (
 `GET /frota/mapa/historico/{veiculoId}`, `POST /frota/mapa/posicoes` e
 `POST /frota/mapa/posicoes/{id}/cancelar`. A exportação inclui `frota_posicao` somente com Frota e a permissão
 Mapa e ANP ativas. O CSV público não passa pela API nem é salvo no banco.
+
+**Entregas da frota.** Em **Frota → Entregas**, crie uma entrega avulsa ou informe o número de uma venda
+finalizada para consultar destinatário, endereço e previsão. Confirme os dados, que ficam como cópia operacional,
+e registre a data prevista. Há no máximo uma entrega não cancelada por venda; não há divisão de itens em remessas.
+O painel destaca atrasos (pendências com previsão anterior a hoje) e mantém pendências em qualquer período.
+Entregues e canceladas são filtradas pela data de encerramento.
+
+Despache uma entrega programada escolhendo uma saída em viagem em **Saídas e retornos**. A placa e o motorista
+vêm da viagem; é possível vincular várias entregas à mesma saída. Em **Ver entrega**, confirme quem recebeu
+ou registre uma tentativa sem sucesso com motivo. Reprograme as tentativas e despache novamente. É possível cancelar
+antes de confirmar o recebimento, com motivo. A saída não pode retornar nem ser cancelada enquanto houver entrega em rota.
+Se uma venda vinculada for cancelada, a entrega fica sinalizada: edição, despacho e confirmação bloqueados até que
+o funcionário resolva a situação (tentativa ou cancelamento). A venda não cancela a entrega automaticamente.
+
+A API exige módulo `FROTA` e tela `ENTREGAS_FROTA`: `GET /frota/entregas?inicio=&fim=`, `GET /frota/entregas/viagens`,
+`GET /frota/entregas/venda/{id}`, `POST /frota/entregas`, `PUT /frota/entregas/{id}`,
+`GET /frota/entregas/{id}/historico` e POSTs `/despachar`, `/concluir`, `/falhar`, `/cancelar`.
+O histórico guarda as ações, a saída, previsão, responsável e motivo/recebedor. A exportação inclui as tabelas
+`frota_entrega` e `frota_entrega_evento` apenas com o módulo e a permissão ativos. Não há GPS, assinatura digital,
+roteirização nem alterações de estoque, financeiro ou fiscal.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas

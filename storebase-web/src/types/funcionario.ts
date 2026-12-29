@@ -129,6 +129,7 @@ export type CodigoTela =
   | 'SAIDAS_FROTA'
   | 'CUSTOS_FROTA'
   | 'MAPA_FROTA'
+  | 'ENTREGAS_FROTA'
   | 'PLANOS_ASSINATURA'
   | 'ASSINATURAS'
   | 'CAIXA_ASSINATURA'

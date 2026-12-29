@@ -3464,3 +3464,44 @@ CREATE TABLE IF NOT EXISTS frota_posicao (
 CREATE INDEX IF NOT EXISTS ix_frota_posicao_veiculo ON frota_posicao (veiculo_id, registrada_em DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_frota_posicao_atual ON frota_posicao (veiculo_id, registrada_em DESC, id DESC)
     WHERE cancelada_em IS NULL;
+
+-- M264: entregas da frota, com historico de despacho, tentativa e recebimento.
+CREATE TABLE IF NOT EXISTS frota_entrega (
+    id SERIAL PRIMARY KEY,
+    pedido_id INTEGER REFERENCES pedido(id),
+    destinatario VARCHAR(255) NOT NULL CHECK (length(trim(destinatario)) > 0),
+    endereco VARCHAR(500) NOT NULL CHECK (length(trim(endereco)) > 0),
+    previsao DATE NOT NULL,
+    observacoes VARCHAR(500),
+    situacao VARCHAR(15) NOT NULL DEFAULT 'PROGRAMADA'
+        CHECK (situacao IN ('PROGRAMADA','EM_ROTA','ENTREGUE','FALHA','CANCELADA')),
+    saida_id INTEGER REFERENCES frota_saida(id),
+    recebida_por VARCHAR(150),
+    motivo VARCHAR(250),
+    encerrada_em TIMESTAMP,
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id),
+    revisao INTEGER NOT NULL DEFAULT 1 CHECK (revisao > 0),
+    CHECK (situacao NOT IN ('EM_ROTA','ENTREGUE','FALHA') OR saida_id IS NOT NULL),
+    CHECK (situacao <> 'PROGRAMADA' OR saida_id IS NULL),
+    CHECK ((situacao = 'ENTREGUE') = (recebida_por IS NOT NULL)),
+    CHECK ((situacao IN ('FALHA','CANCELADA')) = (motivo IS NOT NULL)),
+    CHECK ((situacao IN ('ENTREGUE','CANCELADA')) = (encerrada_em IS NOT NULL))
+);
+-- Uma entrega por venda, salvo quando a anterior foi cancelada.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_entrega_pedido ON frota_entrega (pedido_id)
+    WHERE pedido_id IS NOT NULL AND situacao <> 'CANCELADA';
+CREATE INDEX IF NOT EXISTS ix_frota_entrega_saida ON frota_entrega (saida_id) WHERE situacao = 'EM_ROTA';
+CREATE INDEX IF NOT EXISTS ix_frota_entrega_painel ON frota_entrega (situacao, previsao, encerrada_em);
+CREATE TABLE IF NOT EXISTS frota_entrega_evento (
+    id SERIAL PRIMARY KEY,
+    entrega_id INTEGER NOT NULL REFERENCES frota_entrega(id),
+    situacao VARCHAR(15) NOT NULL CHECK (situacao IN ('PROGRAMADA','EM_ROTA','ENTREGUE','FALHA','CANCELADA')),
+    acao VARCHAR(20) NOT NULL CHECK (acao IN ('CADASTRO','EDICAO','DESPACHO','RECEBIMENTO','TENTATIVA','REPROGRAMACAO','CANCELAMENTO')),
+    saida_id INTEGER REFERENCES frota_saida(id),
+    previsao DATE NOT NULL,
+    detalhe VARCHAR(500),
+    usuario_id INTEGER REFERENCES usuario(id),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_frota_entrega_evento ON frota_entrega_evento (entrega_id, id DESC);
