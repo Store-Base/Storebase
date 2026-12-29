@@ -5,6 +5,8 @@ export const UF_POR_CODIGO: Record<string, string> = {
   43: 'RS', 50: 'MS', 51: 'MT', 52: 'GO', 53: 'DF',
 }
 
+export const OPCOES_UF = Object.values(UF_POR_CODIGO).sort().map((uf) => ({ valor: uf, texto: uf }))
+
 type Ponto = [number, number]
 
 interface Malha {

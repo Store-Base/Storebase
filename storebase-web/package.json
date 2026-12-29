@@ -1,12 +1,13 @@
 {
   "name": "storebase-web",
   "private": true,
-  "version": "5.3.6",
+  "version": "5.3.7",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test:anp": "node --experimental-strip-types --test tests/anp.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

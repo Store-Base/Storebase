@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.6.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.7.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -403,6 +403,35 @@ nem o DRE. Ao registrar uma avaliação FIPE, é possível consultar gratuitamen
 calcula a variação e a desvalorização no período. A API exige `FROTA` e `CUSTOS_FROTA` em `/frota/custos` (`GET /opcoes`,
 `GET`, `GET /fipe/consulta`, `POST /fipe` e `POST /fipe/{id}/cancelar`). A exportação inclui `frota_fipe_veiculo` quando
 Frota e a permissão estão ativas.
+
+**Mapa e ANP.** Ative Frota e libere **Mapa e ANP** em **Funcionários**. Em **Frota → Mapa e ANP**, na aba
+Mapa da frota, registre a UF e a cidade em que se encontra o veículo, facultativamente com endereço e as duas
+coordenadas em graus decimais (até seis casas). O horário é gravado pelo servidor ao registrar. O mapa por UF
+mostra a última posição não cancelada de cada veículo, inclusive inativos. A localização é declarada manualmente,
+sem GPS, e não muda automaticamente ao abrir ou retornar uma viagem. O destino de uma saída em aberto e o local
+textual do cadastro de veículo aparecem separadamente: nenhum deles atesta a posição atual.
+
+A malha do IBGE é compartilhada com Mapa de clientes, limitada às configurações de Integrações e armazenada em cache
+após a primeira consulta. Sem malha, a lista continua funcionando. Quando Mapas está habilitado, o botão abre as
+coordenadas declaradas (ou pesquisa do endereço/cidade) em serviço externo, somente por ação do funcionário.
+Consulte até 100 registros recentes por veículo, com cancelamento motivado e preservação na auditoria.
+Cancelar a última posição faz o mapa voltar para a última posição não cancelada anterior.
+
+Na aba **Preços ANP**, baixe o CSV de combustíveis automotivos na
+[Série Histórica oficial da ANP](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis).
+Escolha o arquivo e informe UF, município, combustível e as datas da coleta. O leitor aceita CSV separado por
+ponto e vírgula com UTF-8 ou Windows-1252, até 150 MB. Filtra as linhas válidas pela cidade, produto e período,
+sem misturar litros com metros cúbicos de GNV. Cada CNPJ de posto entra uma vez com a coleta mais recente
+(última linha do arquivo em caso de empate de data). O sistema mostra a quantidade de postos, mínimo, máximo
+e média aritmética dessa amostra, data de cada coleta e endereço. A média não é o indicador oficial publicado
+pela ANP e o preço pode ter mudado. Não há coleta em tempo real, atualização automática ou lançamento financeiro.
+O arquivo é processado no navegador em segundo plano, não enviado nem persistido no servidor; ao sair da página,
+é necessário carregá-lo novamente.
+
+A API exige `FROTA` e `MAPA_FROTA`: `GET /frota/mapa`, `GET /frota/mapa/malha` (Integrações),
+`GET /frota/mapa/historico/{veiculoId}`, `POST /frota/mapa/posicoes` e
+`POST /frota/mapa/posicoes/{id}/cancelar`. A exportação inclui `frota_posicao` somente com Frota e a permissão
+Mapa e ANP ativas. O CSV público não passa pela API nem é salvo no banco.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas

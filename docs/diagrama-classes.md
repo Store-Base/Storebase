@@ -766,3 +766,20 @@ classDiagram
     CustoVeiculoRepository --> CustoVeiculo
     Veiculo "1" --> "0..*" AvaliacaoFipe
 ```
+
+
+## v5.3.7 — Mapa e ANP
+
+```mermaid
+classDiagram
+    PosicaoFrotaController --> PosicaoFrotaService
+    PosicaoFrotaService --> EmpresaService
+    PosicaoFrotaService --> PosicaoFrotaRepository
+    PosicaoFrotaService --> DadosPublicosService
+    PosicaoFrotaService --> VeiculoRepository
+    PosicaoFrotaService --> AuditoriaService
+    PosicaoFrotaRepository --> PosicaoFrota
+    Veiculo "1" --> "0..*" PosicaoFrota
+```
+
+Em Preços ANP, o navegador lê o CSV em um Web Worker. Não há tabela de preços no banco.

@@ -88,6 +88,7 @@ export type EntidadeAuditoria =
   | 'DOCUMENTO_VEICULO'
   | 'SAIDA_VEICULO'
   | 'AVALIACAO_FIPE'
+  | 'POSICAO_FROTA'
   | 'PLANO_ASSINATURA'
   | 'ASSINATURA'
 

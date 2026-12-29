@@ -3442,3 +3442,25 @@ CREATE TABLE IF NOT EXISTS frota_fipe_veiculo (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_fipe_veiculo_data
     ON frota_fipe_veiculo (veiculo_id, data_referencia) WHERE cancelado_em IS NULL;
 CREATE INDEX IF NOT EXISTS ix_frota_fipe_veiculo ON frota_fipe_veiculo (veiculo_id, data_referencia DESC, id DESC);
+
+-- M263: posicoes declaradas manualmente, sem rastreamento GPS.
+CREATE TABLE IF NOT EXISTS frota_posicao (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    uf VARCHAR(2) NOT NULL CHECK (uf IN ('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO')),
+    cidade VARCHAR(100) NOT NULL,
+    endereco VARCHAR(180),
+    latitude NUMERIC(9,6) CHECK (latitude BETWEEN -90 AND 90),
+    longitude NUMERIC(9,6) CHECK (longitude BETWEEN -180 AND 180),
+    observacoes VARCHAR(500),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id),
+    cancelada_em TIMESTAMP,
+    cancelada_por INTEGER REFERENCES usuario(id),
+    motivo_cancelamento VARCHAR(250),
+    CHECK ((latitude IS NULL) = (longitude IS NULL)),
+    CHECK ((cancelada_em IS NULL) = (motivo_cancelamento IS NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_frota_posicao_veiculo ON frota_posicao (veiculo_id, registrada_em DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_frota_posicao_atual ON frota_posicao (veiculo_id, registrada_em DESC, id DESC)
+    WHERE cancelada_em IS NULL;
