@@ -1,4 +1,5 @@
 import { type ComponentProps, useId } from 'react'
+import { useIdioma } from '../../hooks/useIdioma'
 
 interface CaixaMarcarProps extends Omit<ComponentProps<'input'>, 'type'> {
   rotulo: string
@@ -8,6 +9,7 @@ interface CaixaMarcarProps extends Omit<ComponentProps<'input'>, 'type'> {
 export function CaixaMarcar({ rotulo, dica, id, className = '', ...resto }: CaixaMarcarProps) {
   const idGerado = useId()
   const idCampo = id ?? idGerado
+  const { t } = useIdioma()
   return (
     <div>
       <label
@@ -21,11 +23,11 @@ export function CaixaMarcar({ rotulo, dica, id, className = '', ...resto }: Caix
           aria-describedby={dica ? `${idCampo}-dica` : undefined}
           {...resto}
         />
-        {rotulo}
+        {t(rotulo)}
       </label>
       {dica && (
         <p id={`${idCampo}-dica`} className="text-sm text-texto-suave">
-          {dica}
+          {t(dica)}
         </p>
       )}
     </div>

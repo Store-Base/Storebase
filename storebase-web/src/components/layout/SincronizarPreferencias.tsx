@@ -10,9 +10,19 @@ const ESPERA_MS = 600
  * tela; se a rede falhar, o navegador continua com as que já tem.
  */
 export function SincronizarPreferencias() {
-  const { tema, mudarTema, leitura, mudarLeitura, paleta, mudarPaleta, calculadora, mudarCalculadora } =
-    useTema()
-  const atuais: Preferencias = { ...leitura, tema, paleta, calculadora }
+  const {
+    tema,
+    mudarTema,
+    leitura,
+    mudarLeitura,
+    paleta,
+    mudarPaleta,
+    calculadora,
+    mudarCalculadora,
+    idioma,
+    mudarIdioma,
+  } = useTema()
+  const atuais: Preferencias = { ...leitura, tema, paleta, calculadora, idioma }
   const texto = JSON.stringify(atuais)
   /** O que o servidor tem. Nulo enquanto não respondeu. */
   const gravadas = useRef<string | null>(null)
@@ -23,12 +33,25 @@ export function SincronizarPreferencias() {
     aplicar.current = (salvas) => {
       // Sem nada gravado, o que está no navegador só sobe quando a pessoa mudar algo.
       const valem = salvas ? { ...atuais, ...salvas } : atuais
-      const { tema: novoTema, paleta: novaPaleta, calculadora: mostrar, ...novaLeitura } = valem
+      const {
+        tema: novoTema,
+        paleta: novaPaleta,
+        calculadora: mostrar,
+        idioma: novoIdioma,
+        ...novaLeitura
+      } = valem
       mudarTema(novoTema)
       mudarPaleta(novaPaleta)
       mudarCalculadora(mostrar)
+      mudarIdioma(novoIdioma)
       mudarLeitura(novaLeitura)
-      gravadas.current = JSON.stringify({ ...novaLeitura, tema: novoTema, paleta: novaPaleta, calculadora: mostrar })
+      gravadas.current = JSON.stringify({
+        ...novaLeitura,
+        tema: novoTema,
+        paleta: novaPaleta,
+        calculadora: mostrar,
+        idioma: novoIdioma,
+      })
       setCarregou(true)
     }
   })

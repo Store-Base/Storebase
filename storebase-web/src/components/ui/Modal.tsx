@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useId, useRef } from 'react'
+import { useIdioma } from '../../hooks/useIdioma'
 import { trazerAvisosParaFrente } from '../../utils/avisos'
 
 interface ModalProps {
@@ -19,6 +20,7 @@ export function Modal({ aberto, titulo, aoFechar, children, rodape, largura = 'm
   const ref = useRef<HTMLDialogElement>(null)
   const refConteudo = useRef<HTMLDivElement>(null)
   const idTitulo = useId()
+  const { t } = useIdioma()
 
   // Antes de sair da página, senão o close não devolve o foco.
   useLayoutEffect(() => {
@@ -45,12 +47,12 @@ export function Modal({ aberto, titulo, aoFechar, children, rodape, largura = 'm
         <>
           <div className="flex items-center justify-between gap-4 border-b border-borda px-5 py-3">
             <h2 id={idTitulo} className="text-lg font-semibold">
-              {titulo}
+              {t(titulo)}
             </h2>
             <button
               type="button"
               onClick={aoFechar}
-              aria-label="Fechar"
+              aria-label={t('Fechar')}
               className="rounded-md p-2 text-texto-suave hover:bg-realce"
             >
               <X aria-hidden className="size-5" />

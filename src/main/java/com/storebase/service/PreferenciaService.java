@@ -32,7 +32,8 @@ public class PreferenciaService {
         }
         Preferencias conferidas = new Preferencias(umDe(p.tema(), "claro", "escuro", "sistema"),
                 Paletas.conferir(p.paleta()), umDe(p.letra(), "normal", "grande", "maior", "enorme"), p.contraste(),
-                umDe(p.folga(), "normal", "ampla"), p.semAnimacao(), p.sublinharLinks(), p.calculadora());
+                umDe(p.folga(), "normal", "ampla"), p.semAnimacao(), p.sublinharLinks(), p.calculadora(),
+                umDe(p.idioma(), "pt-BR", "en", "es"));
         repository.gravar(UsuarioAtual.id(), objectMapper.writeValueAsString(conferidas));
         return conferidas;
     }

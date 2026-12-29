@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useIdioma } from '../../hooks/useIdioma'
 import type { RotuladoProps } from './controle'
 
 /** Rótulo, controle e mensagem. Base do Campo e da Selecao. */
@@ -10,10 +11,11 @@ export function Rotulado({
   obrigatorio,
   children,
 }: RotuladoProps & { id: string; obrigatorio?: boolean; children: ReactNode }) {
+  const { t } = useIdioma()
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium">
-        {rotulo}
+        {t(rotulo)}
         {obrigatorio && (
           <span aria-hidden className="text-erro-texto">
             {' '}
@@ -24,12 +26,12 @@ export function Rotulado({
       {children}
       {erro ? (
         <p id={`${id}-erro`} role="alert" className="text-sm text-erro-texto">
-          {erro}
+          {t(erro)}
         </p>
       ) : (
         dica && (
           <p id={`${id}-dica`} className="text-sm text-texto-suave">
-            {dica}
+            {t(dica)}
           </p>
         )
       )}

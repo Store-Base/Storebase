@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.2.5] - 2026-12-28
+
+Quinta e última parte da v5.2 (`N9`): tradução da interface por funcionário. Sem mudança estrutural no banco
+(salvo no JSON de `preferencia_usuario`).
+
+### Adicionado
+- **Idioma por funcionário (`N9`):** escolha entre **Português (Brasil)**, **English** e **Español** em
+  **Configurações → Minhas preferências**, pelo atalho no cabeçalho ou já na tela de login. A preferência acompanha o
+  login do funcionário em qualquer computador, sem alterar o idioma de outras pessoas.
+- **Cobertura da interface:** menu lateral (incluindo busca no menu nos dois idiomas), cabeçalho, tela de login,
+  preferências, configurações, ajuda contextual e componentes comuns de interface (botões, tabelas, filtros, etiquetas,
+  modais, indicadores e paginação).
+- **Fiscal sempre em português:** telas e documentos fiscais (`/notas/**`, `/fiscal/**`, `/matriz-tributaria` e a aba
+  **Fiscal** em Configurações) permanecem em português conforme a legislação brasileira, exibindo aviso discreto no
+  idioma escolhido.
+
 ## [v5.2.4] - 2026-12-28
 
 Quarta parte da v5.2 (N296 a N305): módulo de Assinaturas, opcional por empresa. Antes de atualizar, faça o backup

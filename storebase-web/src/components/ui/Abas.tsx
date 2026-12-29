@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react'
+import { useIdioma } from '../../hooks/useIdioma'
 
 interface AbasProps<T extends string> {
   /** Nome do conjunto, lido pelo leitor de tela. */
@@ -12,6 +13,7 @@ interface AbasProps<T extends string> {
 export function Abas<T extends string>({ rotulo, abas, ativa, aoMudar }: AbasProps<T>) {
   const idBase = useId()
   const refLista = useRef<HTMLDivElement>(null)
+  const { t } = useIdioma()
 
   // No celular as abas deslizam: a escolhida não pode ficar fora da vista.
   useEffect(() => {
@@ -44,7 +46,7 @@ export function Abas<T extends string>({ rotulo, abas, ativa, aoMudar }: AbasPro
       <div
         ref={refLista}
         role="tablist"
-        aria-label={rotulo}
+        aria-label={t(rotulo)}
         onKeyDown={aoTeclar}
         className="mb-4 flex gap-1 overflow-x-auto border-b border-borda print:hidden"
       >
@@ -64,7 +66,7 @@ export function Abas<T extends string>({ rotulo, abas, ativa, aoMudar }: AbasPro
                 : 'border-transparent text-texto-suave hover:text-texto'
             }`}
           >
-            {titulo}
+            {t(titulo)}
           </button>
         ))}
       </div>

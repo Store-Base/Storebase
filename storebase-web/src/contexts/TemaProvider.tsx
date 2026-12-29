@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { gravarIdioma, type Idioma, lerIdioma } from '../utils/idioma'
 import { gravarLeitura, type Leitura, lerLeitura } from '../utils/leitura'
 import type { NomePaleta } from '../utils/paletas'
 import {
@@ -24,12 +25,17 @@ export function TemaProvider({ children }: { children: ReactNode }) {
   const [leitura, setLeitura] = useState(lerLeitura)
   const [paleta, setPaleta] = useState(lerPaleta)
   const [calculadora, setCalculadora] = useState(lerCalculadora)
+  const [idioma, setIdioma] = useState<Idioma>(lerIdioma)
   const escuroNoSistema = useSyncExternalStore(observarSistema, () => sistemaEscuro.matches)
   const escuro = tema === 'escuro' || (tema === 'sistema' && escuroNoSistema)
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', escuro)
   }, [escuro])
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = idioma
+  }, [idioma])
 
   function mudarTema(novo: Tema) {
     gravarTema(novo)
@@ -51,9 +57,26 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     setCalculadora(mostrar)
   }
 
+  function mudarIdioma(novo: Idioma) {
+    gravarIdioma(novo)
+    setIdioma(novo)
+  }
+
   return (
     <TemaContext
-      value={{ tema, escuro, mudarTema, leitura, mudarLeitura, paleta, mudarPaleta, calculadora, mudarCalculadora }}
+      value={{
+        tema,
+        escuro,
+        mudarTema,
+        leitura,
+        mudarLeitura,
+        paleta,
+        mudarPaleta,
+        calculadora,
+        mudarCalculadora,
+        idioma,
+        mudarIdioma,
+      }}
     >
       {children}
     </TemaContext>

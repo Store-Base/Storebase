@@ -2,6 +2,7 @@ import { Columns3 } from 'lucide-react'
 import { type ReactNode, use, useState } from 'react'
 import { toast } from 'sonner'
 import { LayoutListasContext } from '../../contexts/LayoutListasContext'
+import { useIdioma } from '../../hooks/useIdioma'
 import { FIXA, LARGURAS, organizar } from '../../utils/layoutLista'
 import { ColunasModal } from './ColunasModal'
 import { Carregando } from './Carregando'
@@ -44,6 +45,7 @@ export function Tabela<T>({
   ajustavel = false,
 }: TabelaProps<T>) {
   const listas = use(LayoutListasContext)
+  const { t } = useIdioma()
   const [ajustando, setAjustando] = useState(false)
   const pode = ajustavel && listas !== null
   const escolhas = pode
@@ -71,12 +73,12 @@ export function Tabela<T>({
     // Com foco, a tabela larga rola pelo teclado em tela pequena.
     <div
       role="region"
-      aria-label={legenda}
+      aria-label={t(legenda)}
       tabIndex={0}
       className="overflow-x-auto rounded-md border border-borda bg-superficie"
     >
       <table className="w-full text-left text-sm">
-        <caption className="sr-only">{legenda}</caption>
+        <caption className="sr-only">{t(legenda)}</caption>
         <thead className="bg-rebaixado text-texto-suave">
           <tr>
             {colunas.map((coluna) => (
@@ -85,7 +87,7 @@ export function Tabela<T>({
                 scope="col"
                 className={`px-4 py-2.5 font-semibold ${coluna.numerica ? 'text-right' : ''}`}
               >
-                {coluna.titulo}
+                {t(coluna.titulo)}
               </th>
             ))}
           </tr>
@@ -117,7 +119,7 @@ export function Tabela<T>({
           onClick={() => setAjustando(true)}
           className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm text-texto-suave hover:bg-realce"
         >
-          <Columns3 aria-hidden className="size-4" /> Colunas
+          <Columns3 aria-hidden className="size-4" /> {t('Colunas')}
         </button>
       </div>
       {tabela}

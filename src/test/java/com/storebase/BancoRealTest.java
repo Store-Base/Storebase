@@ -3265,6 +3265,12 @@ class BancoRealTest {
         chamar(HttpMethod.PUT, "/preferencias", preferencias, 2);
         chamar(HttpMethod.PUT, "/preferencias", preferencias, 2);
         assertEquals("roxo", JsonPath.read(ler("/preferencias"), "$.paleta"));
+        assertEquals("pt-BR", JsonPath.read(ler("/preferencias"), "$.idioma"));
+        chamar(HttpMethod.PUT, "/preferencias", preferencias.replace("}", ",\"idioma\":\"en\"}"), 2);
+        assertEquals("en", JsonPath.read(ler("/preferencias"), "$.idioma"));
+        chamar(HttpMethod.PUT, "/preferencias", preferencias.replace("}", ",\"idioma\":\"es\"}"), 2);
+        assertEquals("es", JsonPath.read(ler("/preferencias"), "$.idioma"));
+        chamar(HttpMethod.PUT, "/preferencias", preferencias.replace("}", ",\"idioma\":\"fr\"}"), 400);
         chamar(HttpMethod.PUT, "/preferencias", preferencias.replace("roxo", "arco-iris"), 400);
         chamar(HttpMethod.PUT, "/aparencia", "{\"cor\":null,\"logo\":null,\"tema\":\"vinho\"}", 2);
         assertEquals("vinho", JsonPath.read(ler("/aparencia"), "$.tema"));
@@ -4199,7 +4205,7 @@ class BancoRealTest {
         criar("/produtos", "{\"nome\":\"Cafe Assinatura\",\"codigo\":\"ASS-1\",\"precoVenda\":50,\"custo\":20,"
                 + "\"categoria\":\"\",\"quantidadeEstoque\":10}");
         int prod = ultimo("produto");
-        criar("/clientes", "{\"nome\":\"Assinante Teste\",\"cpf\":\"74185296355\",\"email\":\"ass@teste.com\"}");
+        criar("/clientes", "{\"nome\":\"Assinante Teste\",\"cpf\":\"83649271591\",\"email\":\"ass@teste.com\"}");
         int cli = ultimo("cliente");
 
         // N296: plano com limite de usos, multa em branco e caixa do mes
