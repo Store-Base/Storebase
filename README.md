@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -280,7 +280,7 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
 cartões, Fiscal, Avisos e automação, Integrações, Assinaturas e Frota. O restante é de todas. Cada módulo ligado é um item do menu
-lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso ao cadastro de veículos.
+lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos e motoristas.
 Nos demais módulos as chamadas e rotinas automáticas continuam. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
 
@@ -295,6 +295,23 @@ retirar o veículo de operação e edite novamente para reativar. O histórico p
 A API de veículos usa `GET` e `POST /frota/veiculos` e `PUT /frota/veiculos/{id}`. Na edição, envie o cadastro com
 a `revisao` da última leitura. Uma revisão antiga ou redução de quilometragem retorna 400. A tela exige a permissão
 `VEICULOS` e o módulo `FROTA` na empresa atual. A exportação administrativa inclui a tabela `frota_veiculo`.
+
+**Motoristas.** Libere a tela **Motoristas** separadamente em **Funcionários**. Em **Frota → Motoristas**,
+informe nome, CPF, registro da CNH com 11 dígitos, categoria e validade. Telefone é opcional. Confira se a CNH
+inclui a observação de exercício de atividade remunerada (EAR). O cadastro não cria usuário de acesso.
+CPF e CNH são únicos por empresa. O sistema valida os dígitos do CPF e o formato do registro da CNH, sem consulta
+externa. Para cada documento adicional, registre nome e validade. Os arquivos não são armazenados.
+
+A lista destaca o documento com data mais próxima, priorizando os vencidos. O prazo de 30 dias inclui o dia atual
+e o dia 30. A contagem de vencimentos considera só motoristas ativos. Atualize a página para recalcular os prazos.
+A indicação é informativa e não altera a situação do motorista.
+
+A API exige o módulo `FROTA` e a tela `MOTORISTAS`. A consulta `GET /frota/motoristas` omite CPF e telefone
+e retorna só os quatro últimos dígitos da CNH. O detalhe usa `GET /frota/motoristas/{id}`. O cadastro por
+`POST /frota/motoristas` e a edição por `PUT /frota/motoristas/{id}` recebem a lista completa de documentos
+(`[]` para nenhum), os campos `ativo` e `ear` e, na edição, a `revisao` atual. A exportação geral exige também
+a permissão de Motoristas e Frota ativa para incluir as abas de motoristas e documentos, sem CPF, telefone ou
+número de CNH do cadastro. A auditoria registra autor, ação e nome do motorista.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas

@@ -679,3 +679,16 @@ classDiagram
     VeiculoService --> AuditoriaService
     VeiculoRepository --> Veiculo
 ```
+
+## v5.3.1 — Motoristas e documentação
+
+```mermaid
+classDiagram
+    MotoristaController --> MotoristaService
+    MotoristaService --> EmpresaService
+    MotoristaService --> MotoristaRepository
+    MotoristaService --> AuditoriaService
+    MotoristaRepository --> Motorista
+    Motorista "1" *-- "0..*" Documento
+    Resumo --> Prazo
+```

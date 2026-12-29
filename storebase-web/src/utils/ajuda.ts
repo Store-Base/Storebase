@@ -859,6 +859,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Trata pedido de venda abaixo do custo, cliente com conta vencida e limites de cancelamento, desconto e sangria.',
     ],
   },
+  '/frota/motoristas': {
+    finalidade: 'Acompanhar a habilitação e os documentos de cada motorista da empresa.',
+    passos: [
+      'Em Novo motorista, preencha nome, CPF, registro da CNH, categoria e validade. Confira o campo EAR.',
+      'Use Adicionar documento para registrar o nome e a data de vencimento de um curso ou certificado.',
+      'A coluna Primeiro vencimento compara a CNH com os demais documentos. O prazo de 30 dias inclui hoje e o último dia.',
+      'Busque por nome ou pelos quatro últimos números da CNH. No lápis, atualize as datas ou desmarque Motorista ativo.',
+      'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
+    ],
+  },
   '/frota/veiculos': {
     finalidade: 'Consultar e atualizar os veículos da empresa atual.',
     passos: [

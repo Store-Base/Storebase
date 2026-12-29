@@ -122,6 +122,7 @@ export type CodigoTela =
   | 'LUCRO_CLIENTE'
   | 'EXPECTATIVAS'
   | 'VEICULOS'
+  | 'MOTORISTAS'
   | 'PLANOS_ASSINATURA'
   | 'ASSINATURAS'
   | 'CAIXA_ASSINATURA'

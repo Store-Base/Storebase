@@ -3,7 +3,9 @@ package com.storebase.service;
 import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.repository.ExportacaoEmpresaRepository;
 import com.storebase.repository.ExportacaoRepository;
+import com.storebase.security.Tela;
 import com.storebase.util.Contexto;
+import com.storebase.util.Permissao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -78,7 +80,8 @@ public class ExportarEmpresaService {
                 "central_aviso", "automacao", "tarefa_repetida", "consumo_conta", "consumo_leitura", "marco",
                 "data_comercial", "beneficio_fiscal", "difal_compra",
                 "plano_assinatura", "plano_assinatura_item", "assinatura", "assinatura_evento",
-                "assinatura_cobranca", "assinatura_uso", "assinatura_entrega", "assinatura_entrega_item", "frota_veiculo"};
+                "assinatura_cobranca", "assinatura_uso", "assinatura_entrega", "assinatura_entrega_item", "frota_veiculo",
+                "frota_motorista", "frota_documento"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
@@ -113,8 +116,13 @@ public class ExportarEmpresaService {
         funcionarios.conferirSenha(usuarioId, senha);
         List<Aba> abas = new ArrayList<>();
         int linhas = 0;
+        boolean motoristas = Permissao.tem(Tela.MOTORISTAS) && empresas.frotaHabilitada();
         for (Map.Entry<String, String> tabela : DENTRO.entrySet()) {
-            var lida = repository.ler("SELECT * FROM " + tabela.getKey() + " ORDER BY 1");
+            String chave = tabela.getKey();
+            if (!motoristas && (chave.equals("frota_motorista") || chave.equals("frota_documento"))) continue;
+            // O arquivo geral não precisa do CPF, telefone ou registro da CNH.
+            String campos = chave.equals("frota_motorista") ? "id, nome, categoria, validade, ear, ativo" : "*";
+            var lida = repository.ler("SELECT " + campos + " FROM " + chave + " ORDER BY 1");
             linhas += lida.linhas().size();
             abas.add(new Aba(tabela.getValue(), lida.colunas(), lida.linhas()));
         }

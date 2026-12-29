@@ -4301,6 +4301,58 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(152)
+    void documentosDeMotoristasPorEmpresa() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/motoristas";
+        String entrada = """
+                {"nome":"Motorista teste","cpf":"529.982.247-25","cnh":"01234567890","categoria":"D",
+                 "validade":"%s","ear":true,"ativo":true,"documentos":[{"nome":"Curso","validade":"%s"}]}
+                """.formatted(LocalDate.now().plusMonths(6), LocalDate.now().minusDays(2));
+        String criado = chamar(HttpMethod.POST, rota, entrada, 201);
+        String detalhe = rota + "/" + JsonPath.<Integer>read(criado, "$.id");
+        assertEquals("52998224725", JsonPath.read(ler(detalhe), "$.cpf"));
+        String lista = ler(rota);
+        assertFalse(lista.contains("52998224725"));
+        assertFalse(lista.contains("01234567890"));
+        assertEquals("7890", JsonPath.read(lista, "$[0].finalCnh"));
+        assertEquals("VENCIDO", JsonPath.read(lista, "$[0].prazo"));
+        assertEquals("Curso", JsonPath.read(lista, "$[0].primeiro.nome"));
+        String senhaExportacao = "{\"senha\":\"" + SENHA + "\"}";
+        String planilha = chamar(HttpMethod.POST, "/exportacoes/empresa", senhaExportacao, 200);
+        assertTrue(planilha.contains("Frota motorista") && planilha.contains("Frota documento"));
+        assertFalse(planilha.contains("01234567890"));
+        chamar(HttpMethod.POST, rota, entrada.replace("01234567890", "01234567891"), 400);
+        chamar(HttpMethod.POST, rota, entrada.replace("529.982.247-25", "15736819384"), 400);
+        String alterado = entrada.substring(0, entrada.indexOf("\"documentos\""))
+                .replace("\"ativo\":true", "\"ativo\":false") + "\"revisao\":1,\"documentos\":[]}";
+        chamar(HttpMethod.PUT, detalhe, alterado, 200);
+        chamar(HttpMethod.PUT, detalhe, alterado, 400);
+        assertEquals(false, JsonPath.read(ler(detalhe), "$.ativo"));
+        assertEquals("EM_DIA", JsonPath.read(ler(rota), "$[0].prazo"));
+        assertEquals("CNH", JsonPath.read(ler(rota), "$[0].primeiro.nome"));
+        assertEquals(0, contar("frota_documento"));
+        assertEquals(1, contar("auditoria WHERE entidade = 'MOTORISTA' AND acao = 'INATIVACAO'"));
+        empresa = 2;
+        chamar(HttpMethod.GET, detalhe, null, 403);
+        String semFrota = chamar(HttpMethod.POST, "/exportacoes/empresa", senhaExportacao, 200);
+        assertFalse(semFrota.contains("Frota motorista") || semFrota.contains("Frota documento"));
+        empresa = null;
+        alterar("/empresas/2", """
+                {"nome":"Empresa 2","ramo":"PERSONALIZADO","modulos":["FROTA"]}
+                """);
+        empresa = 2;
+        assertEquals("[]", ler(rota));
+        chamar(HttpMethod.POST, rota, entrada, 201);
+        empresa = null;
+        assertEquals(false, JsonPath.read(ler(detalhe), "$.ativo"));
+        alterar("/empresas/2", """
+                {"nome":"Empresa 2","ramo":"PERSONALIZADO","modulos":[]}
+                """);
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

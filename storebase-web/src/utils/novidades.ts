@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.3.1',
+    data: '2026-12-28',
+    itens: [
+      { caminho: '/frota/motoristas', texto: 'Cadastro de motoristas com CNH, documentos adicionais e destaque para vencidos e próximos vencimentos.' },
+    ],
+  },
+  {
     versao: '5.3.0',
     data: '2026-12-28',
     itens: [
