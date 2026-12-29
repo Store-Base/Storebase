@@ -31,6 +31,10 @@ public class VeiculoRepository {
         return jdbc.query("SELECT * FROM frota_veiculo WHERE id = ? FOR UPDATE", MAPEAR, id).stream().findFirst();
     }
 
+    public void atualizarKm(int id, int km) {
+        jdbc.update("UPDATE frota_veiculo SET km=?, revisao=revisao+1 WHERE id=? AND km < ?", km, id, km);
+    }
+
     public Veiculo inserir(Veiculo v) {
         return parametros.queryForObject("""
                 INSERT INTO frota_veiculo (placa, numero_frota, tipo, marca_modelo, ano_fabricacao, ano_modelo,

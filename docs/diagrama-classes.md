@@ -692,3 +692,18 @@ classDiagram
     Motorista "1" *-- "0..*" Documento
     Resumo --> Prazo
 ```
+
+
+## v5.3.2 — Abastecimentos
+
+```mermaid
+classDiagram
+    AbastecimentoController --> AbastecimentoService
+    AbastecimentoService --> EmpresaService
+    AbastecimentoService --> AbastecimentoRepository
+    AbastecimentoService --> VeiculoRepository
+    AbastecimentoService --> AuditoriaService
+    AbastecimentoRepository --> Abastecimento
+    Veiculo "1" --> "0..*" Abastecimento
+    Motorista "0..1" --> "0..*" Abastecimento
+```

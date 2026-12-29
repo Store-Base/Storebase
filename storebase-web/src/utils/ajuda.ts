@@ -869,6 +869,17 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/abastecimentos': {
+    finalidade: 'Registrar abastecimentos e acompanhar consumo e gastos de cada veículo.',
+    passos: [
+      'Escolha o veículo e o período. Clique em Novo abastecimento e preencha data, km, posto, combustível, litros e preço por litro.',
+      'O total é calculado pelo sistema. O hodômetro do cadastro sobe quando a leitura é maior.',
+      'Marque Tanque cheio apenas quando completá-lo. O consumo usa a distância entre tanques cheios dividida pelos litros dos abastecimentos seguintes até fechar o ciclo.',
+      'Os ciclos entram nos indicadores na data de encerramento. Sem dois tanques cheios com distância positiva, não há consumo medido.',
+      'Para corrigir, abra os detalhes e cancele com motivo. Depois registre novamente. O cancelamento não diminui a quilometragem.',
+      'A tela controla os gastos de combustível, sem gerar contas a pagar ou movimentar o caixa.',
+    ],
+  },
   '/frota/veiculos': {
     finalidade: 'Consultar e atualizar os veículos da empresa atual.',
     passos: [

@@ -81,7 +81,7 @@ public class ExportarEmpresaService {
                 "data_comercial", "beneficio_fiscal", "difal_compra",
                 "plano_assinatura", "plano_assinatura_item", "assinatura", "assinatura_evento",
                 "assinatura_cobranca", "assinatura_uso", "assinatura_entrega", "assinatura_entrega_item", "frota_veiculo",
-                "frota_motorista", "frota_documento"};
+                "frota_motorista", "frota_documento", "frota_abastecimento"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
@@ -116,9 +116,11 @@ public class ExportarEmpresaService {
         funcionarios.conferirSenha(usuarioId, senha);
         List<Aba> abas = new ArrayList<>();
         int linhas = 0;
+        boolean abastecimentos = Permissao.tem(Tela.ABASTECIMENTOS) && empresas.frotaHabilitada();
         boolean motoristas = Permissao.tem(Tela.MOTORISTAS) && empresas.frotaHabilitada();
         for (Map.Entry<String, String> tabela : DENTRO.entrySet()) {
             String chave = tabela.getKey();
+            if (!abastecimentos && chave.equals("frota_abastecimento")) continue;
             if (!motoristas && (chave.equals("frota_motorista") || chave.equals("frota_documento"))) continue;
             // O arquivo geral não precisa do CPF, telefone ou registro da CNH.
             String campos = chave.equals("frota_motorista") ? "id, nome, categoria, validade, ear, ativo" : "*";

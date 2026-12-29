@@ -3298,3 +3298,27 @@ CREATE TABLE IF NOT EXISTS frota_documento (
     validade DATE NOT NULL,
     PRIMARY KEY (motorista_id, nome)
 );
+
+-- M258: abastecimentos, com valores calculados em decimal e histórico de cancelamento.
+CREATE TABLE IF NOT EXISTS frota_abastecimento (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    motorista_id INTEGER REFERENCES frota_motorista(id),
+    data DATE NOT NULL,
+    km INTEGER NOT NULL CHECK (km >= 0),
+    combustivel VARCHAR(40) NOT NULL,
+    litros NUMERIC(12,3) NOT NULL CHECK (litros > 0),
+    preco_litro NUMERIC(12,4) NOT NULL CHECK (preco_litro > 0),
+    total NUMERIC(15,2) NOT NULL CHECK (total > 0),
+    tanque_cheio BOOLEAN NOT NULL,
+    posto VARCHAR(100) NOT NULL,
+    comprovante VARCHAR(80),
+    observacoes VARCHAR(500),
+    usuario_id INTEGER REFERENCES usuario(id),
+    cancelado_em TIMESTAMP,
+    cancelado_por INTEGER REFERENCES usuario(id),
+    motivo_cancelamento VARCHAR(250)
+);
+CREATE INDEX IF NOT EXISTS ix_abastecimento_veiculo_data ON frota_abastecimento (veiculo_id, data, km, id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_abastecimento_ativo ON frota_abastecimento
+    (veiculo_id, data, km, combustivel, litros, preco_litro, posto) WHERE cancelado_em IS NULL;

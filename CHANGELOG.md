@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.2] - 2026-12-28
+
+Terceira parte de Frota. Faça backup antes de atualizar. A migração M258 cria a tabela de abastecimentos.
+
+### Adicionado
+- **Frota → Abastecimentos** com histórico por veículo e período, posto, motorista opcional, combustível, hodômetro, litros, preço por litro, comprovante e tanque cheio.
+- Indicadores de gasto, volume, preço médio ponderado, consumo em km/L e custo de combustível por km.
+- Cálculo de consumo entre dois tanques cheios, incluindo os abastecimentos parciais entre eles.
+- Validação de datas, quilometragem e lançamentos idênticos. Atualização do hodômetro quando o registro supera o km atual.
+- Cancelamento com motivo, sem apagar o registro. Auditoria, exportação e permissão individual **Abastecimentos**, além do módulo Frota.
+
+### Limites
+- Consumo e custo por km aparecem somente quando há um ciclo completo com distância positiva. Não representam o custo total de operação do veículo.
+- Cancelar não reduz o hodômetro. Para corrigir um lançamento, cancele e cadastre outro.
+- O comprovante é uma referência textual. Não há upload de foto nem integração com o caixa ou contas a pagar nesta etapa.
+
 ## [v5.3.1] - 2026-12-28
 
 Segunda parte de Frota. Faça backup antes da atualização. A migração M257 cria as tabelas de motoristas e documentos.

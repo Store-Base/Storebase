@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.3.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.3.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -280,7 +280,7 @@ histórico continuam de cada uma. Marcar de novo não apaga nada.
 **Módulos.** Ao cadastrar a empresa escolhe-se o ramo (loja, prestação de serviços, fabricação própria, um pouco
 de tudo ou personalizado), que marca os módulos que combinam: Ordens de serviço, Produção, Relacionamento, Bancos e
 cartões, Fiscal, Avisos e automação, Integrações, Assinaturas e Frota. O restante é de todas. Cada módulo ligado é um item do menu
-lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos e motoristas.
+lateral. Desligar esconde as telas e preserva os dados. Em Frota, o servidor também bloqueia o acesso aos cadastros de veículos, motoristas e abastecimentos.
 Nos demais módulos as chamadas e rotinas automáticas continuam. O acesso de cada funcionário segue valendo. Empresas anteriores mantêm
 tudo ligado.
 
@@ -312,6 +312,25 @@ e retorna só os quatro últimos dígitos da CNH. O detalhe usa `GET /frota/moto
 (`[]` para nenhum), os campos `ativo` e `ear` e, na edição, a `revisao` atual. A exportação geral exige também
 a permissão de Motoristas e Frota ativa para incluir as abas de motoristas e documentos, sem CPF, telefone ou
 número de CNH do cadastro. A auditoria registra autor, ação e nome do motorista.
+
+**Abastecimentos.** Libere **Abastecimentos** em **Funcionários** com o módulo Frota ativo.
+Em **Frota → Abastecimentos**, selecione o veículo e o período (inicialmente os últimos 30 dias).
+Registre data, km, combustível, posto, litros e preço por litro. O motorista, o número do comprovante
+e as observações são opcionais. Marque tanque cheio apenas quando completar o tanque.
+O servidor calcula o total em reais, arredondado em centavos, e atualiza o hodômetro se o km do lançamento for maior.
+É possível consultar lançamentos antigos, desde que a sequência de km por data seja coerente.
+
+O histórico mostra gastos, litros e média de preço ponderada por volume no período. Para o consumo em km/L,
+mede-se a distância entre dois abastecimentos completos e divide-se pelos litros dos abastecimentos posteriores
+ao primeiro até o segundo, inclusive os parciais. O custo por km usa os valores desses mesmos registros.
+Um ciclo conta no período em que termina, mesmo se começar antes dele. Sem distância positiva entre dois
+tanques cheios, não há indicador de consumo. Lançamentos cancelados não entram nos cálculos.
+O custo por km considera apenas combustível. Não há lançamento automático no financeiro.
+
+A API exige `FROTA` e `ABASTECIMENTOS`: consulte opções em `GET /frota/abastecimentos/opcoes`, consulte
+o histórico com veículo e datas em `GET /frota/abastecimentos` e registre com `POST /frota/abastecimentos`.
+O cancelamento exige motivo e preserva o autor e o registro na auditoria. Ele não retrocede o hodômetro.
+A exportação da empresa inclui `frota_abastecimento` para quem tem a permissão com Frota ativa.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas
