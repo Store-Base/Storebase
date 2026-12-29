@@ -4353,6 +4353,57 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(153)
+    void abastecimentosComConsumoEAuditoria() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/abastecimentos";
+        int veiculo = JsonPath.read(ler("/frota/veiculos"), "$[0].id");
+        LocalDate hoje = LocalDate.now();
+        String base = """
+                {"veiculoId":%d,"data":"%%s","km":%%d,"combustivel":"Diesel S10","litros":%%s,
+                 "precoLitro":6.1250,"tanqueCheio":%%s,"posto":"Posto teste","comprovante":"N1"}
+                """.formatted(veiculo);
+        String primeiro = base.formatted(hoje.minusDays(3), 1500, "60", true);
+        chamar(HttpMethod.POST, rota, primeiro, 201);
+        chamar(HttpMethod.POST, rota, primeiro, 400);
+        String parcial = base.formatted(hoje.minusDays(2), 1700, "20.000", false);
+        String p = chamar(HttpMethod.POST, rota, parcial, 201);
+        assertEquals(122.5, JsonPath.<Number>read(p, "$.total").doubleValue(), 0.001);
+        String cheio = chamar(HttpMethod.POST, rota, base.formatted(hoje, 2000, "30", true), 201);
+        assertEquals(183.75, JsonPath.<Number>read(cheio, "$.total").doubleValue(), 0.001);
+        String historico = rota + "?veiculoId=" + veiculo + "&inicio=" + hoje.minusDays(2) + "&fim=" + hoje;
+        var resumo = ler(historico);
+        assertEquals(10.0, JsonPath.<Number>read(resumo, "$.resumo.kmPorLitro").doubleValue(), 0.001);
+        assertEquals(306.25, JsonPath.<Number>read(resumo, "$.resumo.gasto").doubleValue(), 0.001);
+        assertEquals(500, JsonPath.<Integer>read(resumo, "$.resumo.kmMedidos"));
+        assertEquals(2000, JsonPath.<Integer>read(ler("/frota/veiculos"), "$[0].km"));
+        chamar(HttpMethod.POST, rota, base.formatted(hoje.minusDays(1), 2100, "10", false), 400);
+        chamar(HttpMethod.POST, rota, base.formatted(hoje.plusDays(1), 2200, "10", false), 400);
+        String cancelar = rota + "/" + JsonPath.<Integer>read(p, "$.id") + "/cancelar";
+        chamar(HttpMethod.POST, cancelar, "{\"motivo\":\"\"}", 400);
+        chamar(HttpMethod.POST, cancelar, "{\"motivo\":\"Registro incorreto\"}", 200);
+        chamar(HttpMethod.POST, cancelar, "{\"motivo\":\"Repetido\"}", 400);
+        resumo = ler(historico);
+        assertEquals(16.67, JsonPath.<Number>read(resumo, "$.resumo.kmPorLitro").doubleValue(), 0.001);
+        assertEquals(1, JsonPath.<Integer>read(resumo, "$.resumo.quantidade"));
+        assertEquals(1, contar("auditoria WHERE entidade = 'ABASTECIMENTO' AND acao = 'CANCELADA'"));
+        assertEquals(2, contar("frota_abastecimento WHERE cancelado_em IS NULL"));
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + "/opcoes", null, 403);
+        empresa = null;
+        alterar("/empresas/2", """
+                {"nome":"Empresa 2","ramo":"PERSONALIZADO","modulos":["FROTA"]}
+                """);
+        empresa = 2;
+        assertEquals(0, JsonPath.<Integer>read(ler(historico), "$.resumo.quantidade"));
+        empresa = null;
+        alterar("/empresas/2", """
+                {"nome":"Empresa 2","ramo":"PERSONALIZADO","modulos":[]}
+                """);
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

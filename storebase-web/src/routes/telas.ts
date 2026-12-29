@@ -867,6 +867,13 @@ export const TELAS: Tela[] = [
     modulo: 'FROTA',
   },
   {
+    caminho: '/frota/abastecimentos',
+    titulo: 'Abastecimentos',
+    codigo: 'ABASTECIMENTOS',
+    grupo: FROTA,
+    modulo: 'FROTA',
+  },
+  {
     caminho: '/assinaturas',
     titulo: 'Assinaturas',
     codigo: 'ASSINATURAS',

@@ -153,6 +153,7 @@ public final class Acesso {
 
     public static final String VEICULOS = "hasAuthority('TELA_VEICULOS')";
     public static final String MOTORISTAS = "hasAuthority('TELA_MOTORISTAS')";
+    public static final String ABASTECIMENTOS = "hasAuthority('TELA_ABASTECIMENTOS')";
     public static final String PLANOS_ASSINATURA = "hasAuthority('TELA_PLANOS_ASSINATURA')";
     public static final String ASSINATURAS = "hasAuthority('TELA_ASSINATURAS')";
     public static final String CAIXA_ASSINATURA = "hasAuthority('TELA_CAIXA_ASSINATURA')";
