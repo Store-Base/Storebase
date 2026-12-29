@@ -4258,6 +4258,49 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(151)
+    void frotaPorEmpresa() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/veiculos";
+        String dados = """
+                {"placa":"abc-1d23","numeroFrota":" t01 ","tipo":"Caminhão","marcaModelo":"Teste 200",
+                 "km":1500,"pbtKg":8000,"taraKg":3000,"situacao":"DISPONIVEL","renavam":"123456789"}
+                """;
+        String criado = chamar(HttpMethod.POST, rota, dados, 201);
+        assertEquals("ABC1D23", JsonPath.read(criado, "$.placa"));
+        assertEquals("T01", JsonPath.read(criado, "$.numeroFrota"));
+        assertEquals("00123456789", JsonPath.read(criado, "$.renavam"));
+        String editar = rota + "/" + JsonPath.<Integer>read(criado, "$.id");
+        chamar(HttpMethod.POST, rota, dados.replace("abc-1d23", "ABC1D23").replace("t01", "t02")
+                .replace("123456789", "123456780"), 400);
+        chamar(HttpMethod.POST, rota, dados.replace("abc-1d23", "ABC1234").replace("123456789", "123456780"), 400);
+        chamar(HttpMethod.PUT, editar, criado.replace("1500", "1499"), 400);
+        chamar(HttpMethod.PUT, editar, criado.replace("3000", "9000"), 400);
+        String inativo = chamar(HttpMethod.PUT, editar, criado.replace("DISPONIVEL", "INATIVO"), 200);
+        assertEquals("INATIVO", JsonPath.read(ler(rota), "$[0].situacao"));
+        chamar(HttpMethod.PUT, editar, criado, 400); // revisão anterior
+        chamar(HttpMethod.PUT, editar, inativo.replace("INATIVO", "MANUTENCAO"), 200);
+        assertEquals(3, contar("auditoria WHERE entidade = 'VEICULO'"));
+
+        empresa = 2;
+        chamar(HttpMethod.GET, rota, null, 403);
+        chamar(HttpMethod.POST, rota, dados, 403);
+        empresa = null;
+        alterar("/empresas/2", """
+                {"nome":"Empresa 2","ramo":"PERSONALIZADO","modulos":["FROTA"]}
+                """);
+        empresa = 2;
+        assertEquals("[]", ler(rota));
+        chamar(HttpMethod.POST, rota, dados, 201);
+        empresa = null;
+        assertEquals("MANUTENCAO", JsonPath.read(ler(rota), "$[0].situacao"));
+        alterar("/empresas/2", """
+                {"nome":"Empresa 2","ramo":"PERSONALIZADO","modulos":[]}
+                """);
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

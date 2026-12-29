@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Package,
   ReceiptText,
+  Truck,
   Repeat,
   Settings,
   ShoppingCart,
@@ -62,6 +63,7 @@ export interface GrupoMenu {
 }
 
 const ORDENS: GrupoMenu = { titulo: 'Ordens de serviço', icone: Wrench }
+const FROTA: GrupoMenu = { titulo: 'Frota', icone: Truck }
 const ASSINATURAS: GrupoMenu = { titulo: 'Assinaturas', icone: Repeat }
 const VENDAS: GrupoMenu = { titulo: 'Vendas', icone: ShoppingCart }
 const CLIENTES: GrupoMenu = { titulo: 'Clientes', icone: Users }
@@ -849,6 +851,13 @@ export const TELAS: Tela[] = [
     codigo: 'COBRANCAS_STRIPE',
     grupo: INTEGRACOES,
     modulo: 'INTEGRACOES',
+  },
+  {
+    caminho: '/frota/veiculos',
+    titulo: 'Veículos',
+    codigo: 'VEICULOS',
+    grupo: FROTA,
+    modulo: 'FROTA',
   },
   {
     caminho: '/assinaturas',

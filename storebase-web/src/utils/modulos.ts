@@ -34,6 +34,11 @@ export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
     descricao: 'API do StoreBase, Google Planilhas e cobranças Stripe (teste).',
   },
   {
+    codigo: 'FROTA',
+    nome: 'Frota',
+    descricao: 'Veículos da empresa, quilometragem, localização, capacidade e situação.',
+  },
+  {
     codigo: 'ASSINATURAS',
     nome: 'Assinaturas',
     descricao: 'Planos recorrentes, adesão, cobranças, uso por ciclo, pausa, inadimplência, caixa do mês e painel.',

@@ -668,3 +668,14 @@ classDiagram
     Assinatura "1" --> "*" UsoAssinatura
     Assinatura "1" --> "*" EntregaCaixa
 ```
+
+## v5.3.0 — Veículos da frota
+
+```mermaid
+classDiagram
+    VeiculoController --> VeiculoService
+    VeiculoService --> EmpresaRepository
+    VeiculoService --> VeiculoRepository
+    VeiculoService --> AuditoriaService
+    VeiculoRepository --> Veiculo
+```

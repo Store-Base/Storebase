@@ -859,6 +859,15 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Trata pedido de venda abaixo do custo, cliente com conta vencida e limites de cancelamento, desconto e sangria.',
     ],
   },
+  '/frota/veiculos': {
+    finalidade: 'Consultar e atualizar os veículos da empresa atual.',
+    passos: [
+      'Clique em "Novo veículo". Informe a placa, o número interno, o tipo, a marca e modelo, a situação e o km atual.',
+      'A carga útil é o peso bruto total (PBT) menos a tara. Preencha os dois em quilos para calcular.',
+      'Busque pela placa, número de frota, tipo, modelo, localização, chassi ou Renavam. Combine a busca com a situação.',
+      'Clique no lápis para atualizar os dados. Mude a situação para Inativo ao retirar um veículo da frota.',
+    ],
+  },
   '/assinaturas': {
     finalidade: 'Gerenciar adesões, cobranças recorrentes, uso do plano, trocas, pausas, atrasos e cancelamentos.',
     passos: [

@@ -84,6 +84,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   CONFIGURACAO_RECURSOS_VENDA: 'Recursos de venda',
   VENDA_REPETIDA: 'Venda que se repete',
   ACESSO: 'Abertura de dados sensíveis',
+  VEICULO: 'Veículo',
   PLANO_ASSINATURA: 'Plano de assinatura',
   ASSINATURA: 'Assinatura',
 }
@@ -371,6 +372,12 @@ const EM_REAIS = [
 
 /** Coluna que em um tipo de registro quer dizer outra coisa. */
 const NOME_POR_TIPO: Partial<Record<EntidadeAuditoria, Record<string, string>>> = {
+  VEICULO: {
+    placa: 'Placa', numero_frota: 'Nº de frota', marca_modelo: 'Marca e modelo', ano_fabricacao: 'Ano de fabricação',
+    ano_modelo: 'Ano do modelo', chassi: 'Chassi', renavam: 'Renavam', localizacao: 'Localização', km: 'Km atual',
+    combustivel: 'Combustível', tanque_litros: 'Tanque (L)', pbt_kg: 'PBT (kg)', tara_kg: 'Tara (kg)',
+    revisao: 'Revisão do cadastro', situacao: 'Situação', observacoes: 'Observações', tipo: 'Tipo',
+  },
   CONFIGURACAO_TELEGRAM: { vendas: 'Vendas do dia' },
 }
 

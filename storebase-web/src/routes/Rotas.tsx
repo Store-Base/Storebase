@@ -100,6 +100,7 @@ const Componentes = import.meta.env.DEV ? lazy(() => import('../pages/Componente
 
 // Em pacotes à parte, por causa da biblioteca de gráficos.
 const Dashboard = lazy(() => import('../pages/Dashboard'))
+const Veiculos = lazy(() => import('../pages/Veiculos'))
 const PainelAssinaturas = lazy(() => import('../pages/PainelAssinaturas'))
 const Relatorios = lazy(() => import('../pages/Relatorios'))
 const Comparativo = lazy(() => import('../pages/Comparativo'))
@@ -256,6 +257,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/planilhas': PlanilhasGoogle,
   '/planilhas/google': PlanilhasRetorno,
   '/cobrancas-stripe': CobrancasStripe,
+  '/frota/veiculos': Veiculos,
   '/assinaturas': Assinaturas,
   '/assinaturas/planos': PlanosAssinatura,
   '/assinaturas/caixa-mes': CaixaAssinatura,

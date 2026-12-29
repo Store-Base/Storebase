@@ -66,6 +66,7 @@ class AcessoTelasTest extends ApiTestBase {
         conferir(token, "/vendas", 403);
         conferir(token, "/produtos", 403);
         conferir(token, "/formas-pagamento", 200);
+        conferir(token, "/frota/veiculos", 403);
     }
 
     @Test

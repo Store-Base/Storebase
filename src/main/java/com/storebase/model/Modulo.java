@@ -9,5 +9,6 @@ public enum Modulo {
     FISCAL,
     AVISOS,
     INTEGRACOES,
-    ASSINATURAS
+    ASSINATURAS,
+    FROTA
 }
