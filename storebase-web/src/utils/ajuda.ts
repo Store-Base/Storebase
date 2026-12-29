@@ -869,6 +869,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/mapa': {
+    finalidade: 'Acompanhar as últimas posições declaradas da frota e comparar preços de combustíveis da ANP.',
+    passos: [
+      'Registre a posição do veículo com UF e cidade. O endereço e as coordenadas são opcionais.',
+      'O mapa por estado usa a malha do IBGE quando habilitada. O local cadastrado e o destino em viagem aparecem separados da última posição.',
+      'Consulte o histórico e cancele registros incorretos com motivo. Não há rastreamento GPS.',
+      'Em Preços ANP, baixe o CSV oficial e escolha o município, combustível e período. A leitura é local, sem armazenar o arquivo no servidor.',
+      'A comparação usa a última coleta por posto no recorte e não representa preços instantâneos ou a média oficial da ANP.',
+    ],
+  },
   '/frota/custos': {
     finalidade: 'Consolidar o custo operacional de cada veículo e acompanhar o valor de referência e a desvalorização FIPE separadamente.',
     passos: [

@@ -56,5 +56,8 @@ jobs:
       - name: Rodar o lint
         run: npm run lint
 
+      - name: Testar leitura do CSV da ANP
+        run: npm run test:anp
+
       - name: Conferir os tipos e gerar o build
         run: npm run build

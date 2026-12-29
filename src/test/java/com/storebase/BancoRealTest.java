@@ -4627,6 +4627,56 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(158)
+    void mapaFrotaPosicaoDeclaradaHistoricoEIsolamento() throws Exception {
+        empresa = null;
+        token = JsonPath.read(entrar("dono", SENHA), "$.token");
+        String rota = "/frota/mapa";
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
+                {"placa":"MAP1A23","numeroFrota":"M01","tipo":"Van","marcaModelo":"Van teste","localizacao":"Garagem","km":1000,"situacao":"DISPONIVEL"}
+                """, 201), "$.id");
+        String consulta = "$[?(@.placa=='MAP1A23')]";
+        assertNull(JsonPath.<java.util.List<?>>read(ler(rota), consulta + ".ultimaPosicao").get(0));
+        String primeiro = """
+                {"veiculoId":%d,"uf":"PR","cidade":"Londrina","endereco":"Pátio teste","latitude":-23.3,"longitude":-51.15}
+                """.formatted(veiculo);
+        String atual = chamar(HttpMethod.POST, rota + "/posicoes", primeiro, 201);
+        int antigo = JsonPath.read(atual, "$.id");
+        String segundo = """
+                {"veiculoId":%d,"uf":"SP","cidade":"Ourinhos"}
+                """.formatted(veiculo);
+        int id = JsonPath.read(chamar(HttpMethod.POST, rota + "/posicoes", segundo, 201), "$.id");
+        assertEquals("Ourinhos", JsonPath.<java.util.List<String>>read(ler(rota), consulta + ".ultimaPosicao.cidade").get(0));
+        assertEquals("Garagem", JsonPath.<java.util.List<String>>read(ler(rota), consulta + ".localCadastro").get(0));
+        chamar(HttpMethod.POST, rota + "/posicoes", segundo.replace("\"SP\"", "\"XX\""), 400);
+        chamar(HttpMethod.POST, rota + "/posicoes/" + id + "/cancelar", "{\"motivo\":\"\"}", 400);
+        chamar(HttpMethod.POST, rota + "/posicoes/" + id + "/cancelar", "{\"motivo\":\"Registro incorreto\"}", 200);
+        assertEquals(antigo, JsonPath.<java.util.List<Integer>>read(ler(rota), consulta + ".ultimaPosicao.id").get(0));
+        assertEquals(2, JsonPath.<java.util.List<?>>read(ler(rota + "/historico/" + veiculo), "$").size());
+        chamar(HttpMethod.POST, rota + "/posicoes/" + id + "/cancelar", "{\"motivo\":\"Repetido\"}", 400);
+        assertEquals(3, contar("auditoria WHERE entidade='POSICAO_FROTA'"));
+        assertTrue(ler(rota + "/malha").contains("FeatureCollection"));
+        int motorista = JsonPath.<java.util.List<Integer>>read(ler("/frota/motoristas"), "$[?(@.nome=='Motorista apto')].id").get(0);
+        int viagem = JsonPath.read(chamar(HttpMethod.POST, "/frota/saidas", """
+                {"veiculoId":%d,"motoristaId":%d,"destino":"Destino teste","kmSaida":1000,"combustivelSaida":"CHEIO"}
+                """.formatted(veiculo, motorista), 201), "$.id");
+        String mapa = ler(rota);
+        assertEquals("Destino teste", JsonPath.<java.util.List<String>>read(mapa, consulta + ".destinoViagem").get(0));
+        assertEquals("Londrina", JsonPath.<java.util.List<String>>read(mapa, consulta + ".ultimaPosicao.cidade").get(0));
+        chamar(HttpMethod.POST, "/frota/saidas/" + viagem + "/cancelar", "{\"motivo\":\"Fim do teste\",\"revisao\":1}", 200);
+        String planilha = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
+        assertTrue(planilha.contains("Frota posicao"));
+        empresa = 2;
+        chamar(HttpMethod.GET, rota, null, 403);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
+        empresa = 2;
+        assertEquals(0, JsonPath.<java.util.List<?>>read(ler(rota), consulta).size());
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

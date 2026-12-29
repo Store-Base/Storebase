@@ -7,6 +7,13 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.3.7',
+    data: '2026-12-29',
+    itens: [
+      { caminho: '/frota/mapa', texto: 'Posições declaradas da frota por estado, histórico e comparação de preços pesquisados pela ANP por município, combustível e período.' },
+    ],
+  },
+  {
     versao: '5.3.6',
     data: '2026-12-29',
     itens: [

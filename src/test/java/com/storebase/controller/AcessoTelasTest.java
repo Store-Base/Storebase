@@ -73,6 +73,8 @@ class AcessoTelasTest extends ApiTestBase {
         conferir(tokenCom("VENDEDOR", EnumSet.of(Tela.VEICULOS, Tela.MANUTENCOES_FROTA)), "/frota/vencimentos/opcoes", 403);
         conferir(tokenCom("VENDEDOR", EnumSet.of(Tela.VEICULOS, Tela.VENCIMENTOS_FROTA)), "/frota/saidas/opcoes", 403);
         conferir(tokenCom("VENDEDOR", EnumSet.of(Tela.VEICULOS, Tela.SAIDAS_FROTA)), "/frota/custos/opcoes", 403);
+        conferir(tokenCom("VENDEDOR", EnumSet.of(Tela.VEICULOS, Tela.CUSTOS_FROTA)), "/frota/mapa", 403);
+        conferir(tokenCom("VENDEDOR", EnumSet.of(Tela.MAPA_CLIENTES)), "/frota/mapa/malha", 403);
     }
 
     @Test

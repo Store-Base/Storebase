@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.3.7] - 2026-12-29
+
+Oitava parte de Frota. Faça backup antes de atualizar. A migração M263 cria a tabela de posições declaradas.
+
+### Adicionado
+- **Frota → Mapa e ANP**, com mapa das últimas posições declaradas por estado (malha do IBGE), lista de veículos, UF, cidade, endereço e coordenadas opcionais.
+- Separação entre posição declarada, local do cadastro e destino de viagem em aberto. Histórico das últimas 100 posições, cancelamento com motivo, auditoria, exportação e permissão individual **Mapa e ANP**.
+- **Preços ANP**: leitura local dos CSVs oficiais de preços de revenda (UTF-8 ou Windows-1252), com filtros de UF, município, combustível e período. Comparação por posto usando sua última coleta, menor, maior e média da amostra, e links para consultar endereços no mapa.
+- Processamento incremental em segundo plano e teste do leitor CSV na integração contínua.
+
+### Limites
+- Posições manuais, sem GPS, atualização automática ou geocodificação. O mapa depende da malha do IBGE (cache após a primeira consulta); a lista funciona sem internet.
+- Os preços são consultas históricas de um arquivo escolhido pelo funcionário, não cotações atuais ou a média oficial da ANP. CSV de até 150 MB, sem envio, armazenamento ou atualização automática. Sem alteração dos registros de abastecimentos.
+- Links externos dependem da opção Mapas em Integrações. Não há roteiro ou rastreamento de entregas nesta etapa.
+
 ## [v5.3.6] - 2026-12-29
 
 Sétima parte de Frota. Faça backup antes de atualizar. A migração M262 cria a tabela de avaliações FIPE dos veículos.

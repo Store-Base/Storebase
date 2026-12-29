@@ -81,7 +81,7 @@ public class ExportarEmpresaService {
                 "data_comercial", "beneficio_fiscal", "difal_compra",
                 "plano_assinatura", "plano_assinatura_item", "assinatura", "assinatura_evento",
                 "assinatura_cobranca", "assinatura_uso", "assinatura_entrega", "assinatura_entrega_item", "frota_veiculo",
-                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo", "frota_saida", "frota_fipe_veiculo"};
+                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo", "frota_saida", "frota_fipe_veiculo", "frota_posicao"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
@@ -116,6 +116,7 @@ public class ExportarEmpresaService {
         funcionarios.conferirSenha(usuarioId, senha);
         List<Aba> abas = new ArrayList<>();
         int linhas = 0;
+        boolean mapaFrota = Permissao.tem(Tela.MAPA_FROTA) && empresas.frotaHabilitada();
         boolean custosFrota = Permissao.tem(Tela.CUSTOS_FROTA) && empresas.frotaHabilitada();
         boolean saidas = Permissao.tem(Tela.SAIDAS_FROTA) && empresas.frotaHabilitada();
         boolean vencimentos = Permissao.tem(Tela.VENCIMENTOS_FROTA) && empresas.frotaHabilitada();
@@ -124,6 +125,7 @@ public class ExportarEmpresaService {
         boolean motoristas = Permissao.tem(Tela.MOTORISTAS) && empresas.frotaHabilitada();
         for (Map.Entry<String, String> tabela : DENTRO.entrySet()) {
             String chave = tabela.getKey();
+            if (!mapaFrota && chave.equals("frota_posicao")) continue;
             if (!custosFrota && chave.equals("frota_fipe_veiculo")) continue;
             if (!saidas && chave.equals("frota_saida")) continue;
             if (!vencimentos && chave.equals("frota_documento_veiculo")) continue;
