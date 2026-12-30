@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.4.3.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.4.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -516,6 +516,30 @@ API: módulo `FROTA` e permissão `MULTAS_FROTA`. `GET /frota/multas?inicio=&fim
 `GET /frota/multas/opcoes`, `GET /frota/multas/{id}/historico`, `POST /frota/multas`,
 `PUT /frota/multas/{id}` e `POST /frota/multas/{id}/andamento`. Edições e andamentos exigem a revisão atual.
 Exportação das tabelas de multas e eventos somente com a permissão de Multas e módulo habilitado.
+
+**Pneus da frota.** Habilite Frota em Empresas e libere **Pneus** em Funcionários. Cadastre cada pneu com
+identificação única por empresa, marca, medida, sulco medido (mm), condição declarada, limite interno de atenção
+e rodagem anterior conhecida. Edite somente os dados de cadastro; registre uma **Inspeção** para atualizar sulco e condição.
+
+Em **Movimentar pneu**, instale em uma posição livre de veículo ativo que não esteja em viagem. Use códigos
+padronizados por veículo (por exemplo `E1-ESQ`, `E1-DIR`, `ESTEPE-1`): não existe cadastro da geometria dos
+eixos, mas a posição exata não pode ser ocupada por dois pneus. A identificação e a posição são normalizadas em
+maiúsculas. O rodízio ocorre no mesmo veículo, para posição livre ou trocando de lugar dois pneus de forma
+atômica; confirme o ocupante e sua revisão. A retirada retorna o pneu para estoque; o descarte definitivo exige
+que esteja fora do veículo e guarda o motivo. A movimentação não altera o hodômetro nem encerra uma viagem.
+
+A rodagem é estimada pela diferença de hodômetro a partir da instalação, somada ao total já consolidado.
+Códigos `ESTEPE` ou iniciados por `ESTEPE-` representam posições não rodantes e não acumulam km. Retirada
+e rodízio consolidam a rodagem do trecho e o rodízio inicia novo trecho no hodômetro cadastrado, sem duplicar km.
+O painel mostra o total por situação e alertas quando o sulco atinge o limite interno ou a condição exige atenção
+ou substituição. O pneu marcado para substituição não pode ser instalado sem nova inspeção. Não há análise
+de segurança, definição de limite legal, sensor de desgaste, controle de recapagem ou alteração financeira.
+
+A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frota/pneus/opcoes`,
+`GET /frota/pneus/{id}/historico`, `POST /frota/pneus`, `PUT /frota/pneus/{id}` e POSTs
+`/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
+O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
+inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas
