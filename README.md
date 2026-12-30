@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.4.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.4.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -432,6 +432,26 @@ A API exige `FROTA` e `MAPA_FROTA`: `GET /frota/mapa`, `GET /frota/mapa/malha` (
 `GET /frota/mapa/historico/{veiculoId}`, `POST /frota/mapa/posicoes` e
 `POST /frota/mapa/posicoes/{id}/cancelar`. A exportação inclui `frota_posicao` somente com Frota e a permissão
 Mapa e ANP ativas. O CSV público não passa pela API nem é salvo no banco.
+
+**Reservas de veículos.** Em **Frota → Reservas de veículos**, agende o veículo e o motorista por data e hora,
+escolha o funcionário solicitante da empresa, destino e finalidade. A agenda lista reservas que cruzam o período selecionado
+e indica futuras, vigentes, não utilizadas no prazo, utilizadas e canceladas. Uma reserva não altera a disponibilidade física
+do veículo nem inicia automaticamente a viagem. O sistema valida motorista ativo com CNH vigente até o término, veículo
+disponível, solicitante da empresa, reservas sobrepostas por motorista ou veículo e viagens abertas. Uma viagem em atraso
+ou sem previsão confiável impede reservar aqueles recursos. Intervalos adjacentes são aceitos.
+
+Em **Saídas e retornos**, durante a vigência, selecione a reserva e registre a saída efetiva. Veículo e motorista vêm da reserva,
+e o término fica como previsão de retorno se esta não for informada. A saída não pode conflitar com outras reservas.
+A reserva utilizada conserva o vínculo e o status da viagem; retornar ou cancelar a saída não reabre a reserva.
+Adiar uma previsão de retorno não pode invadir um intervalo reservado. Se a viagem atrasar de fato, o operador deve resolver a
+situação; não há encerramento automático. Para trocar veículo/motorista de reserva agendada, cancele com motivo e crie outra.
+A edição do intervalo e dos detalhes tem revisão concorrente e histórico de snapshots por funcionário.
+
+A API exige `FROTA` e `RESERVAS_FROTA`: `GET /frota/reservas?inicio=&fim=`, `GET /frota/reservas/opcoes`,
+`GET /frota/reservas/{id}/historico`, `POST /frota/reservas`, `PUT /frota/reservas/{id}` e
+`POST /frota/reservas/{id}/cancelar`. O POST de saída aceita o opcional `reservaId`; a seleção de reserva e os bloqueios
+operacionais fazem parte da permissão de Saídas e retornos. As tabelas `frota_reserva` e `frota_reserva_evento` entram na exportação
+quando o usuário tem acesso a Reservas de veículos.
 
 **Entregas da frota.** Em **Frota → Entregas**, crie uma entrega avulsa ou informe o número de uma venda
 finalizada para consultar destinatário, endereço e previsão. Confirme os dados, que ficam como cópia operacional,

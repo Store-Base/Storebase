@@ -3530,3 +3530,47 @@ CREATE TABLE IF NOT EXISTS frota_entrega_posicao (
 CREATE INDEX IF NOT EXISTS ix_frota_entrega_posicao_historico ON frota_entrega_posicao (entrega_id, id DESC);
 CREATE INDEX IF NOT EXISTS ix_frota_entrega_posicao_atual ON frota_entrega_posicao (despacho_id, id DESC) WHERE cancelada_em IS NULL;
 CREATE INDEX IF NOT EXISTS ix_frota_entrega_evento_despacho ON frota_entrega_evento (entrega_id, id DESC) WHERE acao='DESPACHO';
+
+-- M266: reserva de veículo e motorista, sem movimentar a frota até o registro da saída.
+CREATE TABLE IF NOT EXISTS frota_reserva (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    motorista_id INTEGER NOT NULL REFERENCES frota_motorista(id),
+    solicitante_id INTEGER NOT NULL REFERENCES usuario(id),
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    destino VARCHAR(120) NOT NULL,
+    finalidade VARCHAR(120),
+    observacoes VARCHAR(500),
+    situacao VARCHAR(12) NOT NULL DEFAULT 'AGENDADA' CHECK (situacao IN ('AGENDADA','UTILIZADA','CANCELADA')),
+    saida_id INTEGER UNIQUE REFERENCES frota_saida(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id),
+    cancelada_em TIMESTAMP,
+    cancelada_por INTEGER REFERENCES usuario(id),
+    motivo_cancelamento VARCHAR(250),
+    revisao INTEGER NOT NULL DEFAULT 1 CHECK (revisao > 0),
+    CHECK (fim > inicio),
+    CHECK ((situacao = 'UTILIZADA') = (saida_id IS NOT NULL)),
+    CHECK ((situacao = 'CANCELADA') = (cancelada_em IS NOT NULL AND motivo_cancelamento IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_frota_reserva_veiculo ON frota_reserva (veiculo_id, inicio, fim) WHERE situacao='AGENDADA';
+CREATE INDEX IF NOT EXISTS ix_frota_reserva_motorista ON frota_reserva (motorista_id, inicio, fim) WHERE situacao='AGENDADA';
+CREATE INDEX IF NOT EXISTS ix_frota_reserva_periodo ON frota_reserva (inicio, fim);
+CREATE TABLE IF NOT EXISTS frota_reserva_evento (
+    id SERIAL PRIMARY KEY,
+    reserva_id INTEGER NOT NULL REFERENCES frota_reserva(id),
+    acao VARCHAR(12) NOT NULL CHECK (acao IN ('CADASTRO','EDICAO','UTILIZACAO','CANCELAMENTO')),
+    situacao VARCHAR(12) NOT NULL CHECK (situacao IN ('AGENDADA','UTILIZADA','CANCELADA')),
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    solicitante_id INTEGER NOT NULL REFERENCES usuario(id),
+    destino VARCHAR(120) NOT NULL,
+    finalidade VARCHAR(120),
+    observacoes VARCHAR(500),
+    saida_id INTEGER REFERENCES frota_saida(id),
+    motivo VARCHAR(250),
+    usuario_id INTEGER REFERENCES usuario(id),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_frota_reserva_evento ON frota_reserva_evento (reserva_id, id DESC);

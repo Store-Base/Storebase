@@ -94,6 +94,7 @@ export const NOME_ENTIDADE: Record<EntidadeAuditoria, string> = {
   POSICAO_FROTA: 'Posição da frota',
   ENTREGA_FROTA: 'Entrega da frota',
   POSICAO_ENTREGA: 'Posição da entrega',
+  RESERVA_VEICULO: 'Reserva de veículo',
   PLANO_ASSINATURA: 'Plano de assinatura',
   ASSINATURA: 'Assinatura',
 }
