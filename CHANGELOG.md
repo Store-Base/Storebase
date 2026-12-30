@@ -2,6 +2,18 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.4.3] - 2026-12-29
+
+Controle interno de multas da frota. Faça backup antes de atualizar. A migração M267 cria as tabelas de multas e eventos.
+
+### Adicionado
+- **Frota → Multas** com cadastro por veículo, motorista opcional, órgão, número do auto de infração, código, datas de infração/notificação e prazos informados de defesa e pagamento.
+- Indicadores de pendências, contestação, prazos vencidos ou próximos, valores informados em aberto e pagos declarados; filtros por veículo, motorista, situação, prazo, período e arquivamento.
+- Histórico de cadastro, edição, contestação, retorno à pendência, pagamento declarado, anulação e arquivamento/desarquivamento. Controle de revisão, prevenção de duplicidade por órgão/auto, auditoria, exportação e permissão individual **Multas**.
+
+### Limites
+- Controle administrativo declaratório; não consulta órgãos de trânsito, calcula pontos ou prazos legais, atribui responsabilidade ao motorista, protocola contestações, efetua pagamentos ou altera o financeiro. Uma contestação não suspende automaticamente os prazos informados. O registro de pagamento encerra o acompanhamento operacional desta multa; não controla reembolso ou contestação paralela após pagamento.
+
 ## [v5.4.2] - 2026-12-29
 
 A migração M266 cria a agenda de reservas e o histórico por empresa.

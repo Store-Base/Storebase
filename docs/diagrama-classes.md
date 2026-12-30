@@ -839,3 +839,20 @@ classDiagram
     ReservaVeiculo "1" --> "*" Evento : histórico
     ReservaVeiculoRepository --> ReservaVeiculo
 ```
+
+
+## v5.4.3 — Multas da frota
+
+```mermaid
+classDiagram
+    MultaFrotaController --> MultaFrotaService
+    MultaFrotaService --> MultaFrotaRepository
+    MultaFrotaService --> EmpresaService
+    MultaFrotaService --> AuditoriaService
+    MultaFrotaRepository --> MultaFrota
+    MultaFrota "0..*" --> "1" Veiculo
+    MultaFrota "0..*" --> "0..1" Motorista
+    MultaFrota "1" --> "1..*" Evento
+```
+
+O estado e os eventos são declaratórios por empresa. Não produzem pagamento, consulta externa ou lançamento financeiro.
