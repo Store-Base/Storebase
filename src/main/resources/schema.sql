@@ -3574,3 +3574,93 @@ CREATE TABLE IF NOT EXISTS frota_reserva_evento (
     registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS ix_frota_reserva_evento ON frota_reserva_evento (reserva_id, id DESC);
+
+-- M267: multas declaradas, com controle operacional, sem pagamentos ou consultas oficiais.
+CREATE TABLE IF NOT EXISTS frota_multa (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    motorista_id INTEGER REFERENCES frota_motorista(id),
+    orgao VARCHAR(100) NOT NULL,
+    auto_infracao VARCHAR(60) NOT NULL,
+    codigo_infracao VARCHAR(30),
+    descricao VARCHAR(250) NOT NULL,
+    local_infracao VARCHAR(180),
+    data_infracao DATE NOT NULL,
+    data_notificacao DATE CHECK (data_notificacao >= data_infracao),
+    prazo_defesa DATE CHECK (prazo_defesa >= data_infracao),
+    vencimento_pagamento DATE CHECK (vencimento_pagamento >= data_infracao),
+    valor NUMERIC(14,2) NOT NULL CHECK (valor > 0),
+    pontos INTEGER CHECK (pontos BETWEEN 0 AND 99),
+    observacoes VARCHAR(500),
+    situacao VARCHAR(20) NOT NULL DEFAULT 'PENDENTE' CHECK (situacao IN ('PENDENTE','EM_CONTESTACAO','PAGA','ANULADA')),
+    data_resolucao DATE CHECK (data_resolucao >= data_infracao),
+    valor_pago NUMERIC(14,2) CHECK (valor_pago > 0),
+    referencia_pagamento VARCHAR(120),
+    arquivada_em TIMESTAMP,
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id),
+    revisao INTEGER NOT NULL DEFAULT 1,
+    CHECK ((situacao IN ('PAGA','ANULADA')) = (data_resolucao IS NOT NULL)),
+    CHECK ((situacao='PAGA') = (valor_pago IS NOT NULL)),
+    CHECK (referencia_pagamento IS NULL OR situacao='PAGA'),
+    CHECK (arquivada_em IS NULL OR situacao IN ('PAGA','ANULADA'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_multa_auto ON frota_multa (upper(btrim(orgao)), upper(btrim(auto_infracao)));
+CREATE INDEX IF NOT EXISTS ix_frota_multa_painel ON frota_multa (veiculo_id, situacao, data_resolucao);
+CREATE TABLE IF NOT EXISTS frota_multa_evento (
+    id SERIAL PRIMARY KEY,
+    multa_id INTEGER NOT NULL REFERENCES frota_multa(id),
+    acao VARCHAR(30) NOT NULL CHECK (acao IN ('CADASTRADA','EDITADA','CONTESTADA','RETORNOU_PENDENCIA','PAGAMENTO_REGISTRADO','ANULADA','ARQUIVADA','DESARQUIVADA')),
+    situacao VARCHAR(20) NOT NULL CHECK (situacao IN ('PENDENTE','EM_CONTESTACAO','PAGA','ANULADA')),
+    data_evento DATE NOT NULL,
+    detalhe VARCHAR(500),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_frota_multa_evento ON frota_multa_evento (multa_id, id DESC);
+
+-- M268: identificação e movimentações individuais dos pneus da frota.
+CREATE TABLE IF NOT EXISTS frota_pneu (
+    id SERIAL PRIMARY KEY,
+    codigo VARCHAR(30) NOT NULL UNIQUE CHECK (length(trim(codigo)) > 0),
+    marca VARCHAR(80) NOT NULL CHECK (length(trim(marca)) > 0),
+    medida VARCHAR(40) NOT NULL CHECK (length(trim(medida)) > 0),
+    sulco_mm NUMERIC(4,1) NOT NULL CHECK (sulco_mm BETWEEN 0 AND 99.9),
+    limite_sulco_mm NUMERIC(4,1) NOT NULL CHECK (limite_sulco_mm BETWEEN 0 AND 99.9),
+    condicao VARCHAR(15) NOT NULL CHECK (condicao IN ('BOM','ATENCAO','SUBSTITUIR')),
+    situacao VARCHAR(15) NOT NULL DEFAULT 'ESTOQUE' CHECK (situacao IN ('ESTOQUE','INSTALADO','DESCARTADO')),
+    veiculo_id INT REFERENCES frota_veiculo(id),
+    posicao VARCHAR(30),
+    km_instalacao INT CHECK (km_instalacao >= 0),
+    km_acumulado BIGINT NOT NULL DEFAULT 0 CHECK (km_acumulado >= 0),
+    observacoes VARCHAR(500),
+    descartado_em TIMESTAMP,
+    motivo_descarte VARCHAR(250),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK ((situacao = 'INSTALADO') = (veiculo_id IS NOT NULL AND posicao IS NOT NULL AND km_instalacao IS NOT NULL)),
+    CHECK (situacao = 'INSTALADO' OR (veiculo_id IS NULL AND posicao IS NULL AND km_instalacao IS NULL)),
+    CHECK (posicao IS NULL OR posicao ~ '^[A-Z0-9]+(-[A-Z0-9]+)*$'),
+    CHECK ((situacao = 'DESCARTADO') = (descartado_em IS NOT NULL AND motivo_descarte IS NOT NULL)),
+    CHECK (situacao = 'DESCARTADO' OR (descartado_em IS NULL AND motivo_descarte IS NULL)),
+    -- Unicidade verificada ao fim da instrução, inclusive na troca atômica entre dois pneus.
+    CONSTRAINT uq_frota_pneu_posicao UNIQUE (veiculo_id, posicao) DEFERRABLE INITIALLY IMMEDIATE
+);
+CREATE INDEX IF NOT EXISTS ix_frota_pneu_situacao ON frota_pneu (situacao);
+
+CREATE TABLE IF NOT EXISTS frota_pneu_evento (
+    id BIGSERIAL PRIMARY KEY,
+    pneu_id INT NOT NULL REFERENCES frota_pneu(id),
+    acao VARCHAR(20) NOT NULL CHECK (acao IN ('CADASTRO','EDICAO','INSPECAO','INSTALACAO','RETIRADA','RODIZIO','DESCARTE')),
+    veiculo_id INT REFERENCES frota_veiculo(id),
+    placa VARCHAR(8),
+    posicao_anterior VARCHAR(30),
+    posicao_nova VARCHAR(30),
+    km_veiculo INT CHECK (km_veiculo >= 0),
+    km_total BIGINT NOT NULL CHECK (km_total >= 0),
+    sulco_mm NUMERIC(4,1) NOT NULL CHECK (sulco_mm BETWEEN 0 AND 99.9),
+    condicao VARCHAR(15) NOT NULL CHECK (condicao IN ('BOM','ATENCAO','SUBSTITUIR')),
+    detalhe VARCHAR(500),
+    usuario_id INT REFERENCES usuario(id),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_frota_pneu_historico ON frota_pneu_evento (pneu_id, id DESC);
