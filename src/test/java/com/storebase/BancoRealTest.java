@@ -4677,6 +4677,102 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(159)
+    void entregasComVendaTentativasTravaDaSaidaPermissoesEIsolamento() throws Exception {
+        empresa = null;
+        String dono = JsonPath.read(entrar("dono", SENHA), "$.token");
+        token = dono;
+        String rota = "/frota/entregas";
+        LocalDate hoje = LocalDate.now();
+        String periodo = "?inicio=" + hoje + "&fim=" + hoje;
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
+                {"placa":"ENT1A23","numeroFrota":"E01","tipo":"Van","marcaModelo":"Van entregas","km":1000,"situacao":"DISPONIVEL"}
+                """, 201), "$.id");
+        int motorista = JsonPath.<List<Integer>>read(ler("/frota/motoristas"), "$[?(@.nome=='Motorista apto')].id").get(0);
+        String partida = """
+                {"veiculoId":%d,"motoristaId":%d,"destino":"Zona norte","kmSaida":1000,"combustivelSaida":"CHEIO"}
+                """.formatted(veiculo, motorista);
+        int viagem = JsonPath.read(chamar(HttpMethod.POST, "/frota/saidas", partida, 201), "$.id");
+
+        int cliente = jdbc.queryForObject("SELECT id FROM cliente ORDER BY id LIMIT 1", Integer.class);
+        int funcionario = jdbc.queryForObject("SELECT id FROM usuario WHERE login='dono'", Integer.class);
+        int venda = jdbc.queryForObject("INSERT INTO pedido (valor_total,status,cliente_id,usuario_id,data_entrega) "
+                + "VALUES (0,'finalizada',?,?,?) RETURNING id", Integer.class, cliente, funcionario, hoje.minusDays(1));
+        String consultada = ler(rota + "/venda/" + venda);
+        assertEquals(venda, JsonPath.<Integer>read(consultada, "$.id"));
+        assertEquals(hoje.minusDays(1).toString(), JsonPath.<String>read(consultada, "$.previsao"));
+        assertFalse(consultada.contains("cpf"));
+        assertFalse(consultada.contains("valorTotal"));
+
+        String entrada = """
+                {"pedidoId":%d,"destinatario":"Cliente entrega","endereco":"Rua A, 20","previsao":"%s"}
+                """.formatted(venda, hoje.minusDays(1));
+        int id = JsonPath.read(chamar(HttpMethod.POST, rota, entrada, 201), "$.id");
+        chamar(HttpMethod.POST, rota, entrada, 400);
+        chamar(HttpMethod.GET, rota + "/venda/" + venda, null, 400);
+        assertEquals(1, JsonPath.<Integer>read(ler(rota + periodo), "$.resumo.atrasadas"));
+        String despacho = "{\"saidaId\":" + viagem + ",\"revisao\":1}";
+        chamar(HttpMethod.POST, rota + "/" + id + "/despachar", despacho, 200);
+        chamar(HttpMethod.POST, rota + "/" + id + "/despachar", despacho, 400);
+        String retorno = "{\"kmRetorno\":1000,\"combustivelRetorno\":\"CHEIO\",\"revisao\":1}";
+        chamar(HttpMethod.POST, "/frota/saidas/" + viagem + "/retorno", retorno, 400);
+        chamar(HttpMethod.POST, "/frota/saidas/" + viagem + "/cancelar", "{\"motivo\":\"Teste\",\"revisao\":1}", 400);
+        chamar(HttpMethod.POST, rota + "/" + id + "/falhar", "{\"detalhe\":\"\",\"revisao\":2}", 400);
+        chamar(HttpMethod.POST, rota + "/" + id + "/falhar", "{\"detalhe\":\"Ausente\",\"revisao\":2}", 200);
+        chamar(HttpMethod.POST, "/frota/saidas/" + viagem + "/retorno", retorno, 200);
+
+        String programar = entrada.strip().replace(hoje.minusDays(1).toString(), hoje.toString()).replace("}", ",\"revisao\":3}");
+        alterar(rota + "/" + id, programar);
+        chamar(HttpMethod.POST, rota + "/" + id + "/despachar", despacho.replace("\"revisao\":1", "\"revisao\":4"), 400);
+        int segunda = JsonPath.read(chamar(HttpMethod.POST, "/frota/saidas", partida, 201), "$.id");
+        chamar(HttpMethod.POST, rota + "/" + id + "/despachar", "{\"saidaId\":" + segunda + ",\"revisao\":4}", 200);
+        String recebida = chamar(HttpMethod.POST, rota + "/" + id + "/concluir", "{\"detalhe\":\"Maria\",\"revisao\":5}", 200);
+        assertEquals("ENTREGUE", JsonPath.<String>read(recebida, "$.situacao"));
+        assertEquals("Maria", JsonPath.<String>read(recebida, "$.recebidaPor"));
+        assertEquals("ENT1A23", JsonPath.<String>read(recebida, "$.placa"));
+        assertEquals(List.of("RECEBIMENTO", "DESPACHO", "REPROGRAMACAO", "TENTATIVA", "DESPACHO", "CADASTRO"),
+                JsonPath.<List<String>>read(ler(rota + "/" + id + "/historico"), "$[*].acao"));
+        chamar(HttpMethod.POST, rota + "/" + id + "/cancelar", "{\"detalhe\":\"Teste\",\"revisao\":6}", 400);
+        chamar(HttpMethod.POST, "/frota/saidas/" + segunda + "/retorno", retorno, 200);
+        assertEquals(1, JsonPath.<Integer>read(ler(rota + periodo), "$.resumo.entregues"));
+        assertEquals(0, JsonPath.<Integer>read(ler(rota + "?inicio=" + hoje.minusDays(10) + "&fim=" + hoje.minusDays(1)), "$.resumo.entregues"));
+
+        int outraVenda = jdbc.queryForObject("INSERT INTO pedido (valor_total,status,cliente_id,usuario_id) "
+                + "VALUES (0,'finalizada',?,?) RETURNING id", Integer.class, cliente, funcionario);
+        String outraEntrada = entrada.replace("\"pedidoId\":" + venda, "\"pedidoId\":" + outraVenda);
+        int outra = JsonPath.read(chamar(HttpMethod.POST, rota, outraEntrada, 201), "$.id");
+        int terceira = JsonPath.read(chamar(HttpMethod.POST, "/frota/saidas", partida, 201), "$.id");
+        chamar(HttpMethod.POST, rota + "/" + outra + "/despachar", "{\"saidaId\":" + terceira + ",\"revisao\":1}", 200);
+        jdbc.update("UPDATE pedido SET status='cancelada', cancelada_em=clock_timestamp() WHERE id=?", outraVenda);
+        chamar(HttpMethod.POST, rota + "/" + outra + "/concluir", "{\"detalhe\":\"Maria\",\"revisao\":2}", 400);
+        chamar(HttpMethod.POST, rota + "/" + outra + "/cancelar", "{\"detalhe\":\"Venda cancelada\",\"revisao\":2}", 200);
+        chamar(HttpMethod.POST, "/frota/saidas/" + terceira + "/retorno", retorno, 200);
+
+        int avulsa = JsonPath.read(chamar(HttpMethod.POST, rota, entrada.replace("\"pedidoId\":" + venda + ",", ""), 201), "$.id");
+        assertEquals(1, JsonPath.<Integer>read(ler(rota + periodo), "$.resumo.programadas"));
+        chamar(HttpMethod.POST, rota + "/" + avulsa + "/cancelar", "{\"detalhe\":\"Desistência\",\"revisao\":1}", 200);
+        assertTrue(contar("auditoria WHERE entidade='ENTREGA_FROTA'") >= 10);
+        String planilha = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
+        assertTrue(planilha.contains("Frota entrega evento"));
+
+        criar("/funcionarios", "{\"nome\":\"Sem entregas\",\"cargo\":\"VENDEDOR\",\"login\":\"sementregas\",\"senha\":\"senha-entrega-159\",\"telas\":[\"VEICULOS\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='sementregas'");
+        token = JsonPath.read(entrar("sementregas", "senha-entrega-159"), "$.token");
+        chamar(HttpMethod.GET, rota + periodo, null, 403);
+        chamar(HttpMethod.GET, rota + "/venda/" + venda, null, 403);
+        token = dono;
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + periodo, null, 403);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
+        empresa = 2;
+        assertEquals(0, JsonPath.<List<?>>read(ler(rota + periodo), "$.registros").size());
+        chamar(HttpMethod.GET, rota + "/" + id + "/historico", null, 400);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

@@ -158,6 +158,7 @@ public final class Acesso {
     public static final String VENCIMENTOS_FROTA = "hasAuthority('TELA_VENCIMENTOS_FROTA')";
     public static final String SAIDAS_FROTA = "hasAuthority('TELA_SAIDAS_FROTA')";
     public static final String CUSTOS_FROTA = "hasAuthority('TELA_CUSTOS_FROTA')";
+    public static final String ENTREGAS_FROTA = "hasAuthority('TELA_ENTREGAS_FROTA')";
     public static final String MAPA_FROTA = "hasAuthority('TELA_MAPA_FROTA')";
     public static final String PLANOS_ASSINATURA = "hasAuthority('TELA_PLANOS_ASSINATURA')";
     public static final String ASSINATURAS = "hasAuthority('TELA_ASSINATURAS')";

@@ -88,6 +88,7 @@ public class SaidaVeiculoService {
         SaidaVeiculo atual = buscar(id, true);
         conferirRevisao(atual, entrada == null ? null : entrada.revisao());
         exigirEmViagem(atual);
+        conferirEntregas(id);
         Retorno r = validar(entrada, atual.kmSaida());
         Veiculo v = veiculos.travar(atual.veiculoId()).orElseThrow(() -> new IllegalArgumentException("Veículo não encontrado."));
         repository.retornar(id, r, UsuarioAtual.id());
@@ -109,12 +110,18 @@ public class SaidaVeiculoService {
         SaidaVeiculo atual = buscar(id, true);
         conferirRevisao(atual, c == null ? null : c.revisao());
         exigirEmViagem(atual);
+        conferirEntregas(id);
         String motivo = texto(c.motivo(), 250, "Motivo", true);
         repository.cancelar(id, motivo, UsuarioAtual.id());
         auditoria.registrarAcontecimento(Entidade.SAIDA_VEICULO, id, atual.destino(), Acao.CANCELADA,
                 List.of(new Alteracao("situacao", atual.situacao().name(), Situacao.CANCELADA.name()),
                         new Alteracao("motivo_cancelamento", null, motivo)));
         return buscar(id, false);
+    }
+
+    private void conferirEntregas(int id) {
+        if (repository.temEntregaEmRota(id))
+            throw new IllegalArgumentException("Há entregas em rota. Registre o recebimento, a tentativa ou o cancelamento antes de encerrar a saída.");
     }
 
     private static void exigirEmViagem(SaidaVeiculo s) {

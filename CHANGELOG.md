@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.4.0] - 2026-12-29
+
+Primeira etapa da logística de entregas. Faça backup antes de atualizar. A migração M264 cria as tabelas de entregas e eventos.
+
+### Adicionado
+- **Frota → Entregas**: cadastro avulso ou com consulta pontual de uma venda finalizada (nome, endereço e previsão), data prevista, destinatário e endereço confirmáveis, filtros, indicadores de pendências, atrasos, tentativas e encerramentos.
+- Despacho vinculado a uma saída em viagem, com placa e motorista. Uma viagem pode transportar várias entregas.
+- Registro manual de recebimento (nome de quem recebeu), tentativa sem sucesso com motivo, reprogramação e cancelamento motivado. Histórico de eventos por funcionário, auditoria, controle de revisão, exportação e permissão individual **Entregas**.
+- Bloqueio do retorno/cancelamento de saídas com entregas em rota. Venda cancelada bloqueia edição, novo despacho e confirmação de recebimento; a entrega deve ser resolvida separadamente.
+
+### Limites
+- Uma entrega não cancelada por venda, sem remessas parciais. Entregas não movimentam estoque, financeiro ou notas fiscais. A confirmação é declarada pelo funcionário, não assinatura digital ou prova externa.
+- Sem rastreamento automático, roteirização, fotos, envio de avisos a clientes ou reservas nesta versão.
+
 ## [v5.3.7] - 2026-12-29
 
 Oitava parte de Frota. Faça backup antes de atualizar. A migração M263 cria a tabela de posições declaradas.

@@ -869,6 +869,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/entregas': {
+    finalidade: 'Programar entregas e acompanhar despacho, tentativas e recebimento.',
+    passos: [
+      'Em Nova entrega, consulte o número da venda ou deixe em branco para criar uma entrega avulsa. Confira destinatário, endereço e data prevista.',
+      'Registre uma saída em viagem em Frota. Despache uma ou mais entregas escolhendo essa saída; veículo e motorista vêm dela.',
+      'Abra Ver entrega para confirmar quem recebeu, registrar tentativa sem sucesso com motivo, ou cancelar antes do recebimento.',
+      'Reprograme uma tentativa sem sucesso e despache novamente. O histórico mantém cada tentativa. Resolva entregas em rota antes de encerrar a saída.',
+      'Venda cancelada bloqueia novo despacho e recebimento. Cancele a entrega separadamente. Nenhum movimento de estoque ou financeiro é feito nesta tela.',
+    ],
+  },
   '/frota/mapa': {
     finalidade: 'Acompanhar as últimas posições declaradas da frota e comparar preços de combustíveis da ANP.',
     passos: [
@@ -894,7 +904,7 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Em Registrar saída, escolha um veículo disponível e um motorista ativo com CNH em dia. Informe destino, km e nível de combustível.',
       'Anote avarias já existentes na saída e, se quiser, a previsão de retorno. Saídas além da previsão aparecem como atrasadas.',
       'Ao voltar, use Registrar retorno com km, combustível e avarias. O hodômetro do veículo é atualizado se o km de retorno for maior.',
-      'Uma saída em viagem pode ser corrigida ou cancelada com motivo. O histórico fica preservado e os km rodados contam só retornos.',
+      'Resolva as entregas em rota antes de retornar ou cancelar a saída. Uma saída em viagem pode ser corrigida ou cancelada com motivo. O histórico fica preservado e os km rodados contam só retornos.',
     ],
   },
   '/frota/vencimentos': {
