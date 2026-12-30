@@ -16,7 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.util.ArrayList;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
+import java.util.concurrent.TimeUnit;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -120,9 +121,13 @@ class BancoRealTest {
     }
 
     @AfterAll
-    static void apagarSchema(@Autowired ConfigurableApplicationContext contexto) throws SQLException {
-        // Encerra agendadores e conexões antes de excluir os schemas de teste.
-        contexto.close();
+    static void apagarSchema(@Autowired ThreadPoolTaskScheduler agendador) throws SQLException, InterruptedException {
+        // Aguarda tarefas agendadas já iniciadas e cancela futuras antes de excluir os schemas de teste.
+        var executor = agendador.getScheduledThreadPoolExecutor();
+        executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+        executor.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
+        executor.shutdown();
+        assertTrue(executor.awaitTermination(30, TimeUnit.SECONDS), "Agendador não encerrou antes da limpeza");
         FORA.parar();
         // O da empresa 2 comeca pelo mesmo nome.
         executar("DROP SCHEMA IF EXISTS " + SCHEMA + "_empresa_2 CASCADE");
