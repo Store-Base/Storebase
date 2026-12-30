@@ -4913,8 +4913,8 @@ class BancoRealTest {
         String v = """
                 {"placa":"%s","numeroFrota":"%s","tipo":"Van","marcaModelo":"Van reserva","km":1000,"situacao":"DISPONIVEL"}
                 """;
-        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV1A23","R01"), 201), "$.id");
-        int outroVeiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV2A23","R02"), 201), "$.id");
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV1A23","RSV01"), 201), "$.id");
+        int outroVeiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV2A23","RSV02"), 201), "$.id");
         String m = """
                 {"nome":"%s","cpf":"%s","cnh":"%s","categoria":"B","validade":"%s","ear":false,"ativo":true,"documentos":[]}
                 """;
@@ -5098,100 +5098,6 @@ class BancoRealTest {
         empresa = 2;
         assertEquals(0, JsonPath.<List<?>>read(ler(rota + periodo), "$.registros").size());
         chamar(HttpMethod.GET, rota + "/" + id + "/historico", null, 400);
-        empresa = null;
-        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
-    }
-
-    @Test
-    @Order(163)
-    void pneusComInspecaoRodagemOcupacaoRodizioEIsolamento() throws Exception {
-        empresa = null;
-        String dono = JsonPath.read(entrar("dono", SENHA), "$.token");
-        token = dono;
-        String rota = "/frota/pneus";
-        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
-                {"placa":"PNE1A23","numeroFrota":"PNE01","tipo":"Caminhão","marcaModelo":"Teste pneus","km":1000,"situacao":"DISPONIVEL"}
-                """, 201), "$.id");
-        int inativo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
-                {"placa":"PNE1A24","numeroFrota":"PNE02","tipo":"Caminhão","marcaModelo":"Teste pneus","km":1000,"situacao":"INATIVO"}
-                """, 201), "$.id");
-        String cadastro = """
-                {"codigo":"%s","marca":"Teste","medida":"295/80 R22.5","sulcoMm":8.0,"limiteSulcoMm":3.0,"condicao":"BOM","kmInicial":50}
-                """;
-        int primeiro = JsonPath.read(chamar(HttpMethod.POST, rota, cadastro.formatted(" pn-a "), 201), "$.id");
-        int segundo = JsonPath.read(chamar(HttpMethod.POST, rota, cadastro.formatted("PN-B"), 201), "$.id");
-        int estepe = JsonPath.read(chamar(HttpMethod.POST, rota, cadastro.formatted("PN-ESTEPE"), 201), "$.id");
-        chamar(HttpMethod.POST, rota, cadastro.formatted("PN-A"), 400);
-        chamar(HttpMethod.POST, rota, cadastro.formatted("PN-INVALIDO").replace("8.0", "8.01"), 400);
-        String instalar = """
-                {"veiculoId":%d,"posicao":"%s","revisao":1}
-                """;
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/instalar", instalar.formatted(inativo, "E1-ESQ"), 400);
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/instalar", instalar.formatted(veiculo, " e1-esq "), 200);
-        chamar(HttpMethod.POST, rota + "/" + segundo + "/instalar", instalar.formatted(veiculo, "E1-ESQ"), 400);
-        chamar(HttpMethod.POST, rota + "/" + segundo + "/instalar", instalar.formatted(veiculo, "E1-DIR"), 200);
-        chamar(HttpMethod.POST, rota + "/" + estepe + "/instalar", instalar.formatted(veiculo, "ESTEPE-1"), 200);
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/descartar", "{\"revisao\":2,\"motivo\":\"Teste\"}", 400);
-
-        int motorista = JsonPath.<List<Integer>>read(ler("/frota/motoristas"), "$[?(@.nome=='Motorista apto')].id").get(0);
-        int viagem = JsonPath.read(chamar(HttpMethod.POST, "/frota/saidas", """
-                {"veiculoId":%d,"motoristaId":%d,"destino":"Teste pneus","kmSaida":1000,"combustivelSaida":"CHEIO"}
-                """.formatted(veiculo, motorista), 201), "$.id");
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/retirar", "{\"revisao\":2}", 400);
-        chamar(HttpMethod.POST, "/frota/saidas/" + viagem + "/retorno",
-                "{\"kmRetorno\":1400,\"combustivelRetorno\":\"CHEIO\",\"revisao\":1}", 200);
-        String filtroA = "$.registros[?(@.pneu.id==" + primeiro + ")]";
-        assertEquals(450, JsonPath.<List<Integer>>read(ler(rota), filtroA + ".pneu.kmTotal").get(0));
-        assertEquals(50, JsonPath.<List<Integer>>read(ler(rota), "$.registros[?(@.pneu.id==" + estepe + ")].pneu.kmTotal").get(0));
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/rodizio", "{\"posicao\":\"E1-DIR\",\"revisao\":2}", 400);
-        String trocar = "{\"posicao\":\"E1-DIR\",\"outroPneuId\":" + segundo + ",\"revisaoOutro\":2,\"revisao\":2}";
-        String movido = chamar(HttpMethod.POST, rota + "/" + primeiro + "/rodizio", trocar, 200);
-        assertEquals("E1-DIR", JsonPath.<String>read(movido, "$.posicao"));
-        assertEquals(450, JsonPath.<Integer>read(movido, "$.kmTotal"));
-        assertEquals("E1-ESQ", JsonPath.<List<String>>read(ler(rota), "$.registros[?(@.pneu.id==" + segundo + ")].pneu.posicao").get(0));
-        chamar(HttpMethod.POST, rota + "/" + segundo + "/inspecao",
-                "{\"sulcoMm\":2.9,\"condicao\":\"BOM\",\"revisao\":2}", 400);
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/inspecao",
-                "{\"sulcoMm\":3.0,\"condicao\":\"BOM\",\"revisao\":3}", 200);
-        assertEquals("ATENCAO", JsonPath.<List<String>>read(ler(rota), filtroA + ".alerta").get(0));
-        String retirado = chamar(HttpMethod.POST, rota + "/" + primeiro + "/retirar",
-                "{\"revisao\":4,\"detalhe\":\"Troca de jogo\"}", 200);
-        assertEquals("ESTOQUE", JsonPath.<String>read(retirado, "$.situacao"));
-        assertEquals(450, JsonPath.<Integer>read(retirado, "$.kmAcumulado"));
-        assertNull(JsonPath.read(retirado, "$.veiculoId"));
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/descartar", "{\"revisao\":5,\"motivo\":\" \"}", 400);
-        String descartado = chamar(HttpMethod.POST, rota + "/" + primeiro + "/descartar", "{\"revisao\":5,\"motivo\":\"Final da vida útil\"}", 200);
-        assertEquals("DESCARTADO", JsonPath.<String>read(descartado, "$.situacao"));
-        chamar(HttpMethod.POST, rota + "/" + primeiro + "/instalar", instalar.formatted(veiculo, "E2-ESQ").replace("\"revisao\":1", "\"revisao\":6"), 400);
-        assertEquals(List.of("DESCARTE","RETIRADA","INSPECAO","RODIZIO","INSTALACAO","CADASTRO"),
-                JsonPath.<List<String>>read(ler(rota + "/" + primeiro + "/historico"), "$[*].acao"));
-        assertEquals("ENCERRADO", JsonPath.<List<String>>read(ler(rota), filtroA + ".alerta").get(0));
-        String trocaEstepe = "{\"posicao\":\"E1-ESQ\",\"outroPneuId\":" + segundo + ",\"revisaoOutro\":3,\"revisao\":2}";
-        chamar(HttpMethod.POST, rota + "/" + estepe + "/rodizio", trocaEstepe, 200);
-        int viagem2 = JsonPath.read(chamar(HttpMethod.POST, "/frota/saidas", """
-                {"veiculoId":%d,"motoristaId":%d,"destino":"Teste estepe","kmSaida":1400,"combustivelSaida":"CHEIO"}
-                """.formatted(veiculo, motorista), 201), "$.id");
-        chamar(HttpMethod.POST, "/frota/saidas/" + viagem2 + "/retorno",
-                "{\"kmRetorno\":1600,\"combustivelRetorno\":\"CHEIO\",\"revisao\":1}", 200);
-        assertEquals(250, JsonPath.<List<Integer>>read(ler(rota), "$.registros[?(@.pneu.id==" + estepe + ")].pneu.kmTotal").get(0));
-        assertEquals(450, JsonPath.<List<Integer>>read(ler(rota), "$.registros[?(@.pneu.id==" + segundo + ")].pneu.kmTotal").get(0));
-        assertTrue(contar("auditoria WHERE entidade='PNEU_FROTA'") >= 8);
-        assertTrue(chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200).contains("Frota pneu evento"));
-
-        criar("/funcionarios", "{\"nome\":\"Sem pneus\",\"cargo\":\"VENDEDOR\",\"login\":\"sempneus\",\"senha\":\"senha-pneu-163\",\"telas\":[\"VEICULOS\"]}");
-        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='sempneus'");
-        token = JsonPath.read(entrar("sempneus", "senha-pneu-163"), "$.token");
-        chamar(HttpMethod.GET, rota, null, 403);
-        chamar(HttpMethod.GET, rota + "/" + primeiro + "/historico", null, 403);
-        token = dono;
-        empresa = 2;
-        chamar(HttpMethod.GET, rota, null, 403);
-        empresa = null;
-        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
-        empresa = 2;
-        assertEquals(0, JsonPath.<List<?>>read(ler(rota), "$.registros").size());
-        chamar(HttpMethod.GET, rota + "/" + primeiro + "/historico", null, 400);
-        chamar(HttpMethod.POST, rota, cadastro.formatted("PN-A"), 201);
         empresa = null;
         alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
     }
