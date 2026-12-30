@@ -3574,3 +3574,47 @@ CREATE TABLE IF NOT EXISTS frota_reserva_evento (
     registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS ix_frota_reserva_evento ON frota_reserva_evento (reserva_id, id DESC);
+
+-- M267: multas declaradas, com controle operacional, sem pagamentos ou consultas oficiais.
+CREATE TABLE IF NOT EXISTS frota_multa (
+    id SERIAL PRIMARY KEY,
+    veiculo_id INTEGER NOT NULL REFERENCES frota_veiculo(id),
+    motorista_id INTEGER REFERENCES frota_motorista(id),
+    orgao VARCHAR(100) NOT NULL,
+    auto_infracao VARCHAR(60) NOT NULL,
+    codigo_infracao VARCHAR(30),
+    descricao VARCHAR(250) NOT NULL,
+    local_infracao VARCHAR(180),
+    data_infracao DATE NOT NULL,
+    data_notificacao DATE CHECK (data_notificacao >= data_infracao),
+    prazo_defesa DATE CHECK (prazo_defesa >= data_infracao),
+    vencimento_pagamento DATE CHECK (vencimento_pagamento >= data_infracao),
+    valor NUMERIC(14,2) NOT NULL CHECK (valor > 0),
+    pontos INTEGER CHECK (pontos BETWEEN 0 AND 99),
+    observacoes VARCHAR(500),
+    situacao VARCHAR(20) NOT NULL DEFAULT 'PENDENTE' CHECK (situacao IN ('PENDENTE','EM_CONTESTACAO','PAGA','ANULADA')),
+    data_resolucao DATE CHECK (data_resolucao >= data_infracao),
+    valor_pago NUMERIC(14,2) CHECK (valor_pago > 0),
+    referencia_pagamento VARCHAR(120),
+    arquivada_em TIMESTAMP,
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id),
+    revisao INTEGER NOT NULL DEFAULT 1,
+    CHECK ((situacao IN ('PAGA','ANULADA')) = (data_resolucao IS NOT NULL)),
+    CHECK ((situacao='PAGA') = (valor_pago IS NOT NULL)),
+    CHECK (referencia_pagamento IS NULL OR situacao='PAGA'),
+    CHECK (arquivada_em IS NULL OR situacao IN ('PAGA','ANULADA'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_frota_multa_auto ON frota_multa (upper(btrim(orgao)), upper(btrim(auto_infracao)));
+CREATE INDEX IF NOT EXISTS ix_frota_multa_painel ON frota_multa (veiculo_id, situacao, data_resolucao);
+CREATE TABLE IF NOT EXISTS frota_multa_evento (
+    id SERIAL PRIMARY KEY,
+    multa_id INTEGER NOT NULL REFERENCES frota_multa(id),
+    acao VARCHAR(30) NOT NULL CHECK (acao IN ('CADASTRADA','EDITADA','CONTESTADA','RETORNOU_PENDENCIA','PAGAMENTO_REGISTRADO','ANULADA','ARQUIVADA','DESARQUIVADA')),
+    situacao VARCHAR(20) NOT NULL CHECK (situacao IN ('PENDENTE','EM_CONTESTACAO','PAGA','ANULADA')),
+    data_evento DATE NOT NULL,
+    detalhe VARCHAR(500),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_frota_multa_evento ON frota_multa_evento (multa_id, id DESC);

@@ -889,6 +889,15 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Uma reserva não garante o retorno físico do veículo; viagens atrasadas devem ser resolvidas pelo operador. Não há saída ou retorno automático.',
     ],
   },
+  '/frota/multas': {
+    finalidade: 'Controle interno de autuações, valores, prazos declarados, contestação e pagamento registrado.',
+    passos: [
+      'Cadastre uma multa usando o veículo, órgão e número do auto de infração; o motorista é opcional.',
+      'Informe os prazos da notificação e consulte os indicadores para acompanhar vencimentos.',
+      'Abra os detalhes para registrar contestação, retorno à pendência, pagamento ou anulação; os eventos ficam no histórico.',
+      'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
+    ],
+  },
   '/frota/entregas': {
     finalidade: 'Programar entregas e acompanhar despacho, tentativas e recebimento.',
     passos: [
