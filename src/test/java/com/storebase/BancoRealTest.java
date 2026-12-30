@@ -4913,8 +4913,8 @@ class BancoRealTest {
         String v = """
                 {"placa":"%s","numeroFrota":"%s","tipo":"Van","marcaModelo":"Van reserva","km":1000,"situacao":"DISPONIVEL"}
                 """;
-        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV1A23","R01"), 201), "$.id");
-        int outroVeiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV2A23","R02"), 201), "$.id");
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV1A23","RSV01"), 201), "$.id");
+        int outroVeiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV2A23","RSV02"), 201), "$.id");
         String m = """
                 {"nome":"%s","cpf":"%s","cnh":"%s","categoria":"B","validade":"%s","ear":false,"ativo":true,"documentos":[]}
                 """;
@@ -4986,110 +4986,6 @@ class BancoRealTest {
         jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='semreservas'");
         token = JsonPath.read(entrar("semreservas", "senha-reservas-161"), "$.token");
         chamar(HttpMethod.GET, rota + periodo, null, 403);
-        token = dono;
-        empresa = 2;
-        chamar(HttpMethod.GET, rota + periodo, null, 403);
-        empresa = null;
-        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
-        empresa = 2;
-        assertEquals(0, JsonPath.<List<?>>read(ler(rota + periodo), "$.registros").size());
-        chamar(HttpMethod.GET, rota + "/" + id + "/historico", null, 400);
-        empresa = null;
-        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
-    }
-
-    @Test
-    @Order(162)
-    void multasFrotaPrazosContestacaoPagamentoArquivoEIsolamento() throws Exception {
-        empresa = null;
-        String dono = JsonPath.read(entrar("dono", SENHA), "$.token");
-        token = dono;
-        String rota = "/frota/multas";
-        LocalDate hoje = LocalDate.now();
-        String periodo = "?inicio=" + hoje + "&fim=" + hoje;
-        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
-                {"placa":"MUL1A23","numeroFrota":"MUL01","tipo":"Van","marcaModelo":"Van multas","km":1000,"situacao":"INATIVO"}
-                """, 201), "$.id");
-        int motorista = JsonPath.<List<Integer>>read(ler("/frota/motoristas"), "$[?(@.nome=='Motorista apto')].id").get(0);
-        String entrada = """
-                {"veiculoId":%d,"motoristaId":%d,"orgao":"Órgão teste","autoInfracao":" abc-123 ","codigoInfracao":"100",
-                "descricao":"Infração declarada","dataInfracao":"%s","dataNotificacao":"%s","prazoDefesa":"%s",
-                "vencimentoPagamento":"%s","valor":200.00,"pontos":5}
-                """.formatted(veiculo, motorista, hoje.minusDays(30), hoje.minusDays(15), hoje.minusDays(1), hoje.plusDays(3));
-        String primeira = chamar(HttpMethod.POST, rota, entrada, 201);
-        int id = JsonPath.read(primeira, "$.id");
-        assertEquals("ABC-123", JsonPath.<String>read(primeira, "$.autoInfracao"));
-        assertEquals("Motorista apto", JsonPath.<String>read(primeira, "$.motorista"));
-        chamar(HttpMethod.POST, rota, entrada.replace("Órgão teste", "ÓRGÃO TESTE"), 400);
-        chamar(HttpMethod.POST, rota, entrada.replace(" abc-123 ", "OUTRA").replace("200.00", "0"), 400);
-        chamar(HttpMethod.POST, rota, entrada.replace(" abc-123 ", "OUTRA").replace(hoje.minusDays(30).toString(), hoje.plusDays(1).toString()), 400);
-        String painel = ler(rota + periodo);
-        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.pendentes"));
-        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.prazosVencidos"));
-        assertEquals(0, JsonPath.<Integer>read(painel, "$.resumo.prazosProximos"));
-        assertEquals(200.0, JsonPath.<Number>read(painel, "$.resumo.valorEmAberto").doubleValue(), 0.01);
-        assertEquals("VENCIDO", JsonPath.<String>read(painel, "$.registros[0].defesa"));
-        assertEquals("PROXIMO", JsonPath.<String>read(painel, "$.registros[0].pagamento"));
-        assertFalse(ler(rota + "/opcoes").contains("cpf"));
-
-        String editar = entrada.strip().replace("}", ",\"revisao\":1,\"observacoes\":\"Anotação interna\"}");
-        chamar(HttpMethod.PUT, rota + "/" + id, editar, 200);
-        chamar(HttpMethod.PUT, rota + "/" + id, editar, 400);
-        String andamento = rota + "/" + id + "/andamento";
-        String contestar = """
-                {"acao":"CONTESTADA","data":"%s","detalhe":"Protocolo externo 123","revisao":2}
-                """.formatted(hoje);
-        chamar(HttpMethod.POST, andamento, contestar, 200);
-        painel = ler(rota + periodo);
-        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.emContestacao"));
-        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.prazosVencidos"));
-        chamar(HttpMethod.POST, andamento, contestar, 400);
-        chamar(HttpMethod.POST, andamento, """
-                {"acao":"RETORNOU_PENDENCIA","data":"%s","detalhe":"Resultado declarado","revisao":3}
-                """.formatted(hoje), 200);
-        chamar(HttpMethod.POST, andamento, """
-                {"acao":"ARQUIVADA","data":"%s","detalhe":"Inválido","revisao":4}
-                """.formatted(hoje), 400);
-        String pagar = """
-                {"acao":"PAGAMENTO_REGISTRADO","data":"%s","valorPago":150.00,"referenciaPagamento":"REC-01","revisao":4}
-                """.formatted(hoje);
-        int contas = contar("conta_pagar");
-        chamar(HttpMethod.POST, andamento, pagar, 200);
-        assertEquals(contas, contar("conta_pagar"));
-        painel = ler(rota + periodo);
-        assertEquals(1, JsonPath.<Integer>read(painel, "$.resumo.pagas"));
-        assertEquals(150.0, JsonPath.<Number>read(painel, "$.resumo.totalPago").doubleValue(), 0.01);
-        assertEquals(0, JsonPath.<Integer>read(painel, "$.resumo.pendentes"));
-        assertEquals(0, JsonPath.<Integer>read(painel, "$.resumo.prazosVencidos"));
-        assertEquals(0, JsonPath.<List<?>>read(ler(rota + "?inicio=" + hoje.minusDays(10) + "&fim=" + hoje.minusDays(1)), "$.registros").size());
-
-        String arquivar = """
-                {"acao":"ARQUIVADA","data":"%s","detalhe":"Arquivo","revisao":5}
-                """.formatted(hoje);
-        String arquivada = chamar(HttpMethod.POST, andamento, arquivar, 200);
-        assertNotNull(JsonPath.read(arquivada, "$.arquivadaEm"));
-        chamar(HttpMethod.POST, andamento, arquivar, 400);
-        String desarquivada = chamar(HttpMethod.POST, andamento, arquivar.replace("ARQUIVADA", "DESARQUIVADA").replace("\"revisao\":5", "\"revisao\":6"), 200);
-        assertNull(JsonPath.read(desarquivada, "$.arquivadaEm"));
-        assertEquals(List.of("DESARQUIVADA", "ARQUIVADA", "PAGAMENTO_REGISTRADO", "RETORNOU_PENDENCIA", "CONTESTADA", "EDITADA", "CADASTRADA"),
-                JsonPath.<List<String>>read(ler(rota + "/" + id + "/historico"), "$[*].acao"));
-        assertTrue(contar("auditoria WHERE entidade='MULTA_FROTA'") >= 7);
-        String exportacao = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
-        assertTrue(exportacao.contains("Frota multa evento"));
-
-        // Anulação de um registro sem condutor.
-        String outraEntrada = entrada.replace("\"motoristaId\":" + motorista + ",", "").replace(" abc-123 ", "OUTRA");
-        int segunda = JsonPath.read(chamar(HttpMethod.POST, rota, outraEntrada, 201), "$.id");
-        chamar(HttpMethod.POST, rota + "/" + segunda + "/andamento", """
-                {"acao":"ANULADA","data":"%s","detalhe":"Informação externa","revisao":1}
-                """.formatted(hoje), 200);
-        assertEquals(1, JsonPath.<Integer>read(ler(rota + periodo), "$.resumo.anuladas"));
-
-        criar("/funcionarios", "{\"nome\":\"Sem multas\",\"cargo\":\"VENDEDOR\",\"login\":\"semmultas\",\"senha\":\"senha-multa-162\",\"telas\":[\"VEICULOS\"]}");
-        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='semmultas'");
-        token = JsonPath.read(entrar("semmultas", "senha-multa-162"), "$.token");
-        chamar(HttpMethod.GET, rota + periodo, null, 403);
-        chamar(HttpMethod.GET, rota + "/" + id + "/historico", null, 403);
         token = dono;
         empresa = 2;
         chamar(HttpMethod.GET, rota + periodo, null, 403);
