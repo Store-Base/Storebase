@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.4.1] - 2026-12-29
+
+Segunda etapa da logística. Faça backup antes de atualizar. M265 cria as posições por despacho no esquema de cada empresa e a tabela global de hashes dos links.
+
+### Adicionado
+- **Frota → Rastreamento**, com etapas do trajeto, cidade, UF, coordenadas opcionais, observações internas e histórico por tentativa. Captura pontual da localização do dispositivo mediante autorização, ou preenchimento manual.
+- Indicadores de entregas em rota, sem posição, com ocorrência e links ativos, filtros por situação e busca, consulta de mapa sob Integrações e cancelamento motivado de posição incorreta.
+- Link de acompanhamento sem login, com validade configurável de 1 a 30 dias, renovação e revogação. O segredo é exibido apenas ao gerar e armazenado somente como hash. Consulta pública retorna somente situação, previsão e marcos datados; sem dados identificáveis, coordenadas, placa, nomes ou observações.
+- Permissão individual **Rastreamento**, auditoria, exportação de posições e isolamento por empresa. A posição de tentativa anterior não aparece como atual em novo despacho.
+
+### Limites
+- Não há GPS contínuo, ETA, rota automática, geocodificação ou prova de localização. O link depende de o servidor estar acessível ao cliente; não publica o sistema na internet. Use HTTPS em implantação externa.
+- O link pode ser compartilhado por quem o possui até expirar ou ser revogado. Gerar outro invalida o anterior. O link não confirma recebimento nem altera estoque, financeiro ou fiscal.
+
 ## [v5.4.0] - 2026-12-29
 
 Primeira etapa da logística de entregas. Faça backup antes de atualizar. A migração M264 cria as tabelas de entregas e eventos.

@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.4.1',
+    data: '2026-12-29',
+    itens: [{ caminho: '/frota/rastreamento', texto: 'Posições declaradas por tentativa de entrega, etapas, coordenadas pontuais e link de acompanhamento com validade e revogação.' }],
+  },
+  {
     versao: '5.4.0',
     data: '2026-12-29',
     itens: [{ caminho: '/frota/entregas', texto: 'Entregas avulsas ou vinculadas à venda, programação, despacho por saída, tentativas, recebimento, cancelamento e histórico.' }],

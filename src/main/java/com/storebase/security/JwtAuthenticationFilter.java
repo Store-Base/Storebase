@@ -70,10 +70,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
 
         String header = request.getHeader("Authorization");
+        boolean acompanhamentoPublico = "POST".equals(request.getMethod())
+                && request.getRequestURI().substring(request.getContextPath().length()).equals("/rastreamento-publico/consultar");
 
         Contexto.limpar();
         try {
-            if (header != null && header.startsWith("Bearer ")) {
+            if (!acompanhamentoPublico && header != null && header.startsWith("Bearer ")) {
                 try {
                     Optional<Funcionario> dono = buscarDono(header.substring(7));
                     if (dono.isPresent()) {

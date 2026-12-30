@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.4.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.4.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -452,6 +452,30 @@ A API exige módulo `FROTA` e tela `ENTREGAS_FROTA`: `GET /frota/entregas?inicio
 O histórico guarda as ações, a saída, previsão, responsável e motivo/recebedor. A exportação inclui as tabelas
 `frota_entrega` e `frota_entrega_evento` apenas com o módulo e a permissão ativos. Não há GPS, assinatura digital,
 roteirização nem alterações de estoque, financeiro ou fiscal.
+
+**Rastreamento de entregas.** Em **Frota → Rastreamento**, acompanhe as entregas e registre, enquanto estiverem
+em rota, a etapa do trajeto, UF, cidade, coordenadas opcionais e observações internas. O botão de localização
+solicita uma posição do dispositivo apenas por ação do funcionário, em HTTPS ou localhost, mediante autorização.
+Confira se o dispositivo está com a entrega; a coordenada é declarada, não prova de localização. O histórico
+preserva cada tentativa e os cancelamentos; a lista mostra a última posição válida do despacho mais recente,
+sem reaproveitar uma posição de tentativa anterior. O mapa é um link externo opcional de Integrações.
+Registre recebimento ou tentativa sem sucesso na tela Entregas; posição não muda o estado da entrega.
+
+Em Gerenciar link de acompanhamento, gere um segredo opaco de 256 bits com validade de 1 a 30 dias.
+Copie o link imediatamente: o banco guarda somente seu hash SHA-256. Renovar substitui o anterior, e revogar
+desativa a consulta. Quem possui o link pode ver, sem login, situação, previsão e etapas datadas, inclusive
+recebimento, cancelamento e reprogramação; não vê nomes, endereço, placa, coordenadas, IDs, motivos ou notas.
+A página busca atualizações enquanto aberta. O segredo fica no fragmento do link e segue no corpo do POST,
+com resposta sem cache. O token determina a empresa, nunca o cabeçalho informado pelo cliente. Uma empresa
+inativa ou com Frota desligada não pode ser consultada publicamente. O servidor precisa estar acessível
+ao cliente, e uma implantação externa deve utilizar HTTPS. O recurso não expõe o servidor automaticamente.
+
+A API interna exige módulo `FROTA` e tela `RASTREAMENTO_FROTA`: `GET /frota/rastreamento?inicio=&fim=`,
+`GET /frota/rastreamento/{entrega}/posicoes`, `POST /frota/rastreamento/{entrega}/posicoes`,
+`POST /frota/rastreamento/{entrega}/posicoes/{id}/cancelar`, `POST /frota/rastreamento/{entrega}/link`
+e `DELETE /frota/rastreamento/{entrega}/link`. A única consulta pública é
+`POST /rastreamento-publico/consultar` com o token no corpo. A exportação autorizada inclui
+`frota_entrega_posicao`, nunca os hashes dos links. Não há GPS contínuo, roteirização, ETA ou alteração de estoque e caixa.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas
