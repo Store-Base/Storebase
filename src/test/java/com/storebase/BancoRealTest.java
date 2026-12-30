@@ -4913,8 +4913,8 @@ class BancoRealTest {
         String v = """
                 {"placa":"%s","numeroFrota":"%s","tipo":"Van","marcaModelo":"Van reserva","km":1000,"situacao":"DISPONIVEL"}
                 """;
-        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV1A23","R01"), 201), "$.id");
-        int outroVeiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV2A23","R02"), 201), "$.id");
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV1A23","RSV01"), 201), "$.id");
+        int outroVeiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV2A23","RSV02"), 201), "$.id");
         String m = """
                 {"nome":"%s","cpf":"%s","cnh":"%s","categoria":"B","validade":"%s","ear":false,"ativo":true,"documentos":[]}
                 """;
