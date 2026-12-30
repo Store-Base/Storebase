@@ -4773,6 +4773,133 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(160)
+    void rastreamentoPorTentativaLinkPublicoPrivadoRevogavelEIsolamento() throws Exception {
+        empresa = null;
+        String dono = JsonPath.read(entrar("dono", SENHA), "$.token");
+        token = dono;
+        String rota = "/frota/rastreamento";
+        String publica = "/rastreamento-publico/consultar";
+        LocalDate hoje = LocalDate.now();
+        String periodo = "?inicio=" + hoje + "&fim=" + hoje;
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", """
+                {"placa":"RAS1A23","numeroFrota":"R01","tipo":"Van","marcaModelo":"Van rastreio","km":1000,"situacao":"DISPONIVEL"}
+                """, 201), "$.id");
+        int motorista = JsonPath.<List<Integer>>read(ler("/frota/motoristas"), "$[?(@.nome=='Motorista apto')].id").get(0);
+        int viagem = JsonPath.read(chamar(HttpMethod.POST, "/frota/saidas", """
+                {"veiculoId":%d,"motoristaId":%d,"destino":"Destino privado","kmSaida":1000,"combustivelSaida":"CHEIO"}
+                """.formatted(veiculo, motorista), 201), "$.id");
+        String dados = """
+                {"destinatario":"NOME_PRIVADO","endereco":"ENDERECO_PRIVADO","previsao":"%s","observacoes":"OBS_INTERNA"}
+                """.formatted(hoje);
+        int entrega = JsonPath.read(chamar(HttpMethod.POST, "/frota/entregas", dados, 201), "$.id");
+        String base = rota + "/" + entrega;
+        String posicao = """
+                {"etapa":"EM_TRANSITO","uf":"PR","cidade":"CIDADE_PRIVADA","latitude":-23.3,"longitude":-51.15,
+                 "fonte":"DISPOSITIVO","observacoes":"OBS_PRIVADA","revisaoEntrega":2}
+                """;
+        chamar(HttpMethod.POST, base + "/posicoes", posicao, 400);
+        chamar(HttpMethod.POST, base + "/link", "{\"dias\":31}", 400);
+        String chave = JsonPath.read(chamar(HttpMethod.POST, base + "/link", "{\"dias\":7}", 200), "$.token");
+        assertEquals(43, chave.length());
+        String corpo = "{\"token\":\"" + chave + "\"}";
+        String hash = jdbc.queryForObject("SELECT token_hash FROM frota_link_rastreamento WHERE empresa_id=1 AND entrega_id=?", String.class, entrega);
+        assertEquals(64, hash.length());
+        assertNotEquals(chave, hash);
+        token = null;
+        chamar(HttpMethod.GET, rota + periodo, null, 401);
+        chamar(HttpMethod.GET, publica, null, 401);
+        chamar(HttpMethod.POST, publica, "{\"token\":\"invalido\"}", 404);
+        var resposta = mvc.perform(request(HttpMethod.POST, publica).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andReturn().getResponse();
+        assertEquals(200, resposta.getStatus());
+        assertTrue(resposta.getHeader("Cache-Control").contains("no-store"));
+        assertEquals("PROGRAMADA", JsonPath.<String>read(texto(resposta), "$.situacao"));
+
+        token = dono;
+        String entregaRota = "/frota/entregas/" + entrega;
+        chamar(HttpMethod.POST, entregaRota + "/despachar", "{\"saidaId\":" + viagem + ",\"revisao\":1}", 200);
+        chamar(HttpMethod.POST, base + "/posicoes", posicao.replace("\"revisaoEntrega\":2", "\"revisaoEntrega\":1"), 400);
+        chamar(HttpMethod.POST, base + "/posicoes", posicao.replace("-23.3", "-93.3"), 400);
+        String cadastrada = chamar(HttpMethod.POST, base + "/posicoes", posicao, 201);
+        int primeira = JsonPath.read(cadastrada, "$.id");
+        int primeiraTentativa = JsonPath.read(cadastrada, "$.despachoId");
+        int segunda = JsonPath.read(chamar(HttpMethod.POST, base + "/posicoes", posicao.replace("EM_TRANSITO", "OCORRENCIA"), 201), "$.id");
+        String filtro = "$.registros[?(@.entrega.id==" + entrega + ")]";
+        assertEquals(segunda, JsonPath.<List<Integer>>read(ler(rota + periodo), filtro + ".ultimaPosicao.id").get(0));
+        assertEquals(1, JsonPath.<Integer>read(ler(rota + periodo), "$.resumo.ocorrenciasEmRota"));
+        chamar(HttpMethod.POST, base + "/posicoes/" + segunda + "/cancelar", "{\"motivo\":\"Registro equivocado\"}", 200);
+        assertEquals(primeira, JsonPath.<List<Integer>>read(ler(rota + periodo), filtro + ".ultimaPosicao.id").get(0));
+        chamar(HttpMethod.POST, base + "/posicoes/" + segunda + "/cancelar", "{\"motivo\":\"Repetido\"}", 400);
+
+        token = null;
+        empresa = 2; // cabeçalho fornecido pelo cliente jamais seleciona a empresa.
+        String acompanhamento = chamar(HttpMethod.POST, publica, corpo, 200);
+        assertEquals("EM_ROTA", JsonPath.<String>read(acompanhamento, "$.situacao"));
+        assertTrue(acompanhamento.contains("EM_TRANSITO"));
+        assertFalse(acompanhamento.contains("OCORRENCIA"));
+        for (String segredo : List.of("NOME_PRIVADO", "ENDERECO_PRIVADO", "OBS_PRIVADA", "CIDADE_PRIVADA", "RAS1A23",
+                "Motorista apto", "latitude", "longitude", "saidaId", "pedidoId", "usuario", "despachoId", chave, hash))
+            assertFalse(acompanhamento.contains(segredo), segredo);
+        empresa = null;
+        token = dono;
+        chamar(HttpMethod.POST, entregaRota + "/falhar", "{\"detalhe\":\"Falha privada\",\"revisao\":2}", 200);
+        alterar(entregaRota, dados.strip().replace("}", ",\"revisao\":3}"));
+        chamar(HttpMethod.POST, entregaRota + "/despachar", "{\"saidaId\":" + viagem + ",\"revisao\":4}", 200);
+        assertNull(JsonPath.<List<?>>read(ler(rota + periodo), filtro + ".ultimaPosicao").get(0));
+        String nova = chamar(HttpMethod.POST, base + "/posicoes", posicao.replace("\"revisaoEntrega\":2", "\"revisaoEntrega\":5"), 201);
+        assertNotEquals(primeiraTentativa, JsonPath.<Integer>read(nova, "$.despachoId"));
+        chamar(HttpMethod.POST, entregaRota + "/concluir", "{\"detalhe\":\"Recebedor privado\",\"revisao\":5}", 200);
+        chamar(HttpMethod.POST, base + "/posicoes", posicao, 400);
+        chamar(HttpMethod.POST, "/frota/saidas/" + viagem + "/retorno", "{\"kmRetorno\":1000,\"combustivelRetorno\":\"CHEIO\",\"revisao\":1}", 200);
+        assertEquals(3, JsonPath.<List<?>>read(ler(base + "/posicoes"), "$").size());
+        assertTrue(contar("auditoria WHERE entidade='POSICAO_ENTREGA'") >= 4);
+
+        String rotacionada = JsonPath.read(chamar(HttpMethod.POST, base + "/link", "{\"dias\":1}", 200), "$.token");
+        String corpoNovo = "{\"token\":\"" + rotacionada + "\"}";
+        token = null;
+        chamar(HttpMethod.POST, publica, corpo, 404);
+        String finalizada = chamar(HttpMethod.POST, publica, corpoNovo, 200);
+        assertEquals("ENTREGUE", JsonPath.<String>read(finalizada, "$.situacao"));
+        assertFalse(finalizada.contains("Recebedor privado"));
+        token = dono;
+        chamar(HttpMethod.DELETE, base + "/link", null, 204);
+        token = null;
+        chamar(HttpMethod.POST, publica, corpoNovo, 404);
+        token = dono;
+        String vencida = JsonPath.read(chamar(HttpMethod.POST, base + "/link", "{\"dias\":1}", 200), "$.token");
+        jdbc.update("UPDATE frota_link_rastreamento SET gerada_em=clock_timestamp()-interval '2 days', "
+                + "expira_em=clock_timestamp()-interval '1 day' WHERE empresa_id=1 AND entrega_id=?", entrega);
+        token = null;
+        chamar(HttpMethod.POST, publica, "{\"token\":\"" + vencida + "\"}", 404);
+
+        token = JsonPath.read(entrar("sementregas", "senha-entrega-159"), "$.token");
+        chamar(HttpMethod.GET, rota + periodo, null, 403);
+        token = dono;
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + periodo, null, 403);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
+        empresa = 2;
+        assertEquals(0, JsonPath.<List<?>>read(ler(rota + periodo), "$.registros").size());
+        chamar(HttpMethod.GET, base + "/posicoes", null, 400);
+        int outra = JsonPath.read(chamar(HttpMethod.POST, "/frota/entregas", dados.replace(hoje.toString(), hoje.plusDays(7).toString()), 201), "$.id");
+        String chaveOutra = JsonPath.read(chamar(HttpMethod.POST, rota + "/" + outra + "/link", "{\"dias\":7}", 200), "$.token");
+        String outraConsulta = "{\"token\":\"" + chaveOutra + "\"}";
+        empresa = null;
+        token = null;
+        assertEquals(hoje.plusDays(7).toString(), JsonPath.<String>read(chamar(HttpMethod.POST, publica, outraConsulta, 200), "$.previsao"));
+        token = dono;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+        token = null;
+        chamar(HttpMethod.POST, publica, outraConsulta, 404);
+        token = dono;
+        String exportado = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
+        assertTrue(exportado.contains("Frota entrega posicao"));
+        assertFalse(exportado.contains(hash));
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

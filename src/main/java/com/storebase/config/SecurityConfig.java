@@ -21,8 +21,8 @@ import java.util.Map;
 
 /**
  * Autorizacao real por perfil (P0.3). Substitui a SecurityConfig provisoria de
- * P0.2 que liberava tudo. Toda rota exige token valido, exceto o login e o
- * preflight de CORS. O papel por endpoint fica em cada controller via @PreAuthorize.
+ * P0.2 que liberava tudo. Toda rota exige token valido, exceto o login, o
+ * preflight de CORS e a consulta pública por segredo de rastreamento. O papel por endpoint fica em cada controller via @PreAuthorize.
  */
 @Configuration
 @EnableMethodSecurity
@@ -46,6 +46,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // preflight de CORS
                 .requestMatchers("/funcionarios/autenticar").permitAll()
+                .requestMatchers(HttpMethod.POST, "/rastreamento-publico/consultar").permitAll()
                 .requestMatchers(
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"
                 ).permitAll()

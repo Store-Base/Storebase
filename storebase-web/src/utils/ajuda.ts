@@ -869,6 +869,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Os totais de prazo consideram apenas ativos. A lista inclui os inativos, que podem ser filtrados pela situação.',
     ],
   },
+  '/frota/rastreamento': {
+    finalidade: 'Acompanhar posições declaradas das entregas e compartilhar seu andamento.',
+    passos: [
+      'Despache a entrega em Frota → Entregas. Em Rastreamento, registre etapa, UF, cidade e, opcionalmente, coordenadas.',
+      'Use a localização deste dispositivo somente com autorização do navegador. A posição é pontual, não rastreamento contínuo.',
+      'Consulte o histórico por tentativa e cancele posições incorretas com motivo. Para confirmar a entrega, use Entregas.',
+      'Gere um link com validade de 1 a 30 dias e copie-o imediatamente. O link anterior é substituído; revogue a qualquer momento.',
+      'O cliente verá apenas situação, previsão e etapas registradas; não há dados pessoais ou posição exata. Ele precisa conseguir acessar o servidor.',
+    ],
+  },
   '/frota/entregas': {
     finalidade: 'Programar entregas e acompanhar despacho, tentativas e recebimento.',
     passos: [

@@ -802,3 +802,22 @@ classDiagram
 
 A entrega conserva a cópia do destino e o histórico de ações, sem movimentar estoque ou financeiro.
 O despacho e a resolução de entregas em rota travam a saída para coordenar com o retorno e o cancelamento.
+
+## v5.4.1 — Rastreamento de entregas
+
+```mermaid
+classDiagram
+    RastreamentoEntregaController --> RastreamentoEntregaService
+    RastreamentoEntregaService --> RastreamentoEntregaRepository
+    RastreamentoEntregaService --> EntregaFrotaRepository
+    RastreamentoEntregaService --> AuditoriaService
+    RastreamentoPublicoController --> RastreamentoPublicoService
+    RastreamentoPublicoService --> RastreamentoEntregaRepository
+    RastreamentoPublicoService --> EmpresaRepository
+    EntregaFrota "1" --> "0..*" Posicao
+    Evento "1" --> "0..*" Posicao
+    EntregaFrota "1" --> "0..1" LinkInfo
+```
+
+Cada posição aponta ao evento de despacho que identifica a tentativa. O link global guarda apenas o hash do
+segredo e a empresa/entrega, e a consulta pública reconfere validade e módulo no esquema correto.

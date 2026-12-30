@@ -445,3 +445,17 @@ END
 -- Modulos nulo e tudo ligado, como nas empresas que ja existiam; vazio, nenhum.
 ALTER TABLE empresa ADD COLUMN IF NOT EXISTS ramo VARCHAR(30);
 ALTER TABLE empresa ADD COLUMN IF NOT EXISTS modulos VARCHAR(300);
+
+-- M265: link de acompanhamento por empresa e entrega. Somente o hash do segredo
+-- fica no banco; nao ha FK para uma tabela de entrega de esquema variavel.
+CREATE TABLE IF NOT EXISTS frota_link_rastreamento (
+    empresa_id INT NOT NULL REFERENCES empresa(id),
+    entrega_id INT NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    gerada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    expira_em TIMESTAMP NOT NULL,
+    revogada_em TIMESTAMP,
+    usuario_id INT REFERENCES usuario(id),
+    PRIMARY KEY (empresa_id, entrega_id),
+    CHECK (expira_em > gerada_em)
+);

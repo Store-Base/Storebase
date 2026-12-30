@@ -105,6 +105,8 @@ const ManutencoesFrota = lazy(() => import('../pages/ManutencoesFrota'))
 const VencimentosFrota = lazy(() => import('../pages/VencimentosFrota'))
 const SaidasFrota = lazy(() => import('../pages/SaidasFrota'))
 const CustosFrota = lazy(() => import('../pages/CustosFrota'))
+const RastreamentoFrota = lazy(() => import('../pages/RastreamentoFrota'))
+const AcompanharEntrega = lazy(() => import('../pages/AcompanharEntrega'))
 const EntregasFrota = lazy(() => import('../pages/EntregasFrota'))
 const MapaFrota = lazy(() => import('../pages/MapaFrota'))
 const Motoristas = lazy(() => import('../pages/Motoristas'))
@@ -272,6 +274,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/frota/custos': CustosFrota,
   '/frota/mapa': MapaFrota,
   '/frota/entregas': EntregasFrota,
+  '/frota/rastreamento': RastreamentoFrota,
   '/frota/motoristas': Motoristas,
   '/frota/veiculos': Veiculos,
   '/assinaturas': Assinaturas,
@@ -301,6 +304,7 @@ export function Rotas() {
     <Suspense>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/acompanhar-entrega" element={<AcompanharEntrega />} />
         {Componentes && <Route path="/componentes" element={<Componentes />} />}
         <Route element={<RotaProtegida />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

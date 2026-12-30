@@ -3505,3 +3505,28 @@ CREATE TABLE IF NOT EXISTS frota_entrega_evento (
     registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS ix_frota_entrega_evento ON frota_entrega_evento (entrega_id, id DESC);
+
+-- M265: posicoes declaradas por tentativa de entrega, preservadas no historico.
+CREATE TABLE IF NOT EXISTS frota_entrega_posicao (
+    id SERIAL PRIMARY KEY,
+    entrega_id INT NOT NULL REFERENCES frota_entrega(id),
+    despacho_id INT NOT NULL REFERENCES frota_entrega_evento(id),
+    etapa VARCHAR(20) NOT NULL CHECK (etapa IN ('EM_TRANSITO','PROXIMO_DESTINO','NO_DESTINO','OCORRENCIA')),
+    uf VARCHAR(2) NOT NULL CHECK (uf IN ('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO')),
+    cidade VARCHAR(100) NOT NULL CHECK (length(trim(cidade)) > 0),
+    latitude NUMERIC(9,6) CHECK (latitude BETWEEN -90 AND 90),
+    longitude NUMERIC(9,6) CHECK (longitude BETWEEN -180 AND 180),
+    fonte VARCHAR(15) NOT NULL CHECK (fonte IN ('MANUAL','DISPOSITIVO')),
+    observacoes VARCHAR(500),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT REFERENCES usuario(id),
+    cancelada_em TIMESTAMP,
+    cancelada_por INT REFERENCES usuario(id),
+    motivo_cancelamento VARCHAR(250),
+    CHECK ((latitude IS NULL) = (longitude IS NULL)),
+    CHECK (fonte <> 'DISPOSITIVO' OR latitude IS NOT NULL),
+    CHECK ((cancelada_em IS NULL) = (motivo_cancelamento IS NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_frota_entrega_posicao_historico ON frota_entrega_posicao (entrega_id, id DESC);
+CREATE INDEX IF NOT EXISTS ix_frota_entrega_posicao_atual ON frota_entrega_posicao (despacho_id, id DESC) WHERE cancelada_em IS NULL;
+CREATE INDEX IF NOT EXISTS ix_frota_entrega_evento_despacho ON frota_entrega_evento (entrega_id, id DESC) WHERE acao='DESPACHO';
