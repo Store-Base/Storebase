@@ -898,6 +898,15 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/alugueis': {
+    finalidade: 'Planejar e controlar o aluguel das unidades físicas disponíveis.',
+    passos: [
+      'Cadastre cada unidade de aluguel com código único e valor da diária. O cadastro é separado do estoque de venda.',
+      'Abra Nova reserva, consulte as datas e escolha item e cliente. O dia de devolução não conta como diária.',
+      'Registre retirada e devolução com a condição do item. Se necessário, reagende a reserva ou prorrogue a locação sem sobrepor outra reserva.',
+      'Consulte atrasos, reservas expiradas e histórico. Valores, caução e adicionais são registros internos, sem movimentação financeira automática.',
+    ],
+  },
   '/frota/pneus': {
     finalidade: 'Acompanhar o ciclo de vida e a rodagem estimada de cada pneu da frota.',
     passos: [

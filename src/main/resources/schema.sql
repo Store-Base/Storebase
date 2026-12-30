@@ -3664,3 +3664,58 @@ CREATE TABLE IF NOT EXISTS frota_pneu_evento (
     registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS ix_frota_pneu_historico ON frota_pneu_evento (pneu_id, id DESC);
+
+-- M269: itens de locacao independentes do estoque de mercadorias e reservas por unidade.
+CREATE TABLE IF NOT EXISTS locacao_item (
+    id SERIAL PRIMARY KEY,
+    codigo VARCHAR(40) NOT NULL UNIQUE,
+    nome VARCHAR(120) NOT NULL,
+    categoria VARCHAR(80),
+    descricao VARCHAR(500),
+    diaria NUMERIC(12,2) NOT NULL CHECK (diaria > 0),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    revisao INTEGER NOT NULL DEFAULT 1 CHECK (revisao > 0)
+);
+CREATE TABLE IF NOT EXISTS locacao (
+    id SERIAL PRIMARY KEY,
+    item_id INTEGER NOT NULL REFERENCES locacao_item(id),
+    cliente_id INTEGER NOT NULL REFERENCES cliente(id),
+    item_codigo VARCHAR(40) NOT NULL,
+    item_nome VARCHAR(120) NOT NULL,
+    cliente_nome TEXT NOT NULL,
+    inicio DATE NOT NULL,
+    fim DATE NOT NULL,
+    diaria NUMERIC(12,2) NOT NULL CHECK (diaria > 0),
+    caucao NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (caucao >= 0),
+    valor_previsto NUMERIC(17,2) GENERATED ALWAYS AS (diaria * (fim - inicio)) STORED,
+    observacoes VARCHAR(500),
+    situacao VARCHAR(12) NOT NULL DEFAULT 'RESERVADA' CHECK (situacao IN ('RESERVADA','RETIRADA','DEVOLVIDA','CANCELADA')),
+    retirada_em DATE,
+    encerrada_em DATE,
+    valor_adicional NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (valor_adicional >= 0),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id),
+    revisao INTEGER NOT NULL DEFAULT 1 CHECK (revisao > 0),
+    CHECK (fim > inicio AND fim - inicio <= 3660),
+    CHECK ((situacao IN ('RETIRADA','DEVOLVIDA')) = (retirada_em IS NOT NULL)),
+    CHECK ((situacao IN ('DEVOLVIDA','CANCELADA')) = (encerrada_em IS NOT NULL)),
+    CHECK (retirada_em IS NULL OR retirada_em >= inicio AND retirada_em < fim),
+    CHECK (retirada_em IS NULL OR encerrada_em IS NULL OR encerrada_em >= retirada_em),
+    CHECK (situacao = 'DEVOLVIDA' OR valor_adicional = 0)
+);
+CREATE INDEX IF NOT EXISTS ix_locacao_item_periodo ON locacao (item_id,inicio,fim) WHERE situacao IN ('RESERVADA','RETIRADA');
+CREATE UNIQUE INDEX IF NOT EXISTS ux_locacao_retirada ON locacao (item_id) WHERE situacao='RETIRADA';
+CREATE INDEX IF NOT EXISTS ix_locacao_encerramento ON locacao (encerrada_em);
+CREATE TABLE IF NOT EXISTS locacao_evento (
+    id SERIAL PRIMARY KEY,
+    locacao_id INTEGER NOT NULL REFERENCES locacao(id),
+    acao VARCHAR(16) NOT NULL CHECK (acao IN ('RESERVADA','REAGENDADA','RETIRADA','PRORROGADA','DEVOLVIDA','CANCELADA')),
+    situacao VARCHAR(12) NOT NULL CHECK (situacao IN ('RESERVADA','RETIRADA','DEVOLVIDA','CANCELADA')),
+    inicio DATE NOT NULL,
+    fim DATE NOT NULL,
+    detalhe VARCHAR(500),
+    valor_adicional NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (valor_adicional >= 0),
+    registrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INTEGER REFERENCES usuario(id)
+);
+CREATE INDEX IF NOT EXISTS ix_locacao_evento ON locacao_evento (locacao_id,id DESC);

@@ -160,6 +160,15 @@ public class EmpresaService {
         return locais;
     }
 
+    public boolean alugueisHabilitados() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.ALUGUEIS)).isPresent();
+    }
+
+    public void conferirAlugueis() {
+        if (!alugueisHabilitados()) throw new AccessDeniedException("Aluguéis não estão habilitados nesta empresa.");
+    }
+
     public boolean frotaHabilitada() {
         return empresaRepository.buscar(Contexto.empresa())
                 .filter(e -> e.ativa() && e.modulos().contains(Modulo.FROTA)).isPresent();

@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.4.5] - 2026-12-30
+
+Aluguel de itens. Faça backup antes de atualizar. A migração M269 cria o catálogo de unidades, locações e eventos por empresa.
+
+### Adicionado
+- **Aluguéis**: módulo independente, habilitado por empresa e liberado por funcionário, com catálogo de unidades físicas, códigos únicos, categorias, diárias e situação de uso.
+- Consulta de disponibilidade, reserva com cliente e período, trava por unidade contra sobreposição e concorrência, valor previsto, diária e caução acordadas.
+- Reagendamento, retirada, prorrogação, devolução com vistoria e adicional declarado, cancelamento, alertas de atraso/reserva expirada, indicadores e histórico.
+- Auditoria, revisão concorrente, exportação autorizada, junção de clientes, isolamento entre empresas e instruções na tela.
+
+### Limites
+- Uma unidade por locação, diárias no intervalo [início, devolução). Valores são informativos; não há pagamento real, movimentação financeira/fiscal ou estoque de vendas, caução recebida/devolvida, contrato assinado ou multa automática. Estado físico depende da declaração do operador.
+
 ## [v5.4.4] - 2026-12-29
 
 Controle de pneus da frota. Faça backup antes de atualizar. A migração M268 cria as tabelas de pneus e eventos.

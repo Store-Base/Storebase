@@ -874,3 +874,22 @@ classDiagram
 
 A trava do veículo precede a do pneu nas movimentações. A posição é única por veículo; o rodízio confirma o
 ocupante e atualiza os dois pneus de forma atômica. A rodagem acumulada é separada do hodômetro do veículo.
+
+
+## v5.4.5 — Aluguéis
+
+```mermaid
+classDiagram
+    LocacaoController --> LocacaoService
+    LocacaoService --> LocacaoRepository
+    LocacaoService --> EmpresaService
+    LocacaoService --> AuditoriaService
+    LocacaoRepository --> Locacao
+    LocacaoRepository --> Item
+    Locacao "1" --> "*" Evento : histórico
+    Item "1" --> "*" Locacao : unidade
+    Cliente "1" --> "*" Locacao : titular
+```
+
+As operações adquirem o bloqueio da unidade antes do registro de locação; a revisão impede alterações concorrentes
+sobre dados desatualizados. O preço diário e os nomes registrados são fotografados na reserva.
