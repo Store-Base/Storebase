@@ -35,6 +35,7 @@ public class JuncaoClienteRepository {
         TABELAS.put("item_cliente", "itens_do_cliente");
         TABELAS.put("agendamento_ordem", "horarios_marcados");
         TABELAS.put("assinatura", "assinaturas");
+        TABELAS.put("locacao", "locacoes");
     }
 
     /** As colunas de cada parte. O documento tem tratamento proprio, porque e unico no banco. */

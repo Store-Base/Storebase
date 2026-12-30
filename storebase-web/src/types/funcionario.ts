@@ -134,6 +134,7 @@ export type CodigoTela =
   | 'RESERVAS_FROTA'
   | 'MULTAS_FROTA'
   | 'PNEUS_FROTA'
+  | 'ALUGUEIS'
   | 'PLANOS_ASSINATURA'
   | 'ASSINATURAS'
   | 'CAIXA_ASSINATURA'

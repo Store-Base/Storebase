@@ -94,6 +94,8 @@ export type EntidadeAuditoria =
   | 'RESERVA_VEICULO'
   | 'MULTA_FROTA'
   | 'PNEU_FROTA'
+  | 'ITEM_LOCACAO'
+  | 'LOCACAO'
   | 'PLANO_ASSINATURA'
   | 'ASSINATURA'
 

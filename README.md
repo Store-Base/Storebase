@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.4.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.4.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,37 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Aluguel de itens (v5.4.5).** Habilite **Aluguéis** em Empresas e libere o acesso em Funcionários.
+Na aba **Itens de aluguel**, cadastre uma unidade física por código único, categoria, descrição e diária. O código
+é fixo; a diária pode ser reajustada para reservas futuras. A lista mostra a situação física, não a agenda.
+Não use o cadastro de mercadorias para representar as unidades alugadas.
+
+Na aba **Locações**, informe período, unidade livre e cliente ativo. O intervalo inclui o início e exclui o dia da
+devolução: de 10 a 12 são duas diárias; a unidade pode ser reservada novamente a partir do dia 12, mas só pode ser
+retirada se já tiver sido devolvida. A disponibilidade é reconferida dentro de uma transação que serializa reservas
+por unidade, incluindo solicitações simultâneas. Reservas sobrepostas são recusadas; devolução em atraso bloqueia
+novas reservas daquela unidade até devolução ou prorrogação válida. Não há retirada ou devolução automática.
+
+A locação guarda nomes/código e diária acordada no cadastro, valor previsto calculado por diárias e caução informada.
+Reagendamento muda o período sem trocar unidade, cliente ou diária; se precisar trocar unidade ou cliente, cancele
+e crie outra reserva. Registre retirada durante o período, vistoria de saída e devolução, prorrogação sem invadir reservas
+existentes, adicional informado e cancelamento antes da retirada. Os eventos guardam período, observação, funcionário e hora.
+O painel mostra abertas de qualquer período, encerradas pelo dia de encerramento, reservas não retiradas até a devolução
+prevista e itens ainda com cliente a partir da data de devolução. Reserva expirada pode ser reagendada ou cancelada.
+
+Esta etapa é **operacional**, por uma unidade por locação: não inclui contrato assinado, cobrança, caução efetivamente
+recebida/devolvida, multa automática, contas a receber, NF, movimentação de estoque de vendas ou conciliação financeira.
+Devolução antecipada ou atrasada não recalcula automaticamente o valor além das diárias acordadas; adicionais são
+declarados na devolução e não são recebimento. A situação física e vistorias são informadas pelo operador.
+Inativação exige resolver todas as reservas e retiradas em aberto; mantém histórico. A junção de clientes transfere
+o vínculo e conserva o nome registrado na locação.
+
+API: módulo `ALUGUEIS` e permissão `ALUGUEIS`: `GET/POST /alugueis/itens`, `PUT /alugueis/itens/{id}`,
+`GET /alugueis/clientes`, `GET /alugueis/disponibilidade?inicio=&fim=`, `GET /alugueis?inicio=&fim=`,
+`POST /alugueis`, `GET /alugueis/{id}/historico` e `POST /alugueis/{id}/andamento`.
+As tabelas `locacao_item`, `locacao` e `locacao_evento` são da empresa e só entram na exportação com módulo e
+permissão habilitados. Edições e andamentos exigem revisão atual; registro de alterações na auditoria.
 
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas
