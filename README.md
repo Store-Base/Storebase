@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.4.2.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.4.4.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -497,6 +497,50 @@ e `DELETE /frota/rastreamento/{entrega}/link`. A única consulta pública é
 `POST /rastreamento-publico/consultar` com o token no corpo. A exportação autorizada inclui
 `frota_entrega_posicao`, nunca os hashes dos links. Não há GPS contínuo, roteirização, ETA ou alteração de estoque e caixa.
 
+**Multas da frota (v5.4.3).** Em **Frota → Multas**, cadastre a autuação com veículo, motorista opcional, órgão, número
+do auto, código/descrição, datas, prazos declarados de defesa/recurso e pagamento, valor e pontos informados.
+Órgão e número de auto são padronizados em maiúsculas; o mesmo par não pode ser duplicado. Veículos e motoristas
+inativos podem aparecer em registros históricos. Acompanhe as pendências em qualquer período, e as pagas/anuladas
+pela data declarada de resolução. Prazos anteriores a hoje são vencidos; até sete dias (inclusive hoje) são próximos.
+O painel contabiliza uma multa apenas uma vez em cada indicador e inclui registros arquivados. Filtros da lista
+por motorista, situação, prazo e arquivamento não recalculam o resumo geral do veículo/período.
+
+Nos detalhes, registre contestação realizada externamente, retorno à pendência, pagamento declarado (valor efetivo
+e referência opcional do comprovante), ou anulação. Arquive/desarquive somente multas resolvidas. O histórico permite
+consultar ação, funcionário, data declarada e data de registro; as alterações de campos também ficam na auditoria.
+Não há protocolo oficial, consulta a órgãos, pagamento real, baixa de títulos, cálculo de pontos legais ou de vencimentos.
+A contestação não altera automaticamente os prazos. O vínculo com motorista não determina responsabilidade;
+o registro de pagamento encerra o fluxo operacional, sem controle de reembolso ou contestação posterior.
+
+API: módulo `FROTA` e permissão `MULTAS_FROTA`. `GET /frota/multas?inicio=&fim=&veiculoId=` (veículo opcional),
+`GET /frota/multas/opcoes`, `GET /frota/multas/{id}/historico`, `POST /frota/multas`,
+`PUT /frota/multas/{id}` e `POST /frota/multas/{id}/andamento`. Edições e andamentos exigem a revisão atual.
+Exportação das tabelas de multas e eventos somente com a permissão de Multas e módulo habilitado.
+
+**Pneus da frota.** Habilite Frota em Empresas e libere **Pneus** em Funcionários. Cadastre cada pneu com
+identificação única por empresa, marca, medida, sulco medido (mm), condição declarada, limite interno de atenção
+e rodagem anterior conhecida. Edite somente os dados de cadastro; registre uma **Inspeção** para atualizar sulco e condição.
+
+Em **Movimentar pneu**, instale em uma posição livre de veículo ativo que não esteja em viagem. Use códigos
+padronizados por veículo (por exemplo `E1-ESQ`, `E1-DIR`, `ESTEPE-1`): não existe cadastro da geometria dos
+eixos, mas a posição exata não pode ser ocupada por dois pneus. A identificação e a posição são normalizadas em
+maiúsculas. O rodízio ocorre no mesmo veículo, para posição livre ou trocando de lugar dois pneus de forma
+atômica; confirme o ocupante e sua revisão. A retirada retorna o pneu para estoque; o descarte definitivo exige
+que esteja fora do veículo e guarda o motivo. A movimentação não altera o hodômetro nem encerra uma viagem.
+
+A rodagem é estimada pela diferença de hodômetro a partir da instalação, somada ao total já consolidado.
+Códigos `ESTEPE` ou iniciados por `ESTEPE-` representam posições não rodantes e não acumulam km. Retirada
+e rodízio consolidam a rodagem do trecho e o rodízio inicia novo trecho no hodômetro cadastrado, sem duplicar km.
+O painel mostra o total por situação e alertas quando o sulco atinge o limite interno ou a condição exige atenção
+ou substituição. O pneu marcado para substituição não pode ser instalado sem nova inspeção. Não há análise
+de segurança, definição de limite legal, sensor de desgaste, controle de recapagem ou alteração financeira.
+
+A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frota/pneus/opcoes`,
+`GET /frota/pneus/{id}/historico`, `POST /frota/pneus`, `PUT /frota/pneus/{id}` e POSTs
+`/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
+O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
+inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
 **Assinaturas.** Módulo opcional com quatro telas no menu lateral (**Assinaturas**, **Planos**, **Caixa do mês** e
 **Painel**), liberadas por funcionário. Cobre planos recorrentes (mensal a anual), adesão, cobranças lançadas
 automaticamente em Contas a receber e no DRE (sem cobrar cartão sozinho), uso por ciclo, troca de plano, pausa sem
@@ -785,6 +829,7 @@ Mudar as telas encerra a sessão da pessoa, que entra de novo já com o acesso n
 administrador, porque quem a abrisse poderia liberar o resto para si.
 
 ---
+
 
 ## Autenticação e autorização
 
