@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.4.4',
+    data: '2026-12-29',
+    itens: [{ caminho: '/frota/pneus', texto: 'Controle individual de pneus, inspeções, instalação, retirada, rodízio, rodagem pelo hodômetro, alertas internos e descarte.' }],
+  },
+  {
     versao: '5.4.3',
     data: '2026-12-29',
     itens: [{ caminho: '/frota/multas', texto: 'Multas da frota com autuação, prazos declarados, contestação, pagamento registrado, histórico e arquivamento.' }],

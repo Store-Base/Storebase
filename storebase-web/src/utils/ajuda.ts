@@ -898,6 +898,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/frota/pneus': {
+    finalidade: 'Acompanhar o ciclo de vida e a rodagem estimada de cada pneu da frota.',
+    passos: [
+      'Cadastre cada pneu com identificação única, marca, medida, sulco, condição e limite interno de atenção.',
+      'Instale em uma posição livre de veículo ativo e sem viagem, usando códigos padronizados pela empresa.',
+      'Registre inspeções. No rodízio, confirme uma troca se a posição estiver ocupada por outro pneu do mesmo veículo.',
+      'Retire o pneu para estoque para consolidar a rodagem pelo hodômetro. Descarte apenas fora do veículo, com justificativa.',
+      'Consulte eventos e alertas. Os dados são declarados e não constituem avaliação de segurança ou limite legal.',
+    ],
+  },
   '/frota/entregas': {
     finalidade: 'Programar entregas e acompanhar despacho, tentativas e recebimento.',
     passos: [

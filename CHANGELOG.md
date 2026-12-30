@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.4.4] - 2026-12-29
+
+Controle de pneus da frota. Faça backup antes de atualizar. A migração M268 cria as tabelas de pneus e eventos.
+
+### Adicionado
+- **Frota → Pneus**: identificação individual, marca, medida, sulco medido, condição, limite interno de atenção, busca, filtros e indicadores.
+- Instalação em posição livre, retirada para estoque e rodízio no mesmo veículo (incluindo troca atômica de posições com confirmação e revisão de ambos).
+- Rodagem estimada pelo hodômetro da frota, consolidação em cada retirada/rodízio, exceção para códigos de estepe, inspeções, descarte definitivo com motivo e histórico por pneu.
+- Validações de ocupação e situação, bloqueio de movimentos em veículos com viagem aberta, auditoria, permissão individual e exportação.
+
+### Limites
+- Hodômetro, condição e sulco são dados declarados; a rodagem é estimada e somente códigos ESTEPE ou ESTEPE-* são tratados como posições não rodantes. Não há sensor, cadastro da geometria dos eixos, recapagem, custo automático ou avaliação de segurança.
+- O limite de atenção é interno, cadastrado pela empresa; não representa limite legal nem autorização para circular.
+
 ## [v5.4.3] - 2026-12-29
 
 Controle interno de multas da frota. Faça backup antes de atualizar. A migração M267 cria as tabelas de multas e eventos.

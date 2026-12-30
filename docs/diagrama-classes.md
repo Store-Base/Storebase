@@ -856,3 +856,21 @@ classDiagram
 ```
 
 O estado e os eventos são declaratórios por empresa. Não produzem pagamento, consulta externa ou lançamento financeiro.
+
+## v5.4.4 — Pneus da frota
+
+```mermaid
+classDiagram
+    PneuFrotaController --> PneuFrotaService
+    PneuFrotaService --> PneuFrotaRepository
+    PneuFrotaService --> VeiculoRepository
+    PneuFrotaService --> SaidaVeiculoRepository
+    PneuFrotaService --> EmpresaService
+    PneuFrotaService --> AuditoriaService
+    PneuFrotaRepository --> PneuFrota
+    PneuFrota "0..*" --> "0..1" Veiculo
+    PneuFrota "1" --> "1..*" Evento
+```
+
+A trava do veículo precede a do pneu nas movimentações. A posição é única por veículo; o rodízio confirma o
+ocupante e atualiza os dois pneus de forma atômica. A rodagem acumulada é separada do hodômetro do veículo.
