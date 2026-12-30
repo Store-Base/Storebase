@@ -81,7 +81,7 @@ public class ExportarEmpresaService {
                 "data_comercial", "beneficio_fiscal", "difal_compra",
                 "plano_assinatura", "plano_assinatura_item", "assinatura", "assinatura_evento",
                 "assinatura_cobranca", "assinatura_uso", "assinatura_entrega", "assinatura_entrega_item", "frota_veiculo",
-                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo", "frota_saida", "frota_fipe_veiculo", "frota_posicao", "frota_entrega", "frota_entrega_evento", "frota_entrega_posicao"};
+                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo", "frota_saida", "frota_fipe_veiculo", "frota_posicao", "frota_entrega", "frota_entrega_evento", "frota_entrega_posicao", "frota_reserva", "frota_reserva_evento"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
@@ -117,6 +117,7 @@ public class ExportarEmpresaService {
         List<Aba> abas = new ArrayList<>();
         int linhas = 0;
         boolean rastreamento = Permissao.tem(Tela.RASTREAMENTO_FROTA) && empresas.frotaHabilitada();
+        boolean reservas = Permissao.tem(Tela.RESERVAS_FROTA) && empresas.frotaHabilitada();
         boolean entregas = Permissao.tem(Tela.ENTREGAS_FROTA) && empresas.frotaHabilitada();
         boolean mapaFrota = Permissao.tem(Tela.MAPA_FROTA) && empresas.frotaHabilitada();
         boolean custosFrota = Permissao.tem(Tela.CUSTOS_FROTA) && empresas.frotaHabilitada();
@@ -128,6 +129,7 @@ public class ExportarEmpresaService {
         for (Map.Entry<String, String> tabela : DENTRO.entrySet()) {
             String chave = tabela.getKey();
             if (!rastreamento && chave.equals("frota_entrega_posicao")) continue;
+            if (!reservas && (chave.equals("frota_reserva") || chave.equals("frota_reserva_evento"))) continue;
             if (!entregas && (chave.equals("frota_entrega") || chave.equals("frota_entrega_evento"))) continue;
             if (!mapaFrota && chave.equals("frota_posicao")) continue;
             if (!custosFrota && chave.equals("frota_fipe_veiculo")) continue;

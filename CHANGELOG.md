@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.4.2] - 2026-12-29
+
+A migração M266 cria a agenda de reservas e o histórico por empresa.
+
+### Adicionado
+- **Frota → Reservas de veículos**: agenda por veículo, motorista, funcionário solicitante e intervalo; filtros, indicadores e histórico de cadastro, edição, utilização e cancelamento.
+- Validação de veículo disponível, motorista ativo e CNH válida até o término, solicitante da empresa e conflitos de horário. Intervalos consecutivos sem sobreposição são permitidos.
+- Integração com **Saídas e retornos**: seleção de uma reserva vigente para utilizar na saída. A reserva passa a utilizada e guarda o vínculo com a viagem. Saídas sem reserva não podem ocupar horários reservados, inclusive por motorista.
+- Permissão individual, auditoria, exportação e revisão concorrente.
+
+### Limites
+- O registro da reserva não inicia uma viagem, altera a situação do veículo ou gera lançamentos financeiros. Horários são os declarados; a reserva não garante disponibilidade real se uma viagem atrasar. Uma reserva utilizada não é reaberta por cancelamento da saída. Para trocar veículo ou motorista, cancele a reserva e agende outra.
+
 ## [v5.4.1] - 2026-12-29
 
 Segunda etapa da logística. Faça backup antes de atualizar. M265 cria as posições por despacho no esquema de cada empresa e a tabela global de hashes dos links.

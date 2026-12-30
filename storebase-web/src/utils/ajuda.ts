@@ -879,6 +879,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'O cliente verá apenas situação, previsão e etapas registradas; não há dados pessoais ou posição exata. Ele precisa conseguir acessar o servidor.',
     ],
   },
+  '/frota/reservas': {
+    finalidade: 'Organizar a agenda de veículos e motoristas antes da saída.',
+    passos: [
+      'Em Nova reserva, escolha veículo, motorista, funcionário solicitante, início, término, destino e finalidade.',
+      'O sistema impede reservas sobrepostas por veículo ou motorista, e valida disponibilidade cadastral, CNH e viagens abertas.',
+      'Durante o horário reservado, selecione a reserva em Saídas e retornos para registrar a viagem. A situação passa a Utilizada.',
+      'Consulte o histórico para conferir alterações e cancelamentos. Para trocar veículo ou motorista, cancele a reserva e crie outra.',
+      'Uma reserva não garante o retorno físico do veículo; viagens atrasadas devem ser resolvidas pelo operador. Não há saída ou retorno automático.',
+    ],
+  },
   '/frota/entregas': {
     finalidade: 'Programar entregas e acompanhar despacho, tentativas e recebimento.',
     passos: [

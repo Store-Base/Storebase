@@ -7,6 +7,14 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.4.2',
+    data: '2026-12-29',
+    itens: [
+      { caminho: '/frota/reservas', texto: 'Agende veículos e motoristas por horário, solicitante, destino e finalidade, com verificação de conflitos e histórico.' },
+      { caminho: '/frota/saidas', texto: 'Escolha reservas vigentes ao registrar saídas; o sistema impede ocupar horários reservados.' },
+    ],
+  },
+  {
     versao: '5.4.1',
     data: '2026-12-29',
     itens: [{ caminho: '/frota/rastreamento', texto: 'Posições declaradas por tentativa de entrega, etapas, coordenadas pontuais e link de acompanhamento com validade e revogação.' }],

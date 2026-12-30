@@ -5,6 +5,7 @@ export type PrazoSaida = 'SEM_PREVISAO' | 'NO_PRAZO' | 'ATRASADA' | 'ENCERRADA'
 export interface EntradaSaida {
   veiculoId: number
   motoristaId: number
+  reservaId?: number | null
   destino: string
   finalidade: string | null
   retornoPrevisto: string | null
@@ -77,9 +78,20 @@ export interface MotoristaSaida {
   emViagem: boolean
 }
 
+export interface ReservaOpcao {
+  id: number
+  veiculoId: number
+  motoristaId: number
+  inicio: string
+  fim: string
+  destino: string
+  finalidade: string | null
+}
+
 export interface OpcoesSaida {
   veiculos: VeiculoSaida[]
   motoristas: MotoristaSaida[]
+  reservas: ReservaOpcao[]
 }
 
 export interface ItemSaida {

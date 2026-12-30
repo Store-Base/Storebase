@@ -138,6 +138,15 @@ function FormularioSaida({ s, base, sugestao, fechar, atualizar }: {
   const [salvando, setSalvando] = useState(false)
   const v = base.veiculos.find((x) => String(x.id) === veiculo)
   const motoristas = base.motoristas.filter((m) => m.ativo && !m.emViagem && m.validade >= hoje)
+  const [motorista, setMotorista] = useState(String(motoristas[0]?.id ?? ''))
+  const reservas = (base.reservas ?? []).filter(r => livres.some(v => v.id === r.veiculoId) && motoristas.some(m => m.id === r.motoristaId))
+  const [reservaId, setReservaId] = useState('')
+  const reserva = reservas.find(r => String(r.id) === reservaId)
+  function escolherReserva(id: string) {
+    setReservaId(id)
+    const r = reservas.find(x => String(x.id) === id)
+    if (r) { setVeiculo(String(r.veiculoId)); setMotorista(String(r.motoristaId)) }
+  }
   async function salvar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (salvando) return
@@ -150,7 +159,7 @@ function FormularioSaida({ s, base, sugestao, fechar, atualizar }: {
         await atualizarSaida(s.id, { destino: ler('destino'), finalidade: opcional('finalidade'), retornoPrevisto: opcional('retornoPrevisto'),
           avariasSaida: opcional('avariasSaida'), observacoes: opcional('observacoes'), revisao: s.revisao })
       } else {
-        await registrarSaida({ veiculoId: Number(veiculo), motoristaId: Number(ler('motorista')), destino: ler('destino'),
+        await registrarSaida({ veiculoId: Number(veiculo), motoristaId: Number(motorista), reservaId: reserva?.id ?? null, destino: ler('destino'),
           finalidade: opcional('finalidade'), retornoPrevisto: opcional('retornoPrevisto'), kmSaida: Number(ler('kmSaida')),
           combustivelSaida: ler('combustivel') as NivelCombustivel, avariasSaida: opcional('avariasSaida'), observacoes: opcional('observacoes') })
       }
@@ -162,19 +171,22 @@ function FormularioSaida({ s, base, sugestao, fechar, atualizar }: {
   return (
     <Modal aberto aoFechar={fechar} titulo={s ? 'Editar saída' : 'Registrar saída'} largura="grande">
       <form className="space-y-4" onSubmit={salvar}>
+        {!s && reservas.length > 0 && <Selecao rotulo="Reserva vigente" value={reservaId} textoVazio="Saída sem reserva" onChange={e => escolherReserva(e.target.value)}
+          opcoes={reservas.map(r => ({ valor: String(r.id), texto: '#' + r.id + ' · ' + r.destino + ' · até ' + formatarDataHora(r.fim) }))} />}
         <div className="grid gap-3 sm:grid-cols-2">
           {s ? <>
             <Campo rotulo="Veículo" value={s.numeroFrota + ' · ' + s.placa} disabled readOnly />
             <Campo rotulo="Motorista" value={s.motoristaNome} disabled readOnly />
           </> : <>
-            <Selecao rotulo="Veículo" name="veiculo" value={veiculo} required onChange={(e) => setVeiculo(e.target.value)}
+            <Selecao rotulo="Veículo" name="veiculo" value={veiculo} required disabled={!!reserva} onChange={(e) => setVeiculo(e.target.value)}
               opcoes={livres.map((x) => ({ valor: String(x.id), texto: rotuloVeiculo(x) }))} />
-            <Selecao rotulo="Motorista" name="motorista" required
+            <Selecao rotulo="Motorista" name="motorista" required value={motorista} disabled={!!reserva} onChange={e => setMotorista(e.target.value)}
               opcoes={motoristas.map((m) => ({ valor: String(m.id), texto: m.nome + ' · CNH ' + m.categoria }))} />
           </>}
-          <Campo rotulo="Destino" name="destino" maxLength={120} required defaultValue={s?.destino ?? ''} />
-          <Campo rotulo="Finalidade" name="finalidade" maxLength={120} defaultValue={s?.finalidade ?? ''} />
-          <Campo rotulo="Retorno previsto" name="retornoPrevisto" type="datetime-local" defaultValue={s?.retornoPrevisto?.slice(0, 16) ?? ''} />
+          <Campo key={'destino-' + reservaId} rotulo="Destino" name="destino" maxLength={120} required defaultValue={s?.destino ?? reserva?.destino ?? ''} />
+          <Campo key={'finalidade-' + reservaId} rotulo="Finalidade" name="finalidade" maxLength={120} defaultValue={s?.finalidade ?? reserva?.finalidade ?? ''} />
+          <Campo key={'retorno-' + reservaId} rotulo="Retorno previsto" name="retornoPrevisto" type="datetime-local" max={reserva?.fim.slice(0, 16)}
+            defaultValue={s?.retornoPrevisto?.slice(0, 16) ?? reserva?.fim.slice(0, 16) ?? ''} />
           {!s && <>
             <Campo key={veiculo} rotulo="Km de saída" name="kmSaida" type="number" min={v?.km ?? 0} max={2147483647} required defaultValue={v?.km ?? 0} />
             <Selecao rotulo="Combustível na saída" name="combustivel" defaultValue="CHEIO" opcoes={opcoes(NIVEIS)} />
@@ -182,7 +194,7 @@ function FormularioSaida({ s, base, sugestao, fechar, atualizar }: {
         </div>
         <AreaTexto rotulo="Avarias na saída" name="avariasSaida" maxLength={500} defaultValue={s?.avariasSaida ?? ''} />
         <AreaTexto rotulo="Observações" name="observacoes" maxLength={500} defaultValue={s?.observacoes ?? ''} />
-        <p className="text-sm text-texto-suave">{t('O horário da saída é o do registro. Motoristas com CNH vencida não aparecem na lista.')}</p>
+        <p className="text-sm text-texto-suave">{t('O horário da saída é o do registro. Motoristas com CNH vencida não aparecem na lista. Se houver reserva vigente, escolha-a; saídas sem reserva não podem ocupar horários reservados.')}</p>
         <div className="flex justify-end gap-2">
           <Botao variante="secundario" onClick={fechar} disabled={salvando}>Cancelar</Botao>
           <Botao type="submit" carregando={salvando} disabled={!s && (!livres.length || !motoristas.length)}>Salvar</Botao>

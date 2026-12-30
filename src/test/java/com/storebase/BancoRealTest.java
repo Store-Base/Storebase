@@ -4900,6 +4900,105 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(161)
+    void reservasConflitosUtilizacaoSaidaHistoricoEIsolamento() throws Exception {
+        empresa = null;
+        String dono = JsonPath.read(entrar("dono", SENHA), "$.token");
+        token = dono;
+        String rota = "/frota/reservas";
+        String sa = "/frota/saidas";
+        LocalDateTime agora = LocalDateTime.now().withNano(0);
+        LocalDate hoje = agora.toLocalDate();
+        String periodo = "?inicio=" + hoje + "&fim=" + hoje.plusDays(1);
+        String v = """
+                {"placa":"%s","numeroFrota":"%s","tipo":"Van","marcaModelo":"Van reserva","km":1000,"situacao":"DISPONIVEL"}
+                """;
+        int veiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV1A23","R01"), 201), "$.id");
+        int outroVeiculo = JsonPath.read(chamar(HttpMethod.POST, "/frota/veiculos", v.formatted("RSV2A23","R02"), 201), "$.id");
+        String m = """
+                {"nome":"%s","cpf":"%s","cnh":"%s","categoria":"B","validade":"%s","ear":false,"ativo":true,"documentos":[]}
+                """;
+        int motorista = JsonPath.read(chamar(HttpMethod.POST, "/frota/motoristas",
+                m.formatted("Motorista reserva", "20120220300", "76543219876", hoje.plusMonths(6)), 201), "$.id");
+        int outroMotorista = JsonPath.read(chamar(HttpMethod.POST, "/frota/motoristas",
+                m.formatted("Motorista reserva alternativa", "34134234360", "76543219877", hoje.plusMonths(6)), 201), "$.id");
+        int solicitante = jdbc.queryForObject("SELECT id FROM usuario WHERE login='dono'", Integer.class);
+        String entrada = """
+                {"veiculoId":%d,"motoristaId":%d,"solicitanteId":%d,"inicio":"%s","fim":"%s","destino":"Centro"}
+                """;
+        LocalDateTime inicio = agora.plusMinutes(30), fim = agora.plusHours(1);
+        int id = JsonPath.read(chamar(HttpMethod.POST, rota, entrada.formatted(veiculo,motorista,solicitante,inicio,fim), 201), "$.id");
+        chamar(HttpMethod.POST, rota, entrada.formatted(veiculo,outroMotorista,solicitante,inicio,fim), 400);
+        chamar(HttpMethod.POST, rota, entrada.formatted(outroVeiculo,motorista,solicitante,inicio,fim), 400);
+        chamar(HttpMethod.POST, rota, entrada.formatted(outroVeiculo,outroMotorista,solicitante,fim,fim), 400);
+        int adjacente = JsonPath.read(chamar(HttpMethod.POST, rota,
+                entrada.formatted(veiculo,motorista,solicitante,fim,fim.plusHours(1)), 201), "$.id");
+        String edicao = """
+                {"solicitanteId":%d,"inicio":"%s","fim":"%s","destino":"Novo destino","revisao":%d}
+                """;
+        chamar(HttpMethod.PUT, rota + "/" + adjacente, edicao.formatted(solicitante,inicio,fim,1), 400);
+        chamar(HttpMethod.PUT, rota + "/" + adjacente, edicao.formatted(solicitante,fim.plusHours(1),fim.plusHours(2),1), 200);
+        chamar(HttpMethod.POST, rota + "/" + adjacente + "/cancelar", "{\"motivo\":\"Desistência\",\"revisao\":1}", 400);
+        chamar(HttpMethod.POST, rota + "/" + adjacente + "/cancelar", "{\"motivo\":\"Desistência\",\"revisao\":2}", 200);
+        assertEquals(3, JsonPath.<List<?>>read(ler(rota + "/" + adjacente + "/historico"), "$").size());
+
+        String viagem = """
+                {"veiculoId":%d,"motoristaId":%d,"destino":"Centro","kmSaida":1000,"combustivelSaida":"CHEIO"%s}
+                """;
+        chamar(HttpMethod.POST, sa, viagem.formatted(veiculo,motorista,""), 400);
+        chamar(HttpMethod.POST, sa, viagem.formatted(veiculo,motorista,",\"reservaId\":" + id), 400);
+        int curta = JsonPath.read(chamar(HttpMethod.POST, sa,
+                viagem.formatted(veiculo,motorista,",\"retornoPrevisto\":\"" + inicio.minusMinutes(5) + "\""), 201), "$.id");
+        chamar(HttpMethod.PUT, sa + "/" + curta,
+                "{\"destino\":\"Centro\",\"retornoPrevisto\":\"" + fim.plusMinutes(5) + "\",\"revisao\":1}", 400);
+        chamar(HttpMethod.POST, sa + "/" + curta + "/retorno",
+                "{\"kmRetorno\":1000,\"combustivelRetorno\":\"CHEIO\",\"revisao\":1}", 200);
+
+        // Simula a chegada do horário agendado sem esperar trinta minutos.
+        jdbc.update("UPDATE frota_reserva SET inicio=? WHERE id=?", agora.minusMinutes(1), id);
+        assertTrue(JsonPath.<List<Integer>>read(ler(sa + "/opcoes"), "$.reservas[*].id").contains(id));
+        chamar(HttpMethod.POST, sa, viagem.formatted(veiculo,motorista,""), 400);
+        chamar(HttpMethod.POST, sa, viagem.formatted(outroVeiculo,motorista,",\"reservaId\":" + id), 400);
+        chamar(HttpMethod.POST, sa, viagem.formatted(veiculo,motorista,
+                ",\"reservaId\":" + id + ",\"retornoPrevisto\":\"" + fim.plusMinutes(5) + "\""), 400);
+        int utilizada = JsonPath.read(chamar(HttpMethod.POST, sa, viagem.formatted(veiculo,motorista,",\"reservaId\":" + id), 201), "$.id");
+        String consulta = ler(rota + periodo);
+        assertEquals(List.of("UTILIZADA"), JsonPath.<List<String>>read(consulta, "$.registros[?(@.reserva.id==" + id + ")].reserva.situacao"));
+        assertEquals(List.of(utilizada), JsonPath.<List<Integer>>read(consulta, "$.registros[?(@.reserva.id==" + id + ")].reserva.saidaId"));
+        assertEquals("UTILIZACAO", JsonPath.<String>read(ler(rota + "/" + id + "/historico"), "$[0].acao"));
+        chamar(HttpMethod.POST, rota + "/" + id + "/cancelar", "{\"motivo\":\"Teste\",\"revisao\":2}", 400);
+        chamar(HttpMethod.POST, sa + "/" + utilizada + "/cancelar", "{\"motivo\":\"Retorno não realizado\",\"revisao\":1}", 200);
+        assertEquals(List.of("CANCELADA"), JsonPath.<List<String>>read(ler(rota + periodo),
+                "$.registros[?(@.reserva.id==" + id + ")].reserva.saidaSituacao"));
+        assertEquals(List.of("UTILIZADA"), JsonPath.<List<String>>read(ler(rota + periodo),
+                "$.registros[?(@.reserva.id==" + id + ")].reserva.situacao"));
+
+        // Viagem sem previsão (ou atrasada) bloqueia reservas futuras até o retorno.
+        int semPrevisao = JsonPath.read(chamar(HttpMethod.POST, sa, viagem.formatted(veiculo,motorista,""), 201), "$.id");
+        chamar(HttpMethod.POST, rota, entrada.formatted(veiculo,motorista,solicitante,fim.plusHours(1),fim.plusHours(2)), 400);
+        chamar(HttpMethod.POST, sa + "/" + semPrevisao + "/retorno",
+                "{\"kmRetorno\":1000,\"combustivelRetorno\":\"CHEIO\",\"revisao\":1}", 200);
+        assertTrue(contar("auditoria WHERE entidade='RESERVA_VEICULO'") >= 5);
+        String planilha = chamar(HttpMethod.POST, "/exportacoes/empresa", "{\"senha\":\"" + SENHA + "\"}", 200);
+        assertTrue(planilha.contains("Frota reserva evento"));
+
+        criar("/funcionarios", "{\"nome\":\"Sem reservas\",\"cargo\":\"VENDEDOR\",\"login\":\"semreservas\",\"senha\":\"senha-reservas-161\",\"telas\":[\"VEICULOS\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='semreservas'");
+        token = JsonPath.read(entrar("semreservas", "senha-reservas-161"), "$.token");
+        chamar(HttpMethod.GET, rota + periodo, null, 403);
+        token = dono;
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + periodo, null, 403);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"FROTA\"]}");
+        empresa = 2;
+        assertEquals(0, JsonPath.<List<?>>read(ler(rota + periodo), "$.registros").size());
+        chamar(HttpMethod.GET, rota + "/" + id + "/historico", null, 400);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

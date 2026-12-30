@@ -821,3 +821,21 @@ classDiagram
 
 Cada posição aponta ao evento de despacho que identifica a tentativa. O link global guarda apenas o hash do
 segredo e a empresa/entrega, e a consulta pública reconfere validade e módulo no esquema correto.
+
+## v5.4.2 — Reservas de veículos
+
+```mermaid
+classDiagram
+    ReservaVeiculoController --> ReservaVeiculoService
+    ReservaVeiculoService --> ReservaVeiculoRepository
+    ReservaVeiculoService --> VeiculoRepository
+    ReservaVeiculoService --> FuncionarioRepository
+    ReservaVeiculoService --> SaidaVeiculoRepository
+    SaidaVeiculoService --> ReservaVeiculoRepository
+    ReservaVeiculo --> Veiculo
+    ReservaVeiculo --> Motorista
+    ReservaVeiculo --> Funcionario
+    ReservaVeiculo "1" --> "0..1" SaidaVeiculo
+    ReservaVeiculo "1" --> "*" Evento : histórico
+    ReservaVeiculoRepository --> ReservaVeiculo
+```

@@ -6,6 +6,8 @@ import com.storebase.model.RegistroAuditoria.Entidade;
 import com.storebase.model.SaidaVeiculo;
 import com.storebase.model.SaidaVeiculo.*;
 import com.storebase.model.Veiculo;
+import com.storebase.model.ReservaVeiculo;
+import com.storebase.repository.ReservaVeiculoRepository;
 import com.storebase.repository.SaidaVeiculoRepository;
 import com.storebase.repository.VeiculoRepository;
 import com.storebase.util.UsuarioAtual;
@@ -23,21 +25,23 @@ import java.util.Objects;
 public class SaidaVeiculoService {
     private final SaidaVeiculoRepository repository;
     private final VeiculoRepository veiculos;
+    private final ReservaVeiculoRepository reservas;
     private final EmpresaService empresas;
     private final AuditoriaService auditoria;
 
     public SaidaVeiculoService(SaidaVeiculoRepository repository, VeiculoRepository veiculos,
-                               EmpresaService empresas, AuditoriaService auditoria) {
+                               EmpresaService empresas, AuditoriaService auditoria, ReservaVeiculoRepository reservas) {
         this.repository = repository;
         this.veiculos = veiculos;
         this.empresas = empresas;
         this.auditoria = auditoria;
+        this.reservas = reservas;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Opcoes opcoes() {
         empresas.conferirFrota();
-        return new Opcoes(repository.veiculos(), repository.motoristas());
+        return new Opcoes(repository.veiculos(), repository.motoristas(), reservas.elegiveis(LocalDateTime.now()));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -64,8 +68,23 @@ public class SaidaVeiculoService {
         if (repository.motoristaEmViagem(m.id())) throw new IllegalArgumentException("O motorista já está em viagem.");
         if (e.kmSaida() < v.km())
             throw new IllegalArgumentException("O km de saída não pode ser menor que o hodômetro atual (" + v.km() + ").");
-        int id = repository.inserir(e, UsuarioAtual.id());
+        LocalDateTime agora = LocalDateTime.now();
+        ReservaVeiculo reserva = e.reservaId() == null ? null : reservas.buscar(e.reservaId(), true)
+                .orElseThrow(() -> new IllegalArgumentException("Reserva não encontrada."));
+        LocalDateTime retorno = conferirReserva(reserva, e.veiculoId(), e.motoristaId(), agora, e.retornoPrevisto());
+        if (retorno != null && !retorno.isAfter(agora))
+            throw new IllegalArgumentException("O retorno previsto precisa ser posterior ao momento atual.");
+        conferirReservasFuturas(e.veiculoId(), e.motoristaId(), agora, retorno, e.reservaId());
+        Entrada validada = new Entrada(e.veiculoId(), e.motoristaId(), e.destino(), e.finalidade(),
+                retorno, e.kmSaida(), e.combustivelSaida(), e.avariasSaida(), e.observacoes(), e.reservaId());
+        int id = repository.inserir(validada, UsuarioAtual.id());
         auditoria.registrarCadastro(Entidade.SAIDA_VEICULO, id);
+        if (reserva != null) {
+            var antes = auditoria.fotografar(Entidade.RESERVA_VEICULO, reserva.id());
+            reservas.utilizar(reserva.id(), id);
+            reservas.evento(reserva.id(), ReservaVeiculo.Acao.UTILIZACAO, null, UsuarioAtual.id());
+            auditoria.registrar(antes);
+        }
         return buscar(id, false);
     }
 
@@ -76,6 +95,12 @@ public class SaidaVeiculoService {
         conferirRevisao(atual, entrada == null ? null : entrada.revisao());
         exigirEmViagem(atual);
         Edicao e = validar(entrada, atual.saidaEm(), LocalDateTime.now(), atual.retornoPrevisto());
+        // Alterar a previsão de retorno também altera a ocupação planejada. Use a mesma ordem de travas da reserva.
+        if (!Objects.equals(e.retornoPrevisto(), atual.retornoPrevisto())) {
+            veiculos.travar(atual.veiculoId()).orElseThrow(() -> new IllegalArgumentException("Veículo não encontrado."));
+            repository.travarMotorista(atual.motoristaId()).orElseThrow(() -> new IllegalArgumentException("Motorista não encontrado."));
+            conferirReservasFuturas(atual.veiculoId(), atual.motoristaId(), LocalDateTime.now(), e.retornoPrevisto(), null);
+        }
         var antes = auditoria.fotografar(Entidade.SAIDA_VEICULO, id);
         repository.atualizar(id, e);
         auditoria.registrar(antes);
@@ -119,6 +144,22 @@ public class SaidaVeiculoService {
         return buscar(id, false);
     }
 
+    static LocalDateTime conferirReserva(ReservaVeiculo reserva, int veiculo, int motorista, LocalDateTime agora,
+                                         LocalDateTime retorno) {
+        if (reserva == null) return retorno;
+        if (reserva.situacao() != ReservaVeiculo.Situacao.AGENDADA || reserva.veiculoId() != veiculo
+                || reserva.motoristaId() != motorista || agora.isBefore(reserva.inicio()) || !agora.isBefore(reserva.fim()))
+            throw new IllegalArgumentException("A reserva precisa estar agendada para esse veículo e motorista no horário atual.");
+        if (retorno != null && retorno.isAfter(reserva.fim()))
+            throw new IllegalArgumentException("O retorno não pode ultrapassar o término da reserva escolhida.");
+        return retorno == null ? reserva.fim() : retorno;
+    }
+
+    private void conferirReservasFuturas(int veiculo, int motorista, LocalDateTime agora, LocalDateTime retorno, Integer ignorar) {
+        if (reservas.conflitoReserva(veiculo, motorista, agora, retorno, ignorar))
+            throw new IllegalArgumentException("O veículo ou motorista está reservado no intervalo da viagem. Escolha a reserva vigente ou ajuste o retorno.");
+    }
+
     private void conferirEntregas(int id) {
         if (repository.temEntregaEmRota(id))
             throw new IllegalArgumentException("Há entregas em rota. Registre o recebimento, a tentativa ou o cancelamento antes de encerrar a saída.");
@@ -140,12 +181,13 @@ public class SaidaVeiculoService {
 
     static Entrada validar(Entrada e, LocalDateTime agora) {
         if (e == null || e.veiculoId() == null || e.veiculoId() <= 0 || e.motoristaId() == null || e.motoristaId() <= 0
-                || e.kmSaida() == null || e.kmSaida() < 0 || e.combustivelSaida() == null)
+                || e.kmSaida() == null || e.kmSaida() < 0 || e.combustivelSaida() == null
+                || (e.reservaId() != null && e.reservaId() <= 0))
             throw new IllegalArgumentException("Confira veículo, motorista, quilometragem e combustível.");
         return new Entrada(e.veiculoId(), e.motoristaId(), texto(e.destino(), 120, "Destino", true),
                 texto(e.finalidade(), 120, "Finalidade", false), previsto(e.retornoPrevisto(), agora, null),
                 e.kmSaida(), e.combustivelSaida(), texto(e.avariasSaida(), 500, "Avarias na saída", false),
-                texto(e.observacoes(), 500, "Observações", false));
+                texto(e.observacoes(), 500, "Observações", false), e.reservaId());
     }
 
     static Edicao validar(Edicao e, LocalDateTime saida, LocalDateTime agora, LocalDateTime previstoAtual) {
