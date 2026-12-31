@@ -3837,3 +3837,54 @@ CREATE TABLE IF NOT EXISTS restaurante_item (
 );
 CREATE INDEX IF NOT EXISTS ix_restaurante_item_comanda ON restaurante_item(comanda_id,id);
 CREATE INDEX IF NOT EXISTS ix_restaurante_item_fila ON restaurante_item(setor,status,pedido_em);
+
+-- M273: agenda de fornadas e encomendas. Estoque e financeiro continuam nos módulos comuns.
+CREATE TABLE IF NOT EXISTS padaria_fornada (
+    id SERIAL PRIMARY KEY,
+    receita_id INT REFERENCES receita(id) ON DELETE SET NULL,
+    produto_id INT NOT NULL REFERENCES produto(id),
+    produto VARCHAR(255) NOT NULL,
+    prevista_em TIMESTAMP NOT NULL,
+    lotes INT NOT NULL CHECK (lotes BETWEEN 1 AND 10000),
+    rendimento_previsto NUMERIC(12,3) NOT NULL CHECK (rendimento_previsto > 0),
+    observacao VARCHAR(500),
+    status VARCHAR(20) NOT NULL DEFAULT 'PROGRAMADA' CHECK (status IN ('PROGRAMADA','EM_PRODUCAO','PRODUZIDA','CANCELADA')),
+    producao_id INT UNIQUE REFERENCES producao(id),
+    rendimento_real NUMERIC(12,3) CHECK (rendimento_real > 0),
+    produzida_em TIMESTAMP,
+    validade DATE,
+    conferida_em TIMESTAMP,
+    conferida_por INT REFERENCES usuario(id),
+    conferencia VARCHAR(500),
+    motivo VARCHAR(500),
+    criada_por INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizada_por INT NOT NULL REFERENCES usuario(id),
+    atualizada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK ((status='PRODUZIDA')=(producao_id IS NOT NULL)),
+    CHECK ((status='PRODUZIDA')=(rendimento_real IS NOT NULL)),
+    CHECK ((status='PRODUZIDA')=(validade IS NOT NULL)),
+    CHECK ((status='PRODUZIDA')=(produzida_em IS NOT NULL)),
+    CHECK (validade IS NULL OR validade>=CAST(produzida_em AS date))
+);
+CREATE INDEX IF NOT EXISTS ix_padaria_fornada_agenda ON padaria_fornada(prevista_em,status);
+CREATE INDEX IF NOT EXISTS ix_padaria_fornada_validade ON padaria_fornada(validade) WHERE status='PRODUZIDA';
+CREATE TABLE IF NOT EXISTS padaria_encomenda (
+    id SERIAL PRIMARY KEY,
+    orcamento_id INT NOT NULL UNIQUE REFERENCES orcamento(id),
+    retirada_em TIMESTAMP NOT NULL,
+    descricao VARCHAR(200) NOT NULL,
+    personalizacao VARCHAR(1000),
+    status VARCHAR(20) NOT NULL DEFAULT 'SOLICITADA'
+        CHECK (status IN ('SOLICITADA','CONFIRMADA','EM_PRODUCAO','PRONTA','ENTREGUE','CANCELADA')),
+    entregue_em TIMESTAMP,
+    motivo VARCHAR(500),
+    criada_por INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizada_por INT NOT NULL REFERENCES usuario(id),
+    atualizada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK ((status='ENTREGUE')=(entregue_em IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_padaria_encomenda_agenda ON padaria_encomenda(retirada_em,status);

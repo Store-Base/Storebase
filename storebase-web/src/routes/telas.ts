@@ -29,6 +29,8 @@ import {
   ShieldCheck,
   Utensils,
   CookingPot,
+  Croissant,
+  Cake,
 } from 'lucide-react'
 import type { CodigoTela, Modulo, Sessao } from '../types'
 import type { RecursosVenda } from '../types/recursos'
@@ -945,6 +947,23 @@ export const TELAS: Tela[] = [
     codigo: 'PNEUS_FROTA',
     grupo: FROTA,
     modulo: 'FROTA',
+  },
+  {
+    caminho: '/padaria/fornadas',
+    titulo: 'Fornadas e validades',
+    codigo: 'PADARIA_PRODUCAO',
+    modulo: 'PADARIA',
+    moduloAdicional: 'PRODUCAO',
+    exigeUma: ['PRODUCAO'],
+    icone: Croissant,
+  },
+  {
+    caminho: '/padaria/encomendas',
+    titulo: 'Encomendas da padaria',
+    codigo: 'ENCOMENDAS_PADARIA',
+    modulo: 'PADARIA',
+    exigeUma: ['ORCAMENTOS'],
+    icone: Cake,
   },
   {
     caminho: '/restaurante',

@@ -80,6 +80,7 @@ public class OrcamentoService {
 
     @Transactional
     public void atualizar(Orcamento orcamento) {
+        orcamentoRepository.travar(orcamento.getId());
         Orcamento existente = buscarPorId(orcamento.getId());
         if (CONVERTIDO.equals(existente.getStatus())) {
             throw new IllegalArgumentException("Orçamento já convertido em venda não pode ser alterado.");
@@ -131,6 +132,7 @@ public class OrcamentoService {
      */
     @Transactional
     public Orcamento aprovarVersao(int orcamentoId, int numero) {
+        orcamentoRepository.travar(orcamentoId);
         RecursosVendaService.exigir(recursosService.buscar().versoesOrcamento(), "Versões do orçamento");
         Orcamento atual = buscarPorId(orcamentoId);
         if (CONVERTIDO.equals(atual.getStatus())) {
@@ -240,7 +242,10 @@ public class OrcamentoService {
 
     @Transactional
     public void deletar(int id) {
+        orcamentoRepository.travar(id);
         buscarPorId(id);
+        if (orcamentoRepository.temEncomendaPadaria(id))
+            throw new IllegalArgumentException("Este orçamento pertence ao histórico de uma encomenda de padaria.");
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORCAMENTO, id);
         lixeira.guardar(Entidade.ORCAMENTO, id);
         orcamentoRepository.removerItens(id);
@@ -265,6 +270,7 @@ public class OrcamentoService {
 
     @Transactional
     public void adicionarItem(int orcamentoId, ItemOrcamento item) {
+        orcamentoRepository.travar(orcamentoId);
         Orcamento existente = buscarPorId(orcamentoId);
         conferirNaoPerdido(existente);
         BigDecimal descontoNoTotal = descontoNoTotal(existente);
@@ -287,6 +293,7 @@ public class OrcamentoService {
     /** Desfaz a remocao se o desconto passar do que sobrou. */
     @Transactional
     public void removerItem(int orcamentoId, int produtoId) {
+        orcamentoRepository.travar(orcamentoId);
         Orcamento existente = buscarPorId(orcamentoId);
         conferirNaoPerdido(existente);
         BigDecimal descontoNoTotal = descontoNoTotal(existente);
@@ -319,6 +326,7 @@ public class OrcamentoService {
      */
     @Transactional
     public Venda converterEmVenda(int orcamentoId, boolean entrega, BigDecimal credito, BigDecimal impostosConferidos) {
+        orcamentoRepository.travar(orcamentoId);
         Orcamento orcamento = buscarPorId(orcamentoId);
 
         if (CONVERTIDO.equals(orcamento.getStatus())) {

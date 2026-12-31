@@ -31,6 +31,11 @@ public class ProducaoRepository {
         return jdbcTemplate.query(RECEITA + "ORDER BY p.nome", receita);
     }
 
+    public void travarReceita(int id) {
+        if (jdbcTemplate.queryForList("SELECT id FROM receita WHERE id=? FOR UPDATE", Integer.class, id).isEmpty())
+            throw new IllegalArgumentException("Receita não encontrada.");
+    }
+
     public Optional<Producao.Receita> buscar(int id) {
         return jdbcTemplate.query(RECEITA + "WHERE r.id = ?", receita, id).stream().findFirst();
     }

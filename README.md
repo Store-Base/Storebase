@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.6.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.6.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,23 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Padaria e confeitaria (v5.6.1).** Habilite **Padaria e confeitaria** em Empresas. Para fornadas,
+habilite também **Produção** e conceda as telas Fornadas e validades e Produção ao funcionário.
+Cadastre as receitas no módulo comum, programe as fornadas com data, hora e número de lotes,
+simule ingredientes e rendimento, inicie e registre a produção com rendimento real e validade declarada
+pelo responsável. Somente a conclusão movimenta os ingredientes e o produto final, na mesma transação
+da Produção; não modifica preços nem custo cadastrado. A aba de validades permite conferir registros
+de produção e anotar a ação tomada. Não há saldo ou reserva por lote, cálculo automático de validade,
+certificação sanitária nem descarte automático; perdas seguem Perdas e quebras.
+
+Para encomendas, libere **Encomendas da padaria** e **Orçamentos**. Vincule um orçamento aberto,
+vigente e com itens a um horário de retirada, descrição e observações de personalização. Acompanhe
+solicitação, confirmação, produção, pronta e retirada. A entrega exige a conversão do orçamento em uma
+venda válida pelo fluxo de Orçamentos (com permissão de Vendas); a encomenda não cria outra venda,
+não cobra sinal, não reserva estoque e não consome ingredientes por conta própria. A venda e o orçamento
+continuam sendo as fontes dos valores. O orçamento vinculado não pode ser excluído, para preservar
+o histórico. Em caso de necessidade, cancele ou regularize a venda antes de cancelar a encomenda.
 
 **Restaurante e lanchonete (v5.6.0).** Habilite **Restaurante e lanchonete** em Empresas e libere
 **Mesas, comandas e cardápio** para o atendimento e **Fila de preparo** para a cozinha. Cadastre as mesas e

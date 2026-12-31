@@ -14,5 +14,6 @@ public enum Modulo {
     ALUGUEIS,
     OFICINA,
     ASSISTENCIA,
-    RESTAURANTE
+    RESTAURANTE,
+    PADARIA
 }

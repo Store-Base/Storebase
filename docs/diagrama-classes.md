@@ -968,3 +968,35 @@ classDiagram
 A cozinha recebe apenas o necessário para preparar. A comanda controla revisões e trava a linha
 durante alterações; o fechamento reutiliza a venda comum com preços persistidos no pedido,
 sem ignorar as demais validações de estoque, pagamento e bloqueios.
+
+## v5.6.1 — Padaria e confeitaria
+
+```mermaid
+classDiagram
+    class PadariaController
+    class EncomendaPadariaController
+    class PadariaService
+    class PadariaRepository
+    class Fornada
+    class Encomenda
+    class Receita
+    class Producao
+    class ProducaoService
+    class Orcamento
+    class Venda
+    PadariaController --> PadariaService
+    EncomendaPadariaController --> PadariaService
+    PadariaService --> PadariaRepository
+    PadariaService --> ProducaoService
+    PadariaRepository --> Fornada
+    PadariaRepository --> Encomenda
+    Fornada --> "0..1" Receita
+    Fornada --> "0..1" Producao : produção efetiva
+    Encomenda --> "1" Orcamento : vínculo único
+    Orcamento --> "0..1" Venda : conversão comum
+```
+
+A agenda é separada da movimentação efetiva. A conclusão de uma fornada trava o registro,
+usa a receita vigente, registra a produção comum e a validade declarada em uma mesma transação.
+A encomenda acompanha o orçamento ao vivo e não gera nova venda. A entrega verifica o pedido
+vinculado e seu cancelamento. A validade é um apontamento documental, sem rastreamento de saldo por lote.
