@@ -156,6 +156,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['CONTAS_CONSUMO', 'Contas de consumo'],
     ],
   },
+  { titulo: 'Restaurante e lanchonete', telas: [['RESTAURANTE', 'Mesas, comandas e cardápio'], ['COZINHA_RESTAURANTE', 'Fila de preparo']] },
   { titulo: 'Assistência técnica', telas: [['ASSISTENCIA', 'Equipamentos e atendimentos']] },
   { titulo: 'Oficina mecânica', telas: [['OFICINA', 'Veículos e atendimentos']] },
   { titulo: 'Aluguéis', telas: [['ALUGUEIS', 'Itens, reservas e locações']] },

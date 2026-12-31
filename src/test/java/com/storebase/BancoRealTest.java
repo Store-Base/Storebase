@@ -5541,6 +5541,90 @@ class BancoRealTest {
         alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
     }
 
+
+    @Test
+    @Order(167)
+    void restauranteComandaPreparoVendaAtomicaEPermissoes() throws Exception {
+        empresa=null;
+        String dono=JsonPath.read(entrar("dono",SENHA),"$.token");
+        token=dono;
+        String r="/restaurante";
+        criar("/produtos",produto("REST-167",100,""));
+        int produto=ultimo("produto");
+        chamar(HttpMethod.PUT,r+"/cardapio/"+produto,
+                "{\"categoria\":\"Pratos\",\"setor\":\"COZINHA\",\"ativo\":true}",200);
+        int mesa=JsonPath.read(criar(r+"/mesas","{\"nome\":\"Mesa 167\",\"lugares\":4,\"ativo\":true}"),"$.id");
+        chamar(HttpMethod.POST,r+"/mesas","{\"nome\":\"mesa 167\",\"lugares\":2,\"ativo\":true}",400);
+        String abrir="{\"tipo\":\"MESA\",\"mesaId\":"+mesa+"}";
+        int id=JsonPath.read(criar(r+"/comandas",abrir),"$.comanda.id");
+        String c=r+"/comandas/"+id;
+        chamar(HttpMethod.POST,r+"/comandas",abrir,400);
+        chamar(HttpMethod.PUT,r+"/mesas/"+mesa,"{\"nome\":\"Mesa 167\",\"lugares\":4,\"ativo\":false,\"revisao\":1}",400);
+        int vendas=contar("pedido"), estoque=estoque(produto);
+        String item="{\"produtoId\":"+produto+",\"quantidade\":2,\"observacao\":\"Sem cebola\",\"revisao\":1}";
+        int primeiro=JsonPath.read(criar(c+"/itens",item),"$.itens[0].id");
+        chamar(HttpMethod.POST,c+"/itens",item,400);
+        jdbc.update("UPDATE produto SET preco_venda=120 WHERE id=?",produto);
+        int segundo=JsonPath.read(criar(c+"/itens",item.replace("\"revisao\":1","\"revisao\":2")),"$.itens[1].id");
+        assertEquals(400.0,JsonPath.<Number>read(ler(c),"$.comanda.subtotal").doubleValue());
+        assertEquals(100.0,JsonPath.<Number>read(ler(c),"$.itens[1].preco").doubleValue());
+        assertEquals(estoque,estoque(produto));
+        assertEquals(vendas,contar("pedido"));
+        chamar(HttpMethod.GET,c+"/conferencia",null,400);
+        chamar(HttpMethod.PUT,r+"/itens/"+primeiro,"{\"anterior\":\"PENDENTE\",\"destino\":\"ENTREGUE\"}",400);
+        chamar(HttpMethod.POST,c+"/cancelar","{\"revisao\":3,\"motivo\":\"Desistência\"}",400);
+        chamar(HttpMethod.PUT,r+"/itens/"+segundo,"{\"anterior\":\"PENDENTE\",\"destino\":\"CANCELADO\"}",400);
+        chamar(HttpMethod.PUT,r+"/itens/"+segundo,"{\"anterior\":\"PENDENTE\",\"destino\":\"CANCELADO\",\"motivo\":\"Pedido duplicado\"}",204);
+        criar("/funcionarios","{\"nome\":\"Cozinha 167\",\"cargo\":\"VENDEDOR\",\"login\":\"cozinha167\",\"senha\":\"senha-cozinha-167\",\"telas\":[\"COZINHA_RESTAURANTE\"]}");
+        criar("/funcionarios","{\"nome\":\"Garçom 167\",\"cargo\":\"VENDEDOR\",\"login\":\"garcom167\",\"senha\":\"senha-garcom-167\",\"telas\":[\"RESTAURANTE\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login IN ('cozinha167','garcom167')");
+        token=JsonPath.read(entrar("cozinha167","senha-cozinha-167"),"$.token");
+        String fila=ler(r+"/cozinha");
+        assertTrue(fila.contains("Sem cebola"));
+        assertFalse(fila.contains("\"preco\""));
+        chamar(HttpMethod.GET,c,null,403);
+        chamar(HttpMethod.PUT,r+"/cozinha/"+primeiro,"{\"anterior\":\"PENDENTE\",\"destino\":\"PREPARANDO\"}",204);
+        chamar(HttpMethod.PUT,r+"/cozinha/"+primeiro,"{\"anterior\":\"PENDENTE\",\"destino\":\"PREPARANDO\"}",400);
+        chamar(HttpMethod.PUT,r+"/cozinha/"+primeiro,"{\"anterior\":\"PREPARANDO\",\"destino\":\"PRONTO\"}",204);
+        chamar(HttpMethod.PUT,r+"/cozinha/"+primeiro,"{\"anterior\":\"PRONTO\",\"destino\":\"ENTREGUE\"}",400);
+        token=JsonPath.read(entrar("garcom167","senha-garcom-167"),"$.token");
+        chamar(HttpMethod.PUT,r+"/itens/"+primeiro,"{\"anterior\":\"PRONTO\",\"destino\":\"ENTREGUE\"}",204);
+        chamar(HttpMethod.GET,c+"/conferencia",null,403);
+        chamar(HttpMethod.POST,c+"/fechar","{}",403);
+        token=dono;
+        String conferencia=ler(c+"/conferencia");
+        int revisao=JsonPath.read(conferencia,"$.revisao");
+        Number impostos=JsonPath.read(conferencia,"$.impostos");
+        Number total=JsonPath.read(conferencia,"$.total");
+        assertEquals(200.0,JsonPath.<Number>read(conferencia,"$.subtotal").doubleValue());
+        String fechar="{\"revisao\":"+revisao+",\"formaPagamento\":\"PIX\",\"impostos\":"+impostos+"}";
+        chamar(HttpMethod.POST,c+"/fechar",fechar.replace("\"revisao\":"+revisao,"\"revisao\":1"),400);
+        String encerrada=chamar(HttpMethod.POST,c+"/fechar",fechar,200);
+        assertEquals("FECHADA",JsonPath.read(encerrada,"$.comanda.status"));
+        int venda=JsonPath.read(encerrada,"$.comanda.vendaId");
+        assertEquals(total.doubleValue(),JsonPath.<Number>read(encerrada,"$.comanda.totalVenda").doubleValue());
+        assertEquals(vendas+1,contar("pedido"));
+        assertEquals(estoque-2,estoque(produto));
+        assertEquals(100.0,jdbc.queryForObject("SELECT preco_unitario FROM item_pedido WHERE pedido_id=?",Double.class,venda));
+        chamar(HttpMethod.POST,c+"/fechar",fechar,400);
+        assertEquals(vendas+1,contar("pedido"));
+        int outra=JsonPath.read(criar(r+"/comandas",abrir),"$.comanda.id");
+        chamar(HttpMethod.POST,r+"/comandas/"+outra+"/cancelar","{\"revisao\":1,\"motivo\":\"Cliente desistiu\"}",200);
+        assertTrue(contar("auditoria WHERE entidade='ITEM_RESTAURANTE'")>=6);
+        String senhaExportacao="{\"senha\":\""+SENHA+"\"}";
+        assertTrue(chamar(HttpMethod.POST,"/exportacoes/empresa",senhaExportacao,200).contains("Restaurante comanda"));
+        empresa=2;
+        chamar(HttpMethod.GET,r+"/cozinha",null,403);
+        assertFalse(chamar(HttpMethod.POST,"/exportacoes/empresa",senhaExportacao,200).contains("Restaurante comanda"));
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"RESTAURANTE\"]}");
+        empresa=2;
+        assertEquals(0,JsonPath.<List<?>>read(ler(r+"/mesas"),"$").size());
+        chamar(HttpMethod.GET,c,null,400);
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
     @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {

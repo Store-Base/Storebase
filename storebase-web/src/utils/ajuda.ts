@@ -898,6 +898,23 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/restaurante': {
+    finalidade: 'Gerenciar mesas, comandas de balcão e retirada, cardápio e fechamento do atendimento.',
+    passos: [
+      'Habilite Restaurante e lanchonete na empresa e libere as telas necessárias aos funcionários.',
+      'Cadastre mesas e adicione produtos existentes ao cardápio, com categoria e setor de preparo.',
+      'Abra a comanda, lance itens e observações, acompanhe o preparo e registre a entrega.',
+      'Confira o total e registre a venda à vista. O fechamento exige Vendas ou PDV e baixa o estoque; não há reserva prévia.',
+    ],
+  },
+  '/restaurante/cozinha': {
+    finalidade: 'Acompanhar os pedidos por setor sem mostrar preços ou dados do cliente.',
+    passos: [
+      'Filtre a fila por cozinha, bar ou balcão.',
+      'Inicie o preparo de um pedido pendente e marque como pronto quando terminar.',
+      'O atendimento registra a entrega ao cliente. A fila é atualizada a cada dez segundos.',
+    ],
+  },
   '/assistencia': {
     finalidade: 'Receber equipamentos de clientes, acompanhar as ordens e registrar a verificação de funcionamento.',
     passos: [

@@ -934,3 +934,37 @@ classDiagram
 A recepção adquire a trava do item antes de verificar ordens abertas e criar a OS, conservando uma
 fotografia da identificação e conferência. Testes e entrega adquirem a mesma trava da ordem; a última
 liberação é invalidada por edição da OS. A garantia vinculada indica avaliação, não cobertura automática.
+
+## v5.6.0 — Restaurante e lanchonete
+
+```mermaid
+classDiagram
+    class RestauranteController
+    class CozinhaController
+    class RestauranteService
+    class RestauranteRepository
+    class Mesa
+    class Cardapio
+    class Comanda
+    class Item
+    class Produto
+    class Venda
+    class VendaService
+    RestauranteController --> RestauranteService
+    CozinhaController --> RestauranteService
+    RestauranteService --> RestauranteRepository
+    RestauranteService --> VendaService
+    RestauranteRepository --> Mesa
+    RestauranteRepository --> Cardapio
+    RestauranteRepository --> Comanda
+    Comanda "0..1" --> "0..1" Mesa : mesa ativa
+    Comanda "1" *-- "0..*" Item
+    Item --> Produto
+    Cardapio --> Produto
+    Comanda --> "0..1" Venda : fechamento
+    VendaService --> Venda
+```
+
+A cozinha recebe apenas o necessário para preparar. A comanda controla revisões e trava a linha
+durante alterações; o fechamento reutiliza a venda comum com preços persistidos no pedido,
+sem ignorar as demais validações de estoque, pagamento e bloqueios.

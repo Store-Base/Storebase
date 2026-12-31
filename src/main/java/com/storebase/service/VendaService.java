@@ -108,7 +108,7 @@ public class VendaService {
      */
     @Transactional
     public void registrarVenda(Venda venda, boolean entrega, BigDecimal impostosConferidos) {
-        registrar(venda, false, entrega, impostosConferidos, null);
+        registrar(venda, false, false, entrega, impostosConferidos, null);
     }
 
     /** A venda retomada sai da lista das nao finalizadas na mesma transacao, para nao ser faturada duas vezes. */
@@ -124,7 +124,7 @@ public class VendaService {
         if (esperaId != null) {
             vendaEsperaService.concluir(esperaId);
         }
-        registrar(venda, false, entrega, impostosConferidos, autorizacaoId);
+        registrar(venda, false, false, entrega, impostosConferidos, autorizacaoId);
     }
 
     /**
@@ -133,10 +133,16 @@ public class VendaService {
      */
     @Transactional
     public void registrarVendaDeOrcamento(Venda venda, boolean entrega, BigDecimal impostosConferidos) {
-        registrar(venda, true, entrega, impostosConferidos, null);
+        registrar(venda, true, true, entrega, impostosConferidos, null);
     }
 
-    private void registrar(Venda venda, boolean deOrcamento, boolean entrega, BigDecimal impostosConferidos,
+    /** Preços vêm exclusivamente da comanda persistida; as demais regras são as da venda comum. */
+    @Transactional
+    public void registrarVendaDeComanda(Venda venda, BigDecimal impostosConferidos) {
+        registrar(venda, false, true, false, impostosConferidos, null);
+    }
+
+    private void registrar(Venda venda, boolean deOrcamento, boolean precoCombinado, boolean entrega, BigDecimal impostosConferidos,
                            Integer autorizacaoId) {
         if (venda.getItens() == null || venda.getItens().isEmpty()) {
             throw new IllegalArgumentException("O pedido de venda deve conter ao menos um item.");
@@ -166,7 +172,7 @@ public class VendaService {
                 produtoDoBanco.setPrecoHorario(produtoRepository.precoNoHorario(produtoDoBanco.getId(), incluido)
                         .orElse(null));
             }
-            BigDecimal preco = deOrcamento ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVigente();
+            BigDecimal preco = precoCombinado ? item.getProduto().getPrecoVenda() : produtoDoBanco.getPrecoVigente();
             item.setProduto(produtoDoBanco);
             item.setSubtotal(Dinheiro.vezes(preco, item.getQuantidade()));
             item.setDescontoUnitario(Dinheiro.arredondar(item.getDescontoUnitario()));

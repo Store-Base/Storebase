@@ -27,6 +27,8 @@ import {
   Wallet,
   Wrench,
   ShieldCheck,
+  Utensils,
+  CookingPot,
 } from 'lucide-react'
 import type { CodigoTela, Modulo, Sessao } from '../types'
 import type { RecursosVenda } from '../types/recursos'
@@ -943,6 +945,20 @@ export const TELAS: Tela[] = [
     codigo: 'PNEUS_FROTA',
     grupo: FROTA,
     modulo: 'FROTA',
+  },
+  {
+    caminho: '/restaurante',
+    titulo: 'Restaurante e lanchonete',
+    codigo: 'RESTAURANTE',
+    modulo: 'RESTAURANTE',
+    icone: Utensils,
+  },
+  {
+    caminho: '/restaurante/cozinha',
+    titulo: 'Fila de preparo',
+    codigo: 'COZINHA_RESTAURANTE',
+    modulo: 'RESTAURANTE',
+    icone: CookingPot,
   },
   {
     caminho: '/assistencia',
