@@ -3782,3 +3782,58 @@ CREATE TABLE IF NOT EXISTS assistencia_teste (
     registrado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS ix_assistencia_teste_ordem ON assistencia_teste(ordem_id,id DESC);
+
+-- M272: restaurante e lanchonete, com cardápio, mesas e comandas vinculadas à venda comum.
+CREATE TABLE IF NOT EXISTS restaurante_mesa (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(60) NOT NULL,
+    lugares INT NOT NULL CHECK (lugares BETWEEN 1 AND 100),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    revisao INT NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_restaurante_mesa_nome ON restaurante_mesa (lower(nome));
+CREATE TABLE IF NOT EXISTS restaurante_cardapio (
+    produto_id INT PRIMARY KEY REFERENCES produto(id),
+    categoria VARCHAR(60) NOT NULL,
+    setor VARCHAR(15) NOT NULL CHECK (setor IN ('COZINHA','BAR','BALCAO')),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE IF NOT EXISTS restaurante_comanda (
+    id SERIAL PRIMARY KEY,
+    tipo VARCHAR(15) NOT NULL CHECK (tipo IN ('MESA','BALCAO','RETIRADA')),
+    mesa_id INT REFERENCES restaurante_mesa(id),
+    local VARCHAR(60) NOT NULL,
+    identificacao VARCHAR(100),
+    status VARCHAR(15) NOT NULL DEFAULT 'ABERTA' CHECK (status IN ('ABERTA','FECHADA','CANCELADA')),
+    aberta_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    aberta_por INT NOT NULL REFERENCES usuario(id),
+    encerrada_em TIMESTAMP,
+    encerrada_por INT REFERENCES usuario(id),
+    motivo VARCHAR(500),
+    venda_id INT UNIQUE REFERENCES pedido(id),
+    total_venda NUMERIC(10,2),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK ((tipo='MESA')=(mesa_id IS NOT NULL)),
+    CHECK ((status='FECHADA')=(venda_id IS NOT NULL)),
+    CHECK ((status='FECHADA')=(total_venda IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_restaurante_mesa_aberta ON restaurante_comanda (mesa_id) WHERE status='ABERTA';
+CREATE INDEX IF NOT EXISTS ix_restaurante_comanda_status ON restaurante_comanda(status,aberta_em);
+CREATE TABLE IF NOT EXISTS restaurante_item (
+    id SERIAL PRIMARY KEY,
+    comanda_id INT NOT NULL REFERENCES restaurante_comanda(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    nome VARCHAR(255) NOT NULL,
+    setor VARCHAR(15) NOT NULL CHECK (setor IN ('COZINHA','BAR','BALCAO')),
+    quantidade INT NOT NULL CHECK (quantidade BETWEEN 1 AND 999),
+    preco NUMERIC(10,2) NOT NULL CHECK (preco>=0),
+    observacao VARCHAR(500),
+    status VARCHAR(15) NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE','PREPARANDO','PRONTO','ENTREGUE','CANCELADO')),
+    pedido_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    pedido_por INT NOT NULL REFERENCES usuario(id),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizado_por INT NOT NULL REFERENCES usuario(id),
+    motivo VARCHAR(500)
+);
+CREATE INDEX IF NOT EXISTS ix_restaurante_item_comanda ON restaurante_item(comanda_id,id);
+CREATE INDEX IF NOT EXISTS ix_restaurante_item_fila ON restaurante_item(setor,status,pedido_em);

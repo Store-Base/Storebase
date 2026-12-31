@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.5.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.6.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,19 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Restaurante e lanchonete (v5.6.0).** Habilite **Restaurante e lanchonete** em Empresas e libere
+**Mesas, comandas e cardápio** para o atendimento e **Fila de preparo** para a cozinha. Cadastre as mesas e
+inclua produtos já existentes no cardápio, indicando categoria e setor (cozinha, bar ou balcão). Abra uma comanda
+de mesa, balcão ou retirada, lance quantidades inteiras e observações e acompanhe o preparo até a entrega.
+Cada mesa tem no máximo uma comanda aberta. O atendimento pode cancelar itens ainda não entregues com motivo.
+Para fechar, o atendente precisa de Vendas ou PDV; confira o total com os tributos simulados e registre o
+pagamento à vista. A venda única dá baixa no estoque e segue as regras de caixa e financeiro existentes,
+sem processamento de pagamento externo. O preço do primeiro lançamento do produto é mantido na mesma comanda.
+O estoque não fica reservado antes da venda; se não houver saldo suficiente, o fechamento é recusado.
+Use o histórico para consultar comandas encerradas e o número da venda; cancelamentos e devoluções após o
+fechamento seguem o fluxo normal de Vendas. Por enquanto, atendimento avulso, sem divisão da conta,
+taxa de serviço, fichas de ingredientes ou integração com aplicativos de entrega.
 
 **Assistência técnica (v5.5.1).** Habilite **Assistência técnica** e **Ordens de serviço** (SERVICOS) em Empresas
 e libere as duas telas em Funcionários. A assistência usa o cadastro de itens do cliente já existente, com tipos

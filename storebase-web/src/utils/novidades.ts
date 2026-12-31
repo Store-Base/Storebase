@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.6.0',
+    data: '2026-12-31',
+    itens: [{ caminho: '/restaurante', texto: 'Restaurante e lanchonete com mesas, comandas, cardápio e fechamento integrado à venda.' }, { caminho: '/restaurante/cozinha', texto: 'Fila de preparo por setor, com pedidos pendentes, em preparo e prontos.' }],
+  },
+  {
     versao: '5.5.1',
     data: '2026-12-31',
     itens: [{ caminho: '/assistencia', texto: 'Assistência técnica com recepção de equipamentos, vistoria, testes de funcionamento, histórico e retornos em garantia ligados à OS.' }],

@@ -2,6 +2,24 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.6.0] - 2026-12-31
+
+Restaurante e lanchonete. Faça backup antes de atualizar. A migração M272 cria mesas, cardápio, comandas e itens.
+
+### Adicionado
+- Módulo opcional por empresa, com telas de atendimento e fila de preparo, permissões independentes e exportação condicionada.
+- Cadastro de mesas, capacidade, ocupação e ativação; comandas de mesa, balcão e retirada, com identificação opcional.
+- Cardápio ligado ao produto real, categoria, setor de preparo, preço vigente e disponibilidade de estoque.
+- Pedidos por quantidade inteira, observações, preço acordado preservado e acompanhamento de pendente a em preparo, pronto e entregue.
+- Fila de cozinha, bar e balcão com atualização automática a cada dez segundos, sem preços ou identificação do cliente.
+- Cancelamento motivado de itens ainda não entregues e de comandas sem consumo válido; histórico, auditoria e travas contra alterações simultâneas e fechamento repetido.
+- Fechamento com conferência do total, tributos simulados, formas à vista e criação atômica de uma única venda comum (estoque, financeiro e caixa); exige permissão de Vendas ou PDV.
+
+### Limites
+- Estoque só é baixado no fechamento, sem reserva nem consumo automático de ingredientes; saldo insuficiente ou bloqueios da venda impedem finalizar.
+- Venda avulsa, sem divisão de conta, serviço/gorjeta, pagamento externo, integração de delivery ou impressão dedicada da cozinha. Cancelamentos após faturar seguem Vendas.
+- Tributos e documentos fiscais seguem as simulações existentes.
+
 ## [v5.5.1] - 2026-12-31
 
 Assistência técnica. Faça backup antes de atualizar. A migração M271 cria a recepção e os testes vinculados às ordens de serviço.

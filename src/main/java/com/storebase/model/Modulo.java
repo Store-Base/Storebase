@@ -13,5 +13,6 @@ public enum Modulo {
     FROTA,
     ALUGUEIS,
     OFICINA,
-    ASSISTENCIA
+    ASSISTENCIA,
+    RESTAURANTE
 }
