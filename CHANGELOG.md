@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.5.0] - 2026-12-31
+
+Oficina mecânica. Faça backup antes de atualizar. Migração M270: veículos de clientes e recepções vinculadas às ordens de serviço.
+
+### Adicionado
+- Módulo opcional Oficina mecânica, dependente de Serviços; permissão própria em conjunto com Ordens de serviço.
+- Cadastro por placa, cliente, marca/modelo, ano, hodômetro e alertas de revisão por data ou km; histórico e inativação preservados.
+- Recepção com queixa, vistoria declarativa de combustível, carroceria, pneus e luzes, observações, técnico e previsão; criação atômica da ordem existente, proteção contra duplicidade, edição concorrente e redução do hodômetro.
+- Painel de ordens abertas, prontas, atrasadas, aprovação e revisões; ficha com histórico, orçamento, garantia e acesso à OS (diagnóstico, peças, mão de obra, entrega e faturamento existentes).
+- Auditoria, exportação condicionada, junção de clientes e isolamento de dados por empresa.
+
+### Limites
+- Sem diagnóstico eletrônico, integração veicular, notificação automática de revisão ou transferência direta de proprietário. Medições e inspeção são declaradas; a recepção não gera cobranças. Vistoria registrada não é modificada; complementos ficam na OS.
+
 ## [v5.4.5] - 2026-12-30
 
 Aluguel de itens. Faça backup antes de atualizar. A migração M269 cria o catálogo de unidades, locações e eventos por empresa.

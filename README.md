@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.4.5.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.5.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,36 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Oficina mecânica (v5.5.0).** Habilite os módulos **Oficina mecânica** e **Ordens de serviço** (SERVICOS), e libere as telas
+**Veículos e atendimentos** e **Ordens de serviço** aos funcionários da oficina. A oficina utiliza os clientes
+cadastrados e não usa o catálogo da frota própria. Cada placa brasileira pode ter apenas um cadastro ativo por
+empresa. Informe marca/modelo, ano, hodômetro, observações e a próxima revisão por data e/ou km. A revisão
+fica pendente ao atingir qualquer um dos limites; após realizar a revisão, atualize os próximos limites. Não
+há leitura automática do hodômetro, diagnóstico OBD ou envio automático de lembretes.
+
+Na recepção, escolha um veículo ativo sem atendimento aberto, informe km de entrada, queixa, combustível,
+carroceria, pneus, luzes, observações da vistoria, responsável e previsão. Registre expressamente o que não foi
+verificado; descreva os itens com atenção. O sistema abre uma ordem de serviço na mesma transação, atualiza o
+hodômetro sem permitir redução e guarda a identificação da recepção. A inspeção é declarativa, não é laudo de
+segurança. Um veículo pode ter apenas uma OS de oficina aberta por vez, incluindo requisições simultâneas.
+
+A ordem vinculada segue todo o fluxo existente de diagnóstico/laudo, orçamento, aprovação, peças, mão de obra,
+etapas, vistoria complementar, garantia, entrega e faturamento. Use o código da OS no painel para acessá-la.
+O painel acompanha ordens em aberto, prontas, atrasadas, aprovação pendente e revisões pendentes; as encerradas
+são filtradas pela data de encerramento. A recepção não movimenta estoque nem gera cobranças; somente a entrega
+pela OS faz os lançamentos já previstos no sistema, sujeita à permissão de entrega. A ficha do veículo conserva
+recepções e garantia, inclusive ordens canceladas. Não é possível trocar cliente ou placa do cadastro nem trocar
+o cliente da ordem vinculada. Encerre as ordens antes de inativar e cadastre outro veículo para um novo proprietário.
+A junção de clientes transfere os vínculos existentes. Os registros da recepção são históricos e não podem ser
+editados; as demais observações e laudos vão na ordem de serviço.
+
+API: requer módulos OFICINA e SERVICOS e permissões OFICINA e ORDENS_SERVICO.
+`GET/POST /oficina/veiculos`, `PUT /oficina/veiculos/{id}`, `GET /oficina/veiculos/{id}/historico`,
+`GET /oficina/clientes`, `GET /oficina/tecnicos`, `GET /oficina?inicio=&fim=`,
+`POST /oficina/atendimentos` e `GET /oficina/atendimentos/{ordem}`.
+A migração M270 cria duas tabelas por empresa, `oficina_veiculo` e `oficina_atendimento`, incluídas
+na exportação autorizada. O cadastro possui revisão concorrente e as alterações e recepções são auditadas.
 
 **Aluguel de itens (v5.4.5).** Habilite **Aluguéis** em Empresas e libere o acesso em Funcionários.
 Na aba **Itens de aluguel**, cadastre uma unidade física por código único, categoria, descrição e diária. O código

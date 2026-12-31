@@ -3719,3 +3719,35 @@ CREATE TABLE IF NOT EXISTS locacao_evento (
     usuario_id INTEGER REFERENCES usuario(id)
 );
 CREATE INDEX IF NOT EXISTS ix_locacao_evento ON locacao_evento (locacao_id,id DESC);
+
+-- M270: oficina mecânica, em cima das ordens de serviço existentes.
+CREATE TABLE IF NOT EXISTS oficina_veiculo (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    placa VARCHAR(7) NOT NULL CHECK (placa ~ '^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$'),
+    marca_modelo VARCHAR(100) NOT NULL,
+    ano INT CHECK (ano BETWEEN 1900 AND 2100),
+    km INT NOT NULL CHECK (km BETWEEN 0 AND 99999999),
+    observacoes VARCHAR(1000),
+    revisao_data DATE,
+    revisao_km INT CHECK (revisao_km BETWEEN 0 AND 99999999),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    revisao INT NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_oficina_placa_ativa ON oficina_veiculo(placa) WHERE ativo;
+CREATE INDEX IF NOT EXISTS ix_oficina_cliente ON oficina_veiculo(cliente_id);
+CREATE TABLE IF NOT EXISTS oficina_atendimento (
+    ordem_id INT PRIMARY KEY REFERENCES ordem_servico(id),
+    veiculo_id INT NOT NULL REFERENCES oficina_veiculo(id),
+    placa VARCHAR(7) NOT NULL,
+    marca_modelo VARCHAR(100) NOT NULL,
+    km_entrada INT NOT NULL CHECK (km_entrada BETWEEN 0 AND 99999999),
+    combustivel VARCHAR(20) NOT NULL CHECK (combustivel IN ('VAZIO','UM_QUARTO','METADE','TRES_QUARTOS','CHEIO','NAO_VERIFICADO')),
+    carroceria VARCHAR(20) NOT NULL CHECK (carroceria IN ('OK','ATENCAO','NAO_VERIFICADO')),
+    pneus VARCHAR(20) NOT NULL CHECK (pneus IN ('OK','ATENCAO','NAO_VERIFICADO')),
+    luzes VARCHAR(20) NOT NULL CHECK (luzes IN ('OK','ATENCAO','NAO_VERIFICADO')),
+    vistoria VARCHAR(1000),
+    recebido_por INT NOT NULL REFERENCES usuario(id),
+    recebido_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_oficina_atendimento_veiculo ON oficina_atendimento(veiculo_id,ordem_id);

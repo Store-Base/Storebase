@@ -893,3 +893,23 @@ classDiagram
 
 As operações adquirem o bloqueio da unidade antes do registro de locação; a revisão impede alterações concorrentes
 sobre dados desatualizados. O preço diário e os nomes registrados são fotografados na reserva.
+
+
+## v5.5.0 — Oficina mecânica
+
+```mermaid
+classDiagram
+    OficinaController --> OficinaService
+    OficinaService --> OficinaRepository
+    OficinaService --> OrdemServicoService
+    OficinaService --> EmpresaService
+    OficinaService --> AuditoriaService
+    OficinaRepository --> Veiculo
+    Veiculo "1" --> "*" Atendimento : recepção
+    Cliente "1" --> "*" Veiculo : titular
+    Atendimento "1" --> "1" OrdemServico : ordem vinculada
+```
+
+A recepção trava o veículo, confere a ausência de atendimento aberto, grava a OS e o registro da entrada,
+atualizando o hodômetro na mesma transação. A entrega é a da OS existente: não há um segundo faturamento.
+A revisão concorrente protege o cadastro; as tabelas da oficina pertencem ao esquema da empresa.

@@ -51,6 +51,9 @@ public class OrdemServicoService {
     private ItemClienteRepository itemRepository;
 
     @Autowired
+    private com.storebase.repository.OficinaRepository oficinaRepository;
+
+    @Autowired
     private EtapaOrdemRepository etapaRepository;
 
     @Autowired
@@ -134,6 +137,10 @@ public class OrdemServicoService {
     public void atualizar(int id, OrdemServico.Entrada entrada, int funcionarioId) {
         ordemRepository.travar(id);
         OrdemServico atual = buscarAberta(id);
+        if ((!java.util.Objects.equals(entrada.clienteId(), atual.clienteId())
+                || entrada.itemId() != null) && oficinaRepository.ordemDaOficina(id)) {
+            throw new IllegalArgumentException("O cliente e o vínculo do veículo de uma ordem de oficina não podem ser trocados.");
+        }
         OrdemServico.Entrada ordem = preparar(entrada, atual);
         Map<Integer, BigDecimal> combinados = new HashMap<>();
         atual.itens().forEach(peca -> combinados.put(peca.produtoId(), peca.precoUnitario()));
