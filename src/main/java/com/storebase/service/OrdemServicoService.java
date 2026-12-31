@@ -54,6 +54,9 @@ public class OrdemServicoService {
     private com.storebase.repository.OficinaRepository oficinaRepository;
 
     @Autowired
+    private com.storebase.repository.AssistenciaRepository assistenciaRepository;
+
+    @Autowired
     private EtapaOrdemRepository etapaRepository;
 
     @Autowired
@@ -119,6 +122,7 @@ public class OrdemServicoService {
 
     @Transactional
     public int abrir(OrdemServico.Entrada entrada, int funcionarioId) {
+        conferirVinculoAssistencia(entrada.itemId(), 0);
         OrdemServico.Entrada ordem = preparar(entrada, null);
         int id = ordemRepository.inserir(ordem, funcionarioId);
         ordem.servicos().forEach(item -> ordemRepository.inserirServico(id, item));
@@ -141,6 +145,12 @@ public class OrdemServicoService {
                 || entrada.itemId() != null) && oficinaRepository.ordemDaOficina(id)) {
             throw new IllegalArgumentException("O cliente e o vínculo do veículo de uma ordem de oficina não podem ser trocados.");
         }
+        boolean daAssistencia = assistenciaRepository.ordemDaAssistencia(id);
+        if (daAssistencia && (!java.util.Objects.equals(entrada.clienteId(), atual.clienteId())
+                || !java.util.Objects.equals(entrada.itemId(), atual.itemId()))) {
+            throw new IllegalArgumentException("O cliente e o equipamento da ordem de assistência não podem ser trocados.");
+        }
+        if (!java.util.Objects.equals(entrada.itemId(), atual.itemId())) conferirVinculoAssistencia(entrada.itemId(), id);
         OrdemServico.Entrada ordem = preparar(entrada, atual);
         Map<Integer, BigDecimal> combinados = new HashMap<>();
         atual.itens().forEach(peca -> combinados.put(peca.produtoId(), peca.precoUnitario()));
@@ -153,6 +163,29 @@ public class OrdemServicoService {
         reservaRepository.apararOrdem(id);
         conferirAprovacao(atual, funcionarioId);
         auditoria.registrar(antes);
+        // Uma edição da OS torna o último teste/liberação obsoleto. Exige nova verificação.
+        if (daAssistencia && assistenciaRepository.ultimoResultado(id).map(com.storebase.model.Assistencia.Resultado::libera).orElse(false)) {
+            int teste = assistenciaRepository.registrarTeste(id, com.storebase.model.Assistencia.Resultado.INVALIDADO,
+                    "Ordem de serviço alterada após a liberação.", funcionarioId);
+            auditoria.registrarCadastro(Entidade.TESTE_ASSISTENCIA, teste);
+            ordemRepository.anotar(id, funcionarioId, "Teste da assistência invalidado pela edição da ordem");
+            if (atual.status() == OrdemServico.Status.PRONTA) mudarStatus(id, OrdemServico.Status.EM_ANDAMENTO, funcionarioId);
+        }
+    }
+
+    private void conferirVinculoAssistencia(Integer itemId, int ordem) {
+        if (itemId == null) return;
+        itemRepository.travar(itemId);
+        if (assistenciaRepository.assistenciaAberta(itemId, ordem)) {
+            throw new IllegalArgumentException("O equipamento já está em um atendimento de assistência aberto.");
+        }
+    }
+
+    private void conferirTesteAssistencia(int id) {
+        if (assistenciaRepository.ordemDaAssistencia(id)
+                && !assistenciaRepository.ultimoResultado(id).map(com.storebase.model.Assistencia.Resultado::libera).orElse(false)) {
+            throw new IllegalArgumentException("Registre o teste aprovado ou a dispensa justificada na Assistência técnica antes de concluir.");
+        }
     }
 
     /** O cliente respondeu a outro valor: a resposta dele nao vale para o novo. */
@@ -214,6 +247,7 @@ public class OrdemServicoService {
             throw new IllegalArgumentException("Situação inválida. Para entregar, use a entrega da ordem.");
         }
         ordemRepository.travar(id);
+        if (status == OrdemServico.Status.PRONTA) conferirTesteAssistencia(id);
         if (buscarAberta(id).status() != status) {
             AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORDEM_SERVICO, id);
             ordemRepository.mudarStatus(id, status, funcionarioId);
@@ -247,6 +281,7 @@ public class OrdemServicoService {
     public OrdemServico entregar(int id, OrdemServico.Entrega entrega, int funcionarioId) {
         ordemRepository.travar(id);
         OrdemServico ordem = buscarAberta(id);
+        conferirTesteAssistencia(id);
         // A reserva desta ordem sai antes da venda, que e quem leva as pecas.
         encerrarExecucao(id);
         Integer vendaId = ordem.itens().isEmpty() ? null : venderPecas(ordem, entrega, funcionarioId);

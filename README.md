@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.5.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.5.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,45 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Assistência técnica (v5.5.1).** Habilite **Assistência técnica** e **Ordens de serviço** (SERVICOS) em Empresas
+e libere as duas telas em Funcionários. A assistência usa o cadastro de itens do cliente já existente, com tipos
+configuráveis (por exemplo, Aparelho, marca, modelo e número de série); não duplica os equipamentos ou o estoque.
+Cadastre o equipamento pela aba de equipamentos ou pela tela de Itens do cliente. Os identificadores são os do
+cadastro comum, não existe consulta externa de número de série/IMEI. Não guarde senha, PIN, código de desbloqueio
+ou conteúdo pessoal do dispositivo em nenhum campo.
+
+Na recepção, selecione um equipamento e uma queixa, confira carcaça, tela, energia, botões e conectores, e anote
+acessórios e observações. Marque explicitamente o que não foi verificado ou não se aplica. Havendo atenção,
+descreva o que observou. Inclua responsável, prioridade e previsão se necessário. Uma ordem de serviço é aberta
+na mesma transação, com o vínculo ao cliente e item; outra OS não pode usar o mesmo item enquanto houver
+assistência aberta. A recepção também recusa qualquer OS ainda aberta para o item. A identificação do item e o
+estado da entrada são conservados na recepção; a ordem de serviço centraliza diagnóstico, fotos/vistoria complementar,
+orçamento, aprovação, peças, mão de obra, garantia e cobrança. Nenhuma receita ou baixa de estoque é criada na recepção.
+
+A ficha da assistência registra testes de funcionamento (aprovado, reprovado ou dispensado com justificativa), com
+descrição do que foi verificado e funcionário/data. Para marcar a ordem pronta ou entregá-la, o último registro
+deve estar aprovado ou dispensado. Uma edição da OS após a liberação invalida o teste e retorna a ordem pronta
+para em andamento; uma reprovação também retorna a ordem pronta. A nova liberação não altera o status por si só.
+A entrega continua sujeita à permissão e aos lançamentos da OS. Se a assistência for desligada enquanto houver
+ordens de assistência que ainda precisam de teste, reabilite o módulo para concluir a verificação ou encerre a OS
+por cancelamento conforme o processo existente. Ordens comuns mantêm as regras anteriores. O teste é declarativo,
+não certificação de segurança ou diagnóstico automático. Recepção e eventos de teste são históricos, sem edição.
+
+Para um retorno, selecione uma OS entregue do mesmo item e cliente com garantia registrada vigente. O painel
+indica o vínculo e a data de validade que estava registrada na recepção; o retorno é uma avaliação, não uma
+aceitação automática de cobertura ou gratuidade. Os custos, decisão comercial e nova garantia são definidos na OS.
+O painel mostra atendimentos abertos, prontos, atrasados, aguardando liberação e retornos em garantia abertos.
+O histórico do equipamento ativo reúne recepções e testes; as encerradas aparecem por período no painel, inclusive
+se o cadastro do item for posteriormente inativado. Não há envio de notificação, rastreamento externo ou
+recuperação de dados do aparelho.
+
+API: módulos ASSISTENCIA e SERVICOS; permissões ASSISTENCIA e ORDENS_SERVICO.
+`GET /assistencia?inicio=&fim=`, `GET /assistencia/equipamentos`, `GET /assistencia/equipamentos/{id}/garantias`,
+`GET /assistencia/equipamentos/{id}/historico`, `GET /assistencia/tecnicos`,
+`POST /assistencia/atendimentos`, `GET /assistencia/atendimentos/{ordem}` e
+`GET/POST /assistencia/atendimentos/{ordem}/testes`. A migração M271 cria `assistencia_entrada` e
+`assistencia_teste` por empresa. A exportação exige módulos e permissões ativos, e recepções e testes são auditados.
 
 **Oficina mecânica (v5.5.0).** Habilite os módulos **Oficina mecânica** e **Ordens de serviço** (SERVICOS), e libere as telas
 **Veículos e atendimentos** e **Ordens de serviço** aos funcionários da oficina. A oficina utiliza os clientes

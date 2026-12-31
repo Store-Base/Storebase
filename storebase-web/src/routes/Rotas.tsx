@@ -111,6 +111,7 @@ const EntregasFrota = lazy(() => import('../pages/EntregasFrota'))
 const ReservasFrota = lazy(() => import('../pages/ReservasFrota'))
 const MultasFrota = lazy(() => import('../pages/MultasFrota'))
 const PneusFrota = lazy(() => import('../pages/PneusFrota'))
+const Assistencia = lazy(() => import('../pages/Assistencia'))
 const Oficina = lazy(() => import('../pages/Oficina'))
 const Alugueis = lazy(() => import('../pages/Alugueis'))
 const MapaFrota = lazy(() => import('../pages/MapaFrota'))
@@ -283,6 +284,7 @@ const PAGINAS: Record<string, ComponentType> = {
   '/frota/reservas': ReservasFrota,
   '/frota/multas': MultasFrota,
   '/frota/pneus': PneusFrota,
+  '/assistencia': Assistencia,
   '/oficina': Oficina,
   '/alugueis': Alugueis,
   '/frota/motoristas': Motoristas,

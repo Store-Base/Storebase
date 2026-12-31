@@ -945,6 +945,15 @@ export const TELAS: Tela[] = [
     modulo: 'FROTA',
   },
   {
+    caminho: '/assistencia',
+    titulo: 'Assistência técnica',
+    codigo: 'ASSISTENCIA',
+    modulo: 'ASSISTENCIA',
+    moduloAdicional: 'SERVICOS',
+    exigeUma: ['ORDENS_SERVICO'],
+    icone: Wrench,
+  },
+  {
     caminho: '/oficina',
     titulo: 'Oficina mecânica',
     codigo: 'OFICINA',

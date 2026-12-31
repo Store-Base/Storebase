@@ -160,6 +160,16 @@ public class EmpresaService {
         return locais;
     }
 
+    public boolean assistenciaHabilitada() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.ASSISTENCIA)
+                        && e.modulos().contains(Modulo.SERVICOS)).isPresent();
+    }
+
+    public void conferirAssistencia() {
+        if (!assistenciaHabilitada()) throw new AccessDeniedException("Assistência técnica e Ordens de serviço precisam estar habilitadas nesta empresa.");
+    }
+
     public boolean oficinaHabilitada() {
         return empresaRepository.buscar(Contexto.empresa())
                 .filter(e -> e.ativa() && e.modulos().contains(Modulo.OFICINA)

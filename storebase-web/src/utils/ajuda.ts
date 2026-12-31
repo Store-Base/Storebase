@@ -898,6 +898,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/assistencia': {
+    finalidade: 'Receber equipamentos de clientes, acompanhar as ordens e registrar a verificação de funcionamento.',
+    passos: [
+      'Habilite Assistência técnica e Ordens de serviço na empresa e libere as duas telas ao funcionário.',
+      'Cadastre ou selecione um item do cliente e registre a recepção com conferência, acessórios e queixa, sem guardar senhas ou PINs.',
+      'Use a OS vinculada para diagnóstico, orçamento, aprovação, peças, mão de obra e garantia. Vincule retorno em garantia apenas quando a ordem anterior estiver vigente.',
+      'Registre teste aprovado ou dispensa justificada antes de marcar a OS pronta ou entregá-la. Uma edição da ordem invalida a liberação e uma reprovação reabre a ordem pronta.',
+      'Consulte os testes, histórico e indicadores. A garantia vinculada indica avaliação, não cobertura automática.',
+    ],
+  },
   '/oficina': {
     finalidade: 'Controlar os veículos dos clientes e a recepção da oficina mecânica.',
     passos: [

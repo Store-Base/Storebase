@@ -21,6 +21,7 @@ export type Modulo =
   | 'ASSINATURAS'
   | 'ALUGUEIS'
   | 'OFICINA'
+  | 'ASSISTENCIA'
 
 export type Ramo = 'LOJA' | 'SERVICOS' | 'FABRICACAO' | 'TUDO' | 'PERSONALIZADO'
 
