@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.5.1',
+    data: '2026-12-31',
+    itens: [{ caminho: '/assistencia', texto: 'Assistência técnica com recepção de equipamentos, vistoria, testes de funcionamento, histórico e retornos em garantia ligados à OS.' }],
+  },
+  {
     versao: '5.5.0',
     data: '2026-12-31',
     itens: [{ caminho: '/oficina', texto: 'Oficina mecânica com veículo do cliente, recepção, vistoria, hodômetro, revisão, histórico e integração às ordens de serviço.' }],

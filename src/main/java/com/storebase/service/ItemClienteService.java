@@ -49,6 +49,7 @@ public class ItemClienteService {
 
     @Transactional
     public void atualizar(int id, ItemCliente.Entrada entrada) {
+        repository.travar(id);
         ItemCliente atual = buscar(id);
         ItemCliente.Entrada item = preparar(entrada);
         // O historico do item e do dono: trocar o cliente levaria as ordens de um para a ficha do outro.
@@ -64,7 +65,9 @@ public class ItemClienteService {
     /** O item some das listas; as ordens antigas continuam apontando para ele. */
     @Transactional
     public void excluir(int id) {
+        repository.travar(id);
         buscar(id);
+        if (repository.temAssistenciaAberta(id)) throw new IllegalArgumentException("Encerre a assistência antes de excluir o equipamento.");
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ITEM_CLIENTE, id);
         repository.excluir(id);
         auditoria.registrar(antes);

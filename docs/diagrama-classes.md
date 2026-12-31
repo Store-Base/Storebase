@@ -913,3 +913,24 @@ classDiagram
 A recepção trava o veículo, confere a ausência de atendimento aberto, grava a OS e o registro da entrada,
 atualizando o hodômetro na mesma transação. A entrega é a da OS existente: não há um segundo faturamento.
 A revisão concorrente protege o cadastro; as tabelas da oficina pertencem ao esquema da empresa.
+
+
+## v5.5.1 — Assistência técnica
+
+```mermaid
+classDiagram
+    AssistenciaController --> AssistenciaService
+    AssistenciaService --> AssistenciaRepository
+    AssistenciaService --> ItemClienteRepository
+    AssistenciaService --> OrdemServicoService
+    AssistenciaService --> EmpresaService
+    AssistenciaService --> AuditoriaService
+    ItemCliente "1" --> "*" Entrada : recepção
+    Entrada "1" --> "1" OrdemServico : ordem vinculada
+    Entrada "1" --> "*" Teste : histórico
+    Entrada --> OrdemServico : origem de garantia opcional
+```
+
+A recepção adquire a trava do item antes de verificar ordens abertas e criar a OS, conservando uma
+fotografia da identificação e conferência. Testes e entrega adquirem a mesma trava da ordem; a última
+liberação é invalidada por edição da OS. A garantia vinculada indica avaliação, não cobertura automática.

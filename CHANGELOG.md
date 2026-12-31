@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.5.1] - 2026-12-31
+
+Assistência técnica. Faça backup antes de atualizar. A migração M271 cria a recepção e os testes vinculados às ordens de serviço.
+
+### Adicionado
+- Módulo opcional Assistência técnica, dependente de Ordens de serviço, com acesso por empresa e funcionário.
+- Cadastro comum dos equipamentos dos clientes, recepção com queixa, conferência de carcaça, tela, energia, conectores, acessórios, prioridade e previsão.
+- Criação atômica da OS vinculada; prevenção de recepções concorrentes e de troca do item/cliente da OS de assistência.
+- Controle dos testes de funcionamento com resultado, evidência ou justificativa, histórico, bloqueio de pronta/entrega sem liberação válida, reabertura após reprovação e invalidação em edição da OS.
+- Registro de retorno para avaliação em garantia vigente do mesmo item e cliente; painel de ordens abertas, prontas, atrasadas, aguardando teste e retornos.
+- Histórico, auditoria, exportação condicionada, permissões, documentação e traduções principais.
+
+### Limites
+- Recepção e testes declarativos; não são certificação de segurança, diagnóstico automático, acesso aos dados do aparelho ou consulta de série/IMEI. Não registrar senhas/PINs.
+- Retornos não garantem cobertura nem gratuidade. Estoque e financeiro seguem a entrega da OS, sem faturamento duplicado.
+
 ## [v5.5.0] - 2026-12-31
 
 Oficina mecânica. Faça backup antes de atualizar. Migração M270: veículos de clientes e recepções vinculadas às ordens de serviço.

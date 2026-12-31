@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { useIdioma } from '../../hooks/useIdioma'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarTipos, salvarItem } from '../../services/itens'
 import type { ItemCliente } from '../../types'
@@ -8,13 +9,16 @@ import { AreaTexto, Botao, Campo, Modal, Selecao } from '../ui'
 
 interface FormularioItemProps {
   item: ItemCliente | null
+  tipoPadrao?: string
+  aviso?: string
   /** Na ordem, o dono já está escolhido. */
   cliente?: ClienteEscolhido
   aoFechar: () => void
   aoSalvar: (id: number) => void
 }
 
-export function FormularioItem({ item, cliente: fixo, aoFechar, aoSalvar }: FormularioItemProps) {
+export function FormularioItem({ item, tipoPadrao, aviso, cliente: fixo, aoFechar, aoSalvar }: FormularioItemProps) {
+  const { t } = useIdioma()
   const idForm = useId()
   const { dados: tipos } = useConsulta(listarTipos)
   const [cliente, setCliente] = useState<ClienteEscolhido | null>(
@@ -29,7 +33,7 @@ export function FormularioItem({ item, cliente: fixo, aoFechar, aoSalvar }: Form
   )
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
-  const tipo = tipos?.find((t) => String(t.id) === tipoEscolhido) ?? (tipoEscolhido ? undefined : tipos?.[0])
+  const tipo = tipos?.find((t) => String(t.id) === tipoEscolhido) ?? (tipoEscolhido ? undefined : (tipos?.find(t => t.nome === tipoPadrao) ?? tipos?.[0]))
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -116,6 +120,7 @@ export function FormularioItem({ item, cliente: fixo, aoFechar, aoSalvar }: Form
             ))}
           </div>
         )}
+        {aviso && <p className="text-sm text-texto-suave">{t(aviso)}</p>}
         <AreaTexto rotulo="Observações" maxLength={1000} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} />
       </form>
     </Modal>

@@ -3751,3 +3751,34 @@ CREATE TABLE IF NOT EXISTS oficina_atendimento (
     recebido_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS ix_oficina_atendimento_veiculo ON oficina_atendimento(veiculo_id,ordem_id);
+
+-- M271: assistência técnica com recepção e testes vinculados à OS e ao item do cliente.
+CREATE TABLE IF NOT EXISTS assistencia_entrada (
+    ordem_id INT PRIMARY KEY REFERENCES ordem_servico(id),
+    item_id INT NOT NULL REFERENCES item_cliente(id),
+    equipamento VARCHAR(120) NOT NULL,
+    tipo VARCHAR(40) NOT NULL,
+    identificacao VARCHAR(60),
+    carcaca VARCHAR(20) NOT NULL CHECK (carcaca IN ('OK','ATENCAO','NAO_VERIFICADO','NAO_SE_APLICA')),
+    tela VARCHAR(20) NOT NULL CHECK (tela IN ('OK','ATENCAO','NAO_VERIFICADO','NAO_SE_APLICA')),
+    energia VARCHAR(20) NOT NULL CHECK (energia IN ('OK','ATENCAO','NAO_VERIFICADO','NAO_SE_APLICA')),
+    conectores VARCHAR(20) NOT NULL CHECK (conectores IN ('OK','ATENCAO','NAO_VERIFICADO','NAO_SE_APLICA')),
+    acessorios VARCHAR(500),
+    vistoria VARCHAR(1000),
+    ordem_garantia_id INT REFERENCES ordem_servico(id),
+    garantia_origem_ate DATE,
+    recebido_por INT NOT NULL REFERENCES usuario(id),
+    recebido_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    CHECK ((ordem_garantia_id IS NULL) = (garantia_origem_ate IS NULL)),
+    CHECK (ordem_garantia_id IS DISTINCT FROM ordem_id)
+);
+CREATE INDEX IF NOT EXISTS ix_assistencia_item ON assistencia_entrada(item_id,ordem_id);
+CREATE TABLE IF NOT EXISTS assistencia_teste (
+    id SERIAL PRIMARY KEY,
+    ordem_id INT NOT NULL REFERENCES assistencia_entrada(ordem_id),
+    resultado VARCHAR(20) NOT NULL CHECK (resultado IN ('APROVADO','REPROVADO','DISPENSADO','INVALIDADO')),
+    detalhe VARCHAR(1000) NOT NULL,
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    registrado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ix_assistencia_teste_ordem ON assistencia_teste(ordem_id,id DESC);

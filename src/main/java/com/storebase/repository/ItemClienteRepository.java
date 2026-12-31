@@ -57,6 +57,18 @@ public class ItemClienteRepository {
                         Collectors.mapping(Linha::valor, Collectors.toList())));
     }
 
+    /** Serializa alteração de titular/inativação e a abertura de OS vinculada. */
+    public void travar(int id) {
+        jdbcTemplate.queryForList("SELECT id FROM item_cliente WHERE id=? FOR UPDATE", Integer.class, id);
+    }
+
+    public boolean temAssistenciaAberta(int id) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM assistencia_entrada a JOIN ordem_servico o ON o.id=a.ordem_id
+                    WHERE a.item_id=? AND o.status NOT IN ('ENTREGUE','CANCELADA'))
+                """, Boolean.class, id));
+    }
+
     public boolean doCliente(int id, int clienteId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM item_cliente WHERE id = ? AND cliente_id = ? AND ativo)", Boolean.class,
