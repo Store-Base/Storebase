@@ -2,6 +2,24 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.6.1] - 2026-12-31
+
+Padaria e confeitaria. Faça backup antes de atualizar. A migração M273 cria fornadas e encomendas vinculadas à produção e aos orçamentos comuns.
+
+### Adicionado
+- Módulo opcional por empresa, com permissões independentes de fornadas (requer Produção) e encomendas (requer Orçamentos).
+- Agenda de fornadas com receita, lotes, horário, previsão de rendimento, observações, simulação de necessidade de ingredientes e etapas programada, em produção e produzida.
+- Registro de rendimento real e validade declarada, integrado à produção comum; baixa de matéria-prima e entrada de produto em uma única transação, com validação de estoque e revisão contra dupla produção.
+- Painel de validades e conferências documentais, atrasos, cancelamentos motivados, auditoria e exportação por permissão.
+- Agenda de encomendas personalizadas, vinculadas a orçamento vigente, com horário de retirada, confirmação, produção, pronta, entrega e cancelamento. Remarcação e histórico.
+- Entrega apenas após existir uma venda válida derivada do orçamento; bloqueio da exclusão do orçamento vinculado, serialização das alterações/conversão de orçamento e prevenção de venda duplicada concorrente.
+- Ajuda, documentação e traduções principais PT/EN/ES.
+
+### Limites
+- A validade é informada pelo responsável. Não há cálculo sanitário, saldo por lote/FEFO, bloqueio de venda por validade, reserva ou descarte automático; use o módulo existente de perdas.
+- Encomendas não faturam nem debitam estoque por si mesmas, não recebem sinal e não reservam produtos; a conversão do orçamento segue as regras existentes. Produção de uma fornada não é ligada automaticamente a uma encomenda.
+- A produção usa a receita vigente no momento de registrar; o rendimento previsto da agenda é histórico.
+
 ## [v5.6.0] - 2026-12-31
 
 Restaurante e lanchonete. Faça backup antes de atualizar. A migração M272 cria mesas, cardápio, comandas e itens.

@@ -898,6 +898,24 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/padaria/fornadas': {
+    finalidade: 'Planejar fornadas de receitas existentes, registrar a produção e acompanhar as validades declaradas.',
+    passos: [
+      'Habilite Padaria e Produção e libere as duas telas ao funcionário.',
+      'Cadastre a receita em Produção. Programe a fornada com lotes, data e hora; simule os ingredientes.',
+      'Inicie a fornada, informe rendimento real e validade determinada pelo responsável e registre a produção.',
+      'Confira a aba de validades. A conferência é documental, não calcula saldo por lote nem dá baixa; use Perdas e quebras para perdas reais.',
+    ],
+  },
+  '/padaria/encomendas': {
+    finalidade: 'Gerenciar encomendas personalizadas, prazos de retirada e vínculo com o orçamento e a venda.',
+    passos: [
+      'Libere Encomendas da padaria e Orçamentos na empresa com Padaria habilitada.',
+      'Crie um orçamento aberto, vigente e com itens; vincule-o à encomenda com horário e personalização.',
+      'Confirme, inicie o trabalho e marque como pronta. Converta o orçamento na tela Orçamentos com acesso a Vendas.',
+      'Registre a retirada somente após a venda válida. A encomenda não fatura outra venda nem reserva estoque.',
+    ],
+  },
   '/restaurante': {
     finalidade: 'Gerenciar mesas, comandas de balcão e retirada, cardápio e fechamento do atendimento.',
     passos: [

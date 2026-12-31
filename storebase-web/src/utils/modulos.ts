@@ -38,6 +38,7 @@ export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
     nome: 'Frota',
     descricao: 'Veículos, motoristas, abastecimentos, manutenções, vencimentos, saídas, custos, mapa e ANP.',
   },
+  { codigo: 'PADARIA', nome: 'Padaria e confeitaria', descricao: 'Agenda de fornadas, validades declaradas e encomendas ligadas aos orçamentos. Fornadas requer Produção.' },
   { codigo: 'RESTAURANTE', nome: 'Restaurante e lanchonete', descricao: 'Mesas, comandas, cardápio, fila de preparo e fechamento em venda.' },
   { codigo: 'ASSISTENCIA', nome: 'Assistência técnica', descricao: 'Equipamentos de clientes, recepção, testes e retornos em garantia. Requer Ordens de serviço.' },
   { codigo: 'OFICINA', nome: 'Oficina mecânica', descricao: 'Veículos de clientes, recepção, revisões e ordens de serviço. Requer Ordens de serviço.' },

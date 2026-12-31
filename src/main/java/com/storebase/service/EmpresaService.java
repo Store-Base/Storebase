@@ -160,6 +160,20 @@ public class EmpresaService {
         return locais;
     }
 
+    public boolean padariaHabilitada() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.PADARIA)).isPresent();
+    }
+    public boolean padariaProducaoHabilitada() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.PADARIA) && e.modulos().contains(Modulo.PRODUCAO)).isPresent();
+    }
+    public void conferirPadaria() {
+        if (!padariaHabilitada()) throw new AccessDeniedException("Padaria não está habilitada nesta empresa.");
+    }
+    public void conferirPadariaProducao() {
+        if (!padariaProducaoHabilitada()) throw new AccessDeniedException("Padaria e Produção precisam estar habilitadas.");
+    }
     public boolean restauranteHabilitado() {
         return empresaRepository.buscar(Contexto.empresa())
                 .filter(e -> e.ativa() && e.modulos().contains(Modulo.RESTAURANTE)).isPresent();

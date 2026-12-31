@@ -5625,6 +5625,99 @@ class BancoRealTest {
         alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
     }
 
+
+    @Test
+    @Order(168)
+    void padariaFornadaValidadeEncomendaEPermissoes() throws Exception {
+        empresa=null;
+        String dono=JsonPath.read(entrar("dono",SENHA),"$.token");
+        token=dono;
+        LocalDate hoje=LocalDate.now();
+        String periodo="?inicio="+hoje.minusDays(7)+"&fim="+hoje.plusDays(7);
+        String f="/padaria/fornadas", e="/padaria/encomendas";
+        criar("/produtos",produto("PAD-FAR-168",50,""));
+        int ingrediente=ultimo("produto");
+        criar("/produtos",produto("PAD-PAO-168",100,""));
+        int produto=ultimo("produto");
+        int receita=JsonPath.read(criar("/producao/receitas","{\"produtoId\":"+produto+",\"rendimento\":4,\"perdaPercentual\":0,\"outrosCustos\":0,\"itens\":[{\"produtoId\":"+ingrediente+",\"quantidade\":2}]}"),"$.id");
+        int inicial=estoque(produto), insumos=estoque(ingrediente), producoes=contar("producao");
+        String programar="{\"receitaId\":"+receita+",\"lotes\":2,\"previstaEm\":\""+hoje+"T08:00:00\",\"observacao\":\"Fornada da manhã\"}";
+        String agendada=criar(f,programar);
+        int id=JsonPath.read(agendada,"$.id");
+        String rota=f+"/"+id;
+        assertEquals(inicial,estoque(produto));
+        assertEquals(insumos,estoque(ingrediente));
+        assertEquals(8,JsonPath.<Number>read(agendada,"$.rendimentoPrevisto").intValue());
+        String produzir="{\"revisao\":2,\"rendimentoReal\":7,\"validade\":\""+hoje.plusDays(1)+"\"}";
+        chamar(HttpMethod.POST,rota+"/produzir",produzir,400);
+        alterar(rota+"/status","{\"revisao\":1,\"destino\":\"EM_PRODUCAO\"}");
+        chamar(HttpMethod.POST,rota+"/produzir",produzir.replace("\"revisao\":2","\"revisao\":1"),400);
+        chamar(HttpMethod.POST,rota+"/produzir",produzir.replace(hoje.plusDays(1).toString(),hoje.minusDays(1).toString()),400);
+        String produzida=chamar(HttpMethod.POST,rota+"/produzir",produzir,200);
+        assertEquals("PRODUZIDA",JsonPath.read(produzida,"$.status"));
+        assertEquals(producoes+1,contar("producao"));
+        assertEquals(inicial+7,estoque(produto));
+        assertEquals(insumos-4,estoque(ingrediente));
+        chamar(HttpMethod.POST,rota+"/produzir",produzir,400);
+        assertTrue(ler(f+"/validades?ate="+hoje.plusDays(7)).contains("Fornada da manhã"));
+        chamar(HttpMethod.POST,rota+"/conferencia","{\"revisao\":3,\"observacao\":\"Conferência das etiquetas\"}",200);
+        assertEquals(inicial+7,estoque(produto));
+        int maior=JsonPath.read(criar(f,programar.replace("\"lotes\":2","\"lotes\":100")),"$.id");
+        alterar(f+"/"+maior+"/status","{\"revisao\":1,\"destino\":\"EM_PRODUCAO\"}");
+        chamar(HttpMethod.POST,f+"/"+maior+"/produzir",produzir,400);
+        assertEquals(producoes+1,contar("producao"));
+        assertEquals(insumos-4,estoque(ingrediente));
+        alterar(f+"/"+maior+"/status","{\"revisao\":2,\"destino\":\"CANCELADA\",\"motivo\":\"Sem insumos\"}");
+        int cliente=jdbc.queryForObject("SELECT MIN(id) FROM cliente WHERE ativo",Integer.class);
+        int orc=JsonPath.read(criar("/orcamentos",orcamento(cliente,produto,2)),"$.id");
+        String entrada="{\"orcamentoId\":"+orc+",\"retiradaEm\":\""+hoje.plusDays(1)+"T10:00:00\",\"descricao\":\"Bolo de aniversário\",\"personalizacao\":\"Decoração azul\"}";
+        int enc=JsonPath.read(criar(e,entrada),"$.id");
+        String caminho=e+"/"+enc;
+        chamar(HttpMethod.POST,e,entrada,400);
+        chamar(HttpMethod.DELETE,"/orcamentos/"+orc,null,400);
+        chamar(HttpMethod.PUT,caminho+"/status","{\"revisao\":1,\"destino\":\"PRONTA\"}",400);
+        alterar(caminho+"/status","{\"revisao\":1,\"destino\":\"CONFIRMADA\"}");
+        alterar(caminho,"{\"revisao\":2,\"retiradaEm\":\""+hoje.plusDays(2)+"T11:30:00\",\"descricao\":\"Bolo de aniversário\",\"personalizacao\":\"Decoração azul e branca\"}");
+        alterar(caminho+"/status","{\"revisao\":3,\"destino\":\"EM_PRODUCAO\"}");
+        alterar(caminho+"/status","{\"revisao\":4,\"destino\":\"PRONTA\"}");
+        int vendas=contar("pedido");
+        chamar(HttpMethod.PUT,caminho+"/status","{\"revisao\":5,\"destino\":\"ENTREGUE\"}",400);
+        int venda=JsonPath.read(criar("/orcamentos/"+orc+"/converter",null),"$.id");
+        assertEquals(vendas+1,contar("pedido"));
+        chamar(HttpMethod.POST,"/orcamentos/"+orc+"/converter",null,400);
+        chamar(HttpMethod.PUT,caminho+"/status","{\"revisao\":5,\"destino\":\"CANCELADA\",\"motivo\":\"Desistiu\"}",400);
+        String entregue=chamar(HttpMethod.PUT,caminho+"/status","{\"revisao\":5,\"destino\":\"ENTREGUE\"}",200);
+        assertEquals("ENTREGUE",JsonPath.read(entregue,"$.status"));
+        assertEquals(venda,JsonPath.<Integer>read(entregue,"$.vendaId"));
+        assertEquals(vendas+1,contar("pedido"));
+        assertEquals(inicial+5,estoque(produto));
+        assertTrue(contar("auditoria WHERE entidade='FORNADA_PADARIA'")>=6);
+        assertTrue(contar("auditoria WHERE entidade='ENCOMENDA_PADARIA'")>=5);
+        String senhaExportacao="{\"senha\":\""+SENHA+"\"}";
+        assertTrue(chamar(HttpMethod.POST,"/exportacoes/empresa",senhaExportacao,200).contains("Padaria fornada"));
+        criar("/funcionarios","{\"nome\":\"Padaria sem produção\",\"cargo\":\"VENDEDOR\",\"login\":\"padaria168\",\"senha\":\"senha-padaria-168\",\"telas\":[\"PADARIA_PRODUCAO\",\"ENCOMENDAS_PADARIA\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='padaria168'");
+        token=JsonPath.read(entrar("padaria168","senha-padaria-168"),"$.token");
+        chamar(HttpMethod.GET,f+periodo,null,403);
+        chamar(HttpMethod.GET,e+periodo,null,403);
+        token=dono;
+        empresa=2;
+        chamar(HttpMethod.GET,f+periodo,null,403);
+        chamar(HttpMethod.GET,e+periodo,null,403);
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"PADARIA\"]}");
+        empresa=2;
+        chamar(HttpMethod.GET,f+periodo,null,403);
+        assertEquals(0,JsonPath.<List<?>>read(ler(e+periodo),"$").size());
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"PADARIA\",\"PRODUCAO\"]}");
+        empresa=2;
+        assertEquals(0,JsonPath.<List<?>>read(ler(f+periodo),"$").size());
+        assertFalse(chamar(HttpMethod.POST,"/exportacoes/empresa",senhaExportacao,200).contains("Fornada da manhã"));
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
     @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {

@@ -125,6 +125,15 @@ public class OrcamentoRepository {
         jdbcTemplate.update("DELETE FROM item_orcamento WHERE orcamento_id = ?", orcamentoId);
     }
 
+    public void travar(int id) {
+        jdbcTemplate.queryForList("SELECT id FROM orcamento WHERE id=? FOR UPDATE", Integer.class, id);
+    }
+
+    public boolean temEncomendaPadaria(int id) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM padaria_encomenda WHERE orcamento_id=?)", Boolean.class, id));
+    }
+
     public void removerOrcamento(int id) {
         jdbcTemplate.update("DELETE FROM orcamento WHERE id = ?", id);
     }
