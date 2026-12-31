@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.6.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.7.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,24 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Salão, barbearia e estética (v5.7.0).** Habilite **Salão, barbearia e estética** e **Serviços**
+em Empresas. Libere **Agenda de beleza** ou **Histórico e retornos**, além de **Ordens de serviço**.
+Cadastre os serviços e preços na tabela comum e use empregados ativos da empresa como profissionais.
+Agende um cliente com um ou mais serviços, duração por serviço e profissional. A agenda permite
+visualização diária ou semanal, pesquisa, confirmação, chegada, remarcação (volta a aguardar confirmação),
+cancelamento e falta com motivo. Bloqueie intervalos para pausas e indisponibilidade; reservas e bloqueios
+não podem se sobrepor no mesmo profissional, inclusive aos compromissos com hora da agenda técnica.
+Reservas concorrentes são serializadas por empresa. A agenda técnica continua avisando sobre conflitos
+entre seus próprios compromissos; horários sem início definido não entram na verificação cruzada.
+Ao iniciar um atendimento, uma única OS é criada com os serviços e preços acordados. Cliente e profissional
+da OS não podem ser trocados. Finalize e cobre na própria OS (exige Vendas), preservando o fluxo financeiro
+e comissões existentes. A agenda reflete os estados entregue/cancelada da OS. Não há baixa automática
+de produtos de consumo, reserva de sala/cadeira, escalas recorrentes ou agendamento público.
+No histórico, filtre por cliente, período e situação. Os valores somados são das ordens concluídas,
+não dos recebimentos. Registre o próximo retorno após concluir a OS e resolva o lembrete manualmente;
+não há envio automático de mensagens ou criação de reserva. As notas são operacionais, não prontuário de saúde.
+A exportação e a auditoria incluem os novos registros com as permissões aplicáveis.
 
 **Padaria e confeitaria (v5.6.1).** Habilite **Padaria e confeitaria** em Empresas. Para fornadas,
 habilite também **Produção** e conceda as telas Fornadas e validades e Produção ao funcionário.

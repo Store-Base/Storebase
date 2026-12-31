@@ -31,6 +31,7 @@ import {
   CookingPot,
   Croissant,
   Cake,
+  Scissors,
 } from 'lucide-react'
 import type { CodigoTela, Modulo, Sessao } from '../types'
 import type { RecursosVenda } from '../types/recursos'
@@ -67,6 +68,7 @@ export interface GrupoMenu {
   icone: LucideIcon
 }
 
+const SALAO: GrupoMenu = { titulo: 'Salão, barbearia e estética', icone: Scissors }
 const ORDENS: GrupoMenu = { titulo: 'Ordens de serviço', icone: Wrench }
 const FROTA: GrupoMenu = { titulo: 'Frota', icone: Truck }
 const ASSINATURAS: GrupoMenu = { titulo: 'Assinaturas', icone: Repeat }
@@ -947,6 +949,24 @@ export const TELAS: Tela[] = [
     codigo: 'PNEUS_FROTA',
     grupo: FROTA,
     modulo: 'FROTA',
+  },
+  {
+    caminho: '/salao/agenda',
+    titulo: 'Agenda de beleza',
+    codigo: 'SALAO_AGENDA',
+    grupo: SALAO,
+    modulo: 'SALAO',
+    moduloAdicional: 'SERVICOS',
+    exigeUma: ['ORDENS_SERVICO'],
+  },
+  {
+    caminho: '/salao/historico',
+    titulo: 'Histórico e retornos',
+    codigo: 'SALAO_HISTORICO',
+    grupo: SALAO,
+    modulo: 'SALAO',
+    moduloAdicional: 'SERVICOS',
+    exigeUma: ['ORDENS_SERVICO'],
   },
   {
     caminho: '/padaria/fornadas',

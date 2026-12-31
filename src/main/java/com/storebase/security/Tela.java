@@ -155,7 +155,9 @@ public enum Tela {
     RESTAURANTE(null),
     COZINHA_RESTAURANTE(null),
     PADARIA_PRODUCAO(null),
-    ENCOMENDAS_PADARIA(null);
+    ENCOMENDAS_PADARIA(null),
+    SALAO_AGENDA(null),
+    SALAO_HISTORICO(null);
 
     private final String cargoSugerido;
 

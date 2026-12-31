@@ -38,6 +38,9 @@ public class AgendaTecnicoService {
     private AgendaTecnicoRepository repository;
 
     @Autowired
+    private com.storebase.repository.SalaoRepository salaoRepository;
+
+    @Autowired
     private OrdemServicoRepository ordemRepository;
 
     @Autowired
@@ -77,10 +80,12 @@ public class AgendaTecnicoService {
 
     @Transactional
     public Salvo agendar(Entrada entrada, int funcionarioId) {
+        salaoRepository.travarAgenda();
         if (entrada.ordemId() != null) {
             travarAberta(entrada.ordemId());
         }
         Agendamento novo = preparar(entrada, entrada.ordemId(), null);
+        conferirSalao(novo);
         int id = repository.inserir(novo, funcionarioId);
         anotar(novo, funcionarioId, "marcado");
         return new Salvo(id, aviso(novo, id));
@@ -88,11 +93,13 @@ public class AgendaTecnicoService {
 
     @Transactional
     public Salvo atualizar(int id, Entrada entrada, int funcionarioId) {
+        salaoRepository.travarAgenda();
         Agendamento atual = buscar(id);
         if (atual.ordemId() != null) {
             travarAberta(atual.ordemId());
         }
         Agendamento novo = preparar(entrada, atual.ordemId(), atual);
+        conferirSalao(novo);
         repository.atualizar(id, novo);
         anotar(novo, funcionarioId, "alterado");
         return new Salvo(id, aviso(novo, id));
@@ -100,6 +107,7 @@ public class AgendaTecnicoService {
 
     @Transactional
     public void excluir(int id, int funcionarioId) {
+        salaoRepository.travarAgenda();
         Agendamento atual = buscar(id);
         if (atual.ordemId() != null) {
             travarAberta(atual.ordemId());
@@ -108,11 +116,14 @@ public class AgendaTecnicoService {
         anotar(atual, funcionarioId, "desmarcado");
     }
 
+    @Transactional
     public void marcarSituacao(int id, Situacao situacao) {
-        buscar(id);
+        salaoRepository.travarAgenda();
+        Agendamento atual=buscar(id);
         if (situacao == null) {
             throw new IllegalArgumentException("Escolha a situação do horário.");
         }
+        if (situacao==Situacao.MARCADA || situacao==Situacao.CONFIRMADA) conferirSalao(atual);
         repository.marcarSituacao(id, situacao);
     }
 
@@ -153,6 +164,12 @@ public class AgendaTecnicoService {
         ordemService.lancarServico(ordemId, "Deslocamento, visita de " + DIA.format(visita.data()),
                 visita.valorDeslocamento(), funcionarioId);
         repository.marcarCobrado(id);
+    }
+
+    private void conferirSalao(Agendamento a) {
+        if (a.inicio()!=null && salaoRepository.conflitoSalao(a.tecnicoId(),a.data().atTime(a.inicio()),
+                a.data().atTime(a.inicio()).plusMinutes(a.minutos()),0))
+            throw new IllegalArgumentException("Este horário está reservado ou bloqueado na agenda do salão.");
     }
 
     private void travarAberta(int ordemId) {

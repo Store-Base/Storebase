@@ -160,6 +160,14 @@ public class EmpresaService {
         return locais;
     }
 
+    public boolean salaoHabilitado() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.SALAO) && e.modulos().contains(Modulo.SERVICOS)).isPresent();
+    }
+    public void conferirSalao() {
+        if (!salaoHabilitado()) throw new AccessDeniedException("Salão e Serviços precisam estar habilitados nesta empresa.");
+    }
+
     public boolean padariaHabilitada() {
         return empresaRepository.buscar(Contexto.empresa())
                 .filter(e -> e.ativa() && e.modulos().contains(Modulo.PADARIA)).isPresent();

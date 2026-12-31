@@ -1000,3 +1000,45 @@ A agenda é separada da movimentação efetiva. A conclusão de uma fornada trav
 usa a receita vigente, registra a produção comum e a validade declarada em uma mesma transação.
 A encomenda acompanha o orçamento ao vivo e não gera nova venda. A entrega verifica o pedido
 vinculado e seu cancelamento. A validade é um apontamento documental, sem rastreamento de saldo por lote.
+
+
+## v5.7.0 — Salão, barbearia e estética
+
+```mermaid
+classDiagram
+    class SalaoAgendamento {
+        int id
+        int clienteId
+        int profissionalId
+        LocalDateTime inicio
+        LocalDateTime fim
+        Estado status
+        Integer ordemId
+        LocalDate retorno
+        boolean retornoResolvido
+        int revisao
+    }
+    class SalaoServico {
+        int servicoId
+        String nome
+        BigDecimal preco
+        int minutos
+    }
+    class SalaoBloqueio {
+        int id
+        int profissionalId
+        LocalDateTime inicio
+        LocalDateTime fim
+        String motivo
+        boolean ativo
+    }
+    Cliente "1" -- "*" SalaoAgendamento
+    Funcionario "1" -- "*" SalaoAgendamento
+    SalaoAgendamento "1" *-- "1..*" SalaoServico
+    Servico "1" -- "*" SalaoServico
+    SalaoAgendamento "1" --> "0..1" OrdemServico
+    Funcionario "1" -- "*" SalaoBloqueio
+```
+
+O módulo usa a OS como fonte de conclusão e cobrança; as durações e preços acordados ficam nas
+linhas do agendamento. Uma trava transacional por empresa evita choques de hora também com a agenda técnica.

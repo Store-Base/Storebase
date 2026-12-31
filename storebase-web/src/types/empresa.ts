@@ -24,6 +24,7 @@ export type Modulo =
   | 'ASSISTENCIA'
   | 'RESTAURANTE'
   | 'PADARIA'
+  | 'SALAO'
 
 export type Ramo = 'LOJA' | 'SERVICOS' | 'FABRICACAO' | 'TUDO' | 'PERSONALIZADO'
 
