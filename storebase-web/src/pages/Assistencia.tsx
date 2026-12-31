@@ -209,9 +209,9 @@ function Detalhe({ a, atualizar }: { a: AtendimentoAssistencia; atualizar: (a: A
     <div className="space-y-3 border-t border-borda pt-4">
       <h3 className="font-semibold">{t('Controle de testes de funcionamento')}</h3>
       {!encerrada(a) && <form className="space-y-3" onSubmit={registrar}>
-        <Selecao rotulo="Resultado do teste" required value={resultado} textoVazio="Selecione o resultado" onChange={e => setResultado(e.target.value as typeof resultado)}
+        <Selecao rotulo="Resultado do teste" required disabled={salvando} value={resultado} textoVazio="Selecione o resultado" onChange={e => setResultado(e.target.value as typeof resultado)}
           opcoes={opcoes({ APROVADO: RESULTADOS.APROVADO, REPROVADO: RESULTADOS.REPROVADO, DISPENSADO: RESULTADOS.DISPENSADO })} />
-        <AreaTexto rotulo="Evidência ou justificativa do teste" value={detalhe} onChange={e => setDetalhe(e.target.value)} maxLength={1000} required />
+        <AreaTexto rotulo="Evidência ou justificativa do teste" disabled={salvando} value={detalhe} onChange={e => setDetalhe(e.target.value)} maxLength={1000} required />
         <p className="text-sm text-texto-suave">{t('Para ficar pronta ou ser entregue, a OS precisa de teste aprovado ou dispensa justificada. Uma edição da OS invalida a última liberação. Uma reprovação reabre a ordem pronta.')}</p>
         <Botao type="submit" carregando={salvando} disabled={!resultado || !detalhe.trim()}>Registrar teste</Botao>
       </form>}
