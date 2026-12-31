@@ -49,6 +49,7 @@ export interface Tela {
   recurso?: 'telaCliente' | 'vendaRepetida' | 'indicacao' | 'leveJunto'
   /** Só aparece nas empresas com o módulo ligado. Sem módulo, é padrão para todas. */
   modulo?: Modulo
+  moduloAdicional?: Modulo
   /** Direto no menu. Sem ícone nem grupo, a tela existe mas não aparece nele. */
   icone?: LucideIcon
   /** Item do menu que abre os caminhos dentro dele. */
@@ -944,6 +945,15 @@ export const TELAS: Tela[] = [
     modulo: 'FROTA',
   },
   {
+    caminho: '/oficina',
+    titulo: 'Oficina mecânica',
+    codigo: 'OFICINA',
+    modulo: 'OFICINA',
+    moduloAdicional: 'SERVICOS',
+    exigeUma: ['ORDENS_SERVICO'],
+    icone: Wrench,
+  },
+  {
     caminho: '/alugueis',
     titulo: 'Aluguéis',
     codigo: 'ALUGUEIS',
@@ -1071,6 +1081,7 @@ export function podeAbrir(
   },
 ): boolean {
   if (tela.modulo && ligado.modulos && !ligado.modulos.includes(tela.modulo)) return false
+  if (tela.moduloAdicional && ligado.modulos && !ligado.modulos.includes(tela.moduloAdicional)) return false
   if (tela.recurso && !ligado.recursos?.[tela.recurso]) return false
   if (tela.regimeCaixa && !ligado.regimeCaixa) return false
   if (tela.transferencia && !ligado.transferenciaEmpresas) return false

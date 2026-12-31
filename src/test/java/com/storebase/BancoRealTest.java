@@ -5341,6 +5341,100 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(165)
+    void oficinaRecepcaoOrdemHistoricoEPermissoes() throws Exception {
+        empresa = null;
+        String dono = JsonPath.read(entrar("dono", SENHA), "$.token");
+        token = dono;
+        String rota = "/oficina";
+        LocalDate hoje = LocalDate.now();
+        String periodo = "?inicio=" + hoje.minusDays(30) + "&fim=" + hoje;
+        List<Integer> clientes = JsonPath.read(ler(rota + "/clientes"), "$[*].id");
+        int cliente = clientes.get(0), outroCliente = clientes.get(1);
+        String cadastro = """
+                {"clienteId":%d,"placa":" ofi-1a65 ","marcaModelo":"Uno oficina","ano":2018,"km":40000,"revisaoKm":40500,"ativo":true}
+                """.formatted(cliente);
+        String criado = criar(rota + "/veiculos", cadastro);
+        int id = JsonPath.read(criado, "$.id");
+        assertEquals("OFI1A65", JsonPath.read(criado, "$.placa"));
+        chamar(HttpMethod.POST, rota + "/veiculos", cadastro, 400);
+        chamar(HttpMethod.POST, rota + "/veiculos", cadastro.replace(" ofi-1a65 ", "errada"), 400);
+        int contas = contar("conta_receber"), vendas = contar("pedido"), ordens = contar("ordem_servico");
+        String recepcao = """
+                {"veiculoId":%d,"kmEntrada":40600,"combustivel":"METADE","carroceria":"ATENCAO","pneus":"OK",
+                 "luzes":"NAO_VERIFICADO","vistoria":"Amassado na porta","defeito":"Revisar freios","previsao":"%s"}
+                """.formatted(id, hoje.plusDays(1));
+        chamar(HttpMethod.POST, rota + "/atendimentos", recepcao.replace("40600","39999"), 400);
+        chamar(HttpMethod.POST, rota + "/atendimentos", recepcao.replace("Amassado na porta",""), 400);
+        chamar(HttpMethod.POST, rota + "/atendimentos", recepcao.replace(hoje.plusDays(1).toString(),hoje.minusDays(1).toString()), 400);
+        assertEquals(ordens, contar("ordem_servico"));
+        String recebido = criar(rota + "/atendimentos", recepcao);
+        int ordem = JsonPath.read(recebido, "$.ordemId");
+        assertEquals("ABERTA", JsonPath.read(recebido, "$.status"));
+        assertEquals("ATENCAO", JsonPath.read(recebido, "$.carroceria"));
+        assertEquals("METADE", JsonPath.read(recebido, "$.combustivel"));
+        assertEquals(40600, JsonPath.<Integer>read(recebido, "$.kmEntrada"));
+        assertEquals(ordens + 1, contar("ordem_servico"));
+        assertEquals(contas, contar("conta_receber"));
+        assertEquals(vendas, contar("pedido"));
+        assertTrue(ler("/ordens-servico/" + ordem).contains("OFI1A65"));
+        assertEquals(List.of(true), JsonPath.<List<Boolean>>read(ler(rota + "/veiculos"), "$[?(@.id == " + id + ")].revisaoPendente"));
+        chamar(HttpMethod.POST, rota + "/atendimentos", recepcao, 400);
+        String edicao = """
+                {"clienteId":%d,"placa":"OFI1A65","marcaModelo":"Uno oficina","ano":2018,"km":40600,
+                 "revisaoKm":45000,"ativo":%s,"revisao":%d}
+                """;
+        chamar(HttpMethod.PUT, rota + "/veiculos/" + id, edicao.formatted(cliente,"false",2), 400);
+        chamar(HttpMethod.PUT, rota + "/veiculos/" + id, edicao.formatted(outroCliente,"true",2), 400);
+        chamar(HttpMethod.PUT, rota + "/veiculos/" + id, edicao.formatted(cliente,"true",1), 400);
+        String os = """
+                {"clienteId":%d,"equipamento":"OFI1A65 - Uno oficina","defeito":"Revisar freios","valorServico":80,
+                 "garantiaDias":30,"laudo":"Pastilhas verificadas","itens":[]}
+                """;
+        chamar(HttpMethod.PUT, "/ordens-servico/" + ordem, os.formatted(outroCliente), 400);
+        alterar("/ordens-servico/" + ordem, os.formatted(cliente));
+        chamar(HttpMethod.POST, "/ordens-servico/" + ordem + "/aprovacao", "{\"aprovado\":true,\"por\":\"Cliente\"}", 204);
+        assertEquals("APROVADO", JsonPath.read(ler(rota + "/atendimentos/" + ordem), "$.aprovacao"));
+        assertEquals(80.0, JsonPath.<Double>read(ler(rota + "/atendimentos/" + ordem), "$.total"));
+        chamar(HttpMethod.PATCH, "/ordens-servico/" + ordem + "/status?status=PRONTA", null, 204);
+        assertEquals(1, JsonPath.<Integer>read(ler(rota + periodo), "$.prontas"));
+        chamar(HttpMethod.POST, "/ordens-servico/" + ordem + "/entrega", "{\"formaPagamento\":\"PIX\",\"maoDeObraRecebida\":true}", 200);
+        assertEquals(contas + 1, contar("conta_receber"));
+        assertEquals(vendas, contar("pedido"));
+        String historico = ler(rota + "/veiculos/" + id + "/historico");
+        assertEquals("ENTREGUE", JsonPath.read(historico, "$[0].status"));
+        assertEquals(hoje.plusDays(30).toString(), JsonPath.read(historico, "$[0].garantiaAte"));
+        assertEquals("Amassado na porta", JsonPath.read(historico, "$[0].vistoria"));
+        chamar(HttpMethod.PUT, rota + "/veiculos/" + id, edicao.formatted(cliente,"false",2), 200);
+        chamar(HttpMethod.POST, rota + "/atendimentos", recepcao, 400);
+        criar(rota + "/veiculos", cadastro.replace("\"km\":40000", "\"km\":42000"));
+        assertEquals(1, JsonPath.<List<?>>read(ler(rota + "/veiculos/" + id + "/historico"), "$").size());
+        assertTrue(contar("auditoria WHERE entidade='ATENDIMENTO_OFICINA'") >= 1);
+        String senhaExportacao = "{\"senha\":\"" + SENHA + "\"}";
+        assertTrue(chamar(HttpMethod.POST, "/exportacoes/empresa", senhaExportacao, 200).contains("Oficina atendimento"));
+
+        criar("/funcionarios", "{\"nome\":\"Sem ordens oficina\",\"cargo\":\"VENDEDOR\",\"login\":\"sooficina\",\"senha\":\"senha-oficina-165\",\"telas\":[\"OFICINA\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='sooficina'");
+        token = JsonPath.read(entrar("sooficina", "senha-oficina-165"), "$.token");
+        chamar(HttpMethod.GET, rota + periodo, null, 403);
+        token = dono;
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + "/veiculos", null, 403);
+        assertFalse(chamar(HttpMethod.POST, "/exportacoes/empresa", senhaExportacao, 200).contains("Oficina atendimento"));
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"OFICINA\"]}");
+        empresa = 2;
+        chamar(HttpMethod.GET, rota + "/veiculos", null, 403);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"OFICINA\",\"SERVICOS\"]}");
+        empresa = 2;
+        assertEquals(0, JsonPath.<List<?>>read(ler(rota + "/veiculos"), "$").size());
+        chamar(HttpMethod.GET, rota + "/atendimentos/" + ordem, null, 400);
+        empresa = null;
+        alterar("/empresas/2", "{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

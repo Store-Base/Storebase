@@ -16,8 +16,9 @@ export function RotaPorTela({ tela, children }: { tela: Tela; children: ReactNod
     )
   }
   if ((tela.regimeCaixa || tela.transferencia) && carregandoRegime) return <Carregando />
-  const modulo = MODULOS.find(({ codigo }) => codigo === tela.modulo)
-  if (modulo && modulos && !modulos.includes(modulo.codigo)) {
+  const modulo = MODULOS.find(({ codigo }) =>
+    (codigo === tela.modulo || codigo === tela.moduloAdicional) && modulos && !modulos.includes(codigo))
+  if (modulo) {
     return (
       <Vazio
         icone={Lock}

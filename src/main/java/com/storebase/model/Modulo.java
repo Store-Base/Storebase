@@ -11,5 +11,6 @@ public enum Modulo {
     INTEGRACOES,
     ASSINATURAS,
     FROTA,
-    ALUGUEIS
+    ALUGUEIS,
+    OFICINA
 }

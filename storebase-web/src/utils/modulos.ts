@@ -38,6 +38,7 @@ export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
     nome: 'Frota',
     descricao: 'Veículos, motoristas, abastecimentos, manutenções, vencimentos, saídas, custos, mapa e ANP.',
   },
+  { codigo: 'OFICINA', nome: 'Oficina mecânica', descricao: 'Veículos de clientes, recepção, revisões e ordens de serviço. Requer Ordens de serviço.' },
   { codigo: 'ALUGUEIS', nome: 'Aluguéis', descricao: 'Catálogo por unidade, agenda de reservas, retiradas, devoluções e atrasos.' },
   {
     codigo: 'ASSINATURAS',

@@ -149,7 +149,8 @@ public enum Tela {
     RESERVAS_FROTA(null),
     MULTAS_FROTA(null),
     PNEUS_FROTA(null),
-    ALUGUEIS(null);
+    ALUGUEIS(null),
+    OFICINA(null);
 
     private final String cargoSugerido;
 

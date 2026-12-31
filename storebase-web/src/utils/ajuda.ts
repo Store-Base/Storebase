@@ -898,6 +898,16 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/oficina': {
+    finalidade: 'Controlar os veículos dos clientes e a recepção da oficina mecânica.',
+    passos: [
+      'Habilite Oficina mecânica e Serviços na empresa e libere as duas telas por funcionário.',
+      'Cadastre o veículo pelo cliente e pela placa; informe o hodômetro e a próxima revisão por data ou km.',
+      'Receba o veículo, informe a queixa e a vistoria. O sistema cria uma ordem de serviço vinculada.',
+      'Use a ordem de serviço para diagnóstico, orçamento, aprovação, peças, mão de obra, garantia e entrega.',
+      'Consulte o histórico do veículo e os alertas de revisão. A inspeção de entrada é apenas declarativa.',
+    ],
+  },
   '/alugueis': {
     finalidade: 'Planejar e controlar o aluguel das unidades físicas disponíveis.',
     passos: [
