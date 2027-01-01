@@ -1042,3 +1042,24 @@ classDiagram
 
 O módulo usa a OS como fonte de conclusão e cobrança; as durações e preços acordados ficam nas
 linhas do agendamento. Uma trava transacional por empresa evita choques de hora também com a agenda técnica.
+
+### Academia (v5.7.1)
+
+```mermaid
+classDiagram
+    AcademiaController --> AcademiaService
+    AcademiaService --> AcademiaRepository
+    AcademiaService --> AssinaturaService
+    AcademiaService --> AssinaturaRepository
+    AcademiaService --> OrdemServicoService
+    AcademiaService --> AuditoriaService
+    Aluno --> Presenca
+    Aluno --> Assinatura
+    Aula --> Reserva
+    Reserva --> Aluno
+    Reserva --> Presenca
+```
+
+M275: matrícula única por cliente, uma entrada válida diária ligada ao uso da assinatura,
+aula com vagas e reserva individual. Trava transacional por empresa e revisão de matrícula, aula
+e reserva; permissões de Academia e Assinaturas.

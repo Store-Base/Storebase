@@ -167,6 +167,9 @@ public abstract class ApiTestBase {
     protected com.storebase.repository.SalaoRepository salaoRepository;
 
     @MockitoBean
+    protected com.storebase.repository.AcademiaRepository academiaRepository;
+
+    @MockitoBean
     protected ItemClienteRepository itemClienteRepository;
     @MockitoBean
     protected VistoriaRepository vistoriaRepository;

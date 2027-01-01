@@ -111,6 +111,8 @@ const EntregasFrota = lazy(() => import('../pages/EntregasFrota'))
 const ReservasFrota = lazy(() => import('../pages/ReservasFrota'))
 const MultasFrota = lazy(() => import('../pages/MultasFrota'))
 const PneusFrota = lazy(() => import('../pages/PneusFrota'))
+const AcademiaAlunos = lazy(() => import('../pages/AcademiaAlunos'))
+const AcademiaAulas = lazy(() => import('../pages/AcademiaAulas'))
 const SalaoAgenda = lazy(() => import('../pages/SalaoAgenda'))
 const SalaoHistorico = lazy(() => import('../pages/SalaoHistorico'))
 const PadariaProducao = lazy(() => import('../pages/PadariaProducao'))
@@ -290,6 +292,8 @@ const PAGINAS: Record<string, ComponentType> = {
   '/frota/reservas': ReservasFrota,
   '/frota/multas': MultasFrota,
   '/frota/pneus': PneusFrota,
+  '/academia/alunos': AcademiaAlunos,
+  '/academia/aulas': AcademiaAulas,
   '/salao/agenda': SalaoAgenda,
   '/salao/historico': SalaoHistorico,
   '/padaria/fornadas': PadariaProducao,

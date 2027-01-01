@@ -312,7 +312,7 @@ public class AssinaturaService {
     // --- Uso do plano (N299) ---
 
     @Transactional
-    public void registrarUso(int assinaturaId, NovoUso entrada, int funcionarioId) {
+    public int registrarUso(int assinaturaId, NovoUso entrada, int funcionarioId) {
         repository.travarAssinatura(assinaturaId);
         Resumo a = buscarResumo(assinaturaId);
         if (a.situacao() != Situacao.ATIVA) {
@@ -332,13 +332,24 @@ public class AssinaturaService {
             }
         }
         String obs = entrada == null ? null : TextoUtil.limitar(entrada.observacao(), 200);
-        repository.inserirUso(assinaturaId, competencia, data, qtd, obs, funcionarioId);
+        int id = repository.inserirUso(assinaturaId, competencia, data, qtd, obs, funcionarioId);
         repository.registrarEvento(assinaturaId, TipoEvento.USO,
                 "Uso registrado (" + qtd + "x em " + data + ")" + (obs != null ? ": " + obs : "."), funcionarioId);
+        return id;
     }
 
     @Transactional
     public void estornarUso(int assinaturaId, int usoId, int funcionarioId) {
+        repository.travarAssinatura(assinaturaId);
+        if (repository.usoDaAcademia(usoId)) {
+            throw new IllegalArgumentException("Estorne esta entrada na frequência da Academia.");
+        }
+        estornarUsoAcademia(assinaturaId, usoId, funcionarioId);
+    }
+
+    /** Chamado pela Academia, dentro da transação que também estorna a frequência. */
+    void estornarUsoAcademia(int assinaturaId, int usoId, int funcionarioId) {
+        repository.travarAssinatura(assinaturaId);
         buscarResumo(assinaturaId);
         if (repository.estornarUso(usoId, assinaturaId) == 0) {
             throw new IllegalArgumentException("Registro de uso não encontrado ou já estornado.");

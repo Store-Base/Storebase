@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.7.1] - 2026-12-31
+
+Academia. Faça backup antes de atualizar. A migração M275 cria matrículas, frequência, aulas e reservas.
+
+### Adicionado
+- Módulo opcional por empresa, com permissões independentes para alunos e frequência e aulas coletivas; requer Assinaturas.
+- Matrícula vinculada ao cliente e à assinatura existente, edição, inativação e indicadores. Acesso considerando situação, vigência, atrasos acima da tolerância e limite mensal de usos.
+- Uma entrada válida por aluno por dia com consumo de um uso da assinatura, histórico por período/aluno, estorno motivado integrado à assinatura e auditoria.
+- Aulas com instrutor ativo, sala, início, fim e capacidade. Reservas com validação de vagas, elegibilidade, conflitos de sala, instrutor e aluno; presença reaproveita a entrada diária.
+- Registro de faltas, correção de presença, cancelamento motivado e encerramento após o horário com faltas automáticas. Revisão e trava transacional contra alterações concorrentes.
+- Ajuda, exportação por permissão e traduções principais PT/EN/ES.
+
+### Limites
+- Mensalidades, pagamentos, pausa e cancelamento seguem Assinaturas; a academia não gera cobranças próprias. Reserva não garante acesso posterior.
+- Entrada manual por dia, sem catraca, biometria ou integração externa. Não há ficha de treino, avaliação física, prescrição, aulas recorrentes ou autoagendamento.
+- Após encerrar uma aula, suas presenças não podem ser corrigidas; confira a lista antes do encerramento. Para estornar uma entrada vinculada a aula aberta, corrija antes a presença.
+
 ## [v5.7.0] - 2026-12-31
 
 Salão, barbearia e estética. Faça backup antes de atualizar. A migração M274 cria a agenda, os serviços acordados e os bloqueios de horário.

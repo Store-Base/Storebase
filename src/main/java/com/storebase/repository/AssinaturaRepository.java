@@ -292,6 +292,11 @@ public class AssinaturaRepository {
                 usuarioId);
     }
 
+    public boolean usoDaAcademia(int usoId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM academia_presenca WHERE uso_id=?)", Boolean.class, usoId));
+    }
+
     public int estornarUso(int usoId, int assinaturaId) {
         return jdbcTemplate.update(
                 "UPDATE assinatura_uso SET estornado_em = clock_timestamp() "
