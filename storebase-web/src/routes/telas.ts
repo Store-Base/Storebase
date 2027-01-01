@@ -31,6 +31,7 @@ import {
   CookingPot,
   Croissant,
   Cake,
+  HardHat,
   Dumbbell,
   Scissors,
 } from 'lucide-react'
@@ -69,6 +70,7 @@ export interface GrupoMenu {
   icone: LucideIcon
 }
 
+const CONSTRUCAO: GrupoMenu = { titulo: 'Material de construção', icone: HardHat }
 const ACADEMIA: GrupoMenu = { titulo: 'Academia', icone: Dumbbell }
 const SALAO: GrupoMenu = { titulo: 'Salão, barbearia e estética', icone: Scissors }
 const ORDENS: GrupoMenu = { titulo: 'Ordens de serviço', icone: Wrench }
@@ -951,6 +953,22 @@ export const TELAS: Tela[] = [
     codigo: 'PNEUS_FROTA',
     grupo: FROTA,
     modulo: 'FROTA',
+  },
+  {
+    caminho: '/construcao/materiais',
+    titulo: 'Materiais e medidas',
+    codigo: 'CONSTRUCAO_MATERIAIS',
+    grupo: CONSTRUCAO,
+    modulo: 'CONSTRUCAO',
+    exigeUma: ['PRODUTOS'],
+  },
+  {
+    caminho: '/construcao/obras',
+    titulo: 'Obras e estimativas',
+    codigo: 'CONSTRUCAO_OBRAS',
+    grupo: CONSTRUCAO,
+    modulo: 'CONSTRUCAO',
+    exigeUma: ['ORCAMENTOS'],
   },
   {
     caminho: '/academia/alunos',

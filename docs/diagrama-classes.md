@@ -1063,3 +1063,23 @@ classDiagram
 M275: matrícula única por cliente, uma entrada válida diária ligada ao uso da assinatura,
 aula com vagas e reserva individual. Trava transacional por empresa e revisão de matrícula, aula
 e reserva; permissões de Academia e Assinaturas.
+
+### Material de construção (v5.8.0)
+
+```mermaid
+classDiagram
+    ConstrucaoController --> ConstrucaoService
+    ConstrucaoService --> ConstrucaoRepository
+    ConstrucaoService --> ProdutoService
+    ConstrucaoService --> ClienteService
+    ConstrucaoService --> OrcamentoService
+    ConstrucaoService --> AuditoriaService
+    Material --> Produto
+    Obra --> Cliente
+    Obra --> Item
+    Item --> Produto
+    Obra --> Orcamento
+```
+
+M276: rendimento por produto; estimativa com quantidade de compra e preço histórico.
+Orçamento comum criado uma única vez em transação, com preço vigente. Não altera estoque.

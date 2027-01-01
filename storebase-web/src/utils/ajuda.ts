@@ -898,6 +898,24 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/construcao/materiais': {
+    finalidade: 'Configurar a quantidade de medida coberta por cada unidade de venda do material.',
+    passos: [
+      'Habilite Material de construção e libere Materiais e medidas com Produtos.',
+      'Escolha um produto existente e informe a unidade e o rendimento da embalagem ou ficha do fabricante.',
+      'O rendimento não altera o preço, o estoque nem a precisão da venda do produto.',
+    ],
+  },
+  '/construcao/obras': {
+    finalidade: 'Calcular a compra de materiais de uma obra e gerar um orçamento comum por cliente.',
+    passos: [
+      'Libere Obras e estimativas com Orçamentos. Configure rendimentos ativos.',
+      'Informe a medida total, repetições e sobra de cada produto. O cálculo arredonda para cima conforme a precisão de venda.',
+      'Confira os estoques e salve a estimativa. Salvar recalcula os rendimentos e preços; não reserva estoque.',
+      'Gere o orçamento com as quantidades salvas e preços vigentes. Conferência fiscal, aprovação e conversão seguem Orçamentos e Vendas.',
+      'A estimativa é aritmética; não substitui projeto, ficha técnica, cálculo estrutural ou decisão do responsável pela obra.',
+    ],
+  },
   '/academia/alunos': {
     finalidade: 'Gerenciar matrículas vinculadas a assinaturas e registrar entradas diárias.',
     passos: [

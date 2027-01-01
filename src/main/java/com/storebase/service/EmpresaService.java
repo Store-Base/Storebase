@@ -160,6 +160,14 @@ public class EmpresaService {
         return locais;
     }
 
+    public boolean construcaoHabilitada() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.CONSTRUCAO)).isPresent();
+    }
+    public void conferirConstrucao() {
+        if (!construcaoHabilitada()) throw new AccessDeniedException("Material de construção não está habilitado nesta empresa.");
+    }
+
     public boolean academiaHabilitada() {
         return empresaRepository.buscar(Contexto.empresa())
                 .filter(e -> e.ativa() && e.modulos().contains(Modulo.ACADEMIA) && e.modulos().contains(Modulo.ASSINATURAS)).isPresent();

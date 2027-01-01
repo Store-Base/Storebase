@@ -4002,3 +4002,48 @@ CREATE TABLE IF NOT EXISTS academia_reserva (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_academia_reserva_aluno ON academia_reserva(aula_id,aluno_id) WHERE status<>'CANCELADA';
 CREATE INDEX IF NOT EXISTS ix_academia_reserva_aula ON academia_reserva(aula_id,status);
 CREATE INDEX IF NOT EXISTS ix_academia_reserva_presenca ON academia_reserva(presenca_id);
+
+-- M276: materiais de construção, rendimento comercial e estimativas de obra.
+CREATE TABLE IF NOT EXISTS construcao_material (
+    produto_id INT PRIMARY KEY REFERENCES produto(id),
+    unidade VARCHAR(20) NOT NULL CHECK (unidade IN ('UNIDADE','METRO','METRO_QUADRADO','METRO_CUBICO')),
+    rendimento NUMERIC(14,3) NOT NULL CHECK (rendimento > 0),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    revisao INT NOT NULL DEFAULT 1,
+    atualizado_por INT NOT NULL REFERENCES usuario(id),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS construcao_obra (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    nome VARCHAR(120) NOT NULL,
+    endereco VARCHAR(300),
+    observacao VARCHAR(500),
+    status VARCHAR(20) NOT NULL DEFAULT 'ESTIMATIVA' CHECK (status IN ('ESTIMATIVA','ORCADA','CANCELADA')),
+    orcamento_id INT UNIQUE REFERENCES orcamento(id),
+    motivo VARCHAR(300),
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizado_por INT NOT NULL REFERENCES usuario(id),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK ((status='ORCADA')=(orcamento_id IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_construcao_obra_cliente ON construcao_obra(cliente_id, id);
+CREATE TABLE IF NOT EXISTS construcao_item (
+    id SERIAL PRIMARY KEY,
+    obra_id INT NOT NULL REFERENCES construcao_obra(id),
+    produto_id INT NOT NULL REFERENCES produto(id),
+    produto VARCHAR(255) NOT NULL,
+    ambiente VARCHAR(120),
+    unidade VARCHAR(20) NOT NULL CHECK (unidade IN ('UNIDADE','METRO','METRO_QUADRADO','METRO_CUBICO')),
+    rendimento NUMERIC(14,3) NOT NULL CHECK (rendimento>0),
+    medida NUMERIC(14,3) NOT NULL CHECK (medida>0),
+    repeticoes INT NOT NULL CHECK (repeticoes BETWEEN 1 AND 100),
+    sobra_percentual NUMERIC(5,2) NOT NULL CHECK (sobra_percentual BETWEEN 0 AND 100),
+    medida_total NUMERIC(22,7) NOT NULL CHECK (medida_total>0),
+    quantidade NUMERIC(14,3) NOT NULL CHECK (quantidade>0),
+    preco_unitario NUMERIC(10,2) NOT NULL CHECK (preco_unitario>=0),
+    subtotal NUMERIC(10,2) NOT NULL CHECK (subtotal>=0),
+    UNIQUE (obra_id,produto_id)
+);
