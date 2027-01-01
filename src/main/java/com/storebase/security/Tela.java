@@ -159,7 +159,9 @@ public enum Tela {
     SALAO_AGENDA(null),
     SALAO_HISTORICO(null),
     ACADEMIA_ALUNOS(null),
-    ACADEMIA_AULAS(null);
+    ACADEMIA_AULAS(null),
+    CONSTRUCAO_MATERIAIS(null),
+    CONSTRUCAO_OBRAS(null);
 
     private final String cargoSugerido;
 

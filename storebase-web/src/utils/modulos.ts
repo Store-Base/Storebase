@@ -38,6 +38,7 @@ export const MODULOS: { codigo: Modulo; nome: string; descricao: string }[] = [
     nome: 'Frota',
     descricao: 'Veículos, motoristas, abastecimentos, manutenções, vencimentos, saídas, custos, mapa e ANP.',
   },
+  { codigo: 'CONSTRUCAO', nome: 'Material de construção', descricao: 'Rendimento de materiais, medidas, estimativas e orçamentos por obra.' },
   { codigo: 'ACADEMIA', nome: 'Academia', descricao: 'Matrículas, frequência e aulas coletivas. Requer Assinaturas.' },
   { codigo: 'SALAO', nome: 'Salão, barbearia e estética', descricao: 'Agenda de beleza, serviços, bloqueios e retornos. Requer Serviços.' },
   { codigo: 'PADARIA', nome: 'Padaria e confeitaria', descricao: 'Agenda de fornadas, validades declaradas e encomendas ligadas aos orçamentos. Fornadas requer Produção.' },

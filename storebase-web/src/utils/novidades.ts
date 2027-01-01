@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.8.0',
+    data: '2026-12-31',
+    itens: [{ caminho: '/construcao/materiais', texto: 'Rendimento dos produtos por unidade de venda, em unidades, metros, m² ou m³.' }, { caminho: '/construcao/obras', texto: 'Estimativas de materiais por obra com sobra, cálculo de quantidade e orçamento integrado.' }],
+  },
+  {
     versao: '5.7.1',
     data: '2026-12-31',
     itens: [{ caminho: '/academia/alunos', texto: 'Academia com matrículas vinculadas a assinaturas, controle de acesso e histórico de frequência.' }, { caminho: '/academia/aulas', texto: 'Agenda de aulas coletivas, reservas, capacidade e presenças.' }],

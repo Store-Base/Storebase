@@ -156,6 +156,7 @@ export const GRUPOS_TELAS: { titulo: string; telas: [CodigoTela, string][] }[] =
       ['CONTAS_CONSUMO', 'Contas de consumo'],
     ],
   },
+  { titulo: 'Material de construção', telas: [['CONSTRUCAO_MATERIAIS', 'Materiais e medidas (com Produtos)'], ['CONSTRUCAO_OBRAS', 'Obras e estimativas (com Orçamentos)']] },
   { titulo: 'Academia', telas: [['ACADEMIA_ALUNOS', 'Alunos e frequência (com Assinaturas)'], ['ACADEMIA_AULAS', 'Aulas coletivas (com Assinaturas)']] },
   { titulo: 'Salão, barbearia e estética', telas: [['SALAO_AGENDA', 'Agenda de beleza (com Ordens de serviço)'], ['SALAO_HISTORICO', 'Histórico e retornos (com Ordens de serviço)']] },
   { titulo: 'Padaria e confeitaria', telas: [['PADARIA_PRODUCAO', 'Fornadas e validades (com Produção)'], ['ENCOMENDAS_PADARIA', 'Encomendas (com Orçamentos)']] },

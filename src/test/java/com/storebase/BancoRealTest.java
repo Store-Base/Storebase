@@ -3483,8 +3483,14 @@ class BancoRealTest {
             String anterior = YearMonth.now().minusMonths(1).toString();
             if (fechamentoService.listar().stream().anyMatch(m -> m.mes().equals(anterior)
                     && m.situacao() != com.storebase.model.Fechamento.Situacao.FECHADO)) {
-                fechamentoService.fechar(anterior, ultimo("usuario"));
-                agendadosService.enviarAoContador(agora.toLocalDate());
+                int administrador = jdbc.queryForObject("SELECT id FROM usuario WHERE login='dono'", Integer.class);
+                fechamentoService.fechar(anterior, administrador);
+                try {
+                    agendadosService.enviarAoContador(agora.toLocalDate());
+                } finally {
+                    // Isola o cenário: no primeiro dia do mês, outros testes registram pagamentos de ontem.
+                    fechamentoService.reabrir(anterior, SENHA, "Restaurar mês após teste do pacote", administrador);
+                }
             }
             try (var arquivos = Files.list(pasta)) {
                 assertTrue(arquivos.anyMatch(f -> f.getFileName().toString().endsWith(".zip")));
@@ -5909,6 +5915,112 @@ class BancoRealTest {
         empresa=2;
         assertEquals(0,JsonPath.<List<?>>read(ler(alunos),"$").size());
         assertEquals(0,JsonPath.<List<?>>read(ler(aulas+periodo),"$").size());
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+
+    @Test
+    @Order(171)
+    void construcaoRendimentoEstimativaOrcamentoConcorrenciaEPermissoes() throws Exception {
+        empresa=null;
+        String dono=JsonPath.read(entrar("dono",SENHA),"$.token");
+        token=dono;
+        criar("/produtos","""
+                {"nome":"Piso caixa construção","codigo":"CONST-171-1","precoVenda":80,"custo":40,"categoria":"","quantidadeEstoque":4}
+                """);
+        int piso=ultimo("produto");
+        criar("/produtos","""
+                {"nome":"Cabo a metro construção","codigo":"CONST-171-2","precoVenda":10,"custo":4,"categoria":"","quantidadeEstoque":100,"casasQuantidade":2}
+                """);
+        int cabo=ultimo("produto");
+        String m="/construcao/materiais/",obs="/construcao/obras",sim="/construcao/simular";
+        String cfg="""
+                {"unidade":"METRO_QUADRADO","rendimento":2.5,"ativo":true,"revisao":0}
+                """;
+        chamar(HttpMethod.PUT,m+piso,cfg.replace("2.5","0"),400);
+        alterar(m+piso,cfg);
+        chamar(HttpMethod.PUT,m+piso,cfg,400);
+        alterar(m+cabo,"{\"unidade\":\"METRO\",\"rendimento\":1,\"ativo\":true,\"revisao\":0}");
+        String entrada="""
+                {"produtoId":%d,"ambiente":"Sala e corredor","medida":12,"repeticoes":1,"sobraPercentual":10}
+                """.formatted(piso);
+        String fracao="""
+                {"produtoId":%d,"ambiente":"Área externa","medida":2.123,"repeticoes":1,"sobraPercentual":5}
+                """.formatted(cabo);
+        String calculo=chamar(HttpMethod.POST,sim,entrada,200);
+        assertEquals(6,JsonPath.<Number>read(calculo,"$.quantidade").intValue());
+        assertEquals(13.2,JsonPath.<Number>read(calculo,"$.medidaTotal").doubleValue(),0.00001);
+        assertEquals(480.0,JsonPath.<Number>read(calculo,"$.subtotal").doubleValue());
+        assertEquals(false,JsonPath.read(calculo,"$.estoqueSuficiente"));
+        assertEquals(2.23,JsonPath.<Number>read(chamar(HttpMethod.POST,sim,fracao,200),"$.quantidade").doubleValue(),0.00001);
+        chamar(HttpMethod.POST,sim,entrada.replace("12","0"),400);
+        chamar(HttpMethod.POST,sim,entrada.replace("10}","101}"),400);
+        chamar(HttpMethod.POST,sim,entrada.replace("2.5","2.5001").replace("12","0.0001"),400);
+        int cliente=jdbc.queryForObject("SELECT MIN(id) FROM cliente WHERE ativo",Integer.class);
+        String modelo="""
+                {"clienteId":%d,"nome":"Reforma 171","endereco":"Local de demonstração","observacao":"Estimativa comercial","itens":[%s,%s],"revisao":0}
+                """;
+        String corpo=modelo.formatted(cliente,entrada,fracao);
+        chamar(HttpMethod.POST,obs,modelo.formatted(cliente,entrada,entrada),400);
+        int orcamentos=contar("orcamento"), vendas=contar("pedido"), contas=contar("conta_receber");
+        String criada=criar(obs,corpo);
+        int obra=JsonPath.read(criada,"$.obra.id");
+        assertEquals(502.3,JsonPath.<Number>read(criada,"$.obra.total").doubleValue(),0.00001);
+        assertEquals(orcamentos,contar("orcamento"));
+        assertEquals(4,jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id=?",Integer.class,piso));
+        String id=obs+"/"+obra;
+        alterar(id,corpo.replace("Reforma 171","Reforma sala 171").replace("\"revisao\":0","\"revisao\":1"));
+        chamar(HttpMethod.PUT,id,corpo,400);
+        // A quantidade registrada é histórica, mas o orçamento usa o preço vigente.
+        jdbc.update("UPDATE produto SET preco_venda=90 WHERE id=?",piso);
+        String gerar="{\"revisao\":2,\"formaPagamento\":\"PIX\",\"validadeDias\":7}";
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var inicio=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.Callable<org.springframework.mock.web.MockHttpServletResponse> orcar=()->{
+                inicio.await();
+                return mvc.perform(request(HttpMethod.POST,id+"/orcamento").header(AUTHORIZATION,"Bearer "+dono)
+                        .contentType(MediaType.APPLICATION_JSON).content(gerar)).andReturn().getResponse();
+            };
+            var f1=pool.submit(orcar);var f2=pool.submit(orcar);inicio.countDown();
+            var r1=f1.get(30,TimeUnit.SECONDS);var r2=f2.get(30,TimeUnit.SECONDS);
+            assertEquals(List.of(200,400),java.util.stream.Stream.of(r1.getStatus(),r2.getStatus()).sorted().toList(),
+                    ()->texto(r1)+" / "+texto(r2));
+        } finally {pool.shutdownNow();}
+        String orcada=ler(id);
+        assertEquals("ORCADA",JsonPath.read(orcada,"$.obra.status"));
+        assertEquals(502.3,JsonPath.<Number>read(orcada,"$.obra.total").doubleValue(),0.00001);
+        int orc=JsonPath.read(orcada,"$.obra.orcamentoId");
+        String orcamento=ler("/orcamentos/"+orc);
+        assertEquals(2,JsonPath.<List<?>>read(orcamento,"$.itens").size());
+        assertEquals(90.0,jdbc.queryForObject("SELECT preco_unitario FROM item_orcamento WHERE orcamento_id=? AND produto_id=?",BigDecimal.class,orc,piso).doubleValue());
+        assertEquals(2.23,jdbc.queryForObject("SELECT quantidade FROM item_orcamento WHERE orcamento_id=? AND produto_id=?",BigDecimal.class,orc,cabo).doubleValue(),0.00001);
+        assertEquals(orcamentos+1,contar("orcamento"));
+        assertEquals(vendas,contar("pedido"));assertEquals(contas,contar("conta_receber"));
+        assertEquals(4,jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id=?",Integer.class,piso));
+        chamar(HttpMethod.DELETE,"/orcamentos/"+orc,null,400);
+        chamar(HttpMethod.PUT,id,corpo.replace("\"revisao\":0","\"revisao\":3"),400);
+        int cancelada=JsonPath.read(criar(obs,corpo.replace("Reforma 171","Obra cancelada")),"$.obra.id");
+        assertEquals("CANCELADA",JsonPath.read(chamar(HttpMethod.POST,obs+"/"+cancelada+"/cancelar","{\"revisao\":1,\"motivo\":\"Cliente desistiu\"}",200),"$.obra.status"));
+        alterar(m+piso,cfg.replace("true","false").replace("\"revisao\":0","\"revisao\":1"));
+        chamar(HttpMethod.POST,sim,entrada,400);
+        assertTrue(contar("auditoria WHERE entidade='MATERIAL_CONSTRUCAO'")>=3);
+        assertTrue(contar("auditoria WHERE entidade='OBRA_CONSTRUCAO'")>=4);
+        assertTrue(chamar(HttpMethod.POST,"/exportacoes/empresa","{\"senha\":\""+SENHA+"\"}",200).contains("Reforma sala 171"));
+        criar("/funcionarios","{\"nome\":\"Construção sem produtos e orçamentos\",\"cargo\":\"VENDEDOR\",\"login\":\"construcao171\",\"senha\":\"senha-construcao-171\",\"telas\":[\"CONSTRUCAO_MATERIAIS\",\"CONSTRUCAO_OBRAS\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='construcao171'");
+        token=JsonPath.read(entrar("construcao171","senha-construcao-171"),"$.token");
+        chamar(HttpMethod.GET,"/construcao/materiais",null,403);
+        chamar(HttpMethod.GET,obs,null,403);
+        token=dono;empresa=2;
+        chamar(HttpMethod.GET,obs,null,403);
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"CONSTRUCAO\"]}");
+        empresa=2;
+        assertEquals(0,JsonPath.<List<?>>read(ler(obs),"$").size());
+        assertEquals(0,JsonPath.<List<?>>read(ler("/construcao/opcoes"),"$.materiais").size());
+        assertFalse(chamar(HttpMethod.POST,"/exportacoes/empresa","{\"senha\":\""+SENHA+"\"}",200).contains("Reforma sala 171"));
         empresa=null;
         alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
     }

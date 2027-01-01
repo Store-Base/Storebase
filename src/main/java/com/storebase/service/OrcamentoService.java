@@ -244,6 +244,8 @@ public class OrcamentoService {
     public void deletar(int id) {
         orcamentoRepository.travar(id);
         buscarPorId(id);
+        if (orcamentoRepository.temObraConstrucao(id))
+            throw new IllegalArgumentException("Este orçamento pertence ao histórico de uma obra.");
         if (orcamentoRepository.temEncomendaPadaria(id))
             throw new IllegalArgumentException("Este orçamento pertence ao histórico de uma encomenda de padaria.");
         AuditoriaService.Foto antes = auditoria.fotografar(Entidade.ORCAMENTO, id);

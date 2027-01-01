@@ -161,6 +161,8 @@ public final class Acesso {
     public static final String RASTREAMENTO_FROTA = "hasAuthority('TELA_RASTREAMENTO_FROTA')";
     public static final String RESERVAS_FROTA = "hasAuthority('TELA_RESERVAS_FROTA')";
     public static final String MULTAS_FROTA = "hasAuthority('TELA_MULTAS_FROTA')";
+    public static final String CONSTRUCAO_MATERIAIS = "hasAuthority('TELA_CONSTRUCAO_MATERIAIS')";
+    public static final String CONSTRUCAO_OBRAS = "hasAuthority('TELA_CONSTRUCAO_OBRAS')";
     public static final String ACADEMIA_ALUNOS = "hasAuthority('TELA_ACADEMIA_ALUNOS')";
     public static final String ACADEMIA_AULAS = "hasAuthority('TELA_ACADEMIA_AULAS')";
     public static final String SALAO_AGENDA = "hasAuthority('TELA_SALAO_AGENDA')";

@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.7.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.8.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,17 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Material de construção (v5.8.0).** Habilite **Material de construção** em Empresas.
+Libere **Materiais e medidas** com **Produtos** e **Obras e estimativas** com **Orçamentos**.
+Configure unidade de medida e rendimento por unidade de venda, conforme ficha do fabricante.
+Some a medida dos ambientes de cada produto, informe repetições e sobra percentual e simule a
+quantidade de compra (arredondada para cima na precisão de venda). A disponibilidade de estoque
+é indicativa, sem reserva. Salve a estimativa com cliente e endereço informativo; ao gerar um
+orçamento, as quantidades salvas são mantidas e o preço vigente e impostos simulados são usados
+no orçamento comum. Consulte, aprove ou converta em Orçamentos; a entrega segue os módulos
+existentes. A estimativa orçada fica histórica, sem exclusão do orçamento vinculado.
+O cálculo é comercial e aritmético; não substitui medidas, projeto ou especificação técnica.
 
 **Academia (v5.7.1).** Habilite **Academia** e **Assinaturas** e libere as telas
 **Alunos e frequência** e/ou **Aulas coletivas**, além de **Assinaturas**. Cadastre o cliente,

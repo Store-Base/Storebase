@@ -2,6 +2,27 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.8.0] - 2026-12-31
+
+Material de construção. Faça backup antes de atualizar. A migração M276 cria rendimentos de materiais, estimativas e itens.
+
+### Adicionado
+- Módulo opcional por empresa, com permissões independentes de Materiais e medidas (requer Produtos) e Obras e estimativas (requer Orçamentos).
+- Configuração do rendimento documentado por unidade de venda: quantidade, metro linear, metro quadrado ou metro cúbico, sem mudar preço, estoque ou precisão do produto.
+- Calculadora de medidas retangulares e cálculo comercial no servidor: medida × repetições × (1 + sobra percentual/100) ÷ rendimento, arredondado para cima conforme as casas decimais da venda. Conferência indicativa do estoque.
+- Estimativas por cliente, nome da obra, endereço informativo e ambientes; materiais, medidas e subtotais preservados ao salvar. Edição, cancelamento motivado, filtros e indicadores.
+- Geração atômica de um orçamento comum com as quantidades salvas, preço vigente e impostos simulados; controle de revisão, trava por empresa e bloqueio de exclusão do orçamento vinculado.
+- Auditoria de configuração e estimativa, exportação por permissão, ajuda e traduções principais PT/EN/ES.
+
+### Corrigido
+- Isolamento do teste de fechamento mensal na virada do mês; orçamento de obra segue o comportamento do orçamento comum para documento inválido legado (documento opcional).
+
+### Limites
+- Estimativa aritmética comercial; não é projeto, cálculo estrutural, especificação técnica ou recomendação de sobra. O usuário informa rendimentos e medidas segundo o fabricante e o responsável pela obra.
+- Uma linha por produto, com a medida total dos ambientes; não calcula recortes, perdas automaticamente ou mistura de materiais. A estimativa não reserva estoque.
+- O orçamento usa as quantidades salvas e preço vigente; condições, descontos, aprovação, tributos simulados, venda e entrega seguem os módulos comuns. Endereço da obra é informativo e não cria entrega automaticamente.
+- Após gerar orçamento, a estimativa fica histórica e não pode ser editada/cancelada; o orçamento pode ser revisado em Orçamentos, sem alterar a estimativa.
+
 ## [v5.7.1] - 2026-12-31
 
 Academia. Faça backup antes de atualizar. A migração M275 cria matrículas, frequência, aulas e reservas.
