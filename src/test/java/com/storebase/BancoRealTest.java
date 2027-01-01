@@ -6027,6 +6027,106 @@ class BancoRealTest {
 
 
     @Test
+    @Order(172)
+    void graficaArteProducaoEntregaRevisaoEPermissoes() throws Exception {
+        empresa=null;
+        String dono=JsonPath.read(entrar("dono",SENHA),"$.token");token=dono;
+        criar("/produtos","""
+                {"nome":"Papel gráfico","codigo":"GRAF-172","precoVenda":2,"custo":1,"categoria":"","quantidadeEstoque":100}
+                """);
+        int produto=ultimo("produto"),cliente=jdbc.queryForObject("SELECT MIN(id) FROM cliente WHERE ativo",Integer.class);
+        String corpoOrc="""
+                {"clienteId":%d,"clienteNome":"Cliente gráfica 172","validadeDias":30,"formaPagamento":"PIX",
+                "itens":[{"produtoId":%d,"quantidade":10,"precoUnitario":2}]}
+                """.formatted(cliente,produto);
+        int orc=JsonPath.read(criar("/orcamentos",corpoOrc),"$.id");
+        String pedidos="/grafica/pedidos",fila="/grafica/fila";
+        String cadastro="""
+                {"orcamentoId":%d,"titulo":"Folder gráfica 172","tipo":"IMPRESSAO","material":"Couchê 150g",
+                "formato":"A5","acabamento":"Dobra","cores":"COLORIDO","faces":"FRENTE_VERSO",
+                "tiragem":10,"prazo":"%s","observacao":"Dobrar ao meio","revisao":0}
+                """.formatted(orc,LocalDateTime.now().plusDays(3).withNano(0));
+        assertTrue(ler("/grafica/opcoes").contains("Cliente gráfica 172"));
+        chamar(HttpMethod.POST,pedidos,cadastro.replace("\"tiragem\":10","\"tiragem\":0"),400);
+        int vendas=contar("pedido");
+        int id=JsonPath.read(criar(pedidos,cadastro),"$.pedido.id");String rota=pedidos+"/"+id,produtoRota=fila+"/"+id+"/status";
+        chamar(HttpMethod.POST,pedidos,cadastro,400);
+        chamar(HttpMethod.DELETE,"/orcamentos/"+orc,null,400);
+        chamar(HttpMethod.PUT,produtoRota,"{\"destino\":\"EM_PRODUCAO\",\"revisao\":1}",400);
+        String arte1=criar(rota+"/artes","{\"referencia\":\"folder-v1.pdf\",\"revisao\":1}");
+        assertEquals("ARTE_EM_APROVACAO",JsonPath.read(arte1,"$.pedido.status"));
+        int a1=JsonPath.read(arte1,"$.artes[0].id");
+        String rejeitada=chamar(HttpMethod.PUT,rota+"/artes/"+a1+"/decisao","{\"decisao\":\"REPROVADA\",\"motivo\":\"Trocar cor\",\"revisao\":2}",200);
+        assertEquals("AGUARDANDO_ARTE",JsonPath.read(rejeitada,"$.pedido.status"));
+        int a2=JsonPath.read(criar(rota+"/artes","{\"referencia\":\"folder-v2.pdf\",\"revisao\":3}"),"$.artes[0].id");
+        String decisao="/artes/"+a2+"/decisao";
+        chamar(HttpMethod.PUT,rota+decisao,"{\"decisao\":\"APROVADA\",\"revisao\":4}",400);
+        String aprovacao="{\"decisao\":\"APROVADA\",\"aprovador\":\"Cliente\",\"revisao\":4}";
+        String aprovada=chamar(HttpMethod.PUT,rota+decisao,aprovacao,200);
+        assertEquals(true,JsonPath.read(aprovada,"$.arteCompativel"));
+        chamar(HttpMethod.PUT,rota+decisao,aprovacao,400);
+        alterar("/orcamentos/"+orc,corpoOrc.replace("\"quantidade\":10","\"quantidade\":12"));
+        assertEquals(false,JsonPath.read(ler(rota),"$.arteCompativel"));
+        chamar(HttpMethod.PUT,produtoRota,"{\"destino\":\"EM_PRODUCAO\",\"revisao\":5}",400);
+        int a3=JsonPath.read(criar(rota+"/artes","{\"referencia\":\"folder-v3.pdf\",\"revisao\":5}"),"$.artes[0].id");
+        String a3aprovada=chamar(HttpMethod.PUT,rota+"/artes/"+a3+"/decisao",aprovacao.replace("\"revisao\":4","\"revisao\":6"),200);
+        assertEquals(3,JsonPath.<List<?>>read(a3aprovada,"$.artes").size());
+        assertEquals(true,JsonPath.read(a3aprovada,"$.arteCompativel"));
+        String filaDados=ler(fila);
+        assertTrue(filaDados.contains("folder-v3.pdf"));assertFalse(filaDados.contains("Cliente gráfica 172"));
+        assertFalse(filaDados.contains("orcamentoId"));assertFalse(filaDados.contains("aprovador"));
+        assertFalse(filaDados.contains("\"total\""));
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var inicio=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.Callable<org.springframework.mock.web.MockHttpServletResponse> iniciar=()->{
+                inicio.await();
+                return mvc.perform(request(HttpMethod.PUT,produtoRota).header(AUTHORIZATION,"Bearer "+dono)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"destino\":\"EM_PRODUCAO\",\"revisao\":7}")).andReturn().getResponse();
+            };
+            var f1=pool.submit(iniciar);var f2=pool.submit(iniciar);inicio.countDown();
+            var r1=f1.get(30,TimeUnit.SECONDS);var r2=f2.get(30,TimeUnit.SECONDS);
+            assertEquals(List.of(200,400),java.util.stream.Stream.of(r1.getStatus(),r2.getStatus()).sorted().toList(),
+                    ()->texto(r1)+" / "+texto(r2));
+        } finally {pool.shutdownNow();}
+        chamar(HttpMethod.PUT,rota,cadastro.replace("\"revisao\":0","\"revisao\":8"),400);
+        chamar(HttpMethod.PUT,"/orcamentos/"+orc,corpoOrc,400);
+        // Validade e preço podem ser corrigidos sem mudar as quantidades aprovadas.
+        alterar("/orcamentos/"+orc,corpoOrc.replace("\"quantidade\":10","\"quantidade\":12").replace("\"validadeDias\":30","\"validadeDias\":45"));
+        chamar(HttpMethod.PUT,produtoRota,"{\"destino\":\"PRONTA\",\"revisao\":8}",400);
+        assertEquals("PRONTA",JsonPath.read(chamar(HttpMethod.PUT,produtoRota,"{\"destino\":\"PRONTA\",\"revisao\":8,\"conferencia\":\"Cor, corte e dobra conferidos\"}",200),"$.status"));
+        chamar(HttpMethod.POST,rota+"/entregar","{\"revisao\":9}",400);
+        assertEquals(vendas,contar("pedido"));
+        assertEquals(100,jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id=?",Integer.class,produto));
+        criar("/orcamentos/"+orc+"/converter",null);
+        chamar(HttpMethod.POST,rota+"/cancelar","{\"revisao\":9,\"motivo\":\"Teste\"}",400);
+        String entregue=chamar(HttpMethod.POST,rota+"/entregar","{\"revisao\":9}",200);
+        assertEquals("ENTREGUE",JsonPath.read(entregue,"$.pedido.status"));
+        assertEquals(vendas+1,contar("pedido"));
+        assertEquals(88,jdbc.queryForObject("SELECT quantidade_estoque FROM produto WHERE id=?",Integer.class,produto));
+        assertFalse(ler(fila).contains("Folder gráfica 172"));
+        int orc2=JsonPath.read(criar("/orcamentos",corpoOrc),"$.id");
+        int id2=JsonPath.read(criar(pedidos,cadastro.replace("\"orcamentoId\":"+orc,"\"orcamentoId\":"+orc2)),"$.pedido.id");
+        String rota2=pedidos+"/"+id2;
+        criar(rota2+"/artes","{\"referencia\":\"cancelada.pdf\",\"revisao\":1}");
+        String cancelado=chamar(HttpMethod.POST,rota2+"/cancelar","{\"revisao\":2,\"motivo\":\"Cliente desistiu\"}",200);
+        assertEquals("CANCELADA",JsonPath.read(cancelado,"$.pedido.status"));
+        assertEquals("SUBSTITUIDA",JsonPath.read(cancelado,"$.artes[0].status"));
+        assertTrue(contar("auditoria WHERE entidade='PEDIDO_GRAFICA'")>=9);
+        assertTrue(contar("auditoria WHERE entidade='ARTE_GRAFICA'")>=7);
+        assertTrue(chamar(HttpMethod.POST,"/exportacoes/empresa","{\"senha\":\""+SENHA+"\"}",200).contains("folder-v3.pdf"));
+        criar("/funcionarios","{\"nome\":\"Produção gráfica\",\"cargo\":\"VENDEDOR\",\"login\":\"grafica172\",\"senha\":\"senha-grafica-172\",\"telas\":[\"GRAFICA_PRODUCAO\",\"GRAFICA_PEDIDOS\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='grafica172'");
+        token=JsonPath.read(entrar("grafica172","senha-grafica-172"),"$.token");
+        chamar(HttpMethod.GET,pedidos,null,403);chamar(HttpMethod.GET,rota,null,403);chamar(HttpMethod.GET,fila,null,200);
+        token=dono;empresa=2;chamar(HttpMethod.GET,pedidos,null,403);chamar(HttpMethod.GET,fila,null,403);
+        empresa=null;alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"GRAFICA\"]}");
+        empresa=2;assertEquals(0,JsonPath.<List<?>>read(ler(pedidos),"$").size());assertEquals(0,JsonPath.<List<?>>read(ler(fila),"$").size());
+        chamar(HttpMethod.GET,rota,null,400);
+        empresa=null;alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

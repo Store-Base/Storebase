@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.8.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.8.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,18 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Gráfica e personalizados (v5.8.1).** Habilite **Gráfica e personalizados** em Empresas.
+Libere **Pedidos gráficos** com **Orçamentos** e/ou **Fila de produção gráfica**.
+Crie um orçamento comum aberto, com cliente e itens, e vincule-o ao pedido gráfico.
+Informe tipo, material, dimensões, acabamento, cores, faces, tiragem, observações e prazo.
+Referencie a arte externa (o arquivo não é enviado ao sistema); registre a aprovação ou reprovação
+recebida, com versões, data e responsável. Alterações das especificações ou do cliente/quantidades
+exigem nova aprovação antes de produzir. Na fila, inicie o trabalho aprovado e registre a conferência
+para marcar como pronto. Converta o orçamento em venda pelos procedimentos comuns e confirme a entrega.
+O módulo não reserva estoque, gera vendas adicionais, realiza assinatura digital ou opera impressoras.
+A produção não recebe valores ou cliente pela API; não registre dados pessoais nas observações de produção.
+A exportação inclui pedidos e arte apenas para o atendimento com as permissões necessárias.
 
 **Material de construção (v5.8.0).** Habilite **Material de construção** em Empresas.
 Libere **Materiais e medidas** com **Produtos** e **Obras e estimativas** com **Orçamentos**.

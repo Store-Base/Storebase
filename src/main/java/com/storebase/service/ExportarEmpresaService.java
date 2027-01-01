@@ -81,7 +81,7 @@ public class ExportarEmpresaService {
                 "data_comercial", "beneficio_fiscal", "difal_compra",
                 "plano_assinatura", "plano_assinatura_item", "assinatura", "assinatura_evento",
                 "assinatura_cobranca", "assinatura_uso", "assinatura_entrega", "assinatura_entrega_item", "frota_veiculo",
-                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo", "frota_saida", "frota_fipe_veiculo", "frota_posicao", "frota_entrega", "frota_entrega_evento", "frota_entrega_posicao", "frota_reserva", "frota_reserva_evento", "frota_multa", "frota_multa_evento", "frota_pneu", "frota_pneu_evento", "locacao_item", "locacao", "locacao_evento", "oficina_veiculo", "oficina_atendimento", "assistencia_entrada", "assistencia_teste", "restaurante_mesa", "restaurante_cardapio", "restaurante_comanda", "restaurante_item", "padaria_fornada", "padaria_encomenda", "salao_agendamento", "salao_servico", "salao_bloqueio", "academia_aluno", "academia_presenca", "academia_aula", "academia_reserva", "construcao_material", "construcao_obra", "construcao_item"};
+                "frota_motorista", "frota_documento", "frota_abastecimento", "frota_manutencao", "frota_documento_veiculo", "frota_saida", "frota_fipe_veiculo", "frota_posicao", "frota_entrega", "frota_entrega_evento", "frota_entrega_posicao", "frota_reserva", "frota_reserva_evento", "frota_multa", "frota_multa_evento", "frota_pneu", "frota_pneu_evento", "locacao_item", "locacao", "locacao_evento", "oficina_veiculo", "oficina_atendimento", "assistencia_entrada", "assistencia_teste", "restaurante_mesa", "restaurante_cardapio", "restaurante_comanda", "restaurante_item", "padaria_fornada", "padaria_encomenda", "salao_agendamento", "salao_servico", "salao_bloqueio", "academia_aluno", "academia_presenca", "academia_aula", "academia_reserva", "construcao_material", "construcao_obra", "construcao_item", "grafica_pedido", "grafica_arte"};
         for (String tabela : tabelas) {
             String nome = tabela.replace('_', ' ');
             nome = Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
@@ -116,6 +116,7 @@ public class ExportarEmpresaService {
         funcionarios.conferirSenha(usuarioId, senha);
         List<Aba> abas = new ArrayList<>();
         int linhas = 0;
+        boolean graficaPedidos = Permissao.tem(Tela.GRAFICA_PEDIDOS) && Permissao.tem(Tela.ORCAMENTOS) && empresas.graficaHabilitada();
         boolean construcaoMateriais = Permissao.tem(Tela.CONSTRUCAO_MATERIAIS) && Permissao.tem(Tela.PRODUTOS) && empresas.construcaoHabilitada();
         boolean construcaoObras = Permissao.tem(Tela.CONSTRUCAO_OBRAS) && Permissao.tem(Tela.ORCAMENTOS) && empresas.construcaoHabilitada();
         boolean academiaAlunos = Permissao.tem(Tela.ACADEMIA_ALUNOS) && Permissao.tem(Tela.ASSINATURAS) && empresas.academiaHabilitada();
@@ -142,6 +143,7 @@ public class ExportarEmpresaService {
         boolean motoristas = Permissao.tem(Tela.MOTORISTAS) && empresas.frotaHabilitada();
         for (Map.Entry<String, String> tabela : DENTRO.entrySet()) {
             String chave = tabela.getKey();
+            if (!graficaPedidos && (chave.equals("grafica_pedido") || chave.equals("grafica_arte"))) continue;
             if (!construcaoMateriais && chave.equals("construcao_material")) continue;
             if (!construcaoObras && (chave.equals("construcao_obra") || chave.equals("construcao_item"))) continue;
             if (!academiaAlunos && chave.equals("academia_presenca")) continue;

@@ -898,6 +898,24 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/grafica/pedidos': {
+    finalidade: 'Acompanhar os pedidos de impressão e personalizados até a entrega.',
+    passos: [
+      'Habilite Gráfica e personalizados e libere Pedidos gráficos com Orçamentos.',
+      'Crie um orçamento comum com cliente e itens e vincule ao pedido gráfico.',
+      'Informe as especificações e o prazo. Registre a referência da arte e a aprovação informada pelo cliente.',
+      'Mudanças nas especificações, cliente ou quantidades exigem nova aprovação antes da produção.',
+      'Depois da conferência, converta o orçamento em venda válida e registre a entrega. Não há emissão fiscal ou baixa de estoque adicional.',
+    ],
+  },
+  '/grafica/fila': {
+    finalidade: 'Organizar as artes aprovadas para produção e conferência por prazo.',
+    passos: [
+      'Libere Fila de produção gráfica. O acesso não concede acesso aos valores ou cadastro comercial.',
+      'Selecione um pedido aprovado, confira as especificações e inicie a produção.',
+      'Registre a conferência do resultado para marcar como pronto. O atendimento confirma a entrega.',
+    ],
+  },
   '/construcao/materiais': {
     finalidade: 'Configurar a quantidade de medida coberta por cada unidade de venda do material.',
     passos: [

@@ -160,6 +160,14 @@ public class EmpresaService {
         return locais;
     }
 
+    public boolean graficaHabilitada() {
+        return empresaRepository.buscar(Contexto.empresa())
+                .filter(e -> e.ativa() && e.modulos().contains(Modulo.GRAFICA)).isPresent();
+    }
+    public void conferirGrafica() {
+        if (!graficaHabilitada()) throw new AccessDeniedException("Gráfica e personalizados não está habilitada nesta empresa.");
+    }
+
     public boolean construcaoHabilitada() {
         return empresaRepository.buscar(Contexto.empresa())
                 .filter(e -> e.ativa() && e.modulos().contains(Modulo.CONSTRUCAO)).isPresent();

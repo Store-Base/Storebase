@@ -161,7 +161,9 @@ public enum Tela {
     ACADEMIA_ALUNOS(null),
     ACADEMIA_AULAS(null),
     CONSTRUCAO_MATERIAIS(null),
-    CONSTRUCAO_OBRAS(null);
+    CONSTRUCAO_OBRAS(null),
+    GRAFICA_PEDIDOS(null),
+    GRAFICA_PRODUCAO(null);
 
     private final String cargoSugerido;
 

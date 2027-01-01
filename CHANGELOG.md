@@ -2,6 +2,23 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.8.1] - 2027-01-01
+
+Gráfica e personalizados. Faça backup antes de atualizar. M277 cria pedidos gráficos e versões da arte.
+
+### Adicionado
+- Módulo opcional por empresa; Pedidos gráficos requer Orçamentos. Fila de produção gráfica tem permissão independente e não retorna dados comerciais.
+- Pedido associado a um orçamento existente, com cliente, especificações de impressão, material, formato, acabamento, cores, faces, tiragem, observações e prazo. Filtros, indicadores e reagendamento.
+- Histórico de referências da arte: versões pendentes, aprovadas, reprovadas ou substituídas; aprovação manual com identificação informada, data e funcionário responsável. Mudanças de especificação, cliente ou quantidades exigem nova aprovação.
+- Fila por prazo, início após aprovação compatível, conferência obrigatória, pronta para retirada e confirmação da entrega com venda válida vinculada.
+- Revisão contra alterações concorrentes, trava por empresa e orçamento, bloqueio de exclusão do orçamento vinculado e de mudanças nos itens/cliente após início da produção. Condições comerciais podem ser ajustadas sem alterar as quantidades.
+- Auditoria, exportação restrita ao atendimento autorizado, ajuda e traduções principais PT/EN/ES.
+
+### Limites
+- Uma encomenda gráfica por orçamento; os itens, preço, estoque, tributos simulados e faturamento seguem os módulos comuns. Especificações e tiragem são informativas e não criam reserva/baixa adicional.
+- Referência textual a um arquivo externo; não há upload, visualização, assinatura digital, envio automático ao cliente, impressão em máquina ou integração com transportadoras.
+- Liberação de produção e conferência são registros manuais; não há cálculo técnico de consumo de papel, perdas ou tempo de máquina. Entrega é registro de retirada/entrega, não rastreamento.
+
 ## [v5.8.0] - 2026-12-31
 
 Material de construção. Faça backup antes de atualizar. A migração M276 cria rendimentos de materiais, estimativas e itens.
