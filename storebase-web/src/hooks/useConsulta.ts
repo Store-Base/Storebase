@@ -4,6 +4,7 @@ interface Resposta<T> {
   consultar: () => Promise<T>
   dados: T | null
   falhou: boolean
+  versao: number
 }
 
 /**
@@ -18,7 +19,7 @@ export function useConsulta<T>(consultar: () => Promise<T>) {
     let atual = true
     consultar().then(
       (dados) => {
-        if (atual) setResposta({ consultar, dados, falhou: false })
+        if (atual) setResposta({ consultar, dados, falhou: false, versao })
       },
       () => {
         if (!atual) return
@@ -27,6 +28,7 @@ export function useConsulta<T>(consultar: () => Promise<T>) {
           consultar,
           dados: anterior?.consultar === consultar ? anterior.dados : null,
           falhou: true,
+          versao,
         }))
       },
     )
@@ -43,6 +45,8 @@ export function useConsulta<T>(consultar: () => Promise<T>) {
     /** Pode ser de uma consulta anterior, enquanto a atual não chega. */
     ultimosDados: resposta?.dados ?? null,
     carregando: !valida,
+    /** Uma resposta anterior ainda pode estar visível durante uma atualização. */
+    atualizando: !valida || valida.versao !== versao,
     falhou: valida ? valida.falhou && valida.dados === null : false,
     recarregar,
   }

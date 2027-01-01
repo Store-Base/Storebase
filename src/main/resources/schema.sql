@@ -3888,3 +3888,53 @@ CREATE TABLE IF NOT EXISTS padaria_encomenda (
     CHECK ((status='ENTREGUE')=(entregue_em IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS ix_padaria_encomenda_agenda ON padaria_encomenda(retirada_em,status);
+
+-- M274: agenda de beleza, bloqueios de horários e serviços acordados, ligados à OS comum.
+CREATE TABLE IF NOT EXISTS salao_agendamento (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL REFERENCES cliente(id),
+    profissional_id INT NOT NULL REFERENCES usuario(id),
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    observacao VARCHAR(500),
+    status VARCHAR(20) NOT NULL DEFAULT 'MARCADO' CHECK (status IN ('MARCADO','CONFIRMADO','CHEGOU','INICIADO','FALTOU','CANCELADO')),
+    ordem_id INT UNIQUE REFERENCES ordem_servico(id),
+    motivo VARCHAR(500),
+    retorno DATE,
+    retorno_resolvido BOOLEAN NOT NULL DEFAULT FALSE,
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizado_por INT NOT NULL REFERENCES usuario(id),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK (fim>inicio AND CAST(fim AS date)=CAST(inicio AS date)),
+    CHECK ((status='INICIADO')=(ordem_id IS NOT NULL)),
+    CHECK (NOT retorno_resolvido OR retorno IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS ix_salao_agenda ON salao_agendamento(profissional_id,inicio,fim);
+CREATE INDEX IF NOT EXISTS ix_salao_cliente ON salao_agendamento(cliente_id,inicio DESC);
+CREATE INDEX IF NOT EXISTS ix_salao_retorno ON salao_agendamento(retorno) WHERE retorno IS NOT NULL AND NOT retorno_resolvido;
+CREATE TABLE IF NOT EXISTS salao_servico (
+    agendamento_id INT NOT NULL REFERENCES salao_agendamento(id),
+    servico_id INT NOT NULL REFERENCES servico(id),
+    nome VARCHAR(120) NOT NULL,
+    preco NUMERIC(10,2) NOT NULL CHECK (preco>=0),
+    minutos INT NOT NULL CHECK (minutos BETWEEN 5 AND 720),
+    codigo VARCHAR(10),
+    aliquota_iss NUMERIC(5,2),
+    PRIMARY KEY (agendamento_id,servico_id)
+);
+CREATE TABLE IF NOT EXISTS salao_bloqueio (
+    id SERIAL PRIMARY KEY,
+    profissional_id INT NOT NULL REFERENCES usuario(id),
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    motivo VARCHAR(200) NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    removido_por INT REFERENCES usuario(id),
+    removido_em TIMESTAMP,
+    CHECK (fim>inicio AND CAST(fim AS date)=CAST(inicio AS date))
+);
+CREATE INDEX IF NOT EXISTS ix_salao_bloqueio ON salao_bloqueio(profissional_id,inicio,fim) WHERE ativo;

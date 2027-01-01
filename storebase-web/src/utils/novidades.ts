@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.7.0',
+    data: '2026-12-31',
+    itens: [{ caminho: '/salao/agenda', texto: 'Agenda de beleza com múltiplos serviços por profissional, bloqueios e atendimento ligado à ordem de serviço.' }, { caminho: '/salao/historico', texto: 'Histórico de atendimentos e lembretes de retorno dos clientes.' }],
+  },
+  {
     versao: '5.6.1',
     data: '2026-12-31',
     itens: [{ caminho: '/padaria/fornadas', texto: 'Padaria com agenda de fornadas, simulação de ingredientes, rendimento real e controle documental de validades.' }, { caminho: '/padaria/encomendas', texto: 'Encomendas personalizadas com agenda de retirada e entrega vinculada à venda do orçamento.' }],

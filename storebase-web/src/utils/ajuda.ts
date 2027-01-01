@@ -898,6 +898,23 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/salao/agenda': {
+    finalidade: 'Agende atendimentos de salão, barbearia ou estética com os serviços cadastrados e um profissional.',
+    passos: [
+      'Habilite Salão e Serviços e libere Agenda de beleza com Ordens de serviço.',
+      'Escolha cliente, profissional, serviços, duração e horário. Choques com outros horários ou bloqueios impedem salvar.',
+      'Confirme, registre a chegada e inicie o atendimento. Uma ordem de serviço é criada com os valores acordados.',
+      'Finalize e cobre na ordem vinculada. Para cobrança, também é preciso o acesso de Vendas.',
+    ],
+  },
+  '/salao/historico': {
+    finalidade: 'Consulte o histórico e registre lembretes de retorno dos clientes após concluir o atendimento.',
+    passos: [
+      'Filtre por período, cliente ou situação. O total das ordens não representa recebimentos.',
+      'Planeje uma data de retorno depois de concluir a ordem. A lista de pendências inclui as datas atrasadas.',
+      'Resolva ou altere o lembrete após o contato manual. O sistema não envia mensagens nem cria nova reserva automaticamente.',
+    ],
+  },
   '/padaria/fornadas': {
     finalidade: 'Planejar fornadas de receitas existentes, registrar a produção e acompanhar as validades declaradas.',
     passos: [

@@ -5719,6 +5719,106 @@ class BancoRealTest {
     }
 
     @Test
+    @Order(169)
+    void salaoAgendaConflitosCobrancaRetornoEPermissoes() throws Exception {
+        empresa=null;
+        String dono=JsonPath.read(entrar("dono",SENHA),"$.token");
+        token=dono;
+        LocalDate dia=LocalDate.now().plusDays(5);
+        String periodo="?inicio="+dia.minusDays(1)+"&fim="+dia.plusDays(1);
+        criar("/funcionarios","{\"nome\":\"Profissional Beleza 169\",\"cargo\":\"VENDEDOR\",\"login\":\"beleza169\",\"senha\":\"senha-beleza-169\"}");
+        int profissional=jdbc.queryForObject("SELECT id FROM usuario WHERE login='beleza169'",Integer.class);
+        int cliente=jdbc.queryForObject("SELECT MIN(id) FROM cliente WHERE ativo",Integer.class);
+        int corte=JsonPath.read(criar("/servicos","{\"nome\":\"Corte salão 169\",\"preco\":60,\"minutos\":30}"),"$.id");
+        int barba=JsonPath.read(criar("/servicos","{\"nome\":\"Barba salão 169\",\"preco\":40,\"minutos\":20}"),"$.id");
+        assertTrue(ler("/salao/opcoes").contains("Profissional Beleza 169"));
+        String a="/salao/agenda", b="/salao/bloqueios";
+        String entrada="""
+                {"clienteId":%d,"profissionalId":%d,"inicio":"%sT09:00","servicos":[{"servicoId":%d,"minutos":30},{"servicoId":%d,"minutos":20}],"observacao":"Corte e barba"}
+                """.formatted(cliente,profissional,dia,corte,barba);
+        String bloqueio="""
+                {"profissionalId":%d,"inicio":"%sT10:00","fim":"%sT11:00","motivo":"Intervalo"}
+                """.formatted(profissional,dia,dia);
+        int idBloqueio=JsonPath.read(criar(b,bloqueio),"$.id");
+        chamar(HttpMethod.POST,a,entrada.replace("09:00","10:30"),400);
+        String generica="""
+                {"clienteId":%d,"servicoId":%d,"tecnicoId":%d,"data":"%s","inicio":"12:00","minutos":30}
+                """.formatted(cliente,corte,profissional,dia);
+        int idGenerica=JsonPath.read(criar("/agenda-tecnica",generica),"$.id");
+        chamar(HttpMethod.POST,a,entrada.replace("09:00","12:15"),400);
+        int ordens=contar("ordem_servico");
+        String agendada=criar(a,entrada);
+        int id=JsonPath.read(agendada,"$.agenda.id");
+        String rota=a+"/"+id;
+        assertEquals(2,JsonPath.<List<?>>read(agendada,"$.servicos").size());
+        assertTrue(JsonPath.<String>read(agendada,"$.agenda.fim").startsWith(dia+"T09:50"));
+        chamar(HttpMethod.POST,a,entrada.replace("09:00","09:30"),400);
+        chamar(HttpMethod.POST,"/agenda-tecnica",generica.replace("12:00","09:30"),400);
+        chamar(HttpMethod.PUT,"/agenda-tecnica/"+idGenerica,generica.replace("12:00","10:30"),400);
+        chamar(HttpMethod.PUT,rota+"/status","{\"revisao\":1,\"destino\":\"INICIADO\"}",400);
+        alterar(rota+"/status","{\"revisao\":1,\"destino\":\"CONFIRMADO\"}");
+        chamar(HttpMethod.PUT,rota,"{\"revisao\":2,\"profissionalId\":"+profissional+",\"inicio\":\""+dia+"T10:00\"}",400);
+        chamar(HttpMethod.DELETE,b+"/"+idBloqueio,null,204);
+        alterar(rota,"{\"revisao\":2,\"profissionalId\":"+profissional+",\"inicio\":\""+dia+"T10:00\",\"observacao\":\"Horário remarcado\"}");
+        chamar(HttpMethod.PUT,rota+"/status","{\"revisao\":2,\"destino\":\"CHEGOU\"}",400);
+        alterar(rota+"/status","{\"revisao\":3,\"destino\":\"CHEGOU\"}");
+        // Uma mudança na tabela de serviços não altera os preços acordados.
+        alterar("/servicos/"+corte,"{\"nome\":\"Corte salão 169\",\"preco\":90,\"minutos\":45}");
+        String iniciada=chamar(HttpMethod.PUT,rota+"/status","{\"revisao\":4,\"destino\":\"INICIADO\"}",200);
+        int ordem=JsonPath.read(iniciada,"$.agenda.ordemId");
+        assertEquals(ordens+1,contar("ordem_servico"));
+        assertEquals(100.0,JsonPath.<Number>read(ler("/ordens-servico/"+ordem),"$.valorServico").doubleValue());
+        chamar(HttpMethod.PUT,rota+"/status","{\"revisao\":4,\"destino\":\"INICIADO\"}",400);
+        chamar(HttpMethod.PUT,rota+"/status","{\"revisao\":5,\"destino\":\"CANCELADO\",\"motivo\":\"Tentativa\"}",400);
+        int contas=contar("conta_receber");
+        chamar(HttpMethod.POST,"/ordens-servico/"+ordem+"/entrega","{\"formaPagamento\":\"PIX\",\"maoDeObraRecebida\":true}",200);
+        assertEquals(contas+1,contar("conta_receber"));
+        String hist="/salao/historico";
+        assertTrue(ler(hist+periodo+"&clienteId="+cliente).contains("CONCLUIDO"));
+        alterar(hist+"/"+id+"/retorno","{\"revisao\":5,\"data\":\""+dia.plusDays(15)+"\",\"resolvido\":false}");
+        String ret="/salao/retornos?ate="+dia.plusDays(20);
+        assertTrue(ler(ret).contains("Horário remarcado"));
+        alterar(hist+"/"+id+"/retorno","{\"revisao\":6,\"data\":\""+dia.plusDays(15)+"\",\"resolvido\":true}");
+        assertFalse(ler(ret).contains("Horário remarcado"));
+        int outro=JsonPath.read(criar(a,entrada.replace("09:00","09:50")),"$.agenda.id");
+        alterar(a+"/"+outro+"/status","{\"revisao\":1,\"destino\":\"CANCELADO\",\"motivo\":\"Cliente desistiu\"}");
+        assertTrue(ler(a+periodo).contains("Cliente desistiu"));
+        // Corrida por um mesmo horário: duas requisições independentes, apenas uma reserva.
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var inicio=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.Callable<Integer> reservar=()->{
+                inicio.await();
+                return mvc.perform(request(HttpMethod.POST,a).header(AUTHORIZATION,"Bearer "+dono)
+                        .contentType(MediaType.APPLICATION_JSON).content(entrada.replace("09:00","15:00")))
+                        .andReturn().getResponse().getStatus();
+            };
+            var f1=pool.submit(reservar);var f2=pool.submit(reservar);inicio.countDown();
+            assertEquals(List.of(201,400),java.util.stream.Stream.of(f1.get(30,TimeUnit.SECONDS),f2.get(30,TimeUnit.SECONDS)).sorted().toList());
+        } finally {pool.shutdownNow();}
+        assertTrue(contar("auditoria WHERE entidade='AGENDAMENTO_SALAO'")>=8);
+        assertTrue(contar("auditoria WHERE entidade='BLOQUEIO_SALAO'")>=2);
+        assertTrue(chamar(HttpMethod.POST,"/exportacoes/empresa","{\"senha\":\""+SENHA+"\"}",200).contains("Salao agendamento"));
+        criar("/funcionarios","{\"nome\":\"Salão sem OS\",\"cargo\":\"VENDEDOR\",\"login\":\"salao169\",\"senha\":\"senha-salao-169\",\"telas\":[\"SALAO_AGENDA\",\"SALAO_HISTORICO\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='salao169'");
+        token=JsonPath.read(entrar("salao169","senha-salao-169"),"$.token");
+        chamar(HttpMethod.GET,a+periodo,null,403);
+        chamar(HttpMethod.GET,hist+periodo,null,403);
+        chamar(HttpMethod.GET,"/salao/opcoes",null,403);
+        token=dono;
+        empresa=2;
+        chamar(HttpMethod.GET,a+periodo,null,403);
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"SALAO\",\"SERVICOS\"]}");
+        empresa=2;
+        assertEquals(0,JsonPath.<List<?>>read(ler(a+periodo),"$.agendamentos").size());
+        assertFalse(chamar(HttpMethod.POST,"/exportacoes/empresa","{\"senha\":\""+SENHA+"\"}",200).contains("Horário remarcado"));
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

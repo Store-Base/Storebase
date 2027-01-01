@@ -2,6 +2,25 @@
 
 Todas as mudanças notáveis do projeto são registradas aqui, por versão.
 
+## [v5.7.0] - 2026-12-31
+
+Salão, barbearia e estética. Faça backup antes de atualizar. A migração M274 cria a agenda, os serviços acordados e os bloqueios de horário.
+
+### Adicionado
+- Módulo opcional por empresa, com acesso independente à Agenda de beleza e ao Histórico e retornos; requer Serviços e Ordens de serviço.
+- Agenda diária ou semanal por profissional, com múltiplos serviços, duração por serviço, preço acordado, pesquisa e indicadores.
+- Confirmação, chegada, início, remarcação, cancelamento e falta motivados; bloqueios de intervalos para pausas ou indisponibilidade.
+- Validação de sobreposição entre horários de beleza, bloqueios e compromissos com horário da agenda técnica; trava transacional por empresa, inclusive nas gravações concorrentes.
+- Início cria uma única ordem de serviço com cliente, profissional e preços acordados. Entrega e cobrança seguem a OS comum, inclusive comissões configuradas, e o status final é refletido na agenda.
+- Histórico por cliente, período e situação, total das ordens concluídas (não recebimentos), lembretes de retorno com data e resolução manual.
+- Auditoria, exportação por permissão, ajuda e traduções principais PT/EN/ES.
+
+### Limites
+- Cada reserva tem um profissional e dura até 12 horas no mesmo dia. Não há escala recorrente, reserva de cadeira/sala, combos com vários profissionais ou agenda pública.
+- Horários sem início definido da agenda técnica não permitem detectar choque de horas. Bloqueios são manuais; a agenda não sincroniza automaticamente com calendários externos.
+- A cobrança usa a ordem comum; estoque de materiais consumidos não é baixado automaticamente. Comissões seguem as regras existentes.
+- Lembretes não enviam mensagens nem reservam horários; sem prontuário clínico, ficha de avaliação de saúde ou procedimentos médicos.
+
 ## [v5.6.1] - 2026-12-31
 
 Padaria e confeitaria. Faça backup antes de atualizar. A migração M273 cria fornadas e encomendas vinculadas à produção e aos orçamentos comuns.
