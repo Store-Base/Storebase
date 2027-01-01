@@ -898,6 +898,24 @@ export const AJUDA: Record<string, AjudaTela> = {
       'Arquive os registros resolvidos. Não há integração com órgãos de trânsito, protocolo de recurso ou pagamento real.',
     ],
   },
+  '/academia/alunos': {
+    finalidade: 'Gerenciar matrículas vinculadas a assinaturas e registrar entradas diárias.',
+    passos: [
+      'Habilite Academia e Assinaturas e libere Alunos e frequência com Assinaturas.',
+      'Cadastre um cliente, plano e assinatura. Na academia, vincule a assinatura à matrícula.',
+      'Registre uma entrada por dia. O acesso considera situação, cobranças vencidas e limite de usos da assinatura.',
+      'Consulte a frequência e estorne com motivo; corrija antes as presenças vinculadas em aulas abertas.',
+    ],
+  },
+  '/academia/aulas': {
+    finalidade: 'Organizar aulas coletivas com instrutor, sala, capacidade e lista de presença.',
+    passos: [
+      'Crie a aula com instrutor ativo, sala e horário no mesmo dia. Choques de horários impedem salvar.',
+      'Reserve vagas para alunos elegíveis. A reserva não consome uso da assinatura.',
+      'Registre presença no dia da aula, a partir de trinta minutos antes. A entrada diária é reaproveitada.',
+      'Corrija presenças antes de encerrar. Ao encerrar após o horário, reservas pendentes viram faltas.',
+    ],
+  },
   '/salao/agenda': {
     finalidade: 'Agende atendimentos de salão, barbearia ou estética com os serviços cadastrados e um profissional.',
     passos: [

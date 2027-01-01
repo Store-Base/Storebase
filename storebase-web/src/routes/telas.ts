@@ -31,6 +31,7 @@ import {
   CookingPot,
   Croissant,
   Cake,
+  Dumbbell,
   Scissors,
 } from 'lucide-react'
 import type { CodigoTela, Modulo, Sessao } from '../types'
@@ -68,6 +69,7 @@ export interface GrupoMenu {
   icone: LucideIcon
 }
 
+const ACADEMIA: GrupoMenu = { titulo: 'Academia', icone: Dumbbell }
 const SALAO: GrupoMenu = { titulo: 'Salão, barbearia e estética', icone: Scissors }
 const ORDENS: GrupoMenu = { titulo: 'Ordens de serviço', icone: Wrench }
 const FROTA: GrupoMenu = { titulo: 'Frota', icone: Truck }
@@ -949,6 +951,24 @@ export const TELAS: Tela[] = [
     codigo: 'PNEUS_FROTA',
     grupo: FROTA,
     modulo: 'FROTA',
+  },
+  {
+    caminho: '/academia/alunos',
+    titulo: 'Alunos e frequência',
+    codigo: 'ACADEMIA_ALUNOS',
+    grupo: ACADEMIA,
+    modulo: 'ACADEMIA',
+    moduloAdicional: 'ASSINATURAS',
+    exigeUma: ['ASSINATURAS'],
+  },
+  {
+    caminho: '/academia/aulas',
+    titulo: 'Aulas coletivas',
+    codigo: 'ACADEMIA_AULAS',
+    grupo: ACADEMIA,
+    modulo: 'ACADEMIA',
+    moduloAdicional: 'ASSINATURAS',
+    exigeUma: ['ASSINATURAS'],
   },
   {
     caminho: '/salao/agenda',

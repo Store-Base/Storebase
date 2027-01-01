@@ -5819,6 +5819,102 @@ class BancoRealTest {
 
 
     @Test
+    @Order(170)
+    void academiaMatriculaFrequenciaReservasEPermissoes() throws Exception {
+        empresa=null;
+        String dono=JsonPath.read(entrar("dono",SENHA),"$.token");
+        token=dono;
+        LocalDate hoje=LocalDate.now(),dia=hoje.plusDays(4);
+        var clientes=jdbc.queryForList("SELECT id FROM cliente WHERE ativo ORDER BY id LIMIT 2",Integer.class);
+        int plano=JsonPath.read(criar("/assinaturas/planos","""
+                {"nome":"Academia mensal 170","valor":100,"periodicidade":"MENSAL","limiteUsos":1,"diasTolerancia":5,"incluiCaixa":false,"itensCaixa":[]}
+                """),"$.id");
+        String adesao="""
+                {"clienteId":%d,"planoId":%d,"diaVencimento":10,"inicio":"%s","formaPagamento":"PIX","gerarPrimeiraCobranca":false}
+                """;
+        int ass=JsonPath.read(criar("/assinaturas",adesao.formatted(clientes.get(0),plano,hoje)),"$.assinatura.id");
+        int ass2=JsonPath.read(criar("/assinaturas",adesao.formatted(clientes.get(1),plano,hoje)),"$.assinatura.id");
+        int contas=contar("conta_receber");
+        String alunos="/academia/alunos",aulas="/academia/aulas";
+        String matricula="{\"assinaturaId\":"+ass+",\"observacao\":\"Teste academia\"}";
+        String matriculado=criar(alunos,matricula);
+        int aluno=JsonPath.read(matriculado,"$.id");
+        int aluno2=JsonPath.read(criar(alunos,"{\"assinaturaId\":"+ass2+"}"),"$.id");
+        assertEquals("LIBERADO",JsonPath.read(matriculado,"$.acesso"));
+        assertEquals(contas,contar("conta_receber"));
+        chamar(HttpMethod.POST,alunos,matricula,400);
+        chamar(HttpMethod.POST,"/assinaturas/"+ass+"/pausar","{\"motivo\":\"Ferias\"}",200);
+        chamar(HttpMethod.POST,alunos+"/"+aluno+"/entrada",null,400);
+        chamar(HttpMethod.POST,"/assinaturas/"+ass+"/retomar",null,200);
+        var entrada=criar(alunos+"/"+aluno+"/entrada",null);
+        int idPresenca=JsonPath.read(entrada,"$.id");
+        int uso=JsonPath.read(entrada,"$.usoId");
+        chamar(HttpMethod.POST,alunos+"/"+aluno+"/entrada",null,400);
+        chamar(HttpMethod.DELETE,"/assinaturas/"+ass+"/usos/"+uso,null,400);
+        assertTrue(ler(alunos).contains("LIMITE_ATINGIDO"));
+        String fre="/academia/frequencia";
+        String periodo="?inicio="+hoje+"&fim="+dia;
+        assertTrue(ler(fre+periodo).contains("Teste")||JsonPath.<List<?>>read(ler(fre+periodo),"$").size()==1);
+        chamar(HttpMethod.POST,fre+"/"+idPresenca+"/estorno","{\"motivo\":\"Entrada incorreta\"}",200);
+        assertEquals(0,contar("assinatura_uso WHERE assinatura_id="+ass+" AND estornado_em IS NULL"));
+        int instrutor=jdbc.queryForObject("SELECT id FROM usuario WHERE login='beleza169'",Integer.class);
+        String dados="""
+                {"nome":"Turma academia 170","instrutorId":%d,"sala":"Sala A","inicio":"%sT09:00","fim":"%sT10:00","vagas":1}
+                """.formatted(instrutor,dia,dia);
+        int aula=JsonPath.read(criar(aulas,dados),"$.aula.id");
+        chamar(HttpMethod.POST,aulas,dados.replace("09:00","09:15"),400);
+        String reservas=aulas+"/"+aula+"/reservas";
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var inicio=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.Callable<Integer> reservar=()->{
+                inicio.await();
+                return mvc.perform(request(HttpMethod.POST,reservas).header(AUTHORIZATION,"Bearer "+dono)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"alunoId\":"+aluno+"}"))
+                        .andReturn().getResponse().getStatus();
+            };
+            var f1=pool.submit(reservar);var f2=pool.submit(reservar);inicio.countDown();
+            assertEquals(List.of(201,400),java.util.stream.Stream.of(f1.get(30,TimeUnit.SECONDS),f2.get(30,TimeUnit.SECONDS)).sorted().toList());
+        } finally {pool.shutdownNow();}
+        int reserva=jdbc.queryForObject("SELECT id FROM academia_reserva WHERE aula_id=?",Integer.class,aula);
+        chamar(HttpMethod.POST,reservas,"{\"alunoId\":"+aluno2+"}",400);
+        assertEquals(0,contar("assinatura_uso WHERE assinatura_id="+ass+" AND estornado_em IS NULL"));
+        chamar(HttpMethod.PUT,reservas+"/"+reserva,"{\"revisao\":1,\"destino\":\"PRESENTE\"}",400);
+        // Simula a passagem do tempo: a turma reservada acontece hoje.
+        jdbc.update("UPDATE academia_aula SET inicio=?,fim=? WHERE id=?",hoje.atStartOfDay(),hoje.atTime(0,30),aula);
+        var nova=criar(alunos+"/"+aluno+"/entrada",null);
+        int novaPresenca=JsonPath.read(nova,"$.id");
+        var presente=chamar(HttpMethod.PUT,reservas+"/"+reserva,"{\"revisao\":1,\"destino\":\"PRESENTE\"}",200);
+        assertEquals(novaPresenca,JsonPath.<Integer>read(presente,"$.reservas[0].presencaId"));
+        assertEquals(1,contar("assinatura_uso WHERE assinatura_id="+ass+" AND estornado_em IS NULL"));
+        chamar(HttpMethod.POST,fre+"/"+novaPresenca+"/estorno","{\"motivo\":\"Tentativa\"}",400);
+        alterar(reservas+"/"+reserva,"{\"revisao\":2,\"destino\":\"RESERVADA\",\"motivo\":\"Corrigir chamada\"}");
+        chamar(HttpMethod.POST,fre+"/"+novaPresenca+"/estorno","{\"motivo\":\"Corrigida\"}",200);
+        alterar(reservas+"/"+reserva,"{\"revisao\":3,\"destino\":\"PRESENTE\"}");
+        assertEquals(1,contar("assinatura_uso WHERE assinatura_id="+ass+" AND estornado_em IS NULL"));
+        int outra=JsonPath.read(criar(aulas,dados.replace("09:00","11:00").replace("10:00","12:00").replace("Turma academia 170","Turma cancelada")),"$.aula.id");
+        criar(aulas+"/"+outra+"/reservas","{\"alunoId\":"+aluno2+"}");
+        var cancelada=chamar(HttpMethod.PUT,aulas+"/"+outra+"/status","{\"revisao\":1,\"destino\":\"CANCELADA\",\"motivo\":\"Instrutor ausente\"}",200);
+        assertEquals("CANCELADA",JsonPath.read(cancelada,"$.reservas[0].status"));
+        assertTrue(contar("auditoria WHERE entidade='PRESENCA_ACADEMIA'")>=4);
+        criar("/funcionarios","{\"nome\":\"Academia sem assinaturas\",\"cargo\":\"VENDEDOR\",\"login\":\"academia170\",\"senha\":\"senha-academia-170\",\"telas\":[\"ACADEMIA_ALUNOS\",\"ACADEMIA_AULAS\"]}");
+        jdbc.update("UPDATE usuario SET trocar_senha=FALSE WHERE login='academia170'");
+        token=JsonPath.read(entrar("academia170","senha-academia-170"),"$.token");
+        chamar(HttpMethod.GET,alunos,null,403);
+        chamar(HttpMethod.GET,aulas+periodo,null,403);
+        token=dono;empresa=2;
+        chamar(HttpMethod.GET,alunos,null,403);
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[\"ACADEMIA\",\"ASSINATURAS\"]}");
+        empresa=2;
+        assertEquals(0,JsonPath.<List<?>>read(ler(alunos),"$").size());
+        assertEquals(0,JsonPath.<List<?>>read(ler(aulas+periodo),"$").size());
+        empresa=null;
+        alterar("/empresas/2","{\"nome\":\"Empresa 2\",\"ramo\":\"PERSONALIZADO\",\"modulos\":[]}");
+    }
+
+
+    @Test
     @Order(5000)
     void cadastroUnicoEntreAsEmpresas() throws Exception {
         empresa = null;

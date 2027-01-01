@@ -1,6 +1,6 @@
 # StoreBase — Sistema de Gerenciamento de Loja
 
-**Versão 5.7.0.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
+**Versão 5.7.1.** O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md), e as classes, no [diagrama](docs/diagrama-classes.md).
 
 Sistema web para automação de operações comerciais, desenvolvido na disciplina de **POO2** da **UTFPR — Cornélio Procópio**.
 
@@ -540,6 +540,15 @@ A API exige módulo `FROTA` e tela `PNEUS_FROTA`: `GET /frota/pneus`, `GET /frot
 `/inspecao`, `/instalar`, `/retirar`, `/rodizio`, `/descartar` após o identificador.
 O histórico registra responsável, data, posição, condição, sulco, rodagem e motivo. A exportação da empresa
 inclui `frota_pneu` e `frota_pneu_evento` somente com módulo e permissão ativos.
+
+**Academia (v5.7.1).** Habilite **Academia** e **Assinaturas** e libere as telas
+**Alunos e frequência** e/ou **Aulas coletivas**, além de **Assinaturas**. Cadastre o cliente,
+o plano e a assinatura no módulo existente; vincule a matrícula à assinatura. O acesso verifica vigência,
+situação, atraso e limite de usos. Uma entrada por dia consome um uso; outras aulas no mesmo dia
+reaproveitam a entrada. Consulte frequência e estorne com motivo. Crie aulas com instrutor ativo,
+sala, horários e capacidade, reserve vagas e registre presenças/faltas. O encerramento após o
+horário transforma reservas pendentes em faltas; revise antes de encerrar. Não há cobrança
+duplicada, catraca, treino prescrito, avaliação física ou autoagendamento.
 
 **Salão, barbearia e estética (v5.7.0).** Habilite **Salão, barbearia e estética** e **Serviços**
 em Empresas. Libere **Agenda de beleza** ou **Histórico e retornos**, além de **Ordens de serviço**.

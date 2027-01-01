@@ -3938,3 +3938,67 @@ CREATE TABLE IF NOT EXISTS salao_bloqueio (
     CHECK (fim>inicio AND CAST(fim AS date)=CAST(inicio AS date))
 );
 CREATE INDEX IF NOT EXISTS ix_salao_bloqueio ON salao_bloqueio(profissional_id,inicio,fim) WHERE ativo;
+
+-- M275: academia; matrícula vinculada à assinatura, frequência e aulas coletivas.
+CREATE TABLE IF NOT EXISTS academia_aluno (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL UNIQUE REFERENCES cliente(id),
+    assinatura_id INT NOT NULL UNIQUE REFERENCES assinatura(id),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    observacao VARCHAR(500),
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizado_por INT NOT NULL REFERENCES usuario(id),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS academia_presenca (
+    id SERIAL PRIMARY KEY,
+    aluno_id INT NOT NULL REFERENCES academia_aluno(id),
+    assinatura_id INT NOT NULL REFERENCES assinatura(id),
+    uso_id INT NOT NULL UNIQUE REFERENCES assinatura_uso(id),
+    dia DATE NOT NULL,
+    entrada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    usuario_id INT NOT NULL REFERENCES usuario(id),
+    estornada_em TIMESTAMP,
+    estornada_por INT REFERENCES usuario(id),
+    motivo_estorno VARCHAR(300),
+    CHECK ((estornada_em IS NULL)=(motivo_estorno IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_academia_presenca_dia ON academia_presenca(aluno_id,dia) WHERE estornada_em IS NULL;
+CREATE INDEX IF NOT EXISTS ix_academia_presenca_dia ON academia_presenca(dia);
+CREATE TABLE IF NOT EXISTS academia_aula (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    instrutor_id INT NOT NULL REFERENCES usuario(id),
+    sala VARCHAR(80) NOT NULL,
+    inicio TIMESTAMP NOT NULL,
+    fim TIMESTAMP NOT NULL,
+    vagas INT NOT NULL CHECK (vagas BETWEEN 1 AND 500),
+    status VARCHAR(20) NOT NULL DEFAULT 'AGENDADA' CHECK (status IN ('AGENDADA','ENCERRADA','CANCELADA')),
+    motivo VARCHAR(300),
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizado_por INT NOT NULL REFERENCES usuario(id),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK (inicio<fim AND CAST(inicio AS date)=CAST(fim AS date))
+);
+CREATE INDEX IF NOT EXISTS ix_academia_aula_agenda ON academia_aula(inicio,fim,status);
+CREATE TABLE IF NOT EXISTS academia_reserva (
+    id SERIAL PRIMARY KEY,
+    aula_id INT NOT NULL REFERENCES academia_aula(id),
+    aluno_id INT NOT NULL REFERENCES academia_aluno(id),
+    status VARCHAR(20) NOT NULL DEFAULT 'RESERVADA' CHECK (status IN ('RESERVADA','PRESENTE','FALTOU','CANCELADA')),
+    presenca_id INT REFERENCES academia_presenca(id),
+    motivo VARCHAR(300),
+    criada_por INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizada_por INT NOT NULL REFERENCES usuario(id),
+    atualizada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1,
+    CHECK ((status='PRESENTE')=(presenca_id IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_academia_reserva_aluno ON academia_reserva(aula_id,aluno_id) WHERE status<>'CANCELADA';
+CREATE INDEX IF NOT EXISTS ix_academia_reserva_aula ON academia_reserva(aula_id,status);
+CREATE INDEX IF NOT EXISTS ix_academia_reserva_presenca ON academia_reserva(presenca_id);

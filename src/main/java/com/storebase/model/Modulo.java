@@ -16,5 +16,6 @@ public enum Modulo {
     ASSISTENCIA,
     RESTAURANTE,
     PADARIA,
-    SALAO
+    SALAO,
+    ACADEMIA
 }

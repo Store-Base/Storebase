@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.7.1',
+    data: '2026-12-31',
+    itens: [{ caminho: '/academia/alunos', texto: 'Academia com matrículas vinculadas a assinaturas, controle de acesso e histórico de frequência.' }, { caminho: '/academia/aulas', texto: 'Agenda de aulas coletivas, reservas, capacidade e presenças.' }],
+  },
+  {
     versao: '5.7.0',
     data: '2026-12-31',
     itens: [{ caminho: '/salao/agenda', texto: 'Agenda de beleza com múltiplos serviços por profissional, bloqueios e atendimento ligado à ordem de serviço.' }, { caminho: '/salao/historico', texto: 'Histórico de atendimentos e lembretes de retorno dos clientes.' }],
