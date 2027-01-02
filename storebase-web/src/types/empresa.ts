@@ -24,6 +24,7 @@ export type Modulo =
   | 'ASSISTENCIA'
   | 'RESTAURANTE'
   | 'PADARIA'
+  | 'GRAFICA'
   | 'CONSTRUCAO'
   | 'ACADEMIA'
   | 'SALAO'

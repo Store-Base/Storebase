@@ -4047,3 +4047,49 @@ CREATE TABLE IF NOT EXISTS construcao_item (
     subtotal NUMERIC(10,2) NOT NULL CHECK (subtotal>=0),
     UNIQUE (obra_id,produto_id)
 );
+
+-- M277: pedidos gráficos, especificações e histórico de aprovação de arte.
+CREATE TABLE IF NOT EXISTS grafica_pedido (
+    id SERIAL PRIMARY KEY,
+    orcamento_id INT NOT NULL UNIQUE REFERENCES orcamento(id),
+    titulo VARCHAR(120) NOT NULL,
+    tipo VARCHAR(30) NOT NULL CHECK (tipo IN ('IMPRESSAO','ADESIVO','BRINDE','COMUNICACAO_VISUAL','OUTRO')),
+    material VARCHAR(120) NOT NULL,
+    formato VARCHAR(80) NOT NULL,
+    acabamento VARCHAR(120),
+    cores VARCHAR(20) NOT NULL CHECK (cores IN ('PB','COLORIDO','MISTO','NAO_APLICAVEL')),
+    faces VARCHAR(20) NOT NULL CHECK (faces IN ('FRENTE','FRENTE_VERSO','NAO_APLICAVEL')),
+    tiragem INT NOT NULL CHECK (tiragem BETWEEN 1 AND 1000000),
+    prazo TIMESTAMP NOT NULL,
+    observacao VARCHAR(500),
+    status VARCHAR(30) NOT NULL DEFAULT 'AGUARDANDO_ARTE' CHECK (status IN ('AGUARDANDO_ARTE','ARTE_EM_APROVACAO','ARTE_APROVADA','EM_PRODUCAO','PRONTA','ENTREGUE','CANCELADA')),
+    conferencia VARCHAR(500),
+    motivo VARCHAR(300),
+    criado_por INT NOT NULL REFERENCES usuario(id),
+    criado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    atualizado_por INT NOT NULL REFERENCES usuario(id),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    revisao INT NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS ix_grafica_pedido_fila ON grafica_pedido(status,prazo);
+CREATE TABLE IF NOT EXISTS grafica_arte (
+    id SERIAL PRIMARY KEY,
+    pedido_id INT NOT NULL REFERENCES grafica_pedido(id),
+    numero INT NOT NULL CHECK (numero>0),
+    referencia VARCHAR(300) NOT NULL,
+    observacao VARCHAR(500),
+    assinatura_orcamento CHAR(64) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE','APROVADA','REPROVADA','SUBSTITUIDA')),
+    criada_por INT NOT NULL REFERENCES usuario(id),
+    criada_em TIMESTAMP NOT NULL DEFAULT clock_timestamp(),
+    decidida_por INT REFERENCES usuario(id),
+    decidida_em TIMESTAMP,
+    aprovador VARCHAR(120),
+    motivo VARCHAR(300),
+    UNIQUE (pedido_id,numero),
+    CHECK ((status='PENDENTE')=(decidida_em IS NULL)),
+    CHECK ((decidida_em IS NULL)=(decidida_por IS NULL)),
+    CHECK (status<>'APROVADA' OR aprovador IS NOT NULL),
+    CHECK (status<>'REPROVADA' OR motivo IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_grafica_arte_pendente ON grafica_arte(pedido_id) WHERE status='PENDENTE';

@@ -1083,3 +1083,22 @@ classDiagram
 
 M276: rendimento por produto; estimativa com quantidade de compra e preço histórico.
 Orçamento comum criado uma única vez em transação, com preço vigente. Não altera estoque.
+
+
+### Gráfica e personalizados (v5.8.1)
+
+```mermaid
+classDiagram
+    GraficaController --> GraficaService
+    GraficaService --> GraficaRepository
+    GraficaService --> OrcamentoRepository
+    GraficaService --> AuditoriaService
+    OrcamentoService --> OrcamentoRepository
+    Pedido --> Orcamento : vínculo único
+    Pedido "1" --> "0..*" Arte : revisões
+    GraficaRepository --> Fila : projeção de produção
+```
+
+M277: pedido e versões da arte com aprovação manual, revisão otimista e trava de orçamento.
+A produção só inicia com aprovação compatível com cliente e itens; os dados comerciais não
+são devolvidos pela fila. A entrega exige conferência e venda válida do orçamento vinculado.

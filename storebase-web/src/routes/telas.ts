@@ -32,6 +32,7 @@ import {
   Croissant,
   Cake,
   HardHat,
+  Printer,
   Dumbbell,
   Scissors,
 } from 'lucide-react'
@@ -70,6 +71,7 @@ export interface GrupoMenu {
   icone: LucideIcon
 }
 
+const GRAFICA: GrupoMenu = { titulo: 'Gráfica e personalizados', icone: Printer }
 const CONSTRUCAO: GrupoMenu = { titulo: 'Material de construção', icone: HardHat }
 const ACADEMIA: GrupoMenu = { titulo: 'Academia', icone: Dumbbell }
 const SALAO: GrupoMenu = { titulo: 'Salão, barbearia e estética', icone: Scissors }
@@ -953,6 +955,21 @@ export const TELAS: Tela[] = [
     codigo: 'PNEUS_FROTA',
     grupo: FROTA,
     modulo: 'FROTA',
+  },
+  {
+    caminho: '/grafica/pedidos',
+    titulo: 'Pedidos gráficos',
+    codigo: 'GRAFICA_PEDIDOS',
+    grupo: GRAFICA,
+    modulo: 'GRAFICA',
+    exigeUma: ['ORCAMENTOS'],
+  },
+  {
+    caminho: '/grafica/fila',
+    titulo: 'Fila de produção gráfica',
+    codigo: 'GRAFICA_PRODUCAO',
+    grupo: GRAFICA,
+    modulo: 'GRAFICA',
   },
   {
     caminho: '/construcao/materiais',

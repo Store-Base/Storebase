@@ -94,6 +94,8 @@ export type EntidadeAuditoria =
   | 'RESERVA_VEICULO'
   | 'MULTA_FROTA'
   | 'PNEU_FROTA'
+  | 'PEDIDO_GRAFICA'
+  | 'ARTE_GRAFICA'
   | 'MATERIAL_CONSTRUCAO'
   | 'OBRA_CONSTRUCAO'
   | 'ALUNO_ACADEMIA'

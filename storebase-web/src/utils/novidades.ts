@@ -7,6 +7,11 @@ export interface Novidade {
 
 export const NOVIDADES: { versao: string; data: string; itens: Novidade[] }[] = [
   {
+    versao: '5.8.1',
+    data: '2027-01-01',
+    itens: [{ caminho: '/grafica/pedidos', texto: 'Pedidos gráficos vinculados a orçamentos, especificações e aprovação de versões da arte.' }, { caminho: '/grafica/fila', texto: 'Fila por prazo, produção e conferência antes da entrega.' }],
+  },
+  {
     versao: '5.8.0',
     data: '2026-12-31',
     itens: [{ caminho: '/construcao/materiais', texto: 'Rendimento dos produtos por unidade de venda, em unidades, metros, m² ou m³.' }, { caminho: '/construcao/obras', texto: 'Estimativas de materiais por obra com sobra, cálculo de quantidade e orçamento integrado.' }],

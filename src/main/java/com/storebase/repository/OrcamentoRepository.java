@@ -129,6 +129,16 @@ public class OrcamentoRepository {
         jdbcTemplate.queryForList("SELECT id FROM orcamento WHERE id=? FOR UPDATE", Integer.class, id);
     }
 
+    public boolean temPedidoGrafica(int id) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM grafica_pedido WHERE orcamento_id=?)", Boolean.class, id));
+    }
+
+    public boolean temProducaoGrafica(int id) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM grafica_pedido WHERE orcamento_id=? AND status IN ('EM_PRODUCAO','PRONTA','ENTREGUE'))", Boolean.class, id));
+    }
+
     public boolean temObraConstrucao(int id) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                 "SELECT EXISTS(SELECT 1 FROM construcao_obra WHERE orcamento_id=?)", Boolean.class, id));

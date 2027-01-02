@@ -90,6 +90,9 @@ public class OrcamentoService {
         boolean mesmoCliente = orcamento.getClienteId() == existente.getClienteId();
         orcamento.setCpfCnpj(prepararDocumento(orcamento.getCpfCnpj(),
                 mesmoCliente ? existente.getCpfCnpj() : SEM_DOCUMENTO));
+        if (orcamentoRepository.temProducaoGrafica(existente.getId()) &&
+                !GraficaService.assinatura(existente).equals(GraficaService.assinatura(orcamento)))
+            throw new IllegalArgumentException("O cliente e as quantidades estão bloqueados pela produção gráfica.");
         // Quem chama a API pode nao enviar validade, desconto nem pagamento: vale o que ja estava gravado.
         prepararCondicoes(orcamento, existente);
         orcamentoRepository.atualizarOrcamento(orcamento);
@@ -143,6 +146,8 @@ public class OrcamentoService {
             versaoRepository.numerar(orcamentoId, numero, numero);
             return buscarPorId(orcamentoId);
         }
+        if (orcamentoRepository.temProducaoGrafica(orcamentoId))
+            throw new IllegalArgumentException("Não restaure uma versão antiga após iniciar a produção gráfica.");
         OrcamentoVersao antiga = versaoRepository.listar(orcamentoId).stream()
                 .filter(v -> v.numero() == numero).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Versão não encontrada."));
@@ -244,6 +249,8 @@ public class OrcamentoService {
     public void deletar(int id) {
         orcamentoRepository.travar(id);
         buscarPorId(id);
+        if (orcamentoRepository.temPedidoGrafica(id))
+            throw new IllegalArgumentException("Este orçamento pertence ao histórico de um pedido gráfico.");
         if (orcamentoRepository.temObraConstrucao(id))
             throw new IllegalArgumentException("Este orçamento pertence ao histórico de uma obra.");
         if (orcamentoRepository.temEncomendaPadaria(id))
@@ -273,6 +280,8 @@ public class OrcamentoService {
     @Transactional
     public void adicionarItem(int orcamentoId, ItemOrcamento item) {
         orcamentoRepository.travar(orcamentoId);
+        if (orcamentoRepository.temProducaoGrafica(orcamentoId))
+            throw new IllegalArgumentException("Edite apenas as condições comerciais do orçamento após iniciar a produção gráfica.");
         Orcamento existente = buscarPorId(orcamentoId);
         conferirNaoPerdido(existente);
         BigDecimal descontoNoTotal = descontoNoTotal(existente);
@@ -296,6 +305,8 @@ public class OrcamentoService {
     @Transactional
     public void removerItem(int orcamentoId, int produtoId) {
         orcamentoRepository.travar(orcamentoId);
+        if (orcamentoRepository.temProducaoGrafica(orcamentoId))
+            throw new IllegalArgumentException("Edite apenas as condições comerciais do orçamento após iniciar a produção gráfica.");
         Orcamento existente = buscarPorId(orcamentoId);
         conferirNaoPerdido(existente);
         BigDecimal descontoNoTotal = descontoNoTotal(existente);
